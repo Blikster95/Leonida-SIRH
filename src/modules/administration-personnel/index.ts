@@ -1,0 +1,7 @@
+/** Seule porte d'entrée du module : tout le reste est privé. */
+export { default as AnnuaireLayout, metadata as metadataAnnuaire } from "./pages/AnnuaireLayout";
+export { default as DossierPage, generateMetadata as generateMetadataDossier } from "./pages/DossierPage";
+export { default as DossierIntrouvable } from "./pages/DossierIntrouvable";
+export { default as MonDossierPage, metadata as metadataMonDossier } from "./pages/MonDossierPage";
+export { VersAnnuaire, VersDossier, VersMonDossier } from "./pages/Redirections";
+export { Panneau as DossierLayout } from "./composants/Panneau";

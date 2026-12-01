@@ -81,3 +81,37 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Écran de connexion : effet aurore de la charte (§ 4.5). */
+.connexion {
+  background:
+    radial-gradient(60rem 20rem at 30% 108%, rgb(218 78 198 / 0.22), transparent 70%),
+    radial-gradient(50rem 16rem at 75% 110%, rgb(255 189 98 / 0.18), transparent 70%),
+    var(--fond);
+}
+
+/* Bouton principal et éléments actifs : segment bleu → violet de la charte. */
+.degrade-action { background: linear-gradient(90deg, #3b5ccd, #6647c1); }
+
+/* Carte module : contour fin, bordure en dégradé au survol, au focus et à l'ouverture. */
+.carte-module {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(var(--bord), var(--bord)) border-box;
+}
+.carte-module:hover, .carte-module:focus-visible, .carte-module.est-ouverte {
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--degrade) border-box;
+}
+
+.bulle { box-shadow: 0 16px 40px rgb(5 8 22 / 0.35); }
+.bulle::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border: solid var(--bord-champ);
+  border-width: 1px 0 0 1px;
+  background: var(--surface-2);
+}

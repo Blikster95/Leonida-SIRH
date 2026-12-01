@@ -1,5 +1,1 @@
-import { redirect } from "next/navigation";
-
-export default function Accueil() {
-  redirect("/annuaire");
-}
+export { default, metadata } from "@/core/home/PageAccueil";

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # certificat CA public Supabase (non secret)
 !certs/*.crt
+
+# codes de connexion en clair
+acces-initiaux*.csv

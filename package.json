@@ -10,9 +10,12 @@
     "db:check": "node scripts/db-check.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import": "node scripts/import-collaborateurs.mjs",
-    "db:verify": "node scripts/verifier-import.mjs"
+    "db:verify": "node scripts/verifier-import.mjs",
+    "db:comptes": "node scripts/creer-comptes.mjs",
+    "test:securite": "node scripts/tester-securite.mjs"
   },
   "dependencies": {
+    "jose": "^6.2.19",
     "lucide-react": "^1.85.0",
     "next": "16.4.6",
     "pg": "^8.23.1",

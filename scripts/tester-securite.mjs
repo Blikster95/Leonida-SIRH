@@ -1,0 +1,233 @@
+// Tentatives de contournement contre le build de production (npm run build avant).
+// Ne modifie aucune donnée RH ; remet à zéro le compteur d'échecs du compte testé.
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { SignJWT } from "jose";
+import { connecter } from "./db.mjs";
+
+const db = await connecter();
+const { rows: gens } = await db.query(
+  `select c.id_collaborateur id, c.email, c.profil_acces role, c.id_manager m, c.date_naissance::text dn,
+          c.salaire_brut_mensuel::float8 sal, a.version_session v,
+          coalesce(c.date_fin_contrat < (now() at time zone 'Europe/Paris')::date, false) sorti
+     from collaborateurs c join comptes_acces a using (id_collaborateur) order by 1`,
+);
+const parId = new Map(gens.map((g) => [g.id, g]));
+const attendu = (u, c) => u.role === "RH_ADMIN" || u.id === c.id || (u.role === "MANAGER" && c.m === u.id);
+
+let ko = 0, ok = 0;
+const verif = (nom, cond, detail = "") => {
+  if (cond) ok++;
+  else { ko++; if (ko < 25) console.log("ÉCHEC :", nom, detail); }
+};
+
+async function serveur(port, env) {
+  const p = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
+    env: { ...process.env, ...env }, stdio: "ignore",
+  });
+  for (let i = 0; i < 60; i++) {
+    try { await fetch(`http://localhost:${port}/icon.svg`); break; } catch { await new Promise((r) => setTimeout(r, 250)); }
+  }
+  return p;
+}
+
+const secret = new TextEncoder().encode(process.env.SESSION_SECRET);
+const jeton = (u, { v = u.v, cle = secret, exp = "1h", alg = "HS256" } = {}) =>
+  new SignJWT({ v }).setProtectedHeader({ alg }).setSubject(String(u.id)).setIssuer("leonida-sirh")
+    .setIssuedAt().setExpirationTime(exp).sign(cle);
+
+const B = "http://localhost:3120";
+const appel = (chemin, cookie, o = {}) =>
+  fetch(B + chemin, { redirect: "manual", ...o, headers: { ...(cookie && { cookie: `leonida_session=${cookie}` }), ...o.headers } });
+
+const manifeste = JSON.parse(readFileSync(".next/server/server-reference-manifest.json", "utf8"));
+const actions = Object.entries(manifeste.node);
+const idAction = (nom) => actions.find(([, a]) => a.exportedName === nom)?.[0];
+
+/** Soumet un formulaire de « / » comme un navigateur sans JavaScript. */
+async function formulaire(base, contient, champs) {
+  const html = await (await fetch(base + "/")).text();
+  const form = html.match(/<form[\s\S]*?<\/form>/g)?.find((f) => f.includes(contient));
+  if (!form) return null;
+  const fd = new FormData();
+  for (const [, balise] of form.matchAll(/<input([^>]*type="hidden"[^>]*)>/g)) {
+    const val = (k) => (balise.match(new RegExp(`${k}="([^"]*)"`))?.[1] ?? "").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+    fd.append(val("name"), val("value"));
+  }
+  for (const [k, v] of Object.entries(champs)) fd.append(k, v);
+  return fetch(base + "/", { method: "POST", body: fd, redirect: "manual", headers: { origin: base } });
+}
+
+const srv = await serveur(3120, { VERCEL: "", DEMO_LOGIN: "true" });
+try {
+  // 1. Sans session
+  for (const c of ["/accueil", "/administration", "/administration/annuaire", "/administration/annuaire/1012", "/administration/mon-dossier", "/administration/1012", "/mon-dossier", "/annuaire/1012"]) {
+    for (const headers of [{}, { RSC: "1" }, { "x-middleware-subrequest": "src/proxy:src/proxy:src/proxy:src/proxy:src/proxy" }]) {
+      const r = await appel(c, null, { headers });
+      const t = await r.text();
+      if (headers.RSC) {
+        const suivi = await appel(c, null, { headers, redirect: "follow" });
+        // On aboutit à la page de connexion : seuls les 3 e-mails de démonstration peuvent y figurer.
+        const corps = await suivi.text();
+        const demo = [1012, 1043, 1044];
+        const fuite = gens.filter((g) => (!demo.includes(g.id) && corps.includes(g.email)) || corps.includes(g.dn) || corps.includes("mailto:"));
+        verif(`anonyme RSC suivi ${c}`, new URL(suivi.url).pathname === "/" && fuite.length === 0, `${suivi.url} ${fuite.map((g) => g.id)}`);
+      }
+      verif(`anonyme ${c}`, r.status >= 300 && r.status < 400 && !t.includes("@leonida.fr"), r.status);
+    }
+  }
+  for (const c of ["/api", "/api/collaborateurs", "/api/collaborateurs/1012"])
+    verif(`anonyme ${c}`, (await appel(c)).status === 401);
+
+  // 2. Jetons falsifiés
+  const rh = parId.get(1012);
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const bon = await jeton(parId.get(1044));
+  const [h, , s] = bon.split(".");
+  for (const [nom, j] of [
+    ["autre clé", await jeton(rh, { cle: new TextEncoder().encode("x".repeat(40)) })],
+    ["expiré", await jeton(rh, { exp: Math.floor(Date.now() / 1000) - 10 })],
+    ["version révoquée", await jeton(rh, { v: rh.v - 1 })],
+    ["alg none", `${b64({ alg: "none" })}.${b64({ sub: "1012", v: rh.v, iss: "leonida-sirh", exp: 4e9 })}.`],
+    ["contenu modifié", `${h}.${b64({ sub: "1012", v: rh.v, iss: "leonida-sirh", exp: 4e9 })}.${s}`],
+    ["n'importe quoi", "abc"],
+  ]) {
+    const r = await appel("/administration/annuaire/1012", j);
+    verif(`jeton ${nom}`, r.status >= 300 && r.status < 400 && !(await r.text()).includes(rh.dn), r.status);
+  }
+
+  // 2 bis. Salariés sortis : jeton signé et non expiré, puis bon code, tous refusés
+  const mdp = process.env.MOT_DE_PASSE_COMMUN;
+  const sortis = gens.filter((g) => g.sorti);
+  verif("il y a des sortis à tester", sortis.length > 0);
+  for (const u of sortis) {
+    const j = await jeton(u);
+    for (const c of ["/accueil", "/administration/mon-dossier", "/administration/annuaire", `/administration/annuaire/${u.id}`, "/administration", `/administration/${u.id}`, "/mon-dossier"]) {
+      const r = await appel(c, j);
+      verif(`sorti ${u.id} ${c}`, r.status === 307 && !(await r.text()).includes("@leonida.fr"), r.status);
+    }
+    const s = await appel("/", j, { method: "POST", body: JSON.stringify([u.id]), headers: { "Next-Action": idAction("revelerSalaire"), "Content-Type": "text/plain;charset=UTF-8", origin: B } });
+    verif(`salaire sorti ${u.id}`, !(await s.text()).includes(String(u.sal)));
+    for (const ident of [String(u.id), u.email]) {
+      const r = await formulaire(B, 'name="email"', { email: ident, mot_de_passe: mdp });
+      verif(`connexion sorti ${u.id}`, !r.headers.get("set-cookie") && (await r.text()).includes("incorrect"));
+    }
+  }
+  // Contre-épreuve : tous les présents se connectent avec leur code
+  const presents = gens.filter((g) => !g.sorti);
+  for (const u of presents) {
+    const r = await formulaire(B, 'name="email"', { email: u.email, mot_de_passe: mdp });
+    verif(`connexion présent ${u.id}`, !!r.headers.get("set-cookie"));
+  }
+  console.log(`Sortis refusés testés : ${sortis.length} ; présents testés : ${presents.length}`);
+
+  // 3. Matrice : RH, tous les managers, tous les collaborateurs qui encadrent + un échantillon
+  const encadrants = new Set(gens.map((g) => g.m));
+  const testeurs = [
+    parId.get(1012),
+    ...gens.filter((g) => g.role === "MANAGER"),
+    ...gens.filter((g) => g.role === "COLLABORATEUR" && encadrants.has(g.id)),
+    ...gens.filter((g) => g.role === "COLLABORATEUR" && !encadrants.has(g.id)).slice(0, 12),
+  ].filter((g) => !g.sorti);
+  for (const u of testeurs) {
+    const j = await jeton(u);
+    const liste = await appel("/administration/annuaire", j);
+    const t = await liste.text();
+    // Toutes les données reçues par le navigateur, pas seulement les 10 lignes affichées.
+    const vus = gens.filter((g) => t.includes(g.email)).map((g) => g.id);
+    if (u.role !== "COLLABORATEUR") {
+      const lignes = new Set(t.match(/href="[/]administration[/]annuaire[/][0-9]+"/g)).size;
+      verif(`10 par page ${u.id}`, lignes === Math.min(10, vus.length), lignes);
+    }
+    const accueil = await (await appel("/accueil", j)).text();
+    const menu = accueil.replace(/<script[^]*?<[/]script>/g, "");
+    verif(`accueil ${u.id}`, menu.includes('href="/administration/mon-dossier"') && !gens.some((g) => accueil.includes(g.email)));
+    verif(`onglet annuaire ${u.id}`, menu.includes('href="/administration/annuaire"') === (u.role !== "COLLABORATEUR"));
+    for (const [ancien, nouveau] of [["/administration", "/administration/annuaire"], ["/mon-dossier", "/administration/mon-dossier"], ["/administration/1012", "/administration/annuaire/1012"]]) {
+      const v = await appel(ancien, j);
+      verif(`ancienne adresse ${ancien}`, v.status === 307 && v.headers.get("location") === nouveau && !(await v.text()).includes("@leonida.fr"), v.status + " " + v.headers.get("location"));
+    }
+    if (u.role === "COLLABORATEUR") verif(`liste ${u.id}`, liste.status === 307 && !t.includes("@leonida.fr"), liste.status);
+    else verif(`liste ${u.id}`, String(vus) === String(gens.filter((g) => attendu(u, g)).map((g) => g.id)), vus);
+
+    await Promise.all(Array.from({ length: 8 }, async (_, k) => {
+      for (let i = k; i < gens.length; i += 8) {
+        const c = gens[i];
+        for (const mode of ["html", "rsc"]) {
+          // Next redirige une requête RSC brute vers la même URL avec une empreinte : on la suit.
+          const r = await appel(`/administration/annuaire/${c.id}`, j, mode === "rsc" ? { headers: { RSC: "1" }, redirect: "follow" } : {});
+          const corps = await r.text();
+          const aEmail = corps.includes(`mailto:${c.email}`);
+          if (u.role === "COLLABORATEUR") verif(`${u.id}→${c.id} ${mode}`, u.id === c.id || !aEmail, "e-mail visible");
+          else verif(`${u.id}→${c.id} ${mode}`, aEmail === attendu(u, c), `${r.status} visible=${aEmail}`);
+          if (mode === "html" && u.role === "MANAGER" && !attendu(u, c)) verif(`404 ${u.id}→${c.id}`, r.status === 404, r.status);
+        }
+        // Appel direct de l'action serveur « salaire », depuis deux URL différentes
+        for (const url of ["/administration/mon-dossier", "/accueil", "/"]) {
+          const r = await appel(url, j, {
+            method: "POST", body: JSON.stringify([c.id]),
+            headers: { "Next-Action": idAction("revelerSalaire"), "Content-Type": "text/plain;charset=UTF-8", origin: B },
+          });
+          const recu = (await r.text()).match(/^1:([\d.]+)\s*$/m);
+          verif(`salaire ${u.id}→${c.id} ${url}`, attendu(u, c) ? Number(recu?.[1]) === c.sal : !recu, recu?.[0]);
+        }
+      }
+    }));
+    const moi = await (await appel("/administration/mon-dossier", j)).text();
+    verif(`mon-dossier ${u.id}`, moi.includes(`mailto:${u.email}`) && !gens.some((g) => g.id !== u.id && moi.includes(g.email)));
+    verif(`api connecté ${u.id}`, (await appel("/api/collaborateurs/1012", j)).status === 404);
+  }
+  console.log("Comptes testés :", testeurs.length);
+
+  // 4. Salaire sans session
+  for (const url of ["/", "/administration/mon-dossier"]) {
+    const r = await appel(url, null, { method: "POST", body: "[1012]", headers: { "Next-Action": idAction("revelerSalaire"), "Content-Type": "text/plain;charset=UTF-8", origin: B } });
+    verif(`salaire anonyme ${url}`, !(await r.text()).includes(String(rh.sal)));
+  }
+
+  // 5. Connexion réelle, cookie, rôles injectés, déconnexion
+  for (const id of [1012, 1043, 1044]) for (const ident of [parId.get(id).email, parId.get(id).email.toUpperCase()]) {
+    const r = await formulaire(B, 'name="email"', { email: ident, mot_de_passe: mdp });
+    const c = r.headers.get("set-cookie") ?? "";
+    verif(`connexion ${id}`, /HttpOnly/i.test(c) && /Secure/i.test(c) && /SameSite=lax/i.test(c), `${r.status} ${c.replace(/=[^;]+/, "=…")}`);
+  }
+  for (const [ident, code] of [["1012", mdp], [rh.email, "FAUX"], [rh.email, mdp.toLowerCase()], [rh.email, mdp.toUpperCase()], [rh.email, mdp + " "], ["inconnu@leonida.fr", "FAUX"], ["' or 1=1 --", "x"], [rh.email, ""]]) {
+    const r = await formulaire(B, 'name="email"', { email: ident, mot_de_passe: code });
+    verif(`refus ${ident}`, !r.headers.get("set-cookie"));
+  }
+  for (const role of ["RH_ADMIN", "MANAGER", "COLLABORATEUR"])
+    verif(`démo ${role}`, !!(await formulaire(B, `value="${role}"`, { role }))?.headers.get("set-cookie"));
+  verif("démo rôle inventé", !(await formulaire(B, 'value="RH_ADMIN"', { role: "SUPER" })).headers.get("set-cookie"));
+
+  const cookie = (await formulaire(B, 'value="COLLABORATEUR"', { role: "COLLABORATEUR" })).headers.get("set-cookie").match(/leonida_session=([^;]+)/)[1];
+  verif("session active", (await appel("/administration/mon-dossier", cookie)).status === 200);
+  await appel("/administration/mon-dossier", cookie, { method: "POST", body: "[]", headers: { "Next-Action": idAction("seDeconnecter"), "Content-Type": "text/plain;charset=UTF-8", origin: B } });
+  verif("cookie volé mort après déconnexion", (await appel("/administration/mon-dossier", cookie)).status === 307);
+  const csrf = await appel("/", null, { method: "POST", body: "[]", headers: { "Next-Action": idAction("seDeconnecter"), origin: "https://pirate.example" } });
+  verif("CSRF refusé", csrf.status >= 400, csrf.status);
+
+  // 6. Force brute simultanée : même le bon code doit être refusé après 5 échecs
+  await Promise.all(Array.from({ length: 20 }, () => formulaire(B, 'name="email"', { email: parId.get(1047).email, mot_de_passe: "FAUX" })));
+  const { rows: [e] } = await db.query("select echecs, bloque_jusqua > now() as bloque from comptes_acces where id_collaborateur = 1047");
+  verif("blocage à 5 essais", e.echecs === 5 && e.bloque, JSON.stringify(e));
+  verif("bon code refusé pendant blocage", !(await formulaire(B, 'name="email"', { email: parId.get(1047).email, mot_de_passe: mdp })).headers.get("set-cookie"));
+} finally {
+  srv.kill();
+  await db.query("update comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur in (1047, 1012)");
+}
+
+// 7. Démo coupée sur Vercel, même avec DEMO_LOGIN=true
+const v = await serveur(3121, { VERCEL: "1", DEMO_LOGIN: "true" });
+try {
+  const html = await (await fetch("http://localhost:3121/")).text();
+  verif("démo absente sur Vercel", html.includes('name="email"') && !html.includes("démonstration") && !html.includes("@leonida.fr"));
+  const fd = new FormData();
+  fd.append("1_role", "RH_ADMIN"); fd.append("0", '["$K1"]');
+  const r = await fetch("http://localhost:3121/", { method: "POST", body: fd, redirect: "manual", headers: { "Next-Action": idAction("seConnecterDemo"), origin: "http://localhost:3121" } });
+  verif("démo inopérante sur Vercel", !r.headers.get("set-cookie"));
+} finally {
+  v.kill();
+  await db.end();
+}
+console.log(`${ok} vérifications réussies, ${ko} échec(s).`);
+process.exit(ko ? 1 : 0);
