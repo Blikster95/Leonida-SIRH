@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Jetons de la charte Leonida. Sombre par défaut ; clair via <html data-theme="clair">. */
+:root {
+  color-scheme: dark;
+  --fond: #0c1127;
+  --surface: #131a36;
+  --surface-2: #1b2346;
+  --bord: #2b3561;
+  --bord-champ: #6b75a5;
+  --texte: #f5f7ff;
+  --texte-2: #a3abcd;
+  --accent: #9db0ff;
+  --alerte: #ffbd62;
+  --erreur: #ff8097;
+  --degrade: linear-gradient(90deg, #3b5ccd, #6647c1, #da4ec6, #fe6b8f, #ffbd62);
+  --degrade-v: linear-gradient(180deg, #3b5ccd, #6647c1, #da4ec6, #fe6b8f, #ffbd62);
+}
+:root[data-theme="clair"] {
+  color-scheme: light;
+  --fond: #f5f7ff;
+  --surface: #ffffff;
+  --surface-2: #e9edfb;
+  --bord: #d3daf0;
+  --bord-champ: #7b84ab;
+  --texte: #0c1127;
+  --texte-2: #535b82;
+  --accent: #3b5ccd;
+  --alerte: #8a5200;
+  --erreur: #b3203f;
+}
+
+@theme inline {
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-bord: var(--bord);
+  --color-bord-champ: var(--bord-champ);
+  --color-texte: var(--texte);
+  --color-texte-2: var(--texte-2);
+  --color-accent: var(--accent);
+  --color-alerte: var(--alerte);
+  --color-erreur: var(--erreur);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-titre: var(--font-poppins), system-ui, sans-serif;
+  /* Échelle stricte de la charte : 12, 14, 16, 20, 28, 40 px. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
+}
+
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button { cursor: pointer; }
+
+.panneau { transition: transform 200ms ease-out, opacity 200ms ease-out; }
+.panneau::backdrop { background: rgb(5 8 22 / 0.6); }
+@starting-style {
+  .panneau[open] { transform: translateX(32px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
