@@ -5,13 +5,27 @@ import { Pool } from "pg";
 
 const global_ = globalThis as unknown as { pool?: Pool };
 
-/** Pool unique, créé à la première requête (le build n'a pas besoin de la base). */
+function urlDeConnexion(): string {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) throw new Error("DATABASE_URL n'est pas définie");
+  // L'hôte direct Supabase (db.<ref>.supabase.co) n'existe qu'en IPv6, absent de Vercel.
+  if (process.env.VERCEL && /@db\.[a-z0-9]+\.supabase\.co\b/.test(url)) {
+    throw new Error(
+      "DATABASE_URL pointe vers la connexion directe Supabase, injoignable depuis Vercel : " +
+        "utiliser l'URL Transaction Pooler (*.pooler.supabase.com:6543).",
+    );
+  }
+  return url;
+}
+
+/**
+ * Pool unique, créé à la première requête (le build n'a pas besoin de la base).
+ * Compatible Transaction Pooler : aucune requête préparée nommée.
+ */
 export function db(): Pool {
   if (!global_.pool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL n'est pas définie");
     const pool = new Pool({
-      connectionString,
+      connectionString: urlDeConnexion(),
       max: 3,
       connectionTimeoutMillis: 10_000,
       ssl: {
