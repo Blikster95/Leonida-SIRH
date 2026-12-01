@@ -32,7 +32,7 @@ export default async function PageAccueil() {
           <section className="mt-4 rounded-2xl border border-dashed border-bord-champ bg-surface p-6">
             <h2 className="font-titre text-base font-medium text-accent">Comptes de démonstration</h2>
             <p className="mt-1 mb-4 text-xs text-texte-2">
-              Connexion en un clic pour les tests. Encart absent du site en ligne.
+              Connexion en un clic pour les tests.
             </p>
             <ul className="space-y-2">
               {demo.map((c) => (
