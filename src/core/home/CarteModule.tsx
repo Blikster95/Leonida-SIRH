@@ -12,10 +12,27 @@ export function CartesModules({ role }: { role: Role }) {
     <ul className="flex flex-wrap justify-center gap-6">
       {modules.map((m) => (
         <li key={m.id} className="w-full max-w-sm">
-          <CarteModule module={m} />
+          {m.href ? <CarteLien module={m} href={m.href} /> : <CarteModule module={m} />}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Module à page propre : la carte mène directement à son accueil. */
+function CarteLien({ module: m, href }: { module: ReturnType<typeof modulesPour>[number]; href: string }) {
+  const Icone = m.icone;
+  return (
+    <Link
+      href={href}
+      className="carte-module flex min-h-64 w-full flex-col items-center justify-center gap-4 rounded-2xl p-8 text-center"
+    >
+      <span className="degrade-action grid size-20 place-items-center rounded-2xl text-white">
+        <Icone size={40} aria-hidden="true" />
+      </span>
+      <span className="font-titre text-xl font-semibold">{m.libelle}</span>
+      <span className="text-sm text-texte-2">{m.description}</span>
+    </Link>
   );
 }
 

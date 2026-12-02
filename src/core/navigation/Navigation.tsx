@@ -16,7 +16,27 @@ export function Navigation({ role }: { role: Role }) {
   return (
     <nav aria-label="Navigation principale">
       <ul className="space-y-1">
-        {modulesPour(role).map(({ id, libelle, icone: Icone, onglets }) => {
+        {modulesPour(role).map(({ id, libelle, icone: Icone, onglets, href: lien }) => {
+          if (lien) {
+            const actif = estActif(lien);
+            return (
+              <li key={id}>
+                <Link
+                  href={lien}
+                  aria-current={actif ? "page" : undefined}
+                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-2 ${
+                    actif ? "bg-surface-2" : ""
+                  }`}
+                >
+                  {actif && (
+                    <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full" style={{ background: "var(--degrade-v)" }} />
+                  )}
+                  <Icone size={20} className="shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{libelle}</span>
+                </Link>
+              </li>
+            );
+          }
           const ouvert = choix[id] ?? onglets.some((o) => estActif(o.href));
           return (
             <li key={id}>

@@ -1,12 +1,25 @@
-import { BookUser, FolderLock, UserRound, type LucideIcon } from "lucide-react";
+import { BookUser, CalendarClock, FolderLock, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 export type Onglet = { href: string; libelle: string; icone: LucideIcon; roles: Role[] };
-export type Module = { id: string; libelle: string; description: string; icone: LucideIcon; onglets: Onglet[] };
+/**
+ * Deux formes de module :
+ * - avec `onglets` : pas de page propre, le menu latéral et l'accueil listent ses sous-onglets ;
+ * - avec `href` : une entrée unique vers la page d'accueil du module, qui gère elle-même
+ *   ses sous-onglets internes dans `src/modules/<module>/` (sans toucher à `src/core/`).
+ */
+export type Module = {
+  id: string;
+  libelle: string;
+  description: string;
+  icone: LucideIcon;
+  onglets: Onglet[];
+  href?: string;
+  roles?: Role[];
+};
 
 const TOUS: Role[] = ["RH_ADMIN", "MANAGER", "COLLABORATEUR"];
 
-/** Un module n'a pas de page propre : il regroupe ses sous-onglets (menu latéral et accueil). */
 const MODULES: Module[] = [
   {
     id: "administration-personnel",
@@ -18,10 +31,28 @@ const MODULES: Module[] = [
       { href: "/administration/annuaire", libelle: "Annuaire", icone: BookUser, roles: ["RH_ADMIN", "MANAGER"] },
     ],
   },
+  {
+    id: "recrutement",
+    libelle: "Recrutement",
+    description: "Offres, candidats et embauches",
+    icone: UserPlus,
+    href: "/recrutement",
+    roles: TOUS,
+    onglets: [],
+  },
+  {
+    id: "gta",
+    libelle: "GTA",
+    description: "Gestion des temps et des activités",
+    icone: CalendarClock,
+    href: "/gta",
+    roles: TOUS,
+    onglets: [],
+  },
 ];
 
 /** Confort d'affichage uniquement : chaque page revérifie les droits côté serveur. */
 export const modulesPour = (role: Role): Module[] =>
-  MODULES.map((m) => ({ ...m, onglets: m.onglets.filter((o) => o.roles.includes(role)) })).filter(
-    (m) => m.onglets.length > 0,
+  MODULES.map((m) => ({ ...m, onglets: m.onglets.filter((o) => o.roles.includes(role)) })).filter((m) =>
+    m.href ? (m.roles ?? TOUS).includes(role) : m.onglets.length > 0,
   );

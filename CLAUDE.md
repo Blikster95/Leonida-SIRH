@@ -2,6 +2,10 @@
 
 > Architecture modulaire stricte : Chaque onglet/module est isolé dans `src/modules/<nom-du-module>/`. À chaque nouveau prompt, interviens UNIQUEMENT dans le ou les dossiers de modules explicitement mentionnés par l'utilisateur. Ne modifie jamais les autres dossiers de modules existants, sauf pour enregistrer l'entrée du menu ou un workflow explicite. Ne fais JAMAIS de git push automatique : attends toujours la validation locale de l'utilisateur.
 
+> Journalisation des prompts : À chaque nouvelle demande ou modification fonctionnelle de l'utilisateur, ajoute automatiquement à la fin de `HISTORIQUE_PROMPTS.md` la date, le titre court de la demande, le prompt exact tel qu'il a été envoyé, et un résumé en 2 lignes des fichiers ou fonctionnalités modifiés.
+
+Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
+
 ## Structure
 
 - `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`). Ne dépend d'aucun module.
@@ -18,5 +22,40 @@
 2. Créer la route dans `src/app/(app)/<route>/`, qui réexporte depuis `@/modules/<nom>`.
 3. Ajouter l'entrée du menu dans `src/core/navigation/menu.ts`.
 4. Vérifier l'identité et le rôle (`@/core/auth/session`) dans chaque lecture et écriture du module.
+
+## Modules
+
+| Module | Dossier | Route | Entrée de menu |
+| --- | --- | --- | --- |
+| Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | sous-onglets déclarés dans `menu.ts` |
+| Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
+| GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
+
+## Base de données universelle (`employees`)
+
+- La base Supabase est commune aux 3 modules (Administration du personnel, Recrutement, GTA).
+- La table centrale des salariés, appelée `employees` dans les spécifications, est en base `public.collaborateurs`.
+  Correspondance des colonnes : `employee_id` = `id_collaborateur`, `manager_id` = `id_manager`,
+  service = `code_service`, date d'entrée = `date_embauche`.
+- Tous les modules lisent l'identité, le service, le manager et la date d'entrée depuis cette table centrale,
+  sans jamais dupliquer ces informations ailleurs.
+- Chaque développeur crée librement ses propres tables métier dans son module (migrations dans `supabase/migrations/`),
+  reliées à la table centrale uniquement par une clé étrangère vers `public.collaborateurs (id_collaborateur)`.
+- Tout salarié ajouté dans la table centrale (depuis l'ADP ou par conversion d'un candidat recruté) doit être
+  pris en compte automatiquement par la GTA : la GTA lit toujours la liste des salariés depuis la table centrale,
+  jamais depuis une copie.
+
+## Navigation autonome
+
+- `src/core/navigation/menu.ts` ne contient qu'une entrée principale par module (Recrutement et GTA : un `href`).
+- Chaque module gère ses propres sous-onglets internes dans son dossier `src/modules/<module>/`, sans modifier `src/core/`.
+  Les routes de ces sous-onglets se créent sous `src/app/(app)/<route-du-module>/` et réexportent depuis le `index.ts` du module.
+
+## Règle spécifique au module GTA (phase de développement)
+
+- Pendant toute la création du module GTA, la vue et l'accès sont identiques pour tous les collaborateurs connectés :
+  aucune restriction par rôle à implémenter pour l'instant. Seule la connexion est exigée (`exigerUtilisateur()`).
+- Les permissions par rôle (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`) seront définies et ajoutées uniquement
+  une fois le module GTA finalisé.
 
 @AGENTS.md
