@@ -8,7 +8,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`). Ne dépend d'aucun module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.
   Son `index.ts` est sa seule porte d'entrée.
 - `src/workflows/` : flux explicites reliant deux modules, via leurs `index.ts`.
@@ -50,6 +50,25 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 - `src/core/navigation/menu.ts` ne contient qu'une entrée principale par module (Recrutement et GTA : un `href`).
 - Chaque module gère ses propres sous-onglets internes dans son dossier `src/modules/<module>/`, sans modifier `src/core/`.
   Les routes de ces sous-onglets se créent sous `src/app/(app)/<route-du-module>/` et réexportent depuis le `index.ts` du module.
+
+## Alertes multi-modules (`src/core/alertes/`)
+
+- Table `public.alertes` (migration `0003_alertes.sql`) : une ligne par destinataire (`id_destinataire` → `id_collaborateur`),
+  module d'origine (`ADP`, `GTA`, `RECRUTEMENT`), niveau (`ROUGE`, `ORANGE`, `VERT`), intitulé, lien interne,
+  `genere_le`, `lu`, `deleted_at` (corbeille).
+- Créer une alerte depuis un module : `import { creerAlerte } from "@/core/alertes"` (côté serveur uniquement).
+  Le lien doit être un chemin interne (« /gta/... ») ; aucun module ne lit ni n'écrit la table directement.
+  Champs mail (migration `0004_alertes_messages.sql`) : `corps`, `id_expediteur` (null = « Notification auto »), `ids_copie` (Cc).
+- Barre supérieure : 3 pastilles (non lues par niveau) et « Mes échanges » (`/mes-echanges` : réception et corbeille).
+  Bulle : intitulé sur 2 lignes de 20 caractères, sans couper de mot, terminé par `...` si trop long (`decouperIntitule`).
+- La bulle ne montre que les notifications non lues. Au clic, la notification passe en lu (elle quitte la bulle et
+  le compteur baisse) et s'ouvre dans « Mes échanges » (`/mes-echanges?id=…`), sur la page de la liste qui la contient. Le lien cible (`lien`) est conservé en base mais n'est plus affiché.
+- « Mes échanges » ouvre chaque message en lecture complète (Objet, De, À, Cc, date, corps), y compris en corbeille.
+  Liste paginée à 10 messages par page (`?page=`), en réception comme en corbeille.
+  « Répondre » / « Répondre à tous » sont bloqués pour une « Notification auto » ; l'envoi des réponses reste à paramétrer.
+  Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
+  encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
+- La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
 
 ## Règle spécifique au module GTA (phase de développement)
 

@@ -323,3 +323,136 @@ Vérifie que le build passe sans erreur, mais ne fais pas de `git push` automati
 
 **Résumé :** `menu.ts`, `Navigation.tsx` et `CarteModule.tsx` (core) acceptent un module à entrée unique (`href`) ; ajout de Recrutement et GTA, avec pages d'accueil minimales dans `src/modules/recrutement/` et `src/modules/gta/` et routes `/recrutement`, `/gta`.
 `CLAUDE.md` : règles base universelle (`employees` = `public.collaborateurs`), navigation autonome et GTA sans rôles pendant le développement. ADP inchangé ; lint et build OK.
+---
+
+## 19. 2026-12-04 — Système d'alertes multi-modules et « Mes échanges »
+
+````text
+Crée l'architecture et l'interface préparatoire d'un système d'alertes multi-modules (prévu pour recevoir plus tard des alertes de l'ADP, de la GTA et du Recrutement), sans développer encore les pages cibles ni les règles métier qui génèrent ces alertes.
+
+1. Architecture de données prête pour les 3 modules :
+
+Prépare la structure de données (et la table/migration Supabase si nécessaire) capable de stocker des alertes avec : un identifiant, le module d'origine (ADP, GTA, ou Recrutement), le niveau d'urgence (rouge, orange, vert), un intitulé texte, une URL/lien cible (prévu pour rediriger plus tard vers l'élément concerné), la date et l'heure exactes de génération, un état lu / non lu, et un champ deleted_at (date/heure de suppression pour la corbeille).
+
+Mets en place une fonction réutilisable propre pour que, plus tard, n'importe quel module puisse facilement créer une alerte.
+
+2. Les 3 icônes d'alertes dans la barre supérieure globale (src/core/) :
+
+Affiche en permanence sur toutes les pages du site, tout en haut au centre de la barre supérieure (sur la même ligne que le bouton mode clair/nuit, mais au milieu), 3 petites icônes / pastilles côte à côte : Rouge, Orange et Verte (avec leur compteur).
+
+Au clic, ouvre une bulle déroulante (popover) avec ascenseur vertical (scrollable) affichant les alertes actives sous forme de petits rectangles empilés :
+
+Format strict du texte : Pas de titre séparé, uniquement l'intitulé de l'alerte affiché sur 2 lignes maximum de 15 caractères par ligne (30 caractères max au total). Si l'intitulé dépasse 30 caractères, il est coupé net au 15e caractère de la 2e ligne (sans points de suspension ni débordement).
+
+Affiche la date et l'heure exactes de génération de l'alerte.
+
+Au clic sur une alerte : elle passe en lu et déclenche la redirection vers son lien cible (pour l'instant, prévoir la mécanique de navigation vers le lien prévu même si la page n'est pas encore développée).
+
+3. Onglet compact « Mes échanges » (façon boîte mail) :
+
+Ajoute juste à côté des 3 icônes (dans la même barre supérieure) un petit lien / onglet compact de la taille d'une icône de favoris Chrome nommé Mes échanges.
+
+Au clic sur Mes échanges, ouvre une vue dédiée faisant office de boîte mail qui répertorie l'intégralité des alertes avec :
+
+Deux vues / onglets internes : Boîte de réception et Corbeille.
+
+Dans la Boîte de réception : affichage clair de toutes les alertes non supprimées avec un visuel distinct entre lu et non lu (ex. fond/texte en gras + indicateur pour non lu), la date/heure de génération, le clic vers le lien cible, et un bouton pour supprimer (envoyer à la corbeille).
+
+Dans la Corbeille : affichage visuel uniquement des alertes supprimées. Les alertes restent conservées dans la corbeille pendant 30 jours puis sont automatiquement supprimées définitivement passé ce délai (gérer le filtrage/nettoyage automatique à J+30). Aucun bouton ni aucune action ne doit permettre de vider la corbeille ou de supprimer manuellement un élément depuis la corbeille (impossible pour tous les utilisateurs).
+
+Ajoute 4 à 5 alertes d'exemple fictives (dont certaines dépassant 30 caractères pour tester la coupure nette au 15e caractère de la 2e ligne, ainsi qu'une alerte déjà placée dans la corbeille) pour vérifier immédiatement le rendu.
+````
+
+**Résumé :** migration `0003_alertes.sql` (table `alertes` + 5 exemples par compte, dont 1 en corbeille) et socle `src/core/alertes/` (`creerAlerte`, lecture avec purge J+30, actions lire/supprimer).
+Barre supérieure : 3 pastilles avec bulle (coupure 2 × 15 caractères) et lien « Mes échanges » vers `/mes-echanges` (réception / corbeille en lecture seule) ; règles ajoutées dans `CLAUDE.md`.
+
+---
+
+## 20. 2026-12-04 — Découpage 2×20 et lecture façon e-mail dans « Mes échanges »
+
+````text
+pporte les deux améliorations suivantes au système d'alertes et à l'onglet « Mes échanges » dans `src/core/`, sans toucher aux dossiers des modules métier :
+1. Formatage strict du texte dans la bulle déroulante des notifications (les 3 icônes) :
+
+* Passe la limite à 20 caractères maximum par ligne sur 2 lignes maximum.
+* Règle de coupure entre la ligne 1 et la ligne 2 : Un mot ne doit jamais être coupé en deux entre la 1re et la 2e ligne. Si un mot dépasse les 20 caractères de la ligne 1, il doit basculer en entier au début de la 2e ligne.
+* Règle de coupure à la fin de la ligne 2 : Un mot ne doit jamais être coupé à la fin de la 2e ligne. Si l'ajout du mot suivant fait dépasser la limite des 20 caractères sur la 2e ligne, ce mot doit disparaître complètement et être remplacé par `...` à la fin de la 2e ligne (en veillant à ce que la ligne 2 avec `...` ne dépasse pas 20 caractères).
+
+2. Ouverture des messages façon e-mail dans « Mes échanges » (Boîte de réception ET Corbeille) :
+
+* Lorsqu'on clique sur un message dans la Boîte de réception ou dans la Corbeille, il doit s'ouvrir en vue lecture complète (panneau de lecture façon client mail) pour permettre sa consultation intégrale, y compris pour les messages situés dans la corbeille.
+* L'en-tête du message ouvert doit afficher clairement les champs d'un vrai mail :
+   * Objet : l'intitulé complet de l'alerte/du message.
+   * Expéditeur : `Notification auto` (avec le badge du module d'origine : `ADP`, `GTA` ou `Recrutement`) pour les alertes générées automatiquement.
+   * Destinataire (`À`) : le destinataire du message.
+   * Copie (`Cc`) : les personnes en copie (afficher `Aucune` ou la liste des personnes en copie).
+   * Date et heure exactes de réception.
+   * Corps du message complet en dessous.
+* Bouton « Répondre » : prévois l'interface et la mécanique d'un bouton « Répondre » (et « Répondre à tous »), mais désactive/bloque ce bouton pour tout message de type `Notification auto` avec une mention claire indiquant qu'il est impossible de répondre à une notification automatique (cela sera paramétré plus tard).
+* Corbeille : les messages dans la corbeille sont donc ouvrables et consultables comme dans la boîte de réception, mais il reste strictement impossible de les supprimer définitivement ou de vider la corbeille manuellement (suppression automatique uniquement au bout de 30 jours).
+* Mets à jour les données d'exemple fictives avec des textes variés (dont des mots longs et des phrases dépassant 40 caractères) pour vérifier immédiatement le découpage propre sur 2×20 caractères avec `...` ainsi que l'ouverture façon mail dans la boîte de réception et la corbeille.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` (et `supabase/` si tu ajoutes les colonnes nécessaires). Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** `decouperIntitule` coupe sur 2 × 20 caractères par mots avec `...` ; migration `0004_alertes_messages.sql` (corps, expéditeur, Cc, nouveaux exemples + message manager).
+« Mes échanges » : panneau de lecture (Objet, De + badge module, À, Cc, date, corps) en réception et corbeille, Répondre / Répondre à tous bloqués pour les notifications auto.
+
+---
+
+## 21. 2026-12-04 — Bulle vers « Mes échanges » et pagination
+
+````text
+Apporte les 3 corrections suivantes au système de notifications et à l'onglet « Mes échanges » dans `src/core/`, sans toucher aux dossiers des modules métier :
+1. Supprimer le bouton / lien « Ouvrir l'élément concerné » :
+
+* Retire complètement le bouton ou lien « Ouvrir l'élément concerné » de la vue lecture des messages, aussi bien dans la Boîte de réception que dans la Corbeille.
+
+2. Redirection au clic sur une notification de la bulle :
+
+* Lorsqu'on clique sur une notification dans la bulle déroulante des 3 icônes (Rouge, Orange, Vert), cela doit ouvrir directement l'onglet « Mes échanges » et sélectionner/afficher immédiatement le mail correspondant à cette notification (tout en la passant à l'état `lu`), au lieu d'essayer de rediriger vers une autre page du site.
+
+3. Pagination dans « Mes échanges » (10 mails par page) :
+
+* Ajoute un système de pagination affichant 10 mails maximum par page dans la liste des messages (pour la Boîte de réception comme pour la Corbeille), avec des contrôles clairs en bas de liste (`Page précédente`, numéro de page / total de pages, `Page suivante`).
+* Si tu peux, ajoute suffisamment d'exemples fictifs (par exemple 12 à 15 messages) pour que je puisse vérifier immédiatement le passage à la page 2.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/`. Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** `src/core/alertes/` : lien « Ouvrir l'élément concerné » retiré, clic dans la bulle = message lu et ouvert dans « Mes échanges » (bonne page), pagination à 10 par page.
+Migration `0005_alertes_exemples_pagination.sql` : 8 notifications fictives de plus par compte (15 messages au total). Aucun module modifié.
+
+---
+
+## 22. 2026-12-04 — Bulle des non lues et réponse À / Cc / Cci avec auto-complétion
+
+````text
+Apporte les deux évolutions suivantes au système de notifications et à l'onglet « Mes échanges » dans `src/core/`, sans toucher aux dossiers des modules métier :
+1. Disparition de la notification dans la bulle après le clic :
+
+* Lorsqu'on clique sur une notification dans la bulle déroulante des 3 icônes (Rouge, Orange, Vert), en plus d'ouvrir l'onglet « Mes échanges » directement sur le mail correspondant :
+   * La notification passe à l'état `lu`.
+   * Elle disparaît immédiatement de la bulle déroulante (et décrémente donc le compteur de la pastille de couleur correspondante).
+   * Elle reste en revanche bien conservée et consultable dans la Boîte de réception de « Mes échanges » (en tant que message lu).
+
+2. Champs de destinataires (`À`, `Cc`, `Cci`) et auto-complétion lors de la réponse à un message :
+
+* Lorsqu'on clique sur « Répondre » (ou « Répondre à tous ») sur un message éligible, affiche une zone de rédaction comprenant clairement les trois lignes :
+   * `À` : destinataire(s) principal(aux).
+   * `Cc` : personnes en copie.
+   * `Cci` : personnes en copie cachée.
+* Chacune de ces trois lignes doit permettre d'ajouter et de retirer plusieurs personnes sous forme de badges/étiquettes (chips).
+* Auto-complétion progressive dès le 3e caractère (salariés actifs uniquement) :
+   * Seules les personnes encore présentes dans l'entreprise apparaissent dans les suggestions (exclure automatiquement tous les salariés sortis / inactifs de la table centrale `employees`, et prévoir quelques salariés actifs et sortis de démonstration si la base est vide).
+   * Tant que l'utilisateur a tapé moins de 3 caractères dans un champ (`À`, `Cc` ou `Cci`), aucune suggestion ne s'affiche.
+   * À partir du 3e caractère saisi, affiche une liste déroulante contenant uniquement les salariés actifs dont le prénom ou le nom commence par la chaîne tapée (insensible à la casse et aux accents), triée automatiquement par ordre alphabétique (ex. taper `Sof` propose `Sofiane...`, `Sofie...`, puis `Sofia` affine pour ne garder que `Sofiane...`, et ainsi de suite à chaque caractère ajouté).
+* Rappel des règles conservées :
+   * Le bouton « Répondre » reste désactivé/bloqué sur les messages de type `Notification auto`.
+   * Ajoute au moins 1 ou 2 messages fictifs envoyés par un collègue (hors `Notification auto`) dans la boîte de réception pour que je puisse tester immédiatement le clic sur « Répondre » et l'auto-complétion sur `À`, `Cc` et `Cci`.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` (en lisant la table `employees` en lecture seule pour l'auto-complétion). Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** `src/core/alertes/` : la bulle ne montre que les non lues ; nouvelle zone de réponse `Redaction.tsx` (badges À/Cc/Cci) et recherche `recherche.ts` (salariés présents, dès 3 caractères, sans accents).
+Migration `0006_alertes_message_collegue.sql` : un message fictif d'un collègue (avec un Cc) par compte. Aucun module modifié.

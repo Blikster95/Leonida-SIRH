@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
+import { BarreAlertes } from "@/core/alertes/BarreAlertes";
 import { Avatar } from "./Avatar";
 import { BoutonTheme } from "./BoutonTheme";
 import { Logo } from "./Logo";
@@ -12,6 +13,13 @@ export default async function CoquilleApplication({ children }: { children: Reac
   const u = await exigerUtilisateur();
   return (
     <div className="min-h-dvh lg:pl-72">
+      {/* Barre supérieure globale : alertes au centre, mode clair/sombre à droite. */}
+      <div className="sticky top-0 z-30 flex items-center justify-center border-b border-bord bg-fond px-4 py-2 lg:border-b-0">
+        <BarreAlertes idUtilisateur={u.id} />
+        <div className="absolute top-1/2 right-4 -translate-y-1/2">
+          <BoutonTheme />
+        </div>
+      </div>
       <aside className="flex flex-col border-b border-bord bg-surface px-4 py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6">
         <div className="mb-4 flex lg:mb-10">
           <Link
@@ -39,9 +47,6 @@ export default async function CoquilleApplication({ children }: { children: Reac
           </form>
         </div>
       </aside>
-      <div className="absolute top-5 right-4 z-30 lg:sticky lg:top-0 lg:right-0 lg:flex lg:justify-end lg:bg-fond lg:px-4 lg:py-2">
-        <BoutonTheme />
-      </div>
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:pt-2 lg:pb-8">{children}</main>
     </div>
   );
