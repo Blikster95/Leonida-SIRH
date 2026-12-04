@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight, Inbox, Reply, ReplyAll, Trash2 } from "lucide-react";
+import { ArrowLeft, Inbox, Reply, ReplyAll, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ouvrirMessage, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
@@ -12,6 +12,7 @@ import {
   EXPEDITEUR_AUTO,
   JOURS_CORBEILLE,
   LIBELLES_NIVEAU,
+  numerosDePage,
   type Alerte,
   type Message,
   type Personne,
@@ -184,23 +185,29 @@ function PanneauLecture({
   idUtilisateur: number;
 }) {
   const auto = m.expediteur === null;
+  // Réponse impossible : message en corbeille (lecture seule) ou notification automatique.
+  const blocage = m.dansCorbeille
+    ? "Impossible de répondre à un message de la corbeille."
+    : auto
+      ? "Impossible de répondre à une notification automatique."
+      : null;
   return (
     <article className="rounded-2xl border border-bord bg-surface" aria-labelledby="objet-message">
       <div className="flex flex-wrap items-center gap-2 border-b border-bord px-5 py-3">
         <Link href={url(vue, page > 1 ? { page: String(page) } : {})} className="mr-auto inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte lg:hidden">
           <ArrowLeft size={16} aria-hidden="true" /> Retour
         </Link>
-        <BoutonReponse auto={auto} href={url(vue, { id: String(m.id), repondre: "un" })} icone={<Reply size={16} aria-hidden="true" />}>
+        <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "un" })} icone={<Reply size={16} aria-hidden="true" />}>
           Répondre
         </BoutonReponse>
-        <BoutonReponse auto={auto} href={url(vue, { id: String(m.id), repondre: "tous" })} icone={<ReplyAll size={16} aria-hidden="true" />}>
+        <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "tous" })} icone={<ReplyAll size={16} aria-hidden="true" />}>
           Répondre à tous
         </BoutonReponse>
         {!m.dansCorbeille && <BoutonCorbeille alerte={m} page={page} avecTexte />}
       </div>
-      {auto && (
+      {blocage && (
         <p role="note" className="border-b border-bord bg-surface-2 px-5 py-2 text-xs text-texte-2">
-          Impossible de répondre à une notification automatique.
+          {blocage}
         </p>
       )}
 
@@ -232,7 +239,7 @@ function PanneauLecture({
 
       <div className="px-5 py-5 text-sm leading-6 whitespace-pre-line">{m.corps || <span className="text-texte-2">(Message sans contenu)</span>}</div>
 
-      {repondre && !auto && <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} />}
+      {repondre && !blocage && <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} />}
     </article>
   );
 }
@@ -246,12 +253,12 @@ function Champ({ nom, children }: { nom: string; children: React.ReactNode }) {
   );
 }
 
-/** Désactivé (et non cliquable) pour une notification automatique. */
-function BoutonReponse({ auto, href, icone, children }: { auto: boolean; href: string; icone: React.ReactNode; children: React.ReactNode }) {
+/** Désactivé (et non cliquable) dès qu'un motif de blocage existe (corbeille, notification automatique). */
+function BoutonReponse({ blocage, href, icone, children }: { blocage: string | null; href: string; icone: React.ReactNode; children: React.ReactNode }) {
   const classes = "inline-flex h-9 items-center gap-2 rounded-lg border border-bord px-3 text-sm";
-  if (auto) {
+  if (blocage) {
     return (
-      <button type="button" disabled title="Impossible de répondre à une notification automatique" className={`${classes} cursor-not-allowed text-texte-2 opacity-50`}>
+      <button type="button" disabled title={blocage} className={`${classes} cursor-not-allowed text-texte-2 opacity-50`}>
         {icone}
         {children}
       </button>
@@ -283,33 +290,32 @@ function Brouillon({ message: m, tous, annuler, idUtilisateur }: { message: Mess
     />
   );
 }
-/** Contrôles en bas de liste : page précédente, « Page n / total », page suivante. */
+/** Pagination « annuaire » : numéros cliquables par fenêtres de 3 pages, « ... » entre les sauts. */
 function Pagination({ page, pages, lien }: { page: number; pages: number; lien: (n: number) => string }) {
-  const bouton = "inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-bord px-2 text-xs";
-  const inactif = `${bouton} cursor-not-allowed text-texte-2 opacity-50`;
   return (
-    <nav aria-label="Pagination des messages" className="mt-3 flex items-center justify-between gap-2">
-      {page > 1 ? (
-        <Link href={lien(page - 1)} className={`${bouton} hover:bg-surface-2`}>
-          <ChevronLeft size={16} aria-hidden="true" /> Page précédente
-        </Link>
-      ) : (
-        <span aria-disabled="true" className={inactif}>
-          <ChevronLeft size={16} aria-hidden="true" /> Page précédente
-        </span>
-      )}
-      <span className="text-xs whitespace-nowrap text-texte-2" aria-current="page">
-        Page {page} / {pages}
-      </span>
-      {page < pages ? (
-        <Link href={lien(page + 1)} className={`${bouton} hover:bg-surface-2`}>
-          Page suivante <ChevronRight size={16} aria-hidden="true" />
-        </Link>
-      ) : (
-        <span aria-disabled="true" className={inactif}>
-          Page suivante <ChevronRight size={16} aria-hidden="true" />
-        </span>
-      )}
+    <nav aria-label="Pagination des messages" className="mt-3">
+      <ul className="flex flex-wrap items-center justify-center gap-0.5">
+        {numerosDePage(page, pages).map((n, i) =>
+          n === "..." ? (
+            <li key={`saut-${i}`} aria-hidden="true" className="px-0.5 text-xs text-texte-2">
+              ...
+            </li>
+          ) : (
+            <li key={n}>
+              <Link
+                href={lien(n)}
+                aria-label={`Page ${n} sur ${pages}`}
+                aria-current={n === page ? "page" : undefined}
+                className={`grid h-7 min-w-7 place-items-center rounded-md border px-1 text-xs tabular-nums ${
+                  n === page ? "border-accent bg-surface-2 font-semibold text-texte" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
+                }`}
+              >
+                {n}
+              </Link>
+            </li>
+          ),
+        )}
+      </ul>
     </nav>
   );
 }

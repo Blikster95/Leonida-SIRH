@@ -32,6 +32,20 @@ export type Message = Alerte & {
   dansCorbeille: boolean;
 };
 
+/**
+ * Numéros de pagination « annuaire » : 3 premières pages, 3 dernières, et la page active ± 1.
+ * « ... » marque chaque saut entre deux numéros non consécutifs ; jusqu'à 6 pages, tous les numéros.
+ * Ex. sur 20 pages : page 1 -> 1 2 3 ... 18 19 20 ; page 6 -> 1 2 3 ... 5 6 7 ... 18 19 20 ; page 4 -> 1 2 3 4 5 ... 18 19 20.
+ */
+export function numerosDePage(page: number, total: number): (number | "...")[] {
+  const pages = new Set<number>();
+  for (const n of [1, 2, 3, total - 2, total - 1, total, page - 1, page, page + 1]) {
+    if (n >= 1 && n <= total) pages.add(n);
+  }
+  const tries = [...pages].sort((a, b) => a - b);
+  return tries.flatMap((n, i) => (i > 0 && n - tries[i - 1] > 1 ? (["...", n] as const) : [n]));
+}
+
 /** Auto-complétion des destinataires : nombre minimal de caractères saisis. */
 export const MIN_RECHERCHE = 3;
 /** « Éloïse » -> « eloise » : comparaison insensible à la casse et aux accents. */

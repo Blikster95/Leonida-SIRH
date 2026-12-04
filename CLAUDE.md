@@ -64,7 +64,9 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 - La bulle ne montre que les notifications non lues. Au clic, la notification passe en lu (elle quitte la bulle et
   le compteur baisse) et s'ouvre dans « Mes échanges » (`/mes-echanges?id=…`), sur la page de la liste qui la contient. Le lien cible (`lien`) est conservé en base mais n'est plus affiché.
 - « Mes échanges » ouvre chaque message en lecture complète (Objet, De, À, Cc, date, corps), y compris en corbeille.
-  Liste paginée à 10 messages par page (`?page=`), en réception comme en corbeille.
+  Liste paginée à 10 messages par page (`?page=`), en réception comme en corbeille, avec des numéros de page
+  par fenêtres de 3 (`numerosDePage` : 3 premières, 3 dernières, page active ± 1, `...` entre les sauts).
+- Aucune réponse possible depuis la corbeille, même pour un message de collègue (boutons et zone de rédaction bloqués).
   « Répondre » / « Répondre à tous » sont bloqués pour une « Notification auto » ; l'envoi des réponses reste à paramétrer.
   Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
   encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.

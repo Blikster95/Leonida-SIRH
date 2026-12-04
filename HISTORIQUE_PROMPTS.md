@@ -456,3 +456,31 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` (en lisa
 
 **Résumé :** `src/core/alertes/` : la bulle ne montre que les non lues ; nouvelle zone de réponse `Redaction.tsx` (badges À/Cc/Cci) et recherche `recherche.ts` (salariés présents, dès 3 caractères, sans accents).
 Migration `0006_alertes_message_collegue.sql` : un message fictif d'un collègue (avec un Cc) par compte. Aucun module modifié.
+
+---
+
+## 23. 2026-12-04 — Pagination par numéros et réponse interdite depuis la corbeille
+
+````text
+Apporte les deux corrections suivantes à l'onglet « Mes échanges » dans `src/core/`, sans toucher aux dossiers des modules métier :
+1. Pagination de type « annuaire » avec fenêtres de 3 pages et points de suspension (`...`) :
+
+* Remplace la pagination simple par une pagination cliquable par numéros de page fonctionnant par groupes de 3 pages (tout en conservant l'affichage de 10 mails maximum par page) :
+   * Toujours afficher : les 3 premières pages (`1 2 3`) et les 3 dernières pages (ex. `18 19 20`), avec une fenêtre glissante de 3 pages autour de la page active (`page - 1`, `page`, `page + 1`).
+   * Séparateurs `...` : Insère `...` partout où il y a un saut entre deux blocs de numéros non consécutifs.
+   * Exemples de rendu attendu (sur 20 pages) :
+      * En page 1 : `1 2 3 ... 18 19 20`
+      * En page 6 : `1 2 3 ... 5 6 7 ... 18 19 20`
+      * En page 4 : `1 2 3 4 5 ... 18 19 20` (fusion propre sans doublon ni `...` inutile quand les blocs se touchent)
+      * Si le nombre total de pages est inférieur ou égal à 6, afficher simplement tous les numéros de page sans `...`.
+   * Ajoute suffisamment de messages d'exemple fictifs (par exemple 65 à 75 mails) pour pouvoir tester immédiatement les sauts de pages, l'affichage `1 2 3 ... 5 6 7 ... 8 9 10` et le clic sur chaque numéro.
+
+2. Interdiction de répondre aux mails situés dans la Corbeille :
+
+* Lorsqu'un message est ouvert depuis la Corbeille, il reste consultable en lecture seule mais il doit être strictement impossible d'y répondre : masque ou désactive complètement les boutons « Répondre » et « Répondre à tous » (ainsi que la zone de rédaction) pour tout message consulté dans la Corbeille, même s'il s'agit d'un message d'un collègue.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/`. Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** `src/core/alertes/` : pagination par numéros (`numerosDePage` : 3 premières, 3 dernières, page ± 1, `...`) et réponse bloquée pour tout message en corbeille.
+Migration `0007_alertes_exemples_masse.sql` : 100 notifications (dont 10 en corbeille) + 1 message de collègue en corbeille pour les 3 comptes de démo. Aucun module modifié.
