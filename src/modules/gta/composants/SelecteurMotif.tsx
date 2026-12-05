@@ -9,6 +9,7 @@ import {
   Clock,
   GraduationCap,
   HeartHandshake,
+  Lock,
   House,
   Plane,
   Star,
@@ -26,6 +27,7 @@ import {
   type Nature,
   type TypeDemande,
 } from "../donnees/types";
+import type { Eligibilites } from "../donnees/eligibilite";
 
 const ICONES: Record<CleCategorie, LucideIcon> = {
   PRESENCE: House,
@@ -39,6 +41,9 @@ const CATEGORIES_ABSENCE = CATEGORIES.filter((c) => c.nature === "ABSENCE");
 
 /** Favoris du collaborateur et bascule (épingler / désépingler), partagés par tous les sélecteurs. */
 export type PropsFavoris = { favoris: readonly TypeDemande[]; onFavori: (t: TypeDemande) => void };
+
+/** Éligibilité de chaque motif pour le profil connecté : masqué, grisé avec sa raison, ou actif. */
+type PropsEligibilite = { eligibilites: Eligibilites };
 
 /** Courte indication à droite d'un motif : compteur débité ou justificatif attendu. */
 function indication(t: TypeDemande): { texte: string; fort: boolean } | null {
@@ -141,32 +146,55 @@ const PRESENCE: { type: TypeDemande; icone: LucideIcon; description: string }[] 
 ];
 
 /** « Présence & Activité » : Télétravail ou Heures supplémentaires, en cartes. */
-export function ChoixPresence({ valeur, onChange, ...favoris }: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris) {
+export function ChoixPresence({
+  valeur,
+  onChange,
+  eligibilites,
+  ...favoris
+}: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris & PropsEligibilite) {
   const id = useId();
+  // Heures supplémentaires masquées pour un stagiaire.
+  const cartes = PRESENCE.filter(({ type }) => eligibilites[type].etat !== "MASQUE");
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium">Motif</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PRESENCE.map(({ type, icone: Icone, description }) => (
-          <div
-            key={type}
-            className="relative flex items-start rounded-xl border border-bord-champ bg-fond transition-colors hover:border-accent/60 has-checked:border-accent has-checked:bg-accent/10 has-focus-visible:outline-2 has-focus-visible:outline-accent"
-          >
-            <label className="flex flex-1 cursor-pointer items-start gap-3 p-3 pr-1">
-              <input type="radio" name={`${id}-presence`} value={type} checked={valeur === type} onChange={() => onChange(type)} className="sr-only" />
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-alerte/15 text-alerte">
-                <Icone size={18} />
-              </span>
-              <span>
-                <span className="block text-sm font-medium">{LIBELLES_TYPE[type]}</span>
-                <span className="block text-xs text-texte-2">{description}</span>
-              </span>
-            </label>
-            <div className="p-1.5">
-              <Etoile type={type} {...favoris} />
+      <div className={`grid gap-3 ${cartes.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        {cartes.map(({ type, icone: Icone, description }) => {
+          const e = eligibilites[type];
+          const inactif = e.etat === "DESACTIVE";
+          return (
+            <div
+              key={type}
+              className={`relative flex items-start rounded-xl border border-bord-champ bg-fond transition-colors has-checked:border-accent has-checked:bg-accent/10 has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                inactif ? "opacity-55" : "hover:border-accent/60"
+              }`}
+            >
+              <label className={`flex flex-1 items-start gap-3 p-3 pr-1 ${inactif ? "cursor-not-allowed" : "cursor-pointer"}`}>
+                <input
+                  type="radio"
+                  name={`${id}-presence`}
+                  value={type}
+                  checked={valeur === type}
+                  disabled={inactif}
+                  onChange={() => onChange(type)}
+                  className="sr-only"
+                />
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-alerte/15 text-alerte">
+                  <Icone size={18} />
+                </span>
+                <span>
+                  <span className="block text-sm font-medium">{LIBELLES_TYPE[type]}</span>
+                  <span className="block text-xs text-texte-2">{e.etat === "DESACTIVE" ? e.raison : description}</span>
+                </span>
+              </label>
+              {(!inactif || favoris.favoris.includes(type)) && (
+                <div className="p-1.5">
+                  <Etoile type={type} {...favoris} />
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -176,7 +204,12 @@ export function ChoixPresence({ valeur, onChange, ...favoris }: { valeur: TypeDe
  * « Absence » : un bouton affiche le motif choisi et déroule sous lui les 4 catégories d'absence. Les motifs sont
  * des boutons radio natifs (flèches pour parcourir, Entrée ou Échap pour refermer), chacun avec son étoile ★.
  */
-export function SelecteurMotif({ valeur, onChange, ...favoris }: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris) {
+export function SelecteurMotif({
+  valeur,
+  onChange,
+  eligibilites,
+  ...favoris
+}: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris & PropsEligibilite) {
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -243,6 +276,9 @@ export function SelecteurMotif({ valeur, onChange, ...favoris }: { valeur: TypeD
       >
         {CATEGORIES_ABSENCE.map((c) => {
           const IconeCategorie = ICONES[c.cle];
+          // Motifs hors profil (ex. « Contrat école » hors alternance) retirés ; catégorie vide non affichée.
+          const types = c.types.filter((t) => eligibilites[t].etat !== "MASQUE");
+          if (types.length === 0) return null;
           return (
             <fieldset key={c.cle} className="mb-1 last:mb-0">
               <legend className="flex w-full items-center gap-2 px-2 pt-2 pb-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
@@ -250,19 +286,24 @@ export function SelecteurMotif({ valeur, onChange, ...favoris }: { valeur: TypeD
                 {c.libelle}
               </legend>
               <div className="space-y-0.5">
-                {c.types.map((t) => {
+                {types.map((t) => {
+                  const e = eligibilites[t];
+                  const inactif = e.etat === "DESACTIVE";
                   const info = indication(t);
                   return (
                     <div
                       key={t}
-                      className="group flex items-center gap-1 rounded-lg pr-1 text-sm text-texte-2 hover:bg-surface-2 hover:text-texte has-checked:bg-surface-2 has-checked:text-texte has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-accent"
+                      className={`group flex items-center gap-1 rounded-lg pr-1 text-sm text-texte-2 has-checked:bg-surface-2 has-checked:text-texte has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-accent ${
+                        inactif ? "" : "hover:bg-surface-2 hover:text-texte"
+                      }`}
                     >
-                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-2 py-2">
+                      <label className={`flex min-w-0 flex-1 items-center gap-3 px-2 py-2 ${inactif ? "cursor-not-allowed" : "cursor-pointer"}`}>
                         <input
                           type="radio"
                           name={`${id}-motif`}
                           value={t}
                           checked={valeur === t}
+                          disabled={inactif}
                           onChange={() => onChange(t)}
                           // Un clic de souris (detail > 0) choisit et referme ; les flèches du clavier ne font que parcourir.
                           onClick={(e) => {
@@ -274,19 +315,31 @@ export function SelecteurMotif({ valeur, onChange, ...favoris }: { valeur: TypeD
                           aria-hidden="true"
                           className="h-5 w-1 shrink-0 rounded-full bg-bord-champ group-has-checked:bg-(image:--degrade-v)"
                         />
-                        <span className="flex-1">{LIBELLES_TYPE[t]}</span>
-                        {info && (
-                          <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
-                              info.fort ? "border-alerte/50 bg-alerte/10 text-alerte" : "border-bord text-texte-2"
-                            }`}
-                          >
-                            {info.texte}
+                        <span className={`flex-1 ${inactif ? "opacity-55" : ""}`}>{LIBELLES_TYPE[t]}</span>
+                        {e.etat === "DESACTIVE" ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-bord px-2 py-0.5 text-[11px] text-texte-2">
+                            <Lock size={11} aria-hidden="true" />
+                            {e.raison}
                           </span>
+                        ) : (
+                          info && (
+                            <span
+                              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${
+                                info.fort ? "border-alerte/50 bg-alerte/10 text-alerte" : "border-bord text-texte-2"
+                              }`}
+                            >
+                              {info.texte}
+                            </span>
+                          )
                         )}
                         <Check size={16} aria-hidden="true" className="shrink-0 text-accent opacity-0 group-has-checked:opacity-100" />
                       </label>
-                      <Etoile type={t} {...favoris} />
+                      {/* Pas d'épinglage d'un motif grisé ; un favori déjà épinglé reste désépinglable. */}
+                      {!inactif || favoris.favoris.includes(t) ? (
+                        <Etoile type={t} {...favoris} />
+                      ) : (
+                        <span aria-hidden="true" className="size-8 shrink-0" />
+                      )}
                     </div>
                   );
                 })}

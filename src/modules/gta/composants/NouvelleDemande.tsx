@@ -28,12 +28,21 @@ import {
   type Nature,
   type TypeDemande,
 } from "../donnees/types";
+import { estActif, type Eligibilites } from "../donnees/eligibilite";
 import { basculerFavori } from "../donnees/favoris";
 import { DepotJustificatif } from "./DepotJustificatif";
 import { BarreFavoris, ChoixNature, ChoixPresence, SelecteurMotif, type PropsFavoris } from "./SelecteurMotif";
 
-/** `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés. */
-type Props = { disponible: Disponible; existantes: (Periode & { id: number })[]; fermetures: JourFerme[] };
+/**
+ * `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés.
+ * `eligibilites` : motifs actifs, grisés ou masqués selon le profil (calculés côté serveur, recontrôlés à l'envoi).
+ */
+type Props = {
+  disponible: Disponible;
+  existantes: (Periode & { id: number })[];
+  fermetures: JourFerme[];
+  eligibilites: Eligibilites;
+};
 
 /** Bouton « + Nouvelle demande » et sa modale (<dialog> natif : piège de focus et touche Échap inclus). */
 export function NouvelleDemande({ favoris: favorisInitiaux, ...props }: Props & { favoris: TypeDemande[] }) {
@@ -91,10 +100,13 @@ function Formulaire({
   disponible,
   existantes,
   fermetures: joursFermes,
+  eligibilites,
   favoris,
   onFavori,
   fermer,
 }: Props & PropsFavoris & { fermer: () => void }) {
+  // Un favori épinglé mais non éligible pour ce profil (contrat, ancienneté, solde CET) n'apparaît pas dans la barre.
+  const favorisEligibles = favoris.filter((t) => estActif(eligibilites, t));
   const id = useId();
   const fermetures = useMemo(() => versFermetures(joursFermes), [joursFermes]);
   const [etat, soumettre, enCours] = useActionState<EtatSoumission, FormData>(creerDemande, null);
@@ -179,12 +191,12 @@ function Formulaire({
       </div>
 
       <input type="hidden" name="type" value={type} />
-      <BarreFavoris favoris={favoris} valeur={type} onChoisir={choisirType} />
+      <BarreFavoris favoris={favorisEligibles} valeur={type} onChoisir={choisirType} />
       <ChoixNature nature={nature} onChange={choisirNature} />
       {nature === "PRESENCE" ? (
-        <ChoixPresence valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} />
+        <ChoixPresence valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} eligibilites={eligibilites} />
       ) : (
-        <SelecteurMotif valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} />
+        <SelecteurMotif valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} eligibilites={eligibilites} />
       )}
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">

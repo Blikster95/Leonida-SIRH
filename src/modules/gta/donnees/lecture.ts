@@ -2,7 +2,8 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { Disponible } from "./calendrier";
-import { FAVORIS_PAR_DEFAUT, HEURES_PAR_JOUR, TYPES_DEMANDE, type Demande, type Soldes, type TypeDemande } from "./types";
+import { favorisParDefaut, type ProfilEligibilite } from "./eligibilite";
+import { HEURES_PAR_JOUR, TYPES_DEMANDE, type Demande, type Soldes, type TypeDemande } from "./types";
 
 type Requeteur = Pick<PoolClient, "query">;
 
@@ -91,12 +92,28 @@ export async function lireSoldes(idCollaborateur: number, q: Requeteur = db()): 
   };
 }
 
-/** Motifs favoris du collaborateur (favoris par défaut s'il n'a rien enregistré). */
-export async function lireFavoris(idCollaborateur: number, q: Requeteur = db()): Promise<TypeDemande[]> {
+/**
+ * Profil d'éligibilité aux motifs : type de contrat et date d'entrée lus dans la table centrale,
+ * solde CET réel (0 sans ligne dans `gta_compteurs_cet`).
+ */
+export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteur = db()): Promise<ProfilEligibilite | null> {
+  const { rows } = await q.query<{ type_contrat: string; date_embauche: string; cet: string }>(
+    `select c.type_contrat, c.date_embauche::text as date_embauche, coalesce(e.solde_jours_cet, 0) as cet
+       from public.collaborateurs c
+       left join public.gta_compteurs_cet e on e.id_collaborateur = c.id_collaborateur
+      where c.id_collaborateur = $1`,
+    [idCollaborateur],
+  );
+  const l = rows[0];
+  return l ? { typeContrat: l.type_contrat, dateEmbauche: l.date_embauche, soldeCet: Number(l.cet) } : null;
+}
+
+/** Motifs favoris du collaborateur (favoris par défaut adaptés à son profil s'il n'a rien enregistré). */
+export async function lireFavoris(idCollaborateur: number, profil: ProfilEligibilite, q: Requeteur = db()): Promise<TypeDemande[]> {
   const { rows } = await q.query<{ types: string[] }>("select types from public.gta_favoris where id_collaborateur = $1", [
     idCollaborateur,
   ]);
-  if (!rows[0]) return [...FAVORIS_PAR_DEFAUT];
+  if (!rows[0]) return favorisParDefaut(profil);
   return rows[0].types.filter((t): t is TypeDemande => (TYPES_DEMANDE as readonly string[]).includes(t));
 }
 

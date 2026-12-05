@@ -199,11 +199,6 @@ export const COULEUR_ABSENT = "#8b93b8";
 export const libelleMotifEquipe = (m: MotifEquipe) => (m === "ABSENT" ? "Absent" : LIBELLES_TYPE[m]);
 export const couleurMotifEquipe = (m: MotifEquipe) => (m === "ABSENT" ? COULEUR_ABSENT : couleurDemande(m));
 
-/* ---------- Favoris ---------- */
-
-/** Favoris d'un collaborateur qui n'a encore rien épinglé ni désépinglé. */
-export const FAVORIS_PAR_DEFAUT: readonly TypeDemande[] = ["TELETRAVAIL", "CP", "RTT"];
-
 /** Couleur d'une demande au planning : celle de son type, sinon celle de sa catégorie. */
 export const couleurDemande = (t: TypeDemande): string =>
   (COULEURS_TYPE as Partial<Record<TypeDemande, string>>)[t] ?? categorieDe(t).couleur;

@@ -706,3 +706,24 @@ Ne touche pas encore à l'onglet « Infos utiles ». Teste le rendu sur localhos
 
 **Résumé :** `composants/PlanningUtilisateur.tsx` (« Mon planning » en calendrier mensuel, « Planning de mon équipe » en grille, fériés badgés, navigation `?planning=&mois=`, légende) et `donnees/planning.ts` (même manager, motifs masqués côté serveur).
 `donnees/types.ts` : liste blanche `MOTIFS_VISIBLES_EQUIPE`, « Absent » en couleur neutre ; `calendrier.ts` (`nomJourFerme`, `aujourdhui`) ; `AccueilGta.tsx` et `EspaceUtilisateur.tsx` branchés.
+
+---
+
+## 33. 2026-12-05 — GTA : éligibilité des motifs selon le profil (contrat, ancienneté, CET)
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules) et conserve strictement la charte graphique sombre « Aurore Numérique ».
+
+Inspecte d'abord les colonnes exactes de la table centrale des collaborateurs (type_contrat, date_entree, classification, temps_travail, etc.) ainsi que les compteurs lus par le module GTA, puis mets en place un filtrage d'éligibilité métier dans la modale « Nouvelle demande » (sélecteur de motifs + barre « Mes favoris » + validation serveur) :
+1. Contrat école (Alternants) : visible UNIQUEMENT si le collaborateur connecté est en contrat d'alternance (type_contrat contenant Alternance, Apprentissage ou Professionnalisation).
+2. Stagiaires (type_contrat contenant Stage / Stagiaire) : masquer les motifs incompatibles avec le statut stagiaire (RTT, Congé CET, Bilan de compétences, Heures supplémentaires).
+3. Règle d'ancienneté légale (12 mois minimum calculés depuis date_entree / date_embauche) : pour le Bilan de compétences et le Congé proche aidant, si le collaborateur a moins d'un an d'ancienneté, afficher le motif désactivé avec la mention « Requiert 1 an d'ancienneté » (ou le masquer s'il est stagiaire).
+4. Règle de compteur CET : si le solde CET du collaborateur est égal à 0, afficher « Congé CET » désactivé avec la mention « Solde CET à 0 j » afin d'éviter une saisie bloquée.
+5. Motifs universels : conserver visibles et actifs pour tous les salariés (hors restrictions ci-dessus) les CP, Télétravail, RTT, Récupération, RCE, Arrêt de travail, événements familiaux (mariage, décès, enfant malade), engagements civiques (garde nationale, pompier volontaire), accord handicap, formation payée, absence rémunérée et congé sans solde.
+6. Favoris : si un motif favori épinglé n'est pas éligible pour le profil connecté, le masquer automatiquement de la barre « Mes favoris » (et adapter les favoris par défaut : par exemple inclure « Contrat école » à la place de RTT pour un alternant).
+
+Teste sur localhost:3000 avec un compte CDI (ex. Pierre Blanc : "Contrat école" doit être masqué) et un compte Alternant de la base (le motif "Contrat école" doit apparaître), puis dis-moi quand c'est prêt.
+````
+
+**Résumé :** nouveau `donnees/eligibilite.ts` (règles pures : contrat, 12 mois depuis `date_embauche`, solde CET, favoris par défaut selon le profil) ; `lecture.ts` (`lireProfilEligibilite`), `actions.ts` (refus serveur d'un motif non éligible), `favoris.ts` (pas d'épinglage hors profil).
+`SelecteurMotif.tsx` / `NouvelleDemande.tsx` / `EspaceUtilisateur.tsx` : motifs masqués ou grisés avec leur raison, barre « Mes favoris » filtrée ; `FAVORIS_PAR_DEFAUT` retiré de `types.ts`.

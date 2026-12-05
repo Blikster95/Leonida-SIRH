@@ -1,4 +1,5 @@
-import { disponible, lireDemandes, lireFavoris, lireSoldes } from "../donnees/lecture";
+import { eligibilites } from "../donnees/eligibilite";
+import { disponible, lireDemandes, lireFavoris, lireProfilEligibilite, lireSoldes } from "../donnees/lecture";
 import { lireFermetures } from "../donnees/parametrage";
 import { formaterNombre } from "../donnees/types";
 import { Historique } from "./Historique";
@@ -8,13 +9,15 @@ import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur"
 
 /** Onglet par défaut : soldes du salarié connecté, nouvelle demande, historique personnel et planning. */
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
-  const [soldes, demandes, fermetures, favoris] = await Promise.all([
+  const [soldes, demandes, fermetures, profil] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
-    lireFavoris(idCollaborateur),
+    lireProfilEligibilite(idCollaborateur),
   ]);
-  if (!soldes) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
+  if (!soldes || !profil) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
+  // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
+  const favoris = await lireFavoris(idCollaborateur, profil);
 
   const actives = demandes
     .filter((d) => d.statut === "EN_ATTENTE" || d.statut === "VALIDEE")
@@ -39,7 +42,13 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
               Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
             </p>
           </div>
-          <NouvelleDemande disponible={disponible(soldes)} existantes={actives} fermetures={fermetures} favoris={favoris} />
+          <NouvelleDemande
+            disponible={disponible(soldes)}
+            existantes={actives}
+            fermetures={fermetures}
+            favoris={favoris}
+            eligibilites={eligibilites(profil)}
+          />
         </div>
         <Jauges soldes={soldes} />
       </section>

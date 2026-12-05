@@ -2,7 +2,9 @@
 
 import { db } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { FAVORIS_PAR_DEFAUT, TYPES_DEMANDE, type TypeDemande } from "./types";
+import { aujourdhuiParis, eligibilite, favorisParDefaut } from "./eligibilite";
+import { lireProfilEligibilite } from "./lecture";
+import { TYPES_DEMANDE, type TypeDemande } from "./types";
 
 /*
  * Motifs favoris du collaborateur connecté (`public.gta_favoris`). Sans ligne : favoris par défaut.
@@ -18,12 +20,19 @@ export async function basculerFavori(type: TypeDemande): Promise<TypeDemande[]> 
   const client = await db().connect();
   try {
     await client.query("begin");
+    const profil = await lireProfilEligibilite(u.id, client);
+    if (!profil) throw new Error("Salarié introuvable dans la table centrale");
     // Verrou : deux clics rapprochés ne s'écrasent pas.
     const { rows } = await client.query<{ types: string[] }>(
       "select types from public.gta_favoris where id_collaborateur = $1 for update",
       [u.id],
     );
-    const actuels = rows[0] ? valides(rows[0].types) : [...FAVORIS_PAR_DEFAUT];
+    const actuels = rows[0] ? valides(rows[0].types) : favorisParDefaut(profil);
+    // Désépingler reste toujours possible ; épingler un motif non éligible pour ce profil, jamais.
+    if (!actuels.includes(type) && eligibilite(type, profil, aujourdhuiParis()).etat !== "ACTIF") {
+      await client.query("rollback");
+      return actuels;
+    }
     const nouveaux = actuels.includes(type) ? actuels.filter((t) => t !== type) : [...actuels, type];
     await client.query(
       `insert into public.gta_favoris (id_collaborateur, types) values ($1, $2)
