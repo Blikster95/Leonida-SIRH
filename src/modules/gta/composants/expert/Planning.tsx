@@ -1,6 +1,7 @@
 import { nomPropre, SERVICES } from "@/core/auth/identite";
-import { creneaux, joursOuvresDuMois, libelleMois } from "../../donnees/calendrier";
+import { creneaux, joursOuvresDuMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe } from "../../donnees/expert";
+import { lireFermetures } from "../../donnees/parametrage";
 import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, type DemandeEquipe } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { Filtres } from "./Filtres";
@@ -27,11 +28,12 @@ const fond = (d: DemandePlanning) => {
  * (matin à gauche, après-midi à droite) pour les demandes VALIDEE ou EN_ATTENTE.
  */
 export async function Planning({ filtres, services }: { filtres: TFiltres; services: string[] }) {
-  const [equipe, demandes] = await Promise.all([
+  const [equipe, demandes, fermetures] = await Promise.all([
     lireEquipe(filtres.service),
     lireDemandesDuMois(filtres.mois, ["VALIDEE", "EN_ATTENTE"], filtres.service),
+    lireFermetures(),
   ]);
-  const jours = joursOuvresDuMois(filtres.mois);
+  const jours = joursOuvresDuMois(filtres.mois, versFermetures(fermetures));
 
   // Créneaux (demi-journées) occupés, par salarié. Les heures supplémentaires n'apparaissent pas au planning.
   const parSalarie = new Map<number, { d: DemandePlanning; de: number; a: number }[]>();
@@ -132,7 +134,7 @@ export async function Planning({ filtres, services }: { filtres: TFiltres; servi
         </CarteVerre>
       )}
       <p className="text-xs text-texte-2">
-        Jours ouvrés uniquement : les week-ends et les jours fériés sont masqués. Une case coupée en deux indique une
+        Jours ouvrés uniquement : les week-ends, les jours fériés, les ponts et les fermetures sont masqués. Une case coupée en deux indique une
         demi-journée : matin à gauche, après-midi à droite.
       </p>
     </section>

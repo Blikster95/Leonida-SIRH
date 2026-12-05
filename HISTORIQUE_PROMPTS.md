@@ -549,3 +549,29 @@ Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée unique
 
 **Résumé :** Migration `0009_gta_expert.sql` (`gta_regularisations`, écart calculé, RLS). `src/modules/gta/` : Espace Expert en 3 rubriques (`vue=validation|planning|variables`, `mois=`, `service=`) :
 validation / refus transactionnels avec alertes VERT / ROUGE, planning mensuel par demi-journée, récapitulatif et export CSV, régularisation journalisée ; alerte ORANGE au manager à la soumission.
+
+---
+
+## 26. 2026-12-05 — GTA Lot 3 : Espace Paramétrage (cycles, majorations, fériés et ponts)
+
+````text
+En conservant strictement la charte graphique Leonida et les règles techniques du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), reste sur la branche locale `gta/lot-1` et développe le Lot 3 du module GTA en remplaçant le placeholder de l'onglet Espace Paramétrage :
+
+1. Migration SQL (`supabase/migrations/0010_gta_parametrage.sql`) :
+   * Crée la table `public.gta_cycles_travail` (`id` serial primary key, `code` text unique not null, `libelle` text not null, `heures_hebdo` numeric(4,2) not null, `rtt_annuels` numeric(4,1) not null default 0, `est_forfait_jours` boolean not null default false, `actif` boolean not null default true) et insère 3 profils par défaut : `35H` (Temps plein 35h — 0 RTT), `39H` (Temps plein 39h — 10 RTT/an), `FORFAIT_JOURS` (Forfait 218 jours — 12 RTT/an).
+   * Crée la table `public.gta_regles_majoration` (`id` serial primary key, `tranche` text not null, `taux_majoration` numeric(5,2) not null, `compensation` text not null default 'RECUPERATION') avec 2 tranches par défaut : `De la 36e à la 43e heure` (`25.00` %) et `À partir de la 44e heure` (`50.00` %).
+   * Crée la table `public.gta_jours_feries` (`id` serial primary key, `date_ferie` date unique not null, `libelle` text not null, `est_fictif_ou_pont` boolean not null default false) pré-remplie avec les jours fériés français 2026 et 2027.
+   * Active le RLS (`enable row level security`) et applique `revoke all` sur ces trois tables comme sur les migrations précédentes.
+2. Interface de l'onglet « Espace Paramétrage » (`src/modules/gta/`) :
+   * Bloc 1 — Cycles de travail : affichage en cartes et formulaire d'ajout/édition des régimes horaires (libellé, heures hebdomadaires, droits RTT annuels, option forfait jours).
+   * Bloc 2 — Majoration des heures supplémentaires : tableau éditable des tranches de majoration (+25 %, +50 %) et du mode de compensation (Repos compensateur / Paiement).
+   * Bloc 3 — Calendrier des jours fériés & ponts : liste filtrable par année (2026 / 2027) avec ajout/suppression d'un jour de fermeture ou pont employeur (et prise en compte de ces dates personnalisées dans le calcul des jours ouvrés de la modale de demande).
+3. Finalisation :
+   * Exécute `npm run db:migrate`, vérifie TypeScript et ESLint, et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+   * Ne lance pas de test navigateur automatique : je vérifie l'affichage moi-même sur `localhost:3000/gta?onglet=parametrage`.
+
+Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée uniquement `supabase/migrations/0010_gta_parametrage.sql`. Ne modifie aucun fichier dans `src/core/` ni dans les dossiers des deux autres modules.
+````
+
+**Résumé :** Migration `0010_gta_parametrage.sql` (`gta_cycles_travail`, `gta_regles_majoration`, `gta_jours_feries` pré-remplis, contraintes, RLS, rejouable). `src/modules/gta/` : Espace Paramétrage en 3 blocs
+(`composants/parametrage/`, `donnees/actionsParametrage.ts`, `?annee=`) ; ponts et fermetures exclus des jours ouvrés (modale, contrôle serveur, planning, variables) via `calendrier.ts`.

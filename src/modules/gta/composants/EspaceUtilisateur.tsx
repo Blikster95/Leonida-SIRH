@@ -1,4 +1,5 @@
 import { disponible, lireDemandes, lireSoldes } from "../donnees/lecture";
+import { lireFermetures } from "../donnees/parametrage";
 import { formaterNombre } from "../donnees/types";
 import { Historique } from "./Historique";
 import { Jauges } from "./Jauges";
@@ -6,7 +7,11 @@ import { NouvelleDemande } from "./NouvelleDemande";
 
 /** Onglet par défaut : soldes du salarié connecté, nouvelle demande et historique personnel. */
 export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: number }) {
-  const [soldes, demandes] = await Promise.all([lireSoldes(idCollaborateur), lireDemandes(idCollaborateur)]);
+  const [soldes, demandes, fermetures] = await Promise.all([
+    lireSoldes(idCollaborateur),
+    lireDemandes(idCollaborateur),
+    lireFermetures(),
+  ]);
   if (!soldes) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
 
   const actives = demandes
@@ -32,7 +37,7 @@ export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: 
               Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
             </p>
           </div>
-          <NouvelleDemande disponible={disponible(soldes)} existantes={actives} />
+          <NouvelleDemande disponible={disponible(soldes)} existantes={actives} fermetures={fermetures} />
         </div>
         <Jauges soldes={soldes} />
       </section>

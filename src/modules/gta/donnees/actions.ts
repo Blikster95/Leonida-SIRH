@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { controlerDemande, type Brouillon } from "./calendrier";
+import { controlerDemande, versFermetures, type Brouillon } from "./calendrier";
 import { disponible, lireDemandes, lireSoldes } from "./lecture";
 import { alerterManager } from "./notifications";
+import { lireFermetures } from "./parametrage";
 import { MAX_COMMENTAIRE, TYPES_DEMANDE, type EtatSoumission, type TypeDemande } from "./types";
 
 const CHEMIN = "/gta";
@@ -49,10 +50,15 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     // Verrou par salarié : deux envois simultanés ne peuvent pas contourner les contrôles de solde et de chevauchement.
     await client.query("select pg_advisory_xact_lock(hashtext('gta_demandes'), $1)", [u.id]);
 
-    const [soldes, demandes] = await Promise.all([lireSoldes(u.id, client), lireDemandes(u.id, client)]);
+    const [soldes, demandes, fermetures] = await Promise.all([
+      lireSoldes(u.id, client),
+      lireDemandes(u.id, client),
+      lireFermetures(client),
+    ]);
     if (!soldes) throw new Error("Salarié introuvable dans la table centrale");
     const actives = demandes.filter((x) => x.statut === "EN_ATTENTE" || x.statut === "VALIDEE");
-    const controle = controlerDemande(d, disponible(soldes), actives);
+    // Ponts et fermetures de l'Espace Paramétrage : même calcul que dans la modale.
+    const controle = controlerDemande(d, disponible(soldes), actives, versFermetures(fermetures));
     jours = controle.jours;
     const erreurs = controle.erreurs;
     if (erreurs.length > 0) {

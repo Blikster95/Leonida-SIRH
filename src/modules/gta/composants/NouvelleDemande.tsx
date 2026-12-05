@@ -1,9 +1,19 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarCheck, Plus, X } from "lucide-react";
 import { creerDemande } from "../donnees/actions";
-import { controlerDemande, compterJoursOuvres, formaterDate, prochainJourOuvre, type Disponible, type Periode } from "../donnees/calendrier";
+import {
+  controlerDemande,
+  compterJoursOuvres,
+  formaterDate,
+  prochainJourOuvre,
+  versFermetures,
+  type Disponible,
+  type Fermetures,
+  type JourFerme,
+  type Periode,
+} from "../donnees/calendrier";
 import {
   FAMILLES,
   LIBELLES_TYPE,
@@ -15,7 +25,8 @@ import {
 } from "../donnees/types";
 import { surSoumission } from "./soumission";
 
-type Props = { disponible: Disponible; existantes: (Periode & { id: number })[] };
+/** `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés. */
+type Props = { disponible: Disponible; existantes: (Periode & { id: number })[]; fermetures: JourFerme[] };
 
 /** Bouton « + Nouvelle demande » et sa modale (<dialog> natif : piège de focus et touche Échap inclus). */
 export function NouvelleDemande(props: Props) {
@@ -54,17 +65,18 @@ export function NouvelleDemande(props: Props) {
 }
 
 /** Date par défaut : aujourd’hui, ou le prochain jour ouvré si c’est un week-end ou un férié. */
-const JOUR_PAR_DEFAUT = () => {
+const jourParDefaut = (f: Fermetures) => {
   const d = new Date();
-  return prochainJourOuvre(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  return prochainJourOuvre(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, f);
 };
 
-function Formulaire({ disponible, existantes, fermer }: Props & { fermer: () => void }) {
+function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }: Props & { fermer: () => void }) {
   const id = useId();
+  const fermetures = useMemo(() => versFermetures(joursFermes), [joursFermes]);
   const [etat, soumettre, enCours] = useActionState<EtatSoumission, FormData>(creerDemande, null);
   const [type, setType] = useState<TypeDemande>("CP");
-  const [dateDebut, setDateDebut] = useState(JOUR_PAR_DEFAUT);
-  const [dateFin, setDateFin] = useState(JOUR_PAR_DEFAUT);
+  const [dateDebut, setDateDebut] = useState(() => jourParDefaut(fermetures));
+  const [dateFin, setDateFin] = useState(() => jourParDefaut(fermetures));
   const [debutApresMidi, setDebutApresMidi] = useState(false);
   const [finMatin, setFinMatin] = useState(false);
   const [heures, setHeures] = useState("");
@@ -85,8 +97,8 @@ function Formulaire({ disponible, existantes, fermer }: Props & { fermer: () => 
     nbHeures: Number.isFinite(nbHeures) ? nbHeures : null,
     commentaire,
   };
-  const { jours, erreurs } = controlerDemande(brouillon, disponible, existantes);
-  const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon);
+  const { jours, erreurs } = controlerDemande(brouillon, disponible, existantes, fermetures);
+  const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon, fermetures);
   const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
   const decompte = type === "CP" || type === "RTT";
 
@@ -220,10 +232,10 @@ function Formulaire({ disponible, existantes, fermer }: Props & { fermer: () => 
             </span>
           )}
         </p>
-        {!heuresSup && <p className="mt-1 text-xs text-texte-2">Samedis, dimanches et jours fériés exclus.</p>}
+        {!heuresSup && <p className="mt-1 text-xs text-texte-2">Samedis, dimanches, jours fériés, ponts et fermetures exclus.</p>}
         {feries.length > 0 && (
           <p className="mt-1 text-xs text-texte-2">
-            Férié{feries.length > 1 ? "s" : ""} exclu{feries.length > 1 ? "s" : ""} :{" "}
+            Jour{feries.length > 1 ? "s" : ""} non travaillé{feries.length > 1 ? "s" : ""} exclu{feries.length > 1 ? "s" : ""} :{" "}
             {feries.map((f) => `${f.nom} (${formaterDate(f.date, { day: "numeric", month: "short" })})`).join(", ")}
           </p>
         )}

@@ -4,6 +4,9 @@
  * le serveur refait exactement les mêmes calculs avant d'enregistrer.
  * Les dates circulent au format « AAAA-MM-JJ » et sont converties en numéros de jour UTC
  * (aucun décalage de fuseau horaire possible).
+ *
+ * Fermetures : jours non travaillés saisis dans l'Espace Paramétrage (`public.gta_jours_feries` :
+ * ponts, fermetures employeur, fériés ajoutés). Elles s'ajoutent toujours aux fériés légaux calculés.
  */
 import {
   LIBELLES_TYPE,
@@ -76,18 +79,33 @@ export function joursFeries(annee: number): Map<number, string> {
   return feries;
 }
 
+/** Jours non travaillés paramétrés (numéro de jour -> libellé), en plus des fériés légaux. */
+export type Fermetures = ReadonlyMap<number, string>;
+export type JourFerme = { date: string; libelle: string };
+const AUCUNE: Fermetures = new Map();
+
+/** Liste sérialisable (« AAAA-MM-JJ ») -> table de recherche par numéro de jour. */
+export function versFermetures(jours: readonly JourFerme[]): Fermetures {
+  const f = new Map<number, string>();
+  for (const j of jours) {
+    const n = numeroJour(j.date);
+    if (n !== null) f.set(n, j.libelle);
+  }
+  return f;
+}
+
 const annee = (n: number) => new Date(n * JOUR_MS).getUTCFullYear();
 /** 0 = dimanche, 6 = samedi. */
 const jourSemaine = (n: number) => (n + 4) % 7;
-const estWeekEnd = (n: number) => jourSemaine(n) === 0 || jourSemaine(n) === 6;
-const ferie = (n: number) => joursFeries(annee(n)).get(n);
-export const estOuvre = (n: number) => !estWeekEnd(n) && !ferie(n);
+export const estWeekEnd = (n: number) => jourSemaine(n) === 0 || jourSemaine(n) === 6;
+const ferie = (n: number, f: Fermetures) => joursFeries(annee(n)).get(n) ?? f.get(n);
+export const estOuvre = (n: number, f: Fermetures = AUCUNE) => !estWeekEnd(n) && !ferie(n, f);
 
 /** Premier jour ouvré à partir de la date donnée (« AAAA-MM-JJ »), elle comprise. */
-export function prochainJourOuvre(iso: string): string {
+export function prochainJourOuvre(iso: string, f: Fermetures = AUCUNE): string {
   let n = numeroJour(iso);
   if (n === null) return iso;
-  while (!estOuvre(n)) n++;
+  for (let i = 0; i < MAX_JOURS_PERIODE && !estOuvre(n, f); i++) n++;
   return versIso(n);
 }
 
@@ -100,22 +118,25 @@ export type Periode = {
 };
 
 /**
- * Jours ouvrés d'une période : du lundi au vendredi, hors jours fériés.
+ * Jours ouvrés d'une période : du lundi au vendredi, hors jours fériés, ponts et fermetures.
  * Une demi-journée de début (après-midi) ou de fin (matin) retire 0,5 si ce jour est ouvré.
  */
-export function compterJoursOuvres(p: Omit<Periode, "type">): { jours: number; feries: { date: string; nom: string }[] } {
+export function compterJoursOuvres(
+  p: Omit<Periode, "type">,
+  f: Fermetures = AUCUNE,
+): { jours: number; feries: { date: string; nom: string }[] } {
   const debut = numeroJour(p.dateDebut);
   const fin = numeroJour(p.dateFin);
   if (debut === null || fin === null || fin < debut || fin - debut >= MAX_JOURS_PERIODE) return { jours: 0, feries: [] };
   let jours = 0;
   const feries: { date: string; nom: string }[] = [];
   for (let n = debut; n <= fin; n++) {
-    const nom = ferie(n);
+    const nom = ferie(n, f);
     if (nom && !estWeekEnd(n)) feries.push({ date: versIso(n), nom });
-    if (estOuvre(n)) jours++;
+    if (estOuvre(n, f)) jours++;
   }
-  if (p.demiJourneeDebut === "APRES_MIDI" && estOuvre(debut)) jours -= 0.5;
-  if (p.demiJourneeFin === "MATIN" && estOuvre(fin)) jours -= 0.5;
+  if (p.demiJourneeDebut === "APRES_MIDI" && estOuvre(debut, f)) jours -= 0.5;
+  if (p.demiJourneeFin === "MATIN" && estOuvre(fin, f)) jours -= 0.5;
   return { jours: Math.max(0, jours), feries };
 }
 
@@ -192,11 +213,11 @@ export const libelleMois = (mois: string) =>
     new Date(`${mois}-01T00:00:00Z`),
   );
 
-/** Jours ouvrés du mois (numéros de jour), week-ends et fériés exclus. */
-export function joursOuvresDuMois(mois: string): number[] {
+/** Jours ouvrés du mois (numéros de jour), week-ends, fériés, ponts et fermetures exclus. */
+export function joursOuvresDuMois(mois: string, f: Fermetures = AUCUNE): number[] {
   const { debut, fin } = bornesMois(mois);
   const jours: number[] = [];
-  for (let n = numeroJour(debut)!; n <= numeroJour(fin)!; n++) if (estOuvre(n)) jours.push(n);
+  for (let n = numeroJour(debut)!; n <= numeroJour(fin)!; n++) if (estOuvre(n, f)) jours.push(n);
   return jours;
 }
 
@@ -204,17 +225,20 @@ export function joursOuvresDuMois(mois: string): number[] {
  * Jours ouvrés d'une demande comptés dans le mois : la période est coupée aux bornes du mois,
  * et une demi-journée ne compte que si son jour tombe dans le mois.
  */
-export function joursOuvresDansMois(p: Omit<Periode, "type">, mois: string): number {
+export function joursOuvresDansMois(p: Omit<Periode, "type">, mois: string, f: Fermetures = AUCUNE): number {
   const { debut, fin } = bornesMois(mois);
   if (p.dateFin < debut || p.dateDebut > fin) return 0;
   const coupeDebut = p.dateDebut < debut;
   const coupeFin = p.dateFin > fin;
-  return compterJoursOuvres({
-    dateDebut: coupeDebut ? debut : p.dateDebut,
-    demiJourneeDebut: coupeDebut ? "JOURNEE" : p.demiJourneeDebut,
-    dateFin: coupeFin ? fin : p.dateFin,
-    demiJourneeFin: coupeFin ? "JOURNEE" : p.demiJourneeFin,
-  }).jours;
+  return compterJoursOuvres(
+    {
+      dateDebut: coupeDebut ? debut : p.dateDebut,
+      demiJourneeDebut: coupeDebut ? "JOURNEE" : p.demiJourneeDebut,
+      dateFin: coupeFin ? fin : p.dateFin,
+      demiJourneeFin: coupeFin ? "JOURNEE" : p.demiJourneeFin,
+    },
+    f,
+  ).jours;
 }
 
 export type Brouillon = Periode & { nbHeures: number | null; commentaire: string };
@@ -230,6 +254,7 @@ export function controlerDemande(
   d: Brouillon,
   disponible: Disponible,
   existantes: (Periode & { id: number })[],
+  f: Fermetures = AUCUNE,
 ): { jours: number; erreurs: string[] } {
   const erreurs: string[] = [];
   const debut = numeroJour(d.dateDebut);
@@ -244,14 +269,14 @@ export function controlerDemande(
   if (!heuresSup && debut === fin && d.demiJourneeDebut === "APRES_MIDI" && d.demiJourneeFin === "MATIN")
     erreurs.push("Sur une seule journée, choisissez soit l'après-midi, soit le matin.");
 
-  const jours = heuresSup ? 0 : compterJoursOuvres(d).jours;
+  const jours = heuresSup ? 0 : compterJoursOuvres(d, f).jours;
 
   if (heuresSup) {
     if (d.nbHeures === null || !(d.nbHeures > 0)) erreurs.push("Indiquez le nombre d'heures supplémentaires.");
     else if (d.nbHeures > MAX_HEURES) erreurs.push(`Le nombre d'heures ne peut pas dépasser ${MAX_HEURES}.`);
     else if (Math.round(d.nbHeures * 4) !== d.nbHeures * 4) erreurs.push("Le nombre d'heures se saisit par quarts d'heure (ex. 1,25).");
   } else if (jours === 0 && erreurs.length === 0) {
-    erreurs.push("La période ne contient aucun jour ouvré (week-ends et jours fériés exclus).");
+    erreurs.push("La période ne contient aucun jour ouvré (week-ends, jours fériés et ponts exclus).");
   }
 
   const conflit = existantes.find((e) => chevauche(d, e));

@@ -1,7 +1,8 @@
 import { History } from "lucide-react";
 import { nomPropre, SERVICES } from "@/core/auth/identite";
-import { bornesMois, joursOuvresDansMois, libelleMois } from "../../donnees/calendrier";
+import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
+import { lireFermetures } from "../../donnees/parametrage";
 import { formaterNombre, LIBELLES_COMPTEUR } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { ExportCsv, type LigneRecap } from "./ExportCsv";
@@ -25,11 +26,13 @@ const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "nu
  * récapitulatif par salarié avec export CSV, régularisation manuelle journalisée.
  */
 export async function Variables({ filtres, services }: { filtres: TFiltres; services: string[] }) {
-  const [equipe, demandes, regularisations] = await Promise.all([
+  const [equipe, demandes, regularisations, jours] = await Promise.all([
     lireEquipe(filtres.service),
     lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service),
     lireRegularisations(),
+    lireFermetures(),
   ]);
+  const fermetures = versFermetures(jours);
   const { debut, fin } = bornesMois(filtres.mois);
 
   const lignes = new Map<number, LigneRecap>(
@@ -47,7 +50,7 @@ export async function Variables({ filtres, services }: { filtres: TFiltres; serv
       continue;
     }
     const cle = ({ CP: "cp", RTT: "rtt", MALADIE: "maladie", ABSENCE_NON_REMUNEREE: "anr", TELETRAVAIL: "teletravail" } as const)[d.type];
-    l[cle] += joursOuvresDansMois(d, filtres.mois);
+    l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
   }
   const recap = [...lignes.values()];
   const totaux = Object.fromEntries(COLONNES.map((c) => [c.cle, recap.reduce((t, l) => t + l[c.cle], 0)])) as Record<
