@@ -102,12 +102,32 @@ export const COULEURS_TYPE = {
 /** Justificatif : masqué, facultatif ou obligatoire selon le motif. */
 export type Justificatif = "AUCUN" | "FACULTATIF" | "OBLIGATOIRE";
 
-export type CleCategorie = "COMPTEURS" | "FAMILLE" | "FORMATION" | "DIVERS" | "DECLARATION";
+export type CleCategorie = "PRESENCE" | "COMPTEURS" | "FAMILLE" | "FORMATION" | "DIVERS";
 
-/** Les 4 catégories de motifs d'absence de la modale « Nouvelle demande », puis la déclaration d'heures sup. */
-export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; justificatif: Justificatif; types: TypeDemande[] }[] = [
+/** Nature d'une demande : présence (télétravail, heures sup) ou absence (les 4 catégories). */
+export type Nature = "PRESENCE" | "ABSENCE";
+export const LIBELLES_NATURE: Record<Nature, string> = { PRESENCE: "Présence & Activité", ABSENCE: "Absence" };
+
+/** Catégories de la modale « Nouvelle demande » : « Présence & Activité », puis les 4 catégories d'absence. */
+export const CATEGORIES: {
+  cle: CleCategorie;
+  nature: Nature;
+  libelle: string;
+  couleur: string;
+  justificatif: Justificatif;
+  types: TypeDemande[];
+}[] = [
+  {
+    cle: "PRESENCE",
+    nature: "PRESENCE",
+    libelle: "Présence & Activité",
+    couleur: "#ffbd62",
+    justificatif: "AUCUN",
+    types: ["TELETRAVAIL", "HEURES_SUP"],
+  },
   {
     cle: "COMPTEURS",
+    nature: "ABSENCE",
     libelle: "Compteurs & Repos",
     couleur: "#3b5ccd",
     justificatif: "AUCUN",
@@ -115,6 +135,7 @@ export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; 
   },
   {
     cle: "FAMILLE",
+    nature: "ABSENCE",
     libelle: "Événements familiaux & Sociaux",
     couleur: "#da4ec6",
     justificatif: "FACULTATIF",
@@ -122,6 +143,7 @@ export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; 
   },
   {
     cle: "FORMATION",
+    nature: "ABSENCE",
     libelle: "Formation & Alternance",
     couleur: "#6647c1",
     justificatif: "FACULTATIF",
@@ -129,11 +151,11 @@ export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; 
   },
   {
     cle: "DIVERS",
+    nature: "ABSENCE",
     libelle: "Arrêts, Engagements & Divers",
     couleur: "#fe6b8f",
     justificatif: "AUCUN",
     types: [
-      "TELETRAVAIL",
       "MALADIE",
       "ABSENCE_REMUNEREE",
       "ABSENCE_NON_REMUNEREE",
@@ -142,10 +164,17 @@ export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; 
       "FORMATION_POMPIER",
     ],
   },
-  { cle: "DECLARATION", libelle: "Autre déclaration", couleur: "#ffbd62", justificatif: "AUCUN", types: ["HEURES_SUP"] },
 ];
 
 export const categorieDe = (t: TypeDemande) => CATEGORIES.find((c) => c.types.includes(t))!;
+export const natureDe = (t: TypeDemande): Nature => categorieDe(t).nature;
+/** Motif présélectionné en arrivant sur une nature. */
+export const MOTIF_PAR_DEFAUT: Record<Nature, TypeDemande> = { PRESENCE: "TELETRAVAIL", ABSENCE: "CP" };
+
+/* ---------- Favoris ---------- */
+
+/** Favoris d'un collaborateur qui n'a encore rien épinglé ni désépinglé. */
+export const FAVORIS_PAR_DEFAUT: readonly TypeDemande[] = ["TELETRAVAIL", "CP", "RTT"];
 
 /** Couleur d'une demande au planning : celle de son type, sinon celle de sa catégorie. */
 export const couleurDemande = (t: TypeDemande): string =>

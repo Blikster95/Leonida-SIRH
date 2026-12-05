@@ -1,4 +1,4 @@
-import { disponible, lireDemandes, lireSoldes } from "../donnees/lecture";
+import { disponible, lireDemandes, lireFavoris, lireSoldes } from "../donnees/lecture";
 import { lireFermetures } from "../donnees/parametrage";
 import { formaterNombre } from "../donnees/types";
 import { Historique } from "./Historique";
@@ -7,10 +7,11 @@ import { NouvelleDemande } from "./NouvelleDemande";
 
 /** Onglet par défaut : soldes du salarié connecté, nouvelle demande et historique personnel. */
 export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: number }) {
-  const [soldes, demandes, fermetures] = await Promise.all([
+  const [soldes, demandes, fermetures, favoris] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
+    lireFavoris(idCollaborateur),
   ]);
   if (!soldes) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
 
@@ -37,15 +38,13 @@ export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: 
               Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
             </p>
           </div>
-          <NouvelleDemande disponible={disponible(soldes)} existantes={actives} fermetures={fermetures} />
+          <NouvelleDemande disponible={disponible(soldes)} existantes={actives} fermetures={fermetures} favoris={favoris} />
         </div>
         <Jauges soldes={soldes} />
       </section>
 
       <section aria-labelledby="titre-historique">
-        <h2 id="titre-historique" className="mb-3 font-titre text-xl font-semibold">
-          Mes demandes
-        </h2>
+        {/* Titre « Mes demandes » et interrupteur des demandes annulées : voir FiltreHistorique. */}
         <Historique demandes={demandes} />
       </section>
     </div>

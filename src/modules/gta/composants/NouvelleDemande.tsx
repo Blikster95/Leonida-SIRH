@@ -20,22 +20,36 @@ import {
   MAX_COMMENTAIRE,
   MAX_HEURES,
   formaterNombre,
+  MOTIF_PAR_DEFAUT,
   justificatifPour,
+  natureDe,
   volumeDebite,
   type EtatSoumission,
+  type Nature,
   type TypeDemande,
 } from "../donnees/types";
+import { basculerFavori } from "../donnees/favoris";
 import { DepotJustificatif } from "./DepotJustificatif";
-import { SelecteurMotif } from "./SelecteurMotif";
+import { BarreFavoris, ChoixNature, ChoixPresence, SelecteurMotif, type PropsFavoris } from "./SelecteurMotif";
 
 /** `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés. */
 type Props = { disponible: Disponible; existantes: (Periode & { id: number })[]; fermetures: JourFerme[] };
 
 /** Bouton « + Nouvelle demande » et sa modale (<dialog> natif : piège de focus et touche Échap inclus). */
-export function NouvelleDemande(props: Props) {
+export function NouvelleDemande({ favoris: favorisInitiaux, ...props }: Props & { favoris: TypeDemande[] }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Change à chaque ouverture : le formulaire repart vide.
   const [ouverture, setOuverture] = useState(0);
+  // Gardés ici : ils survivent à la fermeture de la modale sans recharger la page.
+  const [favoris, setFavoris] = useState(favorisInitiaux);
+
+  /** Mise à jour immédiate à l'écran, puis enregistrement ; retour à l'état précédent si l'envoi échoue. */
+  const basculer = useCallback((t: TypeDemande) => {
+    setFavoris((f) => (f.includes(t) ? f.filter((x) => x !== t) : [...f, t]));
+    basculerFavori(t)
+      .then(setFavoris)
+      .catch(() => setFavoris((f) => (f.includes(t) ? f.filter((x) => x !== t) : [...f, t])));
+  }, []);
 
   const ouvrir = () => {
     setOuverture((n) => n + 1);
@@ -61,7 +75,7 @@ export function NouvelleDemande(props: Props) {
         }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
       >
-        {ouverture > 0 && <Formulaire key={ouverture} {...props} fermer={fermer} />}
+        {ouverture > 0 && <Formulaire key={ouverture} {...props} favoris={favoris} onFavori={basculer} fermer={fermer} />}
       </dialog>
     </>
   );
@@ -73,11 +87,21 @@ const jourParDefaut = (f: Fermetures) => {
   return prochainJourOuvre(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, f);
 };
 
-function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }: Props & { fermer: () => void }) {
+function Formulaire({
+  disponible,
+  existantes,
+  fermetures: joursFermes,
+  favoris,
+  onFavori,
+  fermer,
+}: Props & PropsFavoris & { fermer: () => void }) {
   const id = useId();
   const fermetures = useMemo(() => versFermetures(joursFermes), [joursFermes]);
   const [etat, soumettre, enCours] = useActionState<EtatSoumission, FormData>(creerDemande, null);
-  const [type, setType] = useState<TypeDemande>("CP");
+  // Absence par défaut ; chaque nature retient le dernier motif choisi.
+  const [nature, setNature] = useState<Nature>("ABSENCE");
+  const [dernier, setDernier] = useState<Record<Nature, TypeDemande>>(MOTIF_PAR_DEFAUT);
+  const type = dernier[nature];
   const [dateDebut, setDateDebut] = useState(() => jourParDefaut(fermetures));
   const [dateFin, setDateFin] = useState(() => jourParDefaut(fermetures));
   const [debutApresMidi, setDebutApresMidi] = useState(false);
@@ -114,10 +138,17 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
   const debit = DEBITS[type];
   const volume = volumeDebite(type, jours);
 
+  /** Choisit un motif, en basculant au besoin sur sa nature (barre « Mes favoris »). */
   const choisirType = (t: TypeDemande) => {
-    setType(t);
+    const n = natureDe(t);
+    setNature(n);
+    setDernier((d) => ({ ...d, [n]: t }));
     // Le fichier ne suit pas un motif qui n'en prévoit pas.
     if (justificatifPour(t) === "AUCUN") setJustificatif(null);
+  };
+  const choisirNature = (n: Nature) => {
+    setNature(n);
+    if (justificatifPour(dernier[n]) === "AUCUN") setJustificatif(null);
   };
 
   // Formulaire envoyé sans la remise à zéro de React 19 (voir soumission.ts), avec le fichier gardé en mémoire.
@@ -147,7 +178,14 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
         </button>
       </div>
 
-      <SelecteurMotif valeur={type} onChange={choisirType} />
+      <input type="hidden" name="type" value={type} />
+      <BarreFavoris favoris={favoris} valeur={type} onChoisir={choisirType} />
+      <ChoixNature nature={nature} onChange={choisirNature} />
+      {nature === "PRESENCE" ? (
+        <ChoixPresence valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} />
+      ) : (
+        <SelecteurMotif valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} />
+      )}
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Champ libelle="Date de début" htmlFor={`${id}-debut`}>

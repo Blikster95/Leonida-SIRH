@@ -643,3 +643,44 @@ Teste sur localhost:3000 (dépôt, ouverture du fichier, remplacement puis contr
 
 **Résumé :** `donnees/types.ts` (`JUSTIFICATIF_REQUIS` : 8 motifs), `donnees/fichier.ts` (contrôle partagé), `donnees/justificatifs.ts` (lecture : demandeur, manager direct ou RH ; remplacement tant que EN_ATTENTE), `SQL_JUSTIFICATIF` dans les lectures.
 `composants/Justificatif.tsx` (aperçu PDF / image en modale, nouvel onglet, téléchargement ; modale de remplacement) branché dans `Historique.tsx` et `expert/FileValidation.tsx`.
+
+---
+
+## 30. 2026-12-05 — GTA : natures Présence / Absence et motifs favoris
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules).
+
+Respecte strictement la charte visuelle sombre « Aurore Numérique » de Leonida déjà en place.
+
+Améliore l'ergonomie métier de la modale de demande dans l'Espace Utilisateur (Lot 1) avec deux évolutions :
+1. Séparation claire entre « Présence & Activité » et « Absence » :
+   - Ajoute en haut de la modale un sélecteur de nature à deux onglets/pilules : [ Présence & Activité ] et [ Absence ].
+   - Sous « Présence & Activité », regroupe : Télétravail (retiré de la liste des absences) et Heures supplémentaires (en intégrant directement le formulaire de déclaration d'heures supplémentaires ici pour unifier le parcours).
+   - Sous « Absence », conserve les 4 catégories existantes (Compteurs & Repos, Événements familiaux & Sociaux, Formation & Alternance, Arrêts / Engagements & Divers) sans le Télétravail.
+2. Système de « Favoris » en accès rapide :
+   - Permets au collaborateur d'épingler/désépingler n'importe quel motif en favori via une petite étoile (★) à côté du libellé dans le sélecteur (persistant par collaborateur, avec par défaut Télétravail, Congés Payés (CP) et RTT en favoris).
+   - Affiche une barre « Mes favoris » tout en haut de la modale sous forme de badges cliquables permettant de basculer automatiquement sur la bonne nature (Présence ou Absence) et de pré-sélectionner le motif en un seul clic.
+
+Teste sur localhost:3000 avec Pierre Blanc et dis-moi quand c'est prêt.
+````
+
+**Résumé :** Migration `0012_gta_favoris.sql` (`gta_favoris`, liste par collaborateur, défaut Télétravail / CP / RTT sans ligne) ; `donnees/types.ts` (natures, catégorie « Présence & Activité »), `donnees/favoris.ts` (`basculerFavori`), `lireFavoris`.
+`SelecteurMotif.tsx` (pilules de nature, cartes Télétravail / Heures sup, étoiles ★, barre « Mes favoris ») et `NouvelleDemande.tsx` (motif retenu par nature, favoris mis à jour sans rechargement).
+
+---
+
+## 31. 2026-12-05 — GTA : demandes annulées masquées et suppression
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules) et conserve strictement la charte graphique sombre « Aurore Numérique ».
+
+Dans la section « Mes demandes » de l'Espace Utilisateur (Lot 1), améliore la lisibilité de l'historique :
+1. Masque par défaut les demandes au statut « Annulée » et ajoute un filtre / interrupteur discret en haut de la section (« Afficher les demandes annulées (N) ») permettant de les afficher ou masquer à la demande (pour conserver la piste d'audit RH sans polluer la liste principale).
+2. Ajoute également un bouton discret « Supprimer » (avec petite confirmation) uniquement sur les demandes au statut « Annulée » permettant au collaborateur de supprimer définitivement une demande annulée de la base s'il s'agissait d'une saisie par erreur.
+
+Teste sur localhost:3000 avec Pierre Blanc et dis-moi quand c'est prêt.
+````
+
+**Résumé :** `composants/FiltreHistorique.tsx` (interrupteur « Afficher les demandes annulées (N) », masquées par défaut ; « Supprimer » avec confirmation en ligne) branché dans `Historique.tsx` (titre déplacé depuis `EspaceUtilisateur.tsx`).
+`donnees/actions.ts` : `supprimerDemande` (demande ANNULEE du salarié connecté uniquement, justificatif supprimé en cascade).

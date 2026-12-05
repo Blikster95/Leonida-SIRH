@@ -2,7 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { Disponible } from "./calendrier";
-import { HEURES_PAR_JOUR, type Demande, type Soldes } from "./types";
+import { FAVORIS_PAR_DEFAUT, HEURES_PAR_JOUR, TYPES_DEMANDE, type Demande, type Soldes, type TypeDemande } from "./types";
 
 type Requeteur = Pick<PoolClient, "query">;
 
@@ -89,6 +89,15 @@ export async function lireSoldes(idCollaborateur: number, q: Requeteur = db()): 
       heuresSup: Number(l.attente_hs),
     },
   };
+}
+
+/** Motifs favoris du collaborateur (favoris par défaut s'il n'a rien enregistré). */
+export async function lireFavoris(idCollaborateur: number, q: Requeteur = db()): Promise<TypeDemande[]> {
+  const { rows } = await q.query<{ types: string[] }>("select types from public.gta_favoris where id_collaborateur = $1", [
+    idCollaborateur,
+  ]);
+  if (!rows[0]) return [...FAVORIS_PAR_DEFAUT];
+  return rows[0].types.filter((t): t is TypeDemande => (TYPES_DEMANDE as readonly string[]).includes(t));
 }
 
 /** Soldes disponibles pour une nouvelle demande : solde réel moins les demandes déjà en attente. */

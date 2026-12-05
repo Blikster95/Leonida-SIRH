@@ -118,6 +118,18 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   return { ok: true, jeton: Date.now() };
 }
 
+/**
+ * Supprime définitivement une demande ANNULEE du salarié connecté (saisie par erreur), avec son justificatif
+ * (`on delete cascade`). Jamais une demande d'un autre, ni une demande en attente, validée ou refusée.
+ */
+export async function supprimerDemande(f: FormData): Promise<void> {
+  const u = await exigerUtilisateur();
+  const id = Number(f.get("id"));
+  if (!Number.isSafeInteger(id) || id <= 0) return;
+  await db().query("delete from public.gta_demandes where id = $1 and id_collaborateur = $2 and statut = 'ANNULEE'", [id, u.id]);
+  revalidatePath(CHEMIN);
+}
+
 /** Annule une demande EN_ATTENTE du salarié connecté (jamais celle d'un autre, ni une demande déjà traitée). */
 export async function annulerDemande(f: FormData): Promise<void> {
   const u = await exigerUtilisateur();
