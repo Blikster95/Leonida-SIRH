@@ -27,10 +27,10 @@ const fond = (d: DemandePlanning) => {
  * Planning mensuel : salariés présents en lignes, jours ouvrés en colonnes, une pastille par demi-journée
  * (matin à gauche, après-midi à droite) pour les demandes VALIDEE ou EN_ATTENTE.
  */
-export async function Planning({ filtres, services }: { filtres: TFiltres; services: string[] }) {
+export async function Planning({ filtres, services, idManager }: { filtres: TFiltres; services: string[]; idManager: number | null }) {
   const [equipe, demandes, fermetures] = await Promise.all([
-    lireEquipe(filtres.service),
-    lireDemandesDuMois(filtres.mois, ["VALIDEE", "EN_ATTENTE"], filtres.service),
+    lireEquipe(filtres.service, idManager),
+    lireDemandesDuMois(filtres.mois, ["VALIDEE", "EN_ATTENTE"], filtres.service, idManager),
     lireFermetures(),
   ]);
   const jours = joursOuvresDuMois(filtres.mois, versFermetures(fermetures));

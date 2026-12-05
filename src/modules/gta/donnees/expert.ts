@@ -6,14 +6,14 @@ import { bornesMois } from "./calendrier";
 import type { Compteur, DemandeAValider, DemandeEquipe, Regularisation, SalarieEquipe, Statut, TypeDemande } from "./types";
 
 /*
- * Lectures de l'Espace Expert. Phase de build (CLAUDE.md) : toute l'entreprise est visible,
- * sans filtrage par id_manager ; le filtrage par rôle viendra une fois le module finalisé.
+ * Lectures de l'Espace Expert. `idManager` borne le périmètre : un manager ne voit que ses subordonnés
+ * directs (`c.id_manager = idManager`) ; `null` (RH / Admin) = toute l'entreprise. Voir `droits.ts`.
  */
 
 const nomComplet = (prenom: string, nom: string) => `${prenom} ${nomPropre(nom)}`;
 
-/** File de validation : toutes les demandes EN_ATTENTE, les plus anciennes d'abord. */
-export async function lireFileAttente(): Promise<DemandeAValider[]> {
+/** File de validation : demandes EN_ATTENTE du périmètre, les plus anciennes d'abord. */
+export async function lireFileAttente(idManager: number | null): Promise<DemandeAValider[]> {
   const { rows } = await db().query<{
     id: number;
     type: TypeDemande;
@@ -42,8 +42,9 @@ export async function lireFileAttente(): Promise<DemandeAValider[]> {
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        left join public.collaborateurs m on m.id_collaborateur = c.id_manager
-      where d.statut = 'EN_ATTENTE'
+      where d.statut = 'EN_ATTENTE' and ($1::int is null or c.id_manager = $1)
       order by d.created_at, d.id`,
+    [idManager],
   );
   return rows.map(({ mPrenom, mNom, nbJoursOuvres, nbHeures, creeLe, ...l }) => ({
     ...l,
@@ -54,16 +55,18 @@ export async function lireFileAttente(): Promise<DemandeAValider[]> {
   }));
 }
 
-/** Services ayant au moins un salarié présent. */
-export async function lireServices(): Promise<string[]> {
+/** Services ayant au moins un salarié présent dans le périmètre. */
+export async function lireServices(idManager: number | null): Promise<string[]> {
   const { rows } = await db().query<{ code: string }>(
-    `select distinct c.code_service as code from public.collaborateurs c where ${PRESENT} order by 1`,
+    `select distinct c.code_service as code from public.collaborateurs c
+      where ${PRESENT} and ($1::int is null or c.id_manager = $1) order by 1`,
+    [idManager],
   );
   return rows.map((r) => r.code);
 }
 
-/** Salariés présents (filtrés par service si demandé), triés par nom, avec leurs soldes. */
-export async function lireEquipe(service: string | null): Promise<SalarieEquipe[]> {
+/** Salariés présents du périmètre (filtrés par service si demandé), triés par nom, avec leurs soldes. */
+export async function lireEquipe(service: string | null, idManager: number | null): Promise<SalarieEquipe[]> {
   const { rows } = await db().query<{
     id: number;
     prenom: string;
@@ -77,15 +80,20 @@ export async function lireEquipe(service: string | null): Promise<SalarieEquipe[
             c.solde_cp as cp, c.solde_rtt as rtt, coalesce(r.solde_heures_recup, 0) as recup
        from public.collaborateurs c
        left join public.gta_compteurs_recup r on r.id_collaborateur = c.id_collaborateur
-      where ${PRESENT} and ($1::text is null or c.code_service = $1)
+      where ${PRESENT} and ($1::text is null or c.code_service = $1) and ($2::int is null or c.id_manager = $2)
       order by c.nom, c.prenom`,
-    [service],
+    [service, idManager],
   );
   return rows.map((r) => ({ ...r, cp: Number(r.cp), rtt: Number(r.rtt), recup: Number(r.recup) }));
 }
 
-/** Demandes des salariés présents qui touchent le mois, aux statuts demandés. */
-export async function lireDemandesDuMois(mois: string, statuts: Statut[], service: string | null): Promise<DemandeEquipe[]> {
+/** Demandes des salariés présents du périmètre qui touchent le mois, aux statuts demandés. */
+export async function lireDemandesDuMois(
+  mois: string,
+  statuts: Statut[],
+  service: string | null,
+  idManager: number | null,
+): Promise<DemandeEquipe[]> {
   const { debut, fin } = bornesMois(mois);
   const { rows } = await db().query<Omit<DemandeEquipe, "nbHeures"> & { nbHeures: string | null }>(
     `select d.id, d.id_collaborateur as "idCollaborateur", d.type_demande as type, d.statut,
@@ -94,14 +102,14 @@ export async function lireDemandesDuMois(mois: string, statuts: Statut[], servic
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
       where d.statut = any ($1::text[]) and d.date_debut <= $3::date and d.date_fin >= $2::date
-        and ${PRESENT} and ($4::text is null or c.code_service = $4)`,
-    [statuts, debut, fin, service],
+        and ${PRESENT} and ($4::text is null or c.code_service = $4) and ($5::int is null or c.id_manager = $5)`,
+    [statuts, debut, fin, service, idManager],
   );
   return rows.map((r) => ({ ...r, nbHeures: r.nbHeures === null ? null : Number(r.nbHeures) }));
 }
 
-/** Dernières régularisations de soldes, les plus récentes d'abord. */
-export async function lireRegularisations(limite = 10): Promise<Regularisation[]> {
+/** Dernières régularisations de soldes du périmètre, les plus récentes d'abord. */
+export async function lireRegularisations(idManager: number | null, limite = 10): Promise<Regularisation[]> {
   const { rows } = await db().query<{
     id: string;
     prenom: string;
@@ -119,9 +127,10 @@ export async function lireRegularisations(limite = 10): Promise<Regularisation[]
        from public.gta_regularisations g
        join public.collaborateurs c on c.id_collaborateur = g.id_collaborateur
        left join public.collaborateurs a on a.id_collaborateur = g.id_auteur
+      where ($2::int is null or c.id_manager = $2)
       order by g.created_at desc, g.id desc
       limit $1`,
-    [limite],
+    [limite, idManager],
   );
   return rows.map((r) => ({
     id: Number(r.id),

@@ -13,11 +13,11 @@ const ICONES = { validation: ClipboardCheck, planning: CalendarRange, variables:
 
 /**
  * Espace Expert (Manager / RH) : file de validation, planning d'équipe, variables et soldes.
- * Phase de build : accessible à tout salarié connecté, sur toute l'entreprise (voir CLAUDE.md).
+ * Réservé aux managers (leurs subordonnés directs, `idManager`) et aux RH / Admin (toute l'entreprise, `idManager` null).
  */
-export async function EspaceExpert({ params }: { params: ParamsExpert }) {
+export async function EspaceExpert({ params, idManager }: { params: ParamsExpert; idManager: number | null }) {
   const vue: Vue = VUES.some((v) => v.cle === params.vue) ? (params.vue as Vue) : "validation";
-  const [file, services] = await Promise.all([lireFileAttente(), lireServices()]);
+  const [file, services] = await Promise.all([lireFileAttente(idManager), lireServices(idManager)]);
   const filtres: Filtres = {
     mois: estMois(params.mois) ? params.mois : moisCourant(),
     service: params.service && services.includes(params.service) ? params.service : null,
@@ -56,8 +56,8 @@ export async function EspaceExpert({ params }: { params: ParamsExpert }) {
       </nav>
 
       {vue === "validation" && <FileValidation demandes={file} />}
-      {vue === "planning" && <Planning filtres={filtres} services={services} />}
-      {vue === "variables" && <Variables filtres={filtres} services={services} />}
+      {vue === "planning" && <Planning filtres={filtres} services={services} idManager={idManager} />}
+      {vue === "variables" && <Variables filtres={filtres} services={services} idManager={idManager} />}
     </div>
   );
 }

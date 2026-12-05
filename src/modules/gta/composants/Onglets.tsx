@@ -10,12 +10,12 @@ export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 
 const href = (cle: CleOnglet) => (cle === "utilisateur" ? "/gta" : `/gta?onglet=${cle}`);
 
-/** Navigation interne du module : un lien par onglet, l'actif souligné du dégradé signature. */
-export function Onglets({ actif }: { actif: CleOnglet }) {
+/** Navigation interne du module : un lien par onglet autorisé, l'actif souligné du dégradé signature. */
+export function Onglets({ actif, visibles }: { actif: CleOnglet; visibles: readonly CleOnglet[] }) {
   return (
     <nav aria-label="Espaces GTA" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <ul className="flex min-w-max gap-1 border-b border-bord">
-        {ONGLETS.map(({ cle, libelle, icone: Icone }) => {
+        {ONGLETS.filter((o) => visibles.includes(o.cle)).map(({ cle, libelle, icone: Icone }) => {
           const estActif = cle === actif;
           return (
             <li key={cle}>

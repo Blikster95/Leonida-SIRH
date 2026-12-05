@@ -15,7 +15,7 @@ function choisirAnnee(demandee: string | undefined): (typeof ANNEES)[number] {
 
 /**
  * Espace Paramétrage : cycles de travail, majorations des heures supplémentaires, jours fériés et ponts.
- * Phase de build : accessible à tout salarié connecté (voir CLAUDE.md).
+ * Réservé aux RH / Admin (contrôlé par la page et par chaque action).
  */
 export async function EspaceParametrage({ params }: { params: ParamsParametrage }) {
   const [cycles, regles] = await Promise.all([lireCycles(), lireMajorations()]);

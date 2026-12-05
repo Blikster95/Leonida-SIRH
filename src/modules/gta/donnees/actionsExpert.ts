@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { exigerUtilisateur } from "@/core/auth/session";
+import { exigerExpert } from "./droits";
 import { decrireVolume } from "./calendrier";
 import { alerterRefus, alerterValidation, type DemandeNotifiee } from "./notifications";
 import { COMPTEURS, LIBELLES_COMPTEUR, formaterNombre, type Compteur, type EtatAction, type TypeDemande } from "./types";
 
 /*
- * Actions de l'Espace Expert. Phase de build (CLAUDE.md) : tout salarié connecté peut les utiliser ;
- * la restriction aux managers et RH viendra avec les permissions par rôle.
+ * Actions de l'Espace Expert, réservées aux managers et RH / Admin (`exigerExpert()`). Un manager n'agit que
+ * sur ses subordonnés directs (`id_manager`), vérifié en base sous verrou ; RH / Admin : toute l'entreprise.
  */
 
 const CHEMIN = "/gta";
@@ -41,18 +41,25 @@ async function enTransaction<T>(travail: (c: PoolClient) => Promise<T>): Promise
 
 type LigneDemande = DemandeNotifiee & { idCollaborateur: number; statut: string };
 
-/** Verrouille la demande jusqu'à la fin de la transaction et vérifie qu'elle est toujours EN_ATTENTE. */
-async function verrouillerEnAttente(c: PoolClient, id: number): Promise<LigneDemande> {
+/**
+ * Verrouille la demande jusqu'à la fin de la transaction et vérifie qu'elle est dans le périmètre
+ * (`idManager`, null = toute l'entreprise) et toujours EN_ATTENTE.
+ */
+async function verrouillerEnAttente(c: PoolClient, id: number, idManager: number | null): Promise<LigneDemande> {
   const { rows } = await c.query<Omit<LigneDemande, "nbJoursOuvres" | "nbHeures"> & { nbJoursOuvres: string; nbHeures: string | null }>(
     `select id_collaborateur as "idCollaborateur", type_demande as type, statut,
             date_debut::text as "dateDebut", demi_journee_debut as "demiJourneeDebut",
             date_fin::text as "dateFin", demi_journee_fin as "demiJourneeFin",
             nb_jours_ouvres as "nbJoursOuvres", nb_heures as "nbHeures"
-       from public.gta_demandes where id = $1 for update`,
-    [id],
+       from public.gta_demandes d
+      where d.id = $1
+        and ($2::int is null or exists (select 1 from public.collaborateurs c
+                                         where c.id_collaborateur = d.id_collaborateur and c.id_manager = $2))
+      for update`,
+    [id, idManager],
   );
   const l = rows[0];
-  if (!l) throw new Refus("Demande introuvable.");
+  if (!l) throw new Refus("Demande introuvable ou hors de votre périmètre.");
   if (l.statut !== "EN_ATTENTE") throw new Refus("Cette demande a déjà été traitée.");
   return { ...l, nbJoursOuvres: Number(l.nbJoursOuvres), nbHeures: l.nbHeures === null ? null : Number(l.nbHeures) };
 }
@@ -68,14 +75,14 @@ const SOLDES: Partial<Record<TypeDemande, { colonne: "solde_cp" | "solde_rtt"; l
  * Le demandeur est prévenu après le commit.
  */
 export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const u = await exigerUtilisateur();
+  const { utilisateur: u, idManager } = await exigerExpert();
   const id = lireId(f);
   if (!id) return { ok: false, erreur: "Demande invalide." };
 
   let d: LigneDemande;
   try {
     d = await enTransaction(async (c) => {
-      const d = await verrouillerEnAttente(c, id);
+      const d = await verrouillerEnAttente(c, id, idManager);
       const solde = SOLDES[d.type];
       if (solde) {
         const { rowCount } = await c.query(
@@ -119,7 +126,7 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
 
 /** Refuse une demande EN_ATTENTE avec un motif obligatoire, sans toucher aux soldes. Le demandeur est prévenu. */
 export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const u = await exigerUtilisateur();
+  const { utilisateur: u, idManager } = await exigerExpert();
   const id = lireId(f);
   const motif = String(f.get("motif") ?? "").trim();
   if (!id) return { ok: false, erreur: "Demande invalide." };
@@ -129,7 +136,7 @@ export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatA
   let d: LigneDemande;
   try {
     d = await enTransaction(async (c) => {
-      const d = await verrouillerEnAttente(c, id);
+      const d = await verrouillerEnAttente(c, id, idManager);
       await c.query(
         `update public.gta_demandes set statut = 'REFUSEE', motif_refus = $2, id_valideur = $3, decided_at = now()
           where id = $1`,
@@ -154,7 +161,7 @@ const MAX_SOLDE: Record<Compteur, number> = { CP: 999.99, RTT: 999.99, RECUP: 99
  * dans `public.gta_regularisations`. `ancienne` (valeur affichée à l'écran) protège d'une modification concurrente.
  */
 export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const u = await exigerUtilisateur();
+  const { utilisateur: u, idManager } = await exigerExpert();
   const idSalarie = Number(f.get("salarie"));
   const compteur = String(f.get("compteur")) as Compteur;
   const nombre = (cle: string) => Number(String(f.get(cle) ?? "").replace(",", ".").trim() || NaN);
@@ -172,8 +179,11 @@ export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<Eta
 
   try {
     await enTransaction(async (c) => {
-      const existe = await c.query("select 1 from public.collaborateurs where id_collaborateur = $1", [idSalarie]);
-      if (existe.rowCount === 0) throw new Refus("Salarié introuvable.");
+      const existe = await c.query(
+        "select 1 from public.collaborateurs where id_collaborateur = $1 and ($2::int is null or id_manager = $2)",
+        [idSalarie, idManager],
+      );
+      if (existe.rowCount === 0) throw new Refus("Salarié introuvable ou hors de votre périmètre.");
       let ancienne: number;
       if (compteur === "RECUP") {
         // Crée la ligne du compteur au besoin, puis la verrouille.

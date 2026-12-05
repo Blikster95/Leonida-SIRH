@@ -25,11 +25,11 @@ const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "nu
  * Variables du mois (demandes VALIDEE uniquement, coupées aux bornes du mois) et soldes :
  * récapitulatif par salarié avec export CSV, régularisation manuelle journalisée.
  */
-export async function Variables({ filtres, services }: { filtres: TFiltres; services: string[] }) {
+export async function Variables({ filtres, services, idManager }: { filtres: TFiltres; services: string[]; idManager: number | null }) {
   const [equipe, demandes, regularisations, jours] = await Promise.all([
-    lireEquipe(filtres.service),
-    lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service),
-    lireRegularisations(),
+    lireEquipe(filtres.service, idManager),
+    lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service, idManager),
+    lireRegularisations(idManager),
     lireFermetures(),
   ]);
   const fermetures = versFermetures(jours);

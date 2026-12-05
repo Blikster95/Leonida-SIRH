@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
-import { exigerUtilisateur } from "@/core/auth/session";
+import { exigerParametrage } from "./droits";
 import { estWeekEnd, formaterDate, joursFeries, numeroJour } from "./calendrier";
 import { formaterNombre, type EtatAction } from "./types";
 import { ANNEES, BORNES, CODE_CYCLE, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation } from "./typesParametrage";
 
 /*
- * Actions de l'Espace Paramétrage. Phase de build (CLAUDE.md) : tout salarié connecté peut les utiliser ;
- * la restriction aux RH viendra avec les permissions par rôle.
+ * Actions de l'Espace Paramétrage, réservées aux RH / Admin : `exigerParametrage()` renvoie tout autre
+ * profil vers `/gta` avant la moindre lecture du formulaire.
  */
 
 const CHEMIN = "/gta";
@@ -34,7 +34,7 @@ function controlerLibelle(libelle: string, quoi: string): string | null {
 
 /** Crée un cycle (sans `id`) ou modifie le cycle `id`. Le code n'est saisi qu'à la création. */
 export async function enregistrerCycle(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  await exigerUtilisateur();
+  await exigerParametrage();
   const id = lireId(f);
   const libelle = texte(f, "libelle");
   const forfait = f.get("forfaitJours") === "on";
@@ -82,7 +82,7 @@ export async function enregistrerCycle(_p: EtatAction, f: FormData): Promise<Eta
 
 /** Crée une tranche (sans `id`) ou modifie la tranche `id`. */
 export async function enregistrerMajoration(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  await exigerUtilisateur();
+  await exigerParametrage();
   const id = lireId(f);
   const tranche = texte(f, "tranche");
   const taux = nombre(f, "taux");
@@ -113,7 +113,7 @@ export async function enregistrerMajoration(_p: EtatAction, f: FormData): Promis
 }
 
 export async function supprimerMajoration(f: FormData): Promise<void> {
-  await exigerUtilisateur();
+  await exigerParametrage();
   const id = lireId(f);
   if (id === null) return;
   await db().query("delete from public.gta_regles_majoration where id = $1", [id]);
@@ -124,7 +124,7 @@ export async function supprimerMajoration(f: FormData): Promise<void> {
 
 /** Ajoute un jour non travaillé : pont / fermeture employeur, ou jour férié supplémentaire (ex. férié local). */
 export async function ajouterJourFerie(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  await exigerUtilisateur();
+  await exigerParametrage();
   const date = texte(f, "date");
   const libelle = texte(f, "libelle");
   const pont = texte(f, "nature") !== "FERIE";
@@ -156,7 +156,7 @@ export async function ajouterJourFerie(_p: EtatAction, f: FormData): Promise<Eta
 
 /** Supprime un jour ajouté. Les fériés légaux, imposés par la loi, ne se suppriment pas. */
 export async function supprimerJourFerie(f: FormData): Promise<void> {
-  await exigerUtilisateur();
+  await exigerParametrage();
   const id = lireId(f);
   if (id === null) return;
   const { rows } = await db().query<{ date: string }>("select date_ferie::text as date from public.gta_jours_feries where id = $1", [id]);

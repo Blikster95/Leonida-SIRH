@@ -72,11 +72,12 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
   encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
 - La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
 
-## Règle spécifique au module GTA (phase de développement)
+## Règle spécifique au module GTA : accès par rôle
 
-- Pendant toute la création du module GTA, la vue et l'accès sont identiques pour tous les collaborateurs connectés :
-  aucune restriction par rôle à implémenter pour l'instant. Seule la connexion est exigée (`exigerUtilisateur()`).
-- Les permissions par rôle (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`) seront définies et ajoutées uniquement
-  une fois le module GTA finalisé.
+- Droits calculés dans `src/modules/gta/donnees/droits.ts` (`lireAcces`, `exigerExpert`, `exigerParametrage`), relus en base :
+  Collaborateur → Espace Utilisateur ; Manager (`MANAGER` ou au moins un subordonné présent via `id_manager`) → + Espace Expert ;
+  `RH_ADMIN` → les 3 espaces. Onglet interdit dans l'URL → redirection vers `/gta`.
+- Espace Expert : un manager ne voit et ne traite que ses subordonnés directs (`id_manager`) ; `RH_ADMIN` voit toute l'entreprise.
+  Chaque Server Action revérifie le rôle et le périmètre côté serveur.
 
 @AGENTS.md

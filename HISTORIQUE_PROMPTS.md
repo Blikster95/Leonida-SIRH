@@ -575,3 +575,25 @@ Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée unique
 
 **Résumé :** Migration `0010_gta_parametrage.sql` (`gta_cycles_travail`, `gta_regles_majoration`, `gta_jours_feries` pré-remplis, contraintes, RLS, rejouable). `src/modules/gta/` : Espace Paramétrage en 3 blocs
 (`composants/parametrage/`, `donnees/actionsParametrage.ts`, `?annee=`) ; ponts et fermetures exclus des jours ouvrés (modale, contrôle serveur, planning, variables) via `calendrier.ts`.
+
+---
+
+## 27. 2026-12-05 — GTA : contrôle d'accès par rôle (RBAC)
+
+````text
+En conservant strictement la charte graphique Leonida et les règles techniques du dépôt (`exigerUtilisateur()` de `@/core/auth/session`, `db()` de `@/core/db`), ajoute le contrôle d'accès par rôle (RBAC) sur l'ensemble du module `src/modules/gta/` (sans toucher à `src/core/` ni aux autres modules) :
+
+1. Règles d'accès par rôle (basées sur le rôle de l'utilisateur connecté dans `exigerUtilisateur()` / `public.collaborateurs`) :
+   * Collaborateur standard : accès uniquement à l'Espace Utilisateur (Lot 1). Les onglets « Espace Expert » et « Espace Paramétrage » sont masqués.
+   * Manager (rôle Manager ou collaborateur ayant au moins un subordonné rattaché via `id_manager` en base) : accès à l'Espace Utilisateur (Lot 1) et à l'Espace Expert (Lot 2). L'onglet « Espace Paramétrage » est masqué.
+   * Admin / RH : accès complet aux 3 espaces (Lots 1, 2 et 3).
+2. Sécurisation côté serveur et Server Actions :
+   * Sur la page `/gta`, si un utilisateur tente de forcer un onglet interdit via l'URL (`?onglet=expert` pour un collaborateur, ou `?onglet=parametrage` pour un collaborateur/manager), redirige-le automatiquement vers l'onglet autorisé par défaut (`utilisateur`).
+   * Dans `actionsExpert.ts` et les actions de paramétrage, vérifie systématiquement côté serveur que l'utilisateur possède le rôle requis (`Manager`/`Admin` pour valider, refuser ou régulariser ; `Admin`/`RH` pour modifier les cycles, majorations ou jours fériés).
+   * Périmètre Manager : dans l'Espace Expert, un Manager ne voit et ne traite que les demandes et le planning des collaborateurs dont il est `id_manager`, tandis qu'un Admin/RH voit l'ensemble de l'entreprise.
+3. Finalisation :
+   * Vérifie TypeScript et ESLint (sans lancer de test navigateur automatique), ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`, fais un commit en local sur `main`, un `git pull`, puis `git push origin main`.
+````
+
+**Résumé :** `src/modules/gta/donnees/droits.ts` (accès Collaborateur / Manager / RH_ADMIN relus en base) : onglets masqués et redirection vers `/gta` sur onglet interdit,
+`exigerExpert()` / `exigerParametrage()` dans toutes les Server Actions ; Espace Expert (file, planning, variables, régularisations) limité aux subordonnés directs d'un manager.
