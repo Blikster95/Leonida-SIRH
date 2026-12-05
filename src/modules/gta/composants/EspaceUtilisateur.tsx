@@ -4,9 +4,10 @@ import { formaterNombre } from "../donnees/types";
 import { Historique } from "./Historique";
 import { Jauges } from "./Jauges";
 import { NouvelleDemande } from "./NouvelleDemande";
+import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur";
 
-/** Onglet par défaut : soldes du salarié connecté, nouvelle demande et historique personnel. */
-export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: number }) {
+/** Onglet par défaut : soldes du salarié connecté, nouvelle demande, historique personnel et planning. */
+export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   const [soldes, demandes, fermetures, favoris] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
@@ -47,6 +48,8 @@ export async function EspaceUtilisateur({ idCollaborateur }: { idCollaborateur: 
         {/* Titre « Mes demandes » et interrupteur des demandes annulées : voir FiltreHistorique. */}
         <Historique demandes={demandes} />
       </section>
+
+      <PlanningUtilisateur idCollaborateur={idCollaborateur} params={params} />
     </div>
   );
 }

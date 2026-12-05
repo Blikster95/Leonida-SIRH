@@ -171,6 +171,34 @@ export const natureDe = (t: TypeDemande): Nature => categorieDe(t).nature;
 /** Motif présélectionné en arrivant sur une nature. */
 export const MOTIF_PAR_DEFAUT: Record<Nature, TypeDemande> = { PRESENCE: "TELETRAVAIL", ABSENCE: "CP" };
 
+/* ---------- Planning d'équipe (confidentialité RGPD) ---------- */
+
+/**
+ * Motifs affichés tels quels aux collègues dans « Planning de mon équipe ». Tout autre motif (arrêt de travail,
+ * accord handicap, enfant malade, proche aidant, mais aussi événements familiaux, garde nationale…) devient « Absent ».
+ * Liste blanche : un motif ajouté plus tard reste masqué tant qu'il n'est pas déclaré non sensible ici.
+ */
+export const MOTIFS_VISIBLES_EQUIPE: readonly TypeDemande[] = [
+  "CP",
+  "RTT",
+  "TELETRAVAIL",
+  "CONTRAT_ECOLE",
+  "FORMATION_PAYEE",
+  "CET",
+  "RECUPERATION",
+  "REPOS_COMPENSATEUR",
+  "RCE",
+];
+
+/** Motif tel qu'un collègue peut le voir : le motif réel, ou « ABSENT » sans indice sur sa nature. */
+export type MotifEquipe = TypeDemande | "ABSENT";
+export const motifPourEquipe = (t: TypeDemande): MotifEquipe => (MOTIFS_VISIBLES_EQUIPE.includes(t) ? t : "ABSENT");
+
+/** Couleur neutre d'« Absent » : ni celle du motif ni celle de sa catégorie (elles trahiraient la nature). */
+export const COULEUR_ABSENT = "#8b93b8";
+export const libelleMotifEquipe = (m: MotifEquipe) => (m === "ABSENT" ? "Absent" : LIBELLES_TYPE[m]);
+export const couleurMotifEquipe = (m: MotifEquipe) => (m === "ABSENT" ? COULEUR_ABSENT : couleurDemande(m));
+
 /* ---------- Favoris ---------- */
 
 /** Favoris d'un collaborateur qui n'a encore rien épinglé ni désépinglé. */

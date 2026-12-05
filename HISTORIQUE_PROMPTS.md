@@ -684,3 +684,25 @@ Teste sur localhost:3000 avec Pierre Blanc et dis-moi quand c'est prêt.
 
 **Résumé :** `composants/FiltreHistorique.tsx` (interrupteur « Afficher les demandes annulées (N) », masquées par défaut ; « Supprimer » avec confirmation en ligne) branché dans `Historique.tsx` (titre déplacé depuis `EspaceUtilisateur.tsx`).
 `donnees/actions.ts` : `supprimerDemande` (demande ANNULEE du salarié connecté uniquement, justificatif supprimé en cascade).
+
+---
+
+## 32. 2026-12-05 — GTA : planning de l'Espace Utilisateur (perso et équipe)
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules).
+
+Inspecte d'abord le composant de planning déjà existant dans l'Espace Expert (src/modules/gta/.../Planning.tsx) et la gestion des jours fériés déjà configurée dans le module, afin de réutiliser exactement les mêmes codes couleurs par catégorie d'absence, la charte visuelle sombre « Aurore Numérique » et la logique des jours fériés.
+
+Ajoute une section / vue Planning dans l'Espace Utilisateur (Lot 1) permettant à tout collaborateur de consulter son planning sur une grille mensuelle claire :
+1. Double mode d'affichage via un sélecteur / onglet :
+   - « Mon planning » : affiche ses propres jours travaillés selon son cycle, ses jours de télétravail, ses demandes validées, ses demandes en attente (style hachuré ou badge distinct) et les jours fériés.
+   - « Planning de mon équipe » : affiche uniquement les collaborateurs rattachés au même manager (même équipe/service), avec une règle stricte de confidentialité RGPD : les motifs sensibles (Arrêt de travail / Maladie, Absence accord handicap, Congé enfant malade, Absence proche aidant) doivent s'afficher uniquement sous le libellé neutre « Absent » sans révéler la nature du motif, contrairement aux CP, RTT, Télétravail ou Contrat école.
+2. Jours fériés : affiche clairement tous les jours fériés configurés dans le module GTA (avec badge/libellé du jour férié, ex. Lundi de Pâques, 1er Mai, etc.) sur les deux vues.
+3. Navigation par mois (Mois précédent / Aujourd'hui / Mois suivant) et légende visuelle compacte.
+
+Ne touche pas encore à l'onglet « Infos utiles ». Teste le rendu sur localhost:3000 avec un compte collaborateur et dis-moi quand c'est prêt.
+````
+
+**Résumé :** `composants/PlanningUtilisateur.tsx` (« Mon planning » en calendrier mensuel, « Planning de mon équipe » en grille, fériés badgés, navigation `?planning=&mois=`, légende) et `donnees/planning.ts` (même manager, motifs masqués côté serveur).
+`donnees/types.ts` : liste blanche `MOTIFS_VISIBLES_EQUIPE`, « Absent » en couleur neutre ; `calendrier.ts` (`nomJourFerme`, `aujourdhui`) ; `AccueilGta.tsx` et `EspaceUtilisateur.tsx` branchés.

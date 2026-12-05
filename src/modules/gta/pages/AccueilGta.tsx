@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpert";
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
+import type { ParamsPlanning } from "../composants/PlanningUtilisateur";
 import { lireAcces } from "../donnees/droits";
 import { EspaceParametrage, type ParamsParametrage } from "../composants/parametrage/EspaceParametrage";
 import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "GTA" };
  * Accueil du module : 3 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=parametrage`).
  * Onglets visibles selon le rôle (`donnees/droits.ts`) ; un onglet interdit forcé dans l'URL renvoie vers `/gta`.
  */
-export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsParametrage> }) {
+export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsParametrage & ParamsPlanning> }) {
   const acces = await lireAcces();
   const params = await searchParams;
   const autorises: CleOnglet[] = ["utilisateur"];
@@ -27,7 +28,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
       <p className="mb-5 text-sm text-texte-2">Gestion des temps et des activités</p>
       <Onglets actif={onglet} visibles={autorises} />
       <div className="pt-6">
-        {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} />}
+        {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
         {onglet === "expert" && <EspaceExpert params={params} idManager={acces.idManager} />}
         {onglet === "parametrage" && <EspaceParametrage params={params} />}
       </div>

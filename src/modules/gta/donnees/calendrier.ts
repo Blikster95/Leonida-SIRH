@@ -102,6 +102,20 @@ const jourSemaine = (n: number) => (n + 4) % 7;
 export const estWeekEnd = (n: number) => jourSemaine(n) === 0 || jourSemaine(n) === 6;
 const ferie = (n: number, f: Fermetures) => joursFeries(annee(n)).get(n) ?? f.get(n);
 export const estOuvre = (n: number, f: Fermetures = AUCUNE) => !estWeekEnd(n) && !ferie(n, f);
+/** Libellé du jour férié, pont ou fermeture (légal calculé, sinon paramétré), ou undefined. */
+export const nomJourFerme = (n: number, f: Fermetures = AUCUNE) => ferie(n, f);
+/** Jour de la semaine, lundi = 0 … dimanche = 6. */
+export const rangSemaine = (n: number) => (jourSemaine(n) + 6) % 7;
+
+/** Date du jour à Paris, en numéro de jour. */
+export function aujourdhui(): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date())
+      .map((x) => [x.type, x.value]),
+  );
+  return numeroJour(`${p.year}-${p.month}-${p.day}`)!;
+}
 
 /** Premier jour ouvré à partir de la date donnée (« AAAA-MM-JJ »), elle comprise. */
 export function prochainJourOuvre(iso: string, f: Fermetures = AUCUNE): string {
