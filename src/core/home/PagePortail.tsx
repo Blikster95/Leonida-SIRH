@@ -11,7 +11,7 @@ export default async function PagePortail() {
     <div className="flex min-h-[70dvh] flex-col items-center justify-center pb-24">
       <h1 className="font-titre text-2xl font-semibold">Bonjour {u.prenom}</h1>
       <p className="mt-1 mb-10 text-center text-sm text-texte-2">Choisissez un module pour afficher ses onglets.</p>
-      <CartesModules role={u.role} />
+      <CartesModules role={u.role} service={u.code_service} />
     </div>
   );
 }

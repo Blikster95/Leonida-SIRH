@@ -7,7 +7,7 @@ import { ChevronDown } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 import { modulesPour } from "./menu";
 
-export function Navigation({ role }: { role: Role }) {
+export function Navigation({ role, service }: { role: Role; service: string }) {
   const chemin = usePathname();
   // Choix explicites de l'utilisateur ; sinon, le module de la page affichée est déplié.
   const [choix, setChoix] = useState<Record<string, boolean>>({});
@@ -16,7 +16,7 @@ export function Navigation({ role }: { role: Role }) {
   return (
     <nav aria-label="Navigation principale">
       <ul className="space-y-1">
-        {modulesPour(role).map(({ id, libelle, icone: Icone, onglets, href: lien }) => {
+        {modulesPour(role, service).map(({ id, libelle, icone: Icone, onglets, href: lien }) => {
           if (lien) {
             const actif = estActif(lien);
             return (

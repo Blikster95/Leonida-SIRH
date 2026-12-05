@@ -33,11 +33,14 @@ export const lireDossier = cache(async (id: number): Promise<Dossier | null> => 
             c.intitule_poste, c.niveau_classification, c.profil_acces, c.niveau_formation,
             c.competences_cles, c.id_manager,
             c.date_naissance::text, c.date_embauche::text, c.date_fin_contrat::text,
+            coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, c.statut_cadre, c.lieu_travail,
             c.taux_temps_travail::float8, c.solde_cp::float8, c.solde_rtt::float8,
+            c.cycle_travail, g.libelle as cycle_libelle, g.rtt_annuels::float8 as cycle_rtt_annuels,
             m.nom as manager_nom, m.prenom as manager_prenom,
             coalesce(${visible("m")}, false) as manager_accessible
        from public.collaborateurs c
        left join public.collaborateurs m on m.id_collaborateur = c.id_manager
+       left join public.gta_cycles_travail g on g.code = c.cycle_travail
       where c.id_collaborateur = $3 and ${visible("c")}`,
     [u.role, u.id, id],
   );

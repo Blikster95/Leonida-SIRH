@@ -17,7 +17,19 @@ const champ = "h-11 rounded-xl border border-bord-champ bg-surface px-3 text-sm 
 const colonnes =
   "xl:grid xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_10.75rem_5.75rem_5.5rem_5.5rem] xl:items-center xl:gap-3";
 
-export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResume[] }) {
+/**
+ * Liste filtrable des salariés. `base` : adresse ouverte au clic (`base/<matricule>`), le dossier de l'annuaire
+ * par défaut ; `pageEntiere` : la cible est une page entière (retour en haut de page), pas le panneau latéral.
+ */
+export function Annuaire({
+  collaborateurs,
+  base = ANNUAIRE,
+  pageEntiere = false,
+}: {
+  collaborateurs: CollaborateurResume[];
+  base?: string;
+  pageEntiere?: boolean;
+}) {
   const [recherche, setRecherche] = useState("");
   const [codeService, setCodeService] = useState("");
   const [contrat, setContrat] = useState("");
@@ -43,7 +55,11 @@ export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResu
     [collaborateurs],
   );
   const index = useMemo(
-    () => trier(collaborateurs, tri).map((c) => ({ c, texte: normaliser(`${c.prenom} ${c.nom} ${c.intitule_poste}`) })),
+    () =>
+      trier(collaborateurs, tri).map((c) => ({
+        c,
+        texte: normaliser(`${c.prenom} ${c.nom} ${c.id_collaborateur} ${c.intitule_poste}`),
+      })),
     [collaborateurs, tri],
   );
 
@@ -84,8 +100,8 @@ export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResu
             type="search"
             value={recherche}
             onChange={(e) => enPage1(setRecherche)(e.target.value)}
-            placeholder="Nom, prénom ou poste"
-            aria-label="Rechercher par nom, prénom ou poste"
+            placeholder="Nom, prénom, matricule ou poste"
+            aria-label="Rechercher par nom, prénom, matricule ou poste"
             className={`${champ} w-full pl-10 placeholder:text-texte-2`}
           />
         </div>
@@ -161,8 +177,8 @@ export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResu
             {visibles.map(({ c }) => (
               <li key={c.id_collaborateur}>
                 <Link
-                  href={`${ANNUAIRE}/${c.id_collaborateur}`}
-                  scroll={false}
+                  href={`${base}/${c.id_collaborateur}`}
+                  scroll={pageEntiere}
                   className={`block px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2 ${
                     c.date_fin_contrat && tri.startsWith("sortie") ? "border-l-4 border-alerte bg-surface-2" : ""
                   } ${colonnes}`}

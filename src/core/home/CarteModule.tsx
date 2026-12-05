@@ -6,8 +6,8 @@ import { ChevronDown, X } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 import { modulesPour } from "@/core/navigation/menu";
 
-export function CartesModules({ role }: { role: Role }) {
-  const modules = modulesPour(role);
+export function CartesModules({ role, service }: { role: Role; service: string }) {
+  const modules = modulesPour(role, service);
   return (
     <ul className="flex flex-wrap justify-center gap-6">
       {modules.map((m) => (

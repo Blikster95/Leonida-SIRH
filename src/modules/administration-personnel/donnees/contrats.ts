@@ -1,0 +1,119 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import type { PoolClient } from "pg";
+import { db } from "@/core/db";
+import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
+import { libelleCycle } from "./libellesCycles";
+import type { CollaborateurResume } from "./types";
+import type { CycleContrat, Periode } from "./reglesContrat";
+
+/** Gestion des contrats : salariés du service RH et profils RH_ADMIN uniquement. */
+export const accesContrats = (u: Pick<Utilisateur, "role" | "code_service">) => u.role === "RH_ADMIN" || u.code_service === "RH";
+
+/** Bloque la route (404) et toute action pour les autres salariés et managers. */
+export async function exigerAccesContrats(): Promise<Utilisateur> {
+  const u = await exigerUtilisateur();
+  if (!accesContrats(u)) notFound();
+  return u;
+}
+
+/** Tous les salariés, pour l'écran de recherche des contrats. */
+export async function listerSalariesContrats(): Promise<CollaborateurResume[]> {
+  await exigerAccesContrats();
+  const { rows } = await db().query<CollaborateurResume>(
+    `select c.id_collaborateur, c.nom, c.prenom, c.email, c.type_contrat, c.code_service,
+            c.intitule_poste, c.date_embauche::text, c.date_fin_contrat::text
+       from public.collaborateurs c order by c.nom, c.prenom`,
+  );
+  return rows;
+}
+
+export type SalarieContrat = {
+  id_collaborateur: number;
+  nom: string;
+  prenom: string;
+  code_service: string;
+  intitule_poste: string;
+  type_contrat: string;
+  cycle_travail: string;
+  date_embauche: string;
+  lieu_travail: string | null;
+};
+
+export async function lireSalarieContrat(id: number): Promise<SalarieContrat | null> {
+  await exigerAccesContrats();
+  const { rows } = await db().query<SalarieContrat>(
+    `select id_collaborateur, nom, prenom, code_service, intitule_poste, type_contrat, cycle_travail, date_embauche::text, lieu_travail
+       from public.collaborateurs where id_collaborateur = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export const SELECT_PERIODES = `
+  select id::int, type_contrat, date_debut::text, date_fin::text, code_service, intitule_poste, categorie, statut_cadre,
+         cycle_travail, etp::float8, salaire_brut::float8, essai_fin_prevue::text, essai_conserve,
+         essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif
+    from public.adp_periodes_contrat where id_collaborateur = $1
+   order by date_debut, id`;
+
+/** Périodes du salarié, dans l'ordre chronologique (le numéro affiché en découle). */
+export async function lirePeriodes(id: number, client?: PoolClient): Promise<Periode[]> {
+  const { rows } = await (client ?? db()).query<Periode>(SELECT_PERIODES, [id]);
+  return rows;
+}
+
+/** Intitulés de poste par service (menu déroulant filtré). */
+export async function lirePostes(): Promise<Record<string, string[]>> {
+  const { rows } = await db().query<{ code_service: string; intitule: string }>(
+    "select code_service, intitule from public.adp_postes order by code_service, intitule",
+  );
+  const postes: Record<string, string[]> = {};
+  for (const r of rows) (postes[r.code_service] ??= []).push(r.intitule);
+  return postes;
+}
+
+/** Cycles de la GTA (lecture seule de gta_cycles_travail) : codes réels 35H, 39H, FORFAIT_JOURS. */
+export async function lireCyclesContrat(): Promise<CycleContrat[]> {
+  const { rows } = await db().query<{ code: string; libelle: string; rtt_annuels: number; heures_hebdo: number | null; est_forfait_jours: boolean; actif: boolean }>(
+    `select code, libelle, rtt_annuels::float8, heures_hebdo::float8, est_forfait_jours, actif
+       from public.gta_cycles_travail order by est_forfait_jours, heures_hebdo, code`,
+  );
+  return rows.map((r) => ({
+    code: r.code,
+    libelle: libelleCycle(r.code, r.libelle, r.rtt_annuels) + (r.actif ? "" : " (inactif)"),
+    heures_hebdo: r.heures_hebdo,
+    est_forfait_jours: r.est_forfait_jours,
+  }));
+}
+
+/**
+ * Recopie la période en vigueur aujourd'hui (la plus récente déjà commencée ; à défaut, la première à venir)
+ * dans la table centrale des salariés : poste, service, type de contrat, cycle de travail, statut cadre, lieu de travail
+ * et date d'ancienneté qui fait foi (manuelle si renseignée, sinon date d'embauche). Un avenant à effet futur
+ * n'est donc pas reporté dans le dossier avant sa date d'effet. Sans période, le dossier n'est pas modifié.
+ */
+export async function synchroniserSalarie(client: PoolClient, id: number) {
+  await client.query(
+    `update public.collaborateurs c
+        set intitule_poste = p.intitule_poste, code_service = p.code_service, type_contrat = p.type_contrat,
+            cycle_travail = p.cycle_travail, statut_cadre = p.statut_cadre, lieu_travail = p.lieu_travail,
+            date_anciennete = coalesce(p.anciennete_manuelle, c.date_embauche), updated_at = now()
+       from (select * from public.adp_periodes_contrat, (select (now() at time zone 'Europe/Paris')::date as jour) j
+              where id_collaborateur = $1
+              order by (date_debut <= j.jour) desc, case when date_debut <= j.jour then date_debut end desc nulls last, date_debut, id desc
+              limit 1) p
+      where c.id_collaborateur = $1`,
+    [id],
+  );
+}
+
+/** Lieux de travail déjà saisis (suggestions de l'avenant « Mobilité géographique »). */
+export async function lireLieux(): Promise<string[]> {
+  const { rows } = await db().query<{ lieu: string }>(
+    `select lieu from (select lieu_travail as lieu from public.adp_periodes_contrat
+                       union select lieu_travail from public.collaborateurs) l
+      where lieu is not null order by lieu`,
+  );
+  return rows.map((r) => r.lieu);
+}

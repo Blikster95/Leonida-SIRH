@@ -5,3 +5,5 @@ export { default as DossierIntrouvable } from "./pages/DossierIntrouvable";
 export { default as MonDossierPage, metadata as metadataMonDossier } from "./pages/MonDossierPage";
 export { VersAnnuaire, VersDossier, VersMonDossier } from "./pages/Redirections";
 export { Panneau as DossierLayout } from "./composants/Panneau";
+export { default as ContratsRecherchePage, metadata as metadataContrats } from "./pages/ContratsRecherchePage";
+export { default as ContratPage, generateMetadata as generateMetadataContrat } from "./pages/ContratPage";

@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { DossierVue } from "../composants/DossierVue";
 import { analyserId, lireDossier } from "../donnees/collaborateurs";
 import { nomPropre } from "@/core/auth/identite";
+import { exigerUtilisateur } from "@/core/auth/session";
+import { CONTRATS } from "../donnees/chemins";
+import { accesContrats } from "../donnees/contrats";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -19,5 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DossierPage({ params }: Props) {
   const d = await charger(params);
   if (!d) notFound();
-  return <DossierVue d={d} />;
+  // Raccourci vers le dossier contrat : visible uniquement pour qui a accès à l'onglet « Contrat ».
+  const lienContrat = accesContrats(await exigerUtilisateur()) ? `${CONTRATS}/${d.id_collaborateur}` : undefined;
+  return <DossierVue d={d} lienContrat={lienContrat} />;
 }

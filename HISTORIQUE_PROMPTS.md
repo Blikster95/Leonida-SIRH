@@ -764,3 +764,222 @@ Vérifie uniquement la compilation TypeScript et ESLint. Pas besoin de tester da
 
 **Résumé :** nouveaux `donnees/infosUtiles.ts` (6 rubriques, tableau des absences, recherche sans casse ni accents) et `composants/InfosUtiles.tsx` (sommaire, accordéons, recherche, badges de justificatif lus via `justificatifPour`).
 `composants/Onglets.tsx` (onglet « Infos utiles », `/gta?onglet=infos`) et `pages/AccueilGta.tsx` (onglet ouvert à tous les profils).
+
+
+## 35. 2026-12-05 — ADP : cycle de travail dans le référentiel salarié
+
+````text
+Ajoute la gestion du cycle de travail dans le référentiel salarié et dans mon module Administration du personnel (`src/modules/administration-personnel/`), afin de préparer le lien avec le module GTA :
+1. Base de données (`employees`) :
+
+* Ajoute la colonne `cycle_travail` (`TEXT NOT NULL DEFAULT 'TEMPS_PLEIN_35H'`) sur la table `employees`, limitée aux 3 codes exacts paramétrés dans `gta_cycles_travail` :
+   * `TEMPS_PLEIN_35H` : 35 h / semaine — 0 RTT (Alternants, Stagiaires, CDD et CDI non-cadres standards).
+   * `TEMPS_PLEIN_39H` : 39 h / semaine — 10 RTT / an (CDI non-cadres en régime 39h).
+   * `FORFAIT_JOURS` : plafond 218 jours / an — 12 RTT / an (Cadres, Managers et `RH_ADMIN`).
+* Génère un script SQL d'initialisation pour peupler automatiquement les salariés existants :
+   * Alternance ou Stage → `TEMPS_PLEIN_35H`
+   * Classification Cadre ou rôles `MANAGER` / `RH_ADMIN` → `FORFAIT_JOURS`
+   * Autres CDI / CDD → `TEMPS_PLEIN_35H` par défaut (et `TEMPS_PLEIN_39H` pour les services opérationnels/support hors cadres, par exemple IT / Commerce / Production s'ils existent dans la base).
+
+2. Interface dans la fiche salarié ADP (`src/modules/administration-personnel/`) :
+
+* Affiche et rends éditable le champ Cycle de travail dans le bloc « Temps de travail et soldes » (ou section contrat/temps de travail) de la fiche salarié ADP, avec un menu déroulant affichant des libellés clairs en français :
+   * Temps plein 35h (0 RTT/an) → valeur `TEMPS_PLEIN_35H`
+   * Temps plein 39h (10 RTT/an) → valeur `TEMPS_PLEIN_39H`
+   * Forfait jours — 218 j (12 RTT/an) → valeur `FORFAIT_JOURS`
+* Permets également de sélectionner ce cycle lors de la création ou modification d'un contrat/avenant.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`, et n'écris pas directement dans la table `gta_compteurs` (le module GTA lira directement `employees.cycle_travail`).
+````
+
+**Résumé :** migration `supabase/migrations/0013_collaborateurs_cycle_travail.sql` (colonne `cycle_travail` sur `collaborateurs`, clé étrangère vers `gta_cycles_travail.code` avec les codes réels `35H` / `39H` / `FORFAIT_JOURS`, initialisation en une seule fois).
+ADP : `donnees/cycles.ts`, `libellesCycles.ts`, action `modifierCycle` (RH_ADMIN), `composants/CycleTravail.tsx` et `FormulaireCycle.tsx` (menu déroulant dans « Temps de travail et soldes »), plus la lecture dans `lireDossier`.
+
+
+## 36. 2026-12-05 — Mes échanges : vraie boîte mail intranet (envoi, Envoyés, pièces jointes)
+
+````text
+Finalise notre messagerie interne « Mes échanges » (`src/core/`) pour en faire une vraie boîte mail intranet opérationnelle et réorganise son accès dans l'interface globale, sans toucher aux dossiers des modules métier :
+1. Réorganisation de l'interface globale (`src/core/`) :
+
+* Déplacer le lien texte « Mes échanges » dans la barre latérale gauche : retire le texte « Mes échanges » de la barre supérieure centrale et place-le tout en bas à gauche (dans la barre latérale, juste au-dessus du trait horizontal qui précède le nom de l'utilisateur connecté). Ajoute juste en dessous de ce lien, en petit et en gras, l'indication du nombre de mails non lus (ex. `3 non lus` ou `0 non lu`).
+* Icône boîte mail dans la barre supérieure centrale : à l'emplacement libéré en haut au centre (à côté des 3 pastilles d'alertes Rouge, Orange, Vert), affiche une icône de boîte mail / enveloppe :
+   * Lorsqu'il y a au moins 1 mail non lu, affiche un petit point rouge en haut à droite de l'icône (sans chiffre, juste la pastille rouge).
+   * Lorsqu'il n'y a aucun mail non lu, l'icône reste normale / neutre (sans point rouge ni couleur particulière).
+   * Cliquer sur cette icône ouvre directement la vue « Mes échanges ».
+* Séparation stricte avec les alertes : recevoir un mail interne d'un collègue ne déclenche pas de notification dans les 3 bulles d'alertes (Rouge, Orange, Vert). Les alertes restent réservées aux notifications système des modules, tandis que l'arrivée d'un mail est signalée uniquement par le point rouge sur l'icône boîte mail et le compteur sous « Mes échanges ».
+
+2. Fonctionnement complet de la messagerie interne (« Mes échanges ») :
+
+* Envoi réel de nouveaux messages : ajoute un bouton bien visible « Nouveau message » (en plus de « Répondre » et « Répondre à tous ») permettant à l'utilisateur connecté d'envoyer un vrai message interne stocké en base (Supabase) vers un ou plusieurs collaborateurs actifs (`À`, `Cc`, `Cci`, en réutilisant l'auto-complétion progressive dès 3 caractères triée par ordre alphabétique), avec un Objet et un Corps de message.
+* Onglet « Messages envoyés » : ajoute un dossier `Envoyés` dans le menu de la boîte mail (aux côtés de `Boîte de réception` et `Corbeille`, avec la même pagination type annuaire de 10 messages par page) pour retrouver tous les messages envoyés par l'utilisateur connecté.
+* Gestion des pièces jointes (limite 25 Mo, prévisualisation et téléchargement) :
+   * Permets de joindre un ou plusieurs fichiers lors de la rédaction d'un nouveau message ou d'une réponse, avec une limite totale de 25 Mo par message (standard Gmail/Outlook) et un message d'erreur clair si le poids dépasse 25 Mo.
+   * Stocke les fichiers via Supabase Storage (ou le mécanisme adapté du projet) et affiche les pièces jointes dans la vue lecture du mail avec :
+      1. Un bouton Télécharger pour récupérer le fichier sur son ordinateur.
+      2. Une prévisualisation directe intégrée dans le mail (aperçu visuel pour les PDF et les images directement dans la fenêtre de lecture ou en modale d'aperçu, sans obliger à télécharger le fichier).
+
+3. Rappel des règles existantes à conserver intégralement :
+
+* Conserve la pagination type annuaire (10 mails par page, fenêtres de 3 pages avec `...`), l'impossibilité de répondre aux `Notification auto` et aux messages en `Corbeille`, ainsi que la corbeille verrouillée 30 jours sans bouton de vidage manuel.
+* Crée les migrations SQL nécessaires dans `supabase/` si de nouvelles tables ou colonnes sont requises (messages, destinataires `À`/`Cc`/`Cci`, pièces jointes).
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` et `supabase/`. Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** migration `0014_messagerie_interne.sql` (`messages_envois`, pièces jointes en base par morceaux de 512 Kio, mails = lignes `alertes` sans module ni niveau) ; `messagerie.ts` (envoi réel, téléversement et lecture des pièces jointes), `donnees.ts` (Envoyés, Cci, pièces jointes).
+Interface : icône boîte mail à point rouge et pastilles réservées aux notifications (`BarreAlertes.tsx`), lien latéral avec compteur (`LienEchangesLateral.tsx`, `CoquilleApplication.tsx`), « Nouveau message », dossier Envoyés et aperçu / téléchargement (`PageMesEchanges.tsx`, `Redaction.tsx`, `PiecesJointes*.tsx`).
+
+## 37. 2026-12-05 — ADP : contrats par périodes (service RH)
+
+````text
+Développe la gestion complète des Contrats par périodes dans mon module Administration du personnel (`src/modules/administration-personnel/`), strictement réservée aux collaborateurs du service RH, selon le cahier des charges détaillé ci-dessous :
+1. Accès, visibilité et sélection du salarié :
+
+* Visibilité stricte Service RH : Ajoute l'onglet « Contrat » à la fois dans le panneau latéral du module ADP et sous forme de carte/bulle sur la page d'accueil du module ADP. Cet onglet/carte doit être strictement visible et accessible uniquement aux utilisateurs du service RH (masqué et route bloquée pour tous les autres salariés/managers).
+* Recherche type annuaire : Cliquer sur « Contrat » affiche d'abord un écran de recherche identique à celui de l'annuaire, permettant de rechercher un salarié par nom de famille, prénom ou matricule.
+* Ouverture en page entière : Cliquer sur un salarié ouvre une nouvelle page entière dédiée à la gestion contractuelle de ce salarié, avec un lien « Précédent » en haut permettant de revenir à l'écran de recherche de l'annuaire des contrats.
+
+2. Champs du formulaire de période contractuelle (partie supérieure de la page) :
+
+* Dates & Type de contrat :
+   * Type de contrat : `CDI`, `CDD`, `Alternance`, `Stage`.
+   * Date de début de contrat (obligatoire).
+   * Date de fin de contrat : vide et désactivée/masquée si `CDI`.
+   * Lien « Renouvelable » (si CDD) : petit lien cliquable affiché uniquement si le contrat est un `CDD`. Cliquer dessus propose de saisir une nouvelle date de fin, puis duplique la période actuelle en créant une nouvelle période avec la nouvelle date de fin et met à jour l'historique des périodes en bas d'écran.
+   * Option « Embauche CDI » (si Stage, Alternance ou CDD) : bouton/action visible uniquement pour les contrats `Stage`, `Alternance` ou `CDD`. Cliquer dessus demande une confirmation, puis duplique la période actuelle en créant une nouvelle période passée en type `CDI` (sans date de fin), tout en conservant automatiquement la date de fin de période d'essai d'embauche initiale (pas de recalcul d'une nouvelle période d'essai).
+* Poste, Service, Catégorie & Temps de travail :
+   * Intitulé du service (sélection en premier) et Intitulé du poste (menu déroulant dynamique filtré selon le service sélectionné).
+   * Catégorie professionnelle : `Employé`, `Technicien agent de maîtrise (TAM)`, `Cadre`.
+   * Statut Cadre / Non-cadre : sélection `Cadre` / `Non-cadre`.
+   * Cycle de travail (lien GTA) : menu déroulant relié aux codes réels de `gta_cycles_travail` (`35H`, `39H`, `FORFAIT_JOURS`).
+   * ETP : champ numérique saisissable manuellement (ex. `1.00`, `0.80`), vide par défaut.
+   * Salaire : champ saisissable manuellement (rémunération brute).
+* Gestion de la période d'essai (2 champs visuels + renouvellement légal) :
+   * Période d'essai prévisionnelle (automatique) : calculée automatiquement à partir de la date d'embauche selon la catégorie professionnelle :
+      * `Employé` : `date_embauche + 2 mois`
+      * `Technicien agent de maîtrise (TAM)` : `date_embauche + 3 mois`
+      * `Cadre` : `date_embauche + 4 mois`
+   * Période d'essai manuelle (validation anticipée) : case à cocher activant un champ date saisissable manuellement en cas de validation ou rupture anticipée.
+   * Case « Renouvelable » (période d'essai) : lorsqu'elle est cochée, elle déclenche l'ouverture d'un champ calculant automatiquement la date de fin de période d'essai renouvelée selon les durées maximales légales du Code du travail français (renouvellement d'une durée équivalente à la période initiale, portant la durée totale maximale à : 4 mois pour un `Employé` (+2 mois), 6 mois pour un `TAM` (+3 mois), 8 mois pour un `Cadre` (+4 mois)).
+* Gestion de la date d'ancienneté (2 champs + règle de priorité) :
+   * Date d'ancienneté automatique : alimentée automatiquement par la date d'embauche.
+   * Date d'ancienneté manuelle : saisissable manuellement, vide par défaut.
+   * Règle de priorité : Si la date d'ancienneté manuelle est vide, c'est la date automatique d'embauche qui fait foi ; dès que la date manuelle est renseignée, c'est elle qui prend la priorité. Dans la fiche/dossier général du salarié, une seule date d'ancienneté est affichée, reflétant automatiquement cette règle de priorité.
+
+3. Gestion des périodes et tableau historique en bas de page :
+
+* Actions sur les périodes : Prévois une barre d'actions permettant de :
+   * Créer une nouvelle période (ajoute une période vierge ou à dater).
+   * Supprimer une période (avec confirmation).
+   * Dupliquer / Copier la période : copie en mémoire tous les champs de la période actuellement affichée sans créer immédiatement de nouvelle période.
+   * Coller la période : bouton grisé par défaut, qui devient actif dès que le système détecte qu'une période a été copiée, et qui colle les valeurs dans la période courante (ou crée la période avec ces valeurs).
+* Tableau historique en bas de page : Affiche sous forme de tableau structuré (lignes alternées avec ligne sélectionnée mise en surbrillance bleue, inspiré d'un tableau de gestion SIRH) l'historique des périodes du salarié avec uniquement les 5 colonnes suivantes :
+   1. Numéro de période (ex. `1`, `2`, `3`...)
+   2. Date de début
+   3. Date de fin
+   4. Horaire hebdo (ex. `35`, `39` ou `Forfait jours` selon le cycle)
+   5. Catégorie prof. (ex. `Employé`, `TAM`, `Cadre`)
+* Cliquer sur une ligne de l'historique charge cette période dans le formulaire supérieur pour consultation ou édition.
+
+4. Boutons Enregistrer / Annuler et protection contre la perte de saisie :
+
+* État des boutons : Affiche les boutons « Enregistrer » (grisé et désactivé par défaut) et « Annuler ».
+* Détection de modification : Dès qu'un seul champ du formulaire est modifié, le bouton « Enregistrer » devient actif (blanc et sélectionnable).
+* Confirmation et écrasement : Cliquer sur « Enregistrer » demande une confirmation ; après validation, les informations écrasent la période en cours (sans créer de nouvelle période), mettent à jour l'historique en bas de page et synchronisent automatiquement le dossier du salarié dans `employees` (poste, service, type de contrat, cycle de travail, statut cadre, date d'ancienneté prioritaire).
+* Modale de sortie non sauvegardée : Si des modifications non enregistrées sont en cours et que l'utilisateur clique sur un autre onglet, sur « Précédent » ou sur tout autre lien quittant la page, affiche une bulle / modale centrée au milieu de l'écran avec le texte exact :
+« Vous n'avez pas enregistré vos informations, voulez-vous enregistrer vos informations avant de quitter ? » avec deux boutons : `Oui` et `Non`.
+   * Si `Oui` : enregistre les données, ne quitte pas la page, et actualise l'affichage avec les informations enregistrées (bouton Enregistrer redevient grisé).
+   * Si `Non` : annule les modifications non sauvegardées et exécute la navigation vers l'onglet ou le lien initialement cliqué.
+
+5. Base de données (`supabase/`) :
+
+* Crée les tables/migrations SQL nécessaires (ex. `employee_contract_periods` liée à `employees`) et génère des données initiales cohérentes à partir des salariés existants.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** migration `0015_adp_periodes_contrat.sql` (`adp_postes`, `adp_periodes_contrat`, `collaborateurs.statut_cadre` / `date_anciennete`, une période initiale par salarié), `contrats.ts` / `actionsContrats.ts` (accès RH, enregistrement, suppression, renouvellement CDD, embauche CDI, synchronisation de la table centrale).
+Interface : onglet « Contrat » réservé au service RH et à RH_ADMIN (`menu.ts`, `Navigation.tsx`, `CarteModule.tsx`), recherche type annuaire, page `GestionContrat.tsx` (historique, copier/coller, période d'essai, ancienneté, modale de sortie) ; fiche salarié : date d'ancienneté et statut.
+
+
+## 38. 2026-12-05 — ADP : ancienneté décimale dans l'en-tête contrat
+
+````text
+Apporte l'ajustement suivant sur la page de gestion des contrats de mon module Administration du personnel (`src/modules/administration-personnel/`) :
+Affichage de l'ancienneté en chiffre décimal sous le nom du salarié (en-tête de page) :
+
+* Sous le nom et prénom du salarié dans le titre / en-tête de la page contrat, affiche son ancienneté calculée en années sous forme de chiffre décimal avec 2 décimales (séparateur virgule, ex. `Ancienneté : 0,93 an` ou `Ancienneté : 2,45 ans`).
+* Règle de calcul exacte :
+   * Utilise la date d'ancienneté prioritaire (c'est-à-dire la date d'ancienneté manuelle si elle est renseignée, sinon la date d'ancienneté automatique d'embauche).
+   * Calcule l'écart en jours entre cette date d'ancienneté prioritaire et la date du jour, puis divise par `365.25` (ou `365`) arrondi à 2 décimales (par exemple, pour une entrée au `01/01/2026` à la date du `05/12/2026`, cela affiche environ `0,93 an`).
+   * Si la date d'ancienneté est dans le futur, affiche `0,00 an`.
+   * Mets à jour ce chiffre dynamiquement dès que la date d'ancienneté manuelle ou la date d'embauche est modifiée.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** `reglesContrat.ts` : `ancienneteDecimale` (jours / 365,25, 2 décimales, 0,00 si date future) et `aujourdhuiParis` ; `ContratPage.tsx` transmet la date du jour calculée côté serveur.
+`GestionContrat.tsx` : ligne « Ancienneté : x,xx an(s) » sous le nom, recalculée à chaque saisie de la date d'ancienneté manuelle (sinon date d'embauche).
+
+
+## 39. 2026-12-05 — ADP : ancienneté décimale dans « Mon dossier » et la fiche annuaire
+
+````text
+Applique exactement le même affichage de l'ancienneté en chiffre décimal dans l'onglet « Mon dossier » (ainsi que sur la consultation d'une fiche salarié depuis l'annuaire) dans mon module Administration du personnel (`src/modules/administration-personnel/`) :
+Affichage de l'ancienneté en chiffre décimal dans « Mon dossier » :
+
+* Sous le nom et prénom du salarié dans l'en-tête de « Mon dossier » (et dans le bloc d'ancienneté du dossier), affiche son ancienneté calculée en années sous forme de chiffre décimal avec 2 décimales (séparateur virgule, ex. `Ancienneté : 0,93 an` ou `Ancienneté : 2,45 ans`).
+* Règle de calcul identique :
+   * Utilise la date d'ancienneté prioritaire (la date d'ancienneté manuelle si elle est renseignée, sinon la date d'ancienneté automatique d'embauche).
+   * Calcule l'écart en jours entre cette date et la date du jour, divisé par `365.25` (ou `365`) arrondi à 2 décimales (`0,00 an` si la date est dans le futur).
+* Réutilise la même fonction de calcul que celle créée pour l'onglet « Contrat » afin de garantir une cohérence parfaite entre « Contrat » et « Mon dossier ».
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** `DossierVue.tsx` (partagé par « Mon dossier » et la fiche de l'annuaire) : ligne « Ancienneté : x,xx an(s) » sous le nom et le poste, et rappel sous « Date d'ancienneté ».
+Calcul commun : `ancienneteDecimale` et `aujourdhuiParis` de `reglesContrat.ts`, identiques à l'onglet « Contrat ».
+
+
+## 40. 2026-12-06 — ADP : avenants au contrat et accès contrat depuis l'annuaire
+
+````text
+Apporte les deux évolutions suivantes dans mon module Administration du personnel (`src/modules/administration-personnel/`) :
+1. Action « Effectuer un avenant » sur la page Contrat du salarié :
+
+* Emplacement du lien : Dans la barre d'actions des périodes sur la page contrat du salarié (juste à côté de « Créer une nouvelle période »), ajoute un lien/bouton « Effectuer un avenant ».
+* Modale progressive étape par étape au centre de l'écran : Cliquer sur « Effectuer un avenant » ouvre une grande modale centrée au milieu de l'écran qui se dévoile progressivement étape par étape au fil des choix de l'utilisateur :
+   * Étape 1 — Motif de l'avenant (liste déroulante à 6 choix) :
+      1. `Changement de cycle horaire`
+      2. `Changement de rémunération`
+      3. `Changement de catégorie professionnelle`
+      4. `Changement de poste`
+      5. `Changement de service (incluant un changement de poste)`
+      6. `Mobilité géographique / lieu de travail`
+   * Étape 2 — Champ(s) dynamique(s) selon le motif sélectionné (apparaît dès que le motif est choisi) :
+      * Si Changement de cycle horaire → menu déroulant des cycles de travail (`35H`, `39H`, `FORFAIT_JOURS`).
+      * Si Changement de rémunération → champ numérique pour saisir la nouvelle rémunération brute.
+      * Si Changement de catégorie professionnelle → menu déroulant (`Employé`, `Technicien agent de maîtrise (TAM)`, `Cadre`, avec mise à jour cohérente du statut Cadre / Non-cadre).
+      * Si Changement de poste → menu déroulant des postes disponibles dans le service actuel du salarié.
+      * Si Changement de service (incluant un changement de poste) → sélection du nouveau service en premier, déclenchant ensuite le menu déroulant du nouveau poste rattaché à ce service.
+      * Si Mobilité géographique / lieu de travail → champ ou liste pour renseigner le nouveau lieu/site d'affectation.
+   * Étape 3 — Date d'effet de l'avenant (apparaît dès que la nouvelle valeur est renseignée) :
+      * Champ date permettant de saisir la date d'effet de l'avenant.
+      * Règle de validation stricte : la date d'effet ne peut pas être antérieure à la date de début de la période contractuelle actuelle (bloquer la validation et afficher un message clair si une date antérieure est saisie). En revanche, une date future doit être autorisée (ex. avenant signé à l'avance prenant effet le 1er du mois prochain).
+   * Étape 4 — Bouton « Enregistrer » (apparaît une fois la date d'effet valide renseignée) :
+      * Lors de la validation :
+         1. La période contractuelle en cours reçoit automatiquement une date de fin égale à `date d'effet - 1 jour` (la veille de l'avenant).
+         2. Une nouvelle période contractuelle est automatiquement créée à partir de la date d'effet, en reprenant toutes les informations de la période précédente et en appliquant la modification choisie dans l'avenant (et en conservant la date de fin initiale s'il s'agissait d'un CDD, ou vide si CDI).
+         3. L'historique des périodes en bas de page s'actualise immédiatement avec la nouvelle période sélectionnée, et la fiche salarié (`employees`) est synchronisée.
+
+2. Accès direct à la page Contrat depuis l'annuaire ADP :
+
+* Dans l'annuaire du module ADP, lorsqu'un utilisateur du service RH (ou `RH_ADMIN`) clique sur un salarié (dans sa fiche aperçu / panneau latéral ou menu d'actions), ajoute une option / bouton bien visible « Accéder au dossier contrat du salarié » (ou « Accéder au dossier du salarié ») qui redirige directement vers la page de gestion contractuelle de ce collaborateur.
+* Conserve le cloisonnement : cette option n'est visible que pour les collaborateurs autorisés à accéder à l'onglet « Contrat ».
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** migration `0016_adp_avenants.sql` (lieu de travail sur périodes et salariés, motif d'avenant, fin de période possible pour un CDI clos par avenant) ; `effectuerAvenant` dans `actionsContrats.ts` (clôture la veille, nouvelle période modifiée, suppression = annulation de l'avenant) ; synchronisation sur la période en vigueur à la date du jour.
+Interface : bouton « Effectuer un avenant » et `ModaleAvenant.tsx` (4 étapes progressives), champ « Lieu de travail » ; fiche annuaire : bouton « Accéder au dossier contrat du salarié » réservé au service RH et RH_ADMIN (`DossierPage.tsx`, `DossierVue.tsx`).

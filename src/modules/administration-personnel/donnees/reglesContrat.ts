@@ -1,0 +1,195 @@
+/** Règles et types des périodes de contrat, partagés serveur / navigateur. */
+
+export const TYPES_CONTRAT = ["CDI", "CDD", "Alternance", "Stage"] as const;
+export type TypeContrat = (typeof TYPES_CONTRAT)[number];
+
+export const CATEGORIES = { EMPLOYE: "Employé", TAM: "Technicien agent de maîtrise (TAM)", CADRE: "Cadre" } as const;
+export type Categorie = keyof typeof CATEGORIES;
+export const CATEGORIES_COURTES: Record<Categorie, string> = { EMPLOYE: "Employé", TAM: "TAM", CADRE: "Cadre" };
+
+export const STATUTS = { CADRE: "Cadre", NON_CADRE: "Non-cadre" } as const;
+export type Statut = keyof typeof STATUTS;
+
+/** Durée initiale de la période d'essai (mois), renouvelable une fois pour une durée équivalente (Code du travail). */
+export const MOIS_ESSAI: Record<Categorie, number> = { EMPLOYE: 2, TAM: 3, CADRE: 4 };
+
+/** Période telle qu'enregistrée (dates ISO « AAAA-MM-JJ »). */
+export type Periode = {
+  id: number;
+  type_contrat: TypeContrat;
+  date_debut: string;
+  date_fin: string | null;
+  code_service: string;
+  intitule_poste: string;
+  categorie: Categorie;
+  statut_cadre: Statut;
+  cycle_travail: string;
+  etp: number | null;
+  salaire_brut: number | null;
+  essai_fin_prevue: string | null;
+  essai_conserve: boolean;
+  essai_fin_manuelle: string | null;
+  essai_renouvelable: boolean;
+  anciennete_manuelle: string | null;
+  lieu_travail: string | null;
+  /** Motif de l'avenant qui a ouvert la période (null sinon). */
+  avenant_motif: MotifAvenant | null;
+};
+
+/** Valeurs du formulaire (texte, comme les champs) ; sert aussi au copier / coller. */
+export type ValeursPeriode = {
+  type_contrat: TypeContrat;
+  date_debut: string;
+  date_fin: string;
+  code_service: string;
+  intitule_poste: string;
+  categorie: Categorie;
+  statut_cadre: Statut;
+  cycle_travail: string;
+  etp: string;
+  salaire_brut: string;
+  essai_conserve: boolean;
+  essai_fin_prevue: string;
+  essai_manuel: boolean;
+  essai_fin_manuelle: string;
+  essai_renouvelable: boolean;
+  anciennete_manuelle: string;
+  lieu_travail: string;
+};
+
+export const versValeurs = (p: Periode): ValeursPeriode => ({
+  type_contrat: p.type_contrat,
+  date_debut: p.date_debut,
+  date_fin: p.date_fin ?? "",
+  code_service: p.code_service,
+  intitule_poste: p.intitule_poste,
+  categorie: p.categorie,
+  statut_cadre: p.statut_cadre,
+  cycle_travail: p.cycle_travail,
+  etp: p.etp === null ? "" : p.etp.toFixed(2),
+  salaire_brut: p.salaire_brut === null ? "" : String(p.salaire_brut),
+  essai_conserve: p.essai_conserve,
+  essai_fin_prevue: p.essai_fin_prevue ?? "",
+  essai_manuel: p.essai_fin_manuelle !== null,
+  essai_fin_manuelle: p.essai_fin_manuelle ?? "",
+  essai_renouvelable: p.essai_renouvelable,
+  anciennete_manuelle: p.anciennete_manuelle ?? "",
+  lieu_travail: p.lieu_travail ?? "",
+});
+
+/** Période vierge (« Nouvelle période ») ; le service, le poste et le cycle reprennent ceux du salarié. */
+export const valeursVierges = (base: { code_service: string; intitule_poste: string; cycle_travail: string; lieu_travail?: string | null }): ValeursPeriode => ({
+  type_contrat: "CDI",
+  date_debut: "",
+  date_fin: "",
+  code_service: base.code_service,
+  intitule_poste: base.intitule_poste,
+  categorie: "EMPLOYE",
+  statut_cadre: "NON_CADRE",
+  cycle_travail: base.cycle_travail,
+  etp: "",
+  salaire_brut: "",
+  essai_conserve: false,
+  essai_fin_prevue: "",
+  essai_manuel: false,
+  essai_fin_manuelle: "",
+  essai_renouvelable: false,
+  anciennete_manuelle: "",
+  lieu_travail: base.lieu_travail ?? "",
+});
+
+export const estDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+
+/** Ajoute des mois à une date ISO ; le jour est ramené au dernier jour du mois si besoin (31/01 + 1 mois = 28/02). */
+export function ajouterMois(iso: string, mois: number): string {
+  const [a, m, j] = iso.split("-").map(Number);
+  const cible = new Date(Date.UTC(a, m - 1 + mois, 1));
+  const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
+  cible.setUTCDate(Math.min(j, dernier));
+  return cible.toISOString().slice(0, 10);
+}
+
+export function ajouterJours(iso: string, jours: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + jours);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Fin de période d'essai prévisionnelle : date de début + 2 (Employé), 3 (TAM) ou 4 mois (Cadre).
+ * Une date conservée d'une embauche initiale (passage en CDI) n'est jamais recalculée.
+ */
+export function finEssaiPrevue(v: Pick<ValeursPeriode, "date_debut" | "categorie" | "essai_conserve" | "essai_fin_prevue">): string | null {
+  if (v.essai_conserve) return v.essai_fin_prevue || null;
+  return estDate(v.date_debut) ? ajouterMois(v.date_debut, MOIS_ESSAI[v.categorie]) : null;
+}
+
+/** Fin de période d'essai renouvelée : durée initiale doublée (4, 6 ou 8 mois au total). */
+export function finEssaiRenouvelee(v: Parameters<typeof finEssaiPrevue>[0]): string | null {
+  const prevue = finEssaiPrevue(v);
+  return prevue ? ajouterMois(prevue, MOIS_ESSAI[v.categorie]) : null;
+}
+
+/** Date du jour (AAAA-MM-JJ) à Paris, calculée côté serveur pour un rendu identique serveur / navigateur. */
+export const aujourdhuiParis = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+
+/**
+ * Ancienneté en années décimales (2 décimales, virgule) : écart en jours entre la date d'ancienneté
+ * prioritaire et le jour, divisé par 365,25. Une date future ou invalide donne « 0,00 an ».
+ */
+export function ancienneteDecimale(dateAnciennete: string | null | undefined, aujourdhui: string): string {
+  const jours = estDate(dateAnciennete) && estDate(aujourdhui)
+    ? (Date.parse(`${aujourdhui}T00:00:00Z`) - Date.parse(`${dateAnciennete}T00:00:00Z`)) / 86_400_000
+    : 0;
+  const annees = Math.round((Math.max(0, jours) / 365.25) * 100) / 100;
+  return `${annees.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${annees >= 2 ? "ans" : "an"}`;
+}
+
+/** Colonne « Horaire hebdo » de l'historique. */
+export const horaireHebdo = (c: { heures_hebdo: number | null; est_forfait_jours: boolean } | undefined, code: string) =>
+  !c ? code : c.est_forfait_jours ? "Forfait jours" : (c.heures_hebdo ?? 0).toLocaleString("fr-FR");
+
+export type CycleContrat = { code: string; libelle: string; heures_hebdo: number | null; est_forfait_jours: boolean };
+
+/** Résultat des actions sur les périodes : la liste à jour et la période à afficher. */
+export type ResultatContrat = { ok: true; periodes: Periode[]; selection: number | null } | { ok: false; erreur: string };
+
+/** Avenant au contrat : 6 motifs, une seule modification par avenant. */
+export const MOTIFS_AVENANT = {
+  CYCLE: "Changement de cycle horaire",
+  REMUNERATION: "Changement de rémunération",
+  CATEGORIE: "Changement de catégorie professionnelle",
+  POSTE: "Changement de poste",
+  SERVICE: "Changement de service (incluant un changement de poste)",
+  LIEU: "Mobilité géographique / lieu de travail",
+} as const;
+export type MotifAvenant = keyof typeof MOTIFS_AVENANT;
+
+/**
+ * `valeur` : nouveau cycle, salaire brut, catégorie, poste ou lieu selon le motif ;
+ * pour SERVICE, `code_service` porte le nouveau service et `valeur` le poste rattaché.
+ */
+export type Avenant = { motif: MotifAvenant; valeur: string; code_service: string; date_effet: string };
+
+/** Contrôle de la date d'effet, identique dans la modale et côté serveur. */
+export function erreurDateEffet(effet: string, periode: Pick<Periode, "date_debut" | "date_fin">): string | null {
+  if (!estDate(effet)) return "Saisissez la date d'effet de l'avenant.";
+  const fr = (d: string) => d.split("-").reverse().join("/");
+  if (effet < periode.date_debut) {
+    return `La date d'effet ne peut pas être antérieure au début de la période actuelle (${fr(periode.date_debut)}).`;
+  }
+  if (effet === periode.date_debut) {
+    return `La période actuelle commence le ${fr(periode.date_debut)} : choisissez une date d'effet postérieure, ou modifiez directement la période.`;
+  }
+  if (periode.date_fin && effet > periode.date_fin) {
+    return `La date d'effet dépasse la fin du contrat actuel (${fr(periode.date_fin)}).`;
+  }
+  return null;
+}
+
+/** Salaire saisi (« 2 850,50 ») en nombre, ou null s'il est invalide. */
+export function lireSalaire(texte: string): number | null {
+  const t = String(texte ?? "").trim().replace(/\s/g, "").replace(",", ".");
+  const n = t === "" ? NaN : Number(t);
+  return Number.isFinite(n) && n >= 0 && n < 1e8 ? Math.round(n * 100) / 100 : null;
+}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
-import { BarreAlertes } from "@/core/alertes/BarreAlertes";
+import { BarreAlertes, EchangesLateral } from "@/core/alertes/BarreAlertes";
 import { Avatar } from "./Avatar";
 import { BoutonTheme } from "./BoutonTheme";
 import { Logo } from "./Logo";
@@ -30,8 +30,12 @@ export default async function CoquilleApplication({ children }: { children: Reac
             <Logo />
           </Link>
         </div>
-        <Navigation role={u.role} />
-        <div className="mt-4 flex items-center gap-3 border-t border-bord pt-4 lg:mt-auto lg:flex-wrap">
+        <Navigation role={u.role} service={u.code_service} />
+        {/* « Mes échanges » tout en bas, juste au-dessus du trait qui précède l'utilisateur connecté. */}
+        <div className="mt-4 lg:mt-auto">
+          <EchangesLateral idUtilisateur={u.id} />
+        </div>
+        <div className="mt-3 flex items-center gap-3 border-t border-bord pt-4 lg:flex-wrap">
           <Avatar prenom={u.prenom} nom={u.nom} code={u.code_service} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{u.prenom} {nomPropre(u.nom)}</p>

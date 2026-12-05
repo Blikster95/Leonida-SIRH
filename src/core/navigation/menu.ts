@@ -1,7 +1,8 @@
-import { BookUser, CalendarClock, FolderLock, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { BookUser, CalendarClock, FileSignature, FolderLock, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
-export type Onglet = { href: string; libelle: string; icone: LucideIcon; roles: Role[] };
+/** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
+export type Onglet = { href: string; libelle: string; icone: LucideIcon; roles: Role[]; services?: string[] };
 /**
  * Deux formes de module :
  * - avec `onglets` : pas de page propre, le menu latéral et l'accueil listent ses sous-onglets ;
@@ -29,6 +30,7 @@ const MODULES: Module[] = [
     onglets: [
       { href: "/administration/mon-dossier", libelle: "Mon dossier", icone: UserRound, roles: TOUS },
       { href: "/administration/annuaire", libelle: "Annuaire", icone: BookUser, roles: ["RH_ADMIN", "MANAGER"] },
+      { href: "/administration/contrats", libelle: "Contrat", icone: FileSignature, roles: ["RH_ADMIN"], services: ["RH"] },
     ],
   },
   {
@@ -52,7 +54,10 @@ const MODULES: Module[] = [
 ];
 
 /** Confort d'affichage uniquement : chaque page revérifie les droits côté serveur. */
-export const modulesPour = (role: Role): Module[] =>
-  MODULES.map((m) => ({ ...m, onglets: m.onglets.filter((o) => o.roles.includes(role)) })).filter((m) =>
+export const modulesPour = (role: Role, service?: string): Module[] =>
+  MODULES.map((m) => ({
+    ...m,
+    onglets: m.onglets.filter((o) => o.roles.includes(role) || (service !== undefined && (o.services ?? []).includes(service))),
+  })).filter((m) =>
     m.href ? (m.roles ?? TOUS).includes(role) : m.onglets.length > 0,
   );

@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
+import { FileSignature, TriangleAlert } from "lucide-react";
 import { nomPropre, PROFILS, service } from "@/core/auth/identite";
 import { Avatar } from "@/core/navigation/Avatar";
 import { BadgeContrat, BadgeService } from "./Badges";
+import { CycleTravail } from "./CycleTravail";
 import { Remuneration } from "./Remuneration";
 import { ANNUAIRE } from "../donnees/chemins";
 import { formaterDate, formaterJours } from "../donnees/formats";
+import { ancienneteDecimale, aujourdhuiParis } from "../donnees/reglesContrat";
 import type { Dossier } from "../donnees/types";
 
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
@@ -38,9 +40,12 @@ function Alerte({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function DossierVue({ d }: { d: Dossier }) {
+/** `lienContrat` : lien vers la gestion contractuelle, fourni seulement aux profils autorisés (service RH, RH_ADMIN). */
+export function DossierVue({ d, lienContrat }: { d: Dossier; lienContrat?: string }) {
   const taux = Math.round(d.taux_temps_travail * 100);
-  const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const aujourdhui = aujourdhuiParis();
+  // Même calcul que l'onglet « Contrat » : date d'ancienneté prioritaire (manuelle, sinon embauche).
+  const anciennete = ancienneteDecimale(d.date_anciennete, aujourdhui);
   const finDepassee = d.date_fin_contrat !== null && d.date_fin_contrat < aujourdhui;
 
   return (
@@ -50,10 +55,19 @@ export function DossierVue({ d }: { d: Dossier }) {
         <div className="min-w-0">
           <h2 className="font-titre text-xl font-semibold">{d.prenom} {nomPropre(d.nom)}</h2>
           <p className="text-sm text-texte-2">{d.intitule_poste}</p>
+          <p className="mt-1 text-sm font-medium text-texte">Ancienneté : {anciennete}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <BadgeService code={d.code_service} />
             <BadgeContrat type={d.type_contrat} />
           </div>
+          {lienContrat && (
+            <Link
+              href={lienContrat}
+              className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-accent/60 px-3 text-sm font-medium text-accent hover:bg-accent/10"
+            >
+              <FileSignature size={16} aria-hidden="true" /> Accéder au dossier contrat du salarié
+            </Link>
+          )}
         </div>
       </header>
 
@@ -73,13 +87,19 @@ export function DossierVue({ d }: { d: Dossier }) {
         <Champs>
           <Champ libelle="Type de contrat">{d.type_contrat}</Champ>
           <Champ libelle="Date d’embauche">{formaterDate(d.date_embauche)}</Champ>
+          <Champ libelle="Date d’ancienneté">
+            {formaterDate(d.date_anciennete)}
+            <span className="block text-xs text-texte-2">Ancienneté : {anciennete}</span>
+          </Champ>
           <Champ libelle="Date de sortie">
             {d.date_fin_contrat ? formaterDate(d.date_fin_contrat) : "Non renseignée"}
             {finDepassee && <Alerte>Date dépassée</Alerte>}
           </Champ>
           <Champ libelle="Service">{service(d.code_service).libelle} ({d.code_service})</Champ>
+          <Champ libelle="Lieu de travail">{d.lieu_travail ?? "Non renseigné"}</Champ>
           <Champ libelle="Intitulé du poste">{d.intitule_poste}</Champ>
           <Champ libelle="Classification">{d.niveau_classification}</Champ>
+          <Champ libelle="Statut">{d.statut_cadre === "CADRE" ? "Cadre" : d.statut_cadre === "NON_CADRE" ? "Non-cadre" : "Non renseigné"}</Champ>
         </Champs>
       </Section>
 
@@ -97,6 +117,9 @@ export function DossierVue({ d }: { d: Dossier }) {
           <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-2">
             <div className="h-full rounded-full" style={{ width: `${taux}%`, background: "var(--degrade)" }} />
           </div>
+        </div>
+        <div className="mb-5">
+          <CycleTravail d={d} />
         </div>
         <dl className="grid grid-cols-2 gap-4">
           <div>
