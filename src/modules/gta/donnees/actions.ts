@@ -5,6 +5,7 @@ import { db } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { controlerDemande, type Brouillon } from "./calendrier";
 import { disponible, lireDemandes, lireSoldes } from "./lecture";
+import { alerterManager } from "./notifications";
 import { MAX_COMMENTAIRE, TYPES_DEMANDE, type EtatSoumission, type TypeDemande } from "./types";
 
 const CHEMIN = "/gta";
@@ -40,6 +41,8 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   if (d.commentaire.length > MAX_COMMENTAIRE)
     return { ok: false, erreurs: [`Le commentaire ne peut pas dépasser ${MAX_COMMENTAIRE} caractères.`] };
 
+  let jours = 0;
+  let idManager: number | null = null;
   const client = await db().connect();
   try {
     await client.query("begin");
@@ -49,7 +52,9 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     const [soldes, demandes] = await Promise.all([lireSoldes(u.id, client), lireDemandes(u.id, client)]);
     if (!soldes) throw new Error("Salarié introuvable dans la table centrale");
     const actives = demandes.filter((x) => x.statut === "EN_ATTENTE" || x.statut === "VALIDEE");
-    const { jours, erreurs } = controlerDemande(d, disponible(soldes), actives);
+    const controle = controlerDemande(d, disponible(soldes), actives);
+    jours = controle.jours;
+    const erreurs = controle.erreurs;
     if (erreurs.length > 0) {
       await client.query("rollback");
       return { ok: false, erreurs };
@@ -62,6 +67,12 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
        values ($1, $2, $3, $4, $5, $6, $7, $8, 'EN_ATTENTE', $9)`,
       [u.id, d.type, d.dateDebut, d.demiJourneeDebut, d.dateFin, d.demiJourneeFin, jours, d.nbHeures, d.commentaire || null],
     );
+    // Manager lu dans la table centrale, jamais fourni par le navigateur.
+    const { rows } = await client.query<{ id_manager: number | null }>(
+      "select id_manager from public.collaborateurs where id_collaborateur = $1",
+      [u.id],
+    );
+    idManager = rows[0]?.id_manager ?? null;
     await client.query("commit");
   } catch (e) {
     await client.query("rollback").catch(() => {});
@@ -69,6 +80,10 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   } finally {
     client.release();
   }
+
+  // Après le commit : le manager est prévenu (un échec d'envoi n'annule pas la demande).
+  if (idManager !== null && idManager !== u.id)
+    await alerterManager(idManager, u, { ...d, nbJoursOuvres: jours }, d.commentaire);
 
   revalidatePath(CHEMIN);
   return { ok: true, jeton: Date.now() };

@@ -18,6 +18,25 @@ export const LIBELLES_TYPE: Record<TypeDemande, string> = {
   HEURES_SUP: "Heures supplémentaires",
 };
 
+/** Libellés courts, pour les intitulés d'alerte (38 caractères au plus). */
+export const LIBELLES_COURTS: Record<TypeDemande, string> = {
+  CP: "CP",
+  RTT: "RTT",
+  TELETRAVAIL: "Télétravail",
+  MALADIE: "Maladie",
+  ABSENCE_NON_REMUNEREE: "Absence non rém.",
+  HEURES_SUP: "Heures sup",
+};
+
+/** Couleurs du planning, prises dans le dégradé signature. */
+export const COULEURS_TYPE: Record<Exclude<TypeDemande, "HEURES_SUP">, string> = {
+  CP: "#3b5ccd",
+  RTT: "#6647c1",
+  MALADIE: "#da4ec6",
+  ABSENCE_NON_REMUNEREE: "#fe6b8f",
+  TELETRAVAIL: "#ffbd62",
+};
+
 /** Regroupement affiché dans la modale « Nouvelle demande ». */
 export const FAMILLES: { libelle: string; types: TypeDemande[] }[] = [
   { libelle: "Absence", types: ["CP", "RTT", "MALADIE", "ABSENCE_NON_REMUNEREE"] },
@@ -60,6 +79,52 @@ export type Soldes = {
   tauxTempsTravail: number;
   enAttente: { cp: number; rtt: number; heuresSup: number };
 };
+
+/* ---------- Espace Expert ---------- */
+
+/** Demande en attente dans la file de validation, avec le demandeur et son manager. */
+export type DemandeAValider = Demande & {
+  idCollaborateur: number;
+  prenom: string;
+  nom: string;
+  codeService: string;
+  manager: string | null;
+};
+
+/** Salarié présent, avec ses soldes (planning, récapitulatif, régularisation). */
+export type SalarieEquipe = {
+  id: number;
+  prenom: string;
+  nom: string;
+  codeService: string;
+  cp: number;
+  rtt: number;
+  recup: number;
+};
+
+/** Demande d'un salarié sur le mois (planning : EN_ATTENTE et VALIDEE ; récapitulatif : VALIDEE). */
+export type DemandeEquipe = Pick<
+  Demande,
+  "id" | "type" | "dateDebut" | "demiJourneeDebut" | "dateFin" | "demiJourneeFin" | "nbHeures" | "statut"
+> & { idCollaborateur: number };
+
+export const COMPTEURS = ["CP", "RTT", "RECUP"] as const;
+export type Compteur = (typeof COMPTEURS)[number];
+export const LIBELLES_COMPTEUR: Record<Compteur, string> = { CP: "Congés payés (j)", RTT: "RTT (j)", RECUP: "Récupération (h)" };
+
+export type Regularisation = {
+  id: number;
+  salarie: string;
+  compteur: Compteur;
+  ancienne: number;
+  nouvelle: number;
+  motif: string;
+  auteur: string | null;
+  le: string;
+};
+
+/** Réponse d'une action de l'Espace Expert. */
+export type EtatAction = { ok: true; message: string; jeton: number } | { ok: false; erreur: string } | null;
 
 /** Réponse de l'action « Nouvelle demande ». */
 export type EtatSoumission = { ok: true; jeton: number } | { ok: false; erreurs: string[] } | null;

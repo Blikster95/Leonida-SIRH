@@ -1,7 +1,7 @@
 import { CalendarDays, MessageSquareText, X } from "lucide-react";
 import { annulerDemande } from "../donnees/actions";
-import { formaterDate } from "../donnees/calendrier";
-import { LIBELLES_STATUT, LIBELLES_TYPE, formaterNombre, type Demande, type Statut } from "../donnees/types";
+import { decrirePeriode, decrireVolume } from "../donnees/calendrier";
+import { LIBELLES_STATUT, LIBELLES_TYPE, type Demande, type Statut } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
 
 /** Couleurs normalisées des statuts (pastille, fond et contour du badge). */
@@ -26,14 +26,8 @@ export function BadgeStatut({ statut }: { statut: Statut }) {
   );
 }
 
-function periode(d: Demande): string {
-  const debut = formaterDate(d.dateDebut) + (d.demiJourneeDebut === "APRES_MIDI" ? " (après-midi)" : "");
-  if (d.dateFin === d.dateDebut) return d.demiJourneeFin === "MATIN" ? `${formaterDate(d.dateDebut)} (matin)` : debut;
-  return `Du ${debut} au ${formaterDate(d.dateFin)}${d.demiJourneeFin === "MATIN" ? " (matin)" : ""}`;
-}
-
-const volume = (d: Demande) =>
-  d.type === "HEURES_SUP" ? `${formaterNombre(d.nbHeures ?? 0)} h` : `${formaterNombre(d.nbJoursOuvres)} j ouvré${d.nbJoursOuvres > 1 ? "s" : ""}`;
+const periode = decrirePeriode;
+const volume = decrireVolume;
 
 const DEPOSE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" });
 

@@ -13,6 +13,7 @@ import {
   type EtatSoumission,
   type TypeDemande,
 } from "../donnees/types";
+import { surSoumission } from "./soumission";
 
 type Props = { disponible: Disponible; existantes: (Periode & { id: number })[] };
 
@@ -90,7 +91,7 @@ function Formulaire({ disponible, existantes, fermer }: Props & { fermer: () => 
   const decompte = type === "CP" || type === "RTT";
 
   return (
-    <form action={soumettre} className="p-6" noValidate>
+    <form onSubmit={surSoumission(soumettre)} className="p-6" noValidate>
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">

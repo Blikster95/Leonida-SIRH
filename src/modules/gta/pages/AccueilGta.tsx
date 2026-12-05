@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { EspaceExpert, EspaceParametrage } from "../composants/EspacesAVenir";
+import { EspaceParametrage } from "../composants/EspacesAVenir";
+import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpert";
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
 import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
 
@@ -10,10 +11,10 @@ export const metadata: Metadata = { title: "GTA" };
  * Accueil du module : 3 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=parametrage`).
  * Phase de développement : même vue pour tous les collaborateurs connectés (voir CLAUDE.md).
  */
-export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert> }) {
   const u = await exigerUtilisateur();
-  const { onglet: demande } = await searchParams;
-  const onglet: CleOnglet = ONGLETS.some((o) => o.cle === demande) ? (demande as CleOnglet) : "utilisateur";
+  const params = await searchParams;
+  const onglet: CleOnglet = ONGLETS.some((o) => o.cle === params.onglet) ? (params.onglet as CleOnglet) : "utilisateur";
 
   return (
     <div className="max-w-6xl">
@@ -22,7 +23,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
       <Onglets actif={onglet} />
       <div className="pt-6">
         {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={u.id} />}
-        {onglet === "expert" && <EspaceExpert />}
+        {onglet === "expert" && <EspaceExpert params={params} />}
         {onglet === "parametrage" && <EspaceParametrage />}
       </div>
     </div>

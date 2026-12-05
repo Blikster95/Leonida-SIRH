@@ -30,7 +30,7 @@ export function numeroJour(iso: string): number | null {
   return t / JOUR_MS;
 }
 
-const versIso = (n: number) => new Date(n * JOUR_MS).toISOString().slice(0, 10);
+export const versIso = (n: number) => new Date(n * JOUR_MS).toISOString().slice(0, 10);
 
 /** Dimanche de Pâques (algorithme grégorien anonyme), en numéro de jour. */
 function paques(annee: number): number {
@@ -120,7 +120,7 @@ export function compterJoursOuvres(p: Omit<Periode, "type">): { jours: number; f
 }
 
 /** Période en demi-journées [début, fin] incluses : 2 créneaux par jour (matin, après-midi). */
-function creneaux(p: Periode): [number, number] | null {
+export function creneaux(p: Periode): [number, number] | null {
   const debut = numeroJour(p.dateDebut);
   const fin = numeroJour(p.dateFin);
   if (debut === null || fin === null) return null;
@@ -146,6 +146,76 @@ export const formaterDate = (iso: string, options: Intl.DateTimeFormatOptions = 
   const n = numeroJour(iso);
   return n === null ? iso : new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(new Date(n * JOUR_MS));
 };
+
+/** « Du 21 déc. 2026 au 31 déc. 2026 (matin) », « 7 déc. 2026 (après-midi) »… */
+export function decrirePeriode(p: Omit<Periode, "type">): string {
+  const debut = formaterDate(p.dateDebut) + (p.demiJourneeDebut === "APRES_MIDI" ? " (après-midi)" : "");
+  if (p.dateFin === p.dateDebut) return p.demiJourneeFin === "MATIN" ? `${formaterDate(p.dateDebut)} (matin)` : debut;
+  return `Du ${debut} au ${formaterDate(p.dateFin)}${p.demiJourneeFin === "MATIN" ? " (matin)" : ""}`;
+}
+
+/** « 7,5 j ouvrés » ou « 3,5 h » pour les heures supplémentaires. */
+export const decrireVolume = (d: { type: TypeDemande; nbJoursOuvres: number; nbHeures: number | null }) =>
+  d.type === "HEURES_SUP"
+    ? `${formaterNombre(d.nbHeures ?? 0)} h`
+    : `${formaterNombre(d.nbJoursOuvres)} j ouvré${d.nbJoursOuvres > 1 ? "s" : ""}`;
+
+/* ---------- Mois (« AAAA-MM ») ---------- */
+
+/** Mois en cours à Paris. */
+export function moisCourant(): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" })
+      .formatToParts(new Date())
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}`;
+}
+
+export const estMois = (m: unknown): m is string =>
+  typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && Number(m.slice(0, 4)) >= 2000 && Number(m.slice(0, 4)) <= 2100;
+
+/** Premier et dernier jour du mois, en « AAAA-MM-JJ ». */
+export function bornesMois(mois: string): { debut: string; fin: string } {
+  const [a, m] = mois.split("-").map(Number);
+  return { debut: versIso(Date.UTC(a, m - 1, 1) / JOUR_MS), fin: versIso(Date.UTC(a, m, 0) / JOUR_MS) };
+}
+
+export function decalerMois(mois: string, delta: number): string {
+  const [a, m] = mois.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export const libelleMois = (mois: string) =>
+  new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${mois}-01T00:00:00Z`),
+  );
+
+/** Jours ouvrés du mois (numéros de jour), week-ends et fériés exclus. */
+export function joursOuvresDuMois(mois: string): number[] {
+  const { debut, fin } = bornesMois(mois);
+  const jours: number[] = [];
+  for (let n = numeroJour(debut)!; n <= numeroJour(fin)!; n++) if (estOuvre(n)) jours.push(n);
+  return jours;
+}
+
+/**
+ * Jours ouvrés d'une demande comptés dans le mois : la période est coupée aux bornes du mois,
+ * et une demi-journée ne compte que si son jour tombe dans le mois.
+ */
+export function joursOuvresDansMois(p: Omit<Periode, "type">, mois: string): number {
+  const { debut, fin } = bornesMois(mois);
+  if (p.dateFin < debut || p.dateDebut > fin) return 0;
+  const coupeDebut = p.dateDebut < debut;
+  const coupeFin = p.dateFin > fin;
+  return compterJoursOuvres({
+    dateDebut: coupeDebut ? debut : p.dateDebut,
+    demiJourneeDebut: coupeDebut ? "JOURNEE" : p.demiJourneeDebut,
+    dateFin: coupeFin ? fin : p.dateFin,
+    demiJourneeFin: coupeFin ? "JOURNEE" : p.demiJourneeFin,
+  }).jours;
+}
 
 export type Brouillon = Periode & { nbHeures: number | null; commentaire: string };
 
@@ -187,9 +257,7 @@ export function controlerDemande(
   const conflit = existantes.find((e) => chevauche(d, e));
   if (conflit)
     erreurs.push(
-      `Chevauchement avec votre demande de ${LIBELLES_TYPE[conflit.type].toLowerCase()} du ${formaterDate(conflit.dateDebut)}` +
-        (conflit.dateFin !== conflit.dateDebut ? ` au ${formaterDate(conflit.dateFin)}` : "") +
-        ".",
+      `Chevauchement avec votre demande de ${LIBELLES_TYPE[conflit.type].toLowerCase()} : ${decrirePeriode(conflit).replace(/^Du /, "du ")}.`,
     );
 
   if ((d.type === "CP" || d.type === "RTT") && jours > disponible[d.type])

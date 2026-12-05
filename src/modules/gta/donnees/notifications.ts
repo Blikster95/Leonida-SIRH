@@ -1,0 +1,79 @@
+import "server-only";
+import { creerAlerte, type Niveau } from "@/core/alertes";
+import { nomPropre } from "@/core/auth/identite";
+import { decrirePeriode, decrireVolume } from "./calendrier";
+import { LIBELLES_COURTS, LIBELLES_TYPE, type TypeDemande } from "./types";
+
+/** Longueur maximale d'un intitulé d'alerte GTA. */
+const MAX_INTITULE = 38;
+const couper = (s: string) => (Array.from(s).length <= MAX_INTITULE ? s : Array.from(s).slice(0, MAX_INTITULE - 1).join("") + "…");
+
+/** « Pierre », « BLANC » -> « P. Blanc » */
+export const nomAbrege = (prenom: string, nom: string) => `${Array.from(prenom)[0] ?? ""}. ${nomPropre(nom)}`;
+export const nomComplet = (prenom: string, nom: string) => `${prenom} ${nomPropre(nom)}`;
+
+export type DemandeNotifiee = {
+  type: TypeDemande;
+  dateDebut: string;
+  demiJourneeDebut: "JOURNEE" | "APRES_MIDI";
+  dateFin: string;
+  demiJourneeFin: "JOURNEE" | "MATIN";
+  nbJoursOuvres: number;
+  nbHeures: number | null;
+};
+
+const resume = (d: DemandeNotifiee) =>
+  `${LIBELLES_TYPE[d.type]} : ${decrirePeriode(d).replace(/^Du /, "du ")} (${decrireVolume(d)}).`;
+
+/**
+ * Envoie une alerte APRÈS le commit : un échec d'envoi ne doit jamais annuler l'opération déjà enregistrée.
+ * L'erreur est seulement journalisée côté serveur.
+ */
+async function envoyer(destinataire: number, niveau: Niveau, intitule: string, lien: string, corps: string) {
+  try {
+    await creerAlerte({ destinataire, module: "GTA", niveau, intitule: couper(intitule), lien, corps });
+  } catch (e) {
+    console.error("Alerte GTA non envoyée :", e instanceof Error ? e.message : e);
+  }
+}
+
+/** Au manager : nouvelle demande à traiter. */
+export const alerterManager = (idManager: number, demandeur: { prenom: string; nom: string }, d: DemandeNotifiee, commentaire: string) =>
+  envoyer(
+    idManager,
+    "ORANGE",
+    `Demande GTA : ${nomAbrege(demandeur.prenom, demandeur.nom)}`,
+    "/gta?onglet=expert",
+    `${nomComplet(demandeur.prenom, demandeur.nom)} a déposé une nouvelle demande en attente de validation.\n\n` +
+      resume(d) +
+      (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
+      "\n\nLa demande est à traiter dans la GTA, onglet « Espace Expert ».",
+  );
+
+/** Au demandeur : demande validée. */
+export const alerterValidation = (idDemandeur: number, valideur: { prenom: string; nom: string }, d: DemandeNotifiee) =>
+  envoyer(
+    idDemandeur,
+    "VERT",
+    `Demande validée : ${LIBELLES_COURTS[d.type]}`,
+    "/gta",
+    `Votre demande a été validée par ${nomComplet(valideur.prenom, valideur.nom)}.\n\n` +
+      resume(d) +
+      (d.type === "CP" || d.type === "RTT"
+        ? `\n\nVotre solde ${d.type === "CP" ? "de congés payés" : "de RTT"} a été débité de ${decrireVolume(d).replace(/ ouvrés?$/, "")}.`
+        : d.type === "HEURES_SUP"
+          ? `\n\nVotre compteur de récupération a été crédité de ${decrireVolume(d)}.`
+          : ""),
+  );
+
+/** Au demandeur : demande refusée, avec le motif. */
+export const alerterRefus = (idDemandeur: number, valideur: { prenom: string; nom: string }, d: DemandeNotifiee, motif: string) =>
+  envoyer(
+    idDemandeur,
+    "ROUGE",
+    `Demande refusée : ${LIBELLES_COURTS[d.type]}`,
+    "/gta",
+    `Votre demande a été refusée par ${nomComplet(valideur.prenom, valideur.nom)}.\n\n` +
+      resume(d) +
+      `\n\nMotif du refus : ${motif}`,
+  );

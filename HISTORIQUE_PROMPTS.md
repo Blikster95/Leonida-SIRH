@@ -515,3 +515,37 @@ Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée unique
 
 **Résumé :** Migration `0008_gta_init.sql` (`gta_demandes`, `gta_compteurs_recup`, contraintes, RLS). `src/modules/gta/` : 3 onglets (`/gta?onglet=`), jauges CP / RTT / récupération,
 modale « Nouvelle demande » (jours ouvrés et fériés calculés en direct, contrôles refaits côté serveur sous verrou), historique avec badges et annulation. Aucun autre module ni `src/core/` modifié.
+
+---
+
+## 25. 2026-12-05 — GTA Lot 2 : Espace Expert (validation, planning, variables)
+
+````text
+En conservant strictement la charte graphique Leonida et les règles techniques du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`, et `creerAlerte` de `@/core/alertes`), développe le Lot 2 du module GTA en remplaçant le placeholder de l'onglet Espace Expert (Manager / RH) :
+
+1. File de validation des demandes en attente :
+   * Affiche toutes les demandes au statut `EN_ATTENTE` (avec jointure sur `public.collaborateurs` pour afficher nom, prénom, service, type de demande, période, nombre de jours ouvrés / heures et commentaire).
+   * Rappel phase de build : affiche l'ensemble des demandes `EN_ATTENTE` de l'entreprise (sans filtrage strict par `id_manager` pendant le développement) tout en affichant le nom du manager rattaché.
+   * Action « Valider » (Server Action transactionnelle) :
+      * Passe la demande au statut `VALIDEE` (`id_valideur` = id de l'utilisateur connecté, `decided_at = now()`).
+      * Si `type_demande == 'CP'`, décrémente `solde_cp` de `nb_jours_ouvres` dans `public.collaborateurs` (en vérifiant que le solde reste ≥ 0).
+      * Si `type_demande == 'RTT'`, décrémente `solde_rtt` de `nb_jours_ouvres` dans `public.collaborateurs`.
+      * Si `type_demande == 'HEURES_SUP'`, incrémente `solde_heures_recup` de `nb_heures` dans `public.gta_compteurs_recup` (`ON CONFLICT DO UPDATE`).
+      * Après le `COMMIT` de la transaction, envoie une notification via `creerAlerte` au collaborateur demandeur : `module: "GTA"`, `niveau: "VERT"`, `intitule` court (≤ 38 caractères, ex. `"Demande validée : CP"`), `lien: "/gta"`, et le détail de la période validée dans `corps`.
+   * Action « Refuser » :
+      * Ouvre une petite modale ou un champ exigeant un motif de refus obligatoire (bouton bloqué si vide).
+      * Passe la demande au statut `REFUSEE` avec `motif_refus`, `id_valideur` et `decided_at` (sans toucher aux soldes).
+      * Après le `COMMIT`, envoie une notification via `creerAlerte` au collaborateur demandeur : `module: "GTA"`, `niveau: "ROUGE"`, `intitule` court (≤ 38 caractères, ex. `"Demande refusée : CP"`), `lien: "/gta"`, et le motif de refus dans `corps`.
+2. Planning mensuel d'équipe :
+   * Affiche une grille calendrier mensuelle interactive (avec sélecteur de mois et filtre par `code_service`) montrant les collaborateurs présents (`PRESENT`) en lignes et les jours ouvrés du mois en colonnes, avec des pastilles colorées par type de demande `VALIDEE` ou `EN_ATTENTE` (CP, RTT, Télétravail, Maladie, Absence non rémunérée).
+3. Régularisation manuelle de soldes & Récapitulatif mensuel des variables :
+   * Régularisation : un panneau/modale permettant d'ajuster manuellement le `solde_cp`, `solde_rtt` (dans `public.collaborateurs`) ou `solde_heures_recup` d'un salarié avec un motif obligatoire (journalisé dans une table `public.gta_regularisations` créée dans `supabase/migrations/0009_gta_expert.sql` avec RLS et `revoke all`).
+   * Récapitulatif mensuel des variables : tableau synthétique par collaborateur sur le mois sélectionné (total jours CP validés, RTT validés, Maladie, Absences non rémunérées, Télétravail, Heures sup validées) avec bouton Exporter CSV (encodage UTF-8 avec BOM pour Excel).
+4. Branchement de l'alerte de soumission (dans l'Espace Utilisateur) :
+   * Lorsqu'un collaborateur crée une nouvelle demande dans `actions.ts`, après le `COMMIT`, envoie une alerte via `creerAlerte` à son `id_manager` (si renseigné dans `public.collaborateurs`) : `module: "GTA"`, `niveau: "ORANGE"`, `intitule` court (≤ 38 caractères, ex. `"Demande GTA : P. Blanc"`), `lien: "/gta?onglet=expert"`, et le détail dans `corps`.
+
+Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée uniquement `supabase/migrations/0009_gta_expert.sql`. Ne modifie aucun fichier dans `src/core/` ni dans les dossiers des deux autres modules.
+````
+
+**Résumé :** Migration `0009_gta_expert.sql` (`gta_regularisations`, écart calculé, RLS). `src/modules/gta/` : Espace Expert en 3 rubriques (`vue=validation|planning|variables`, `mois=`, `service=`) :
+validation / refus transactionnels avec alertes VERT / ROUGE, planning mensuel par demi-journée, récapitulatif et export CSV, régularisation journalisée ; alerte ORANGE au manager à la soumission.

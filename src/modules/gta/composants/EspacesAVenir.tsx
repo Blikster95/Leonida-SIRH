@@ -1,22 +1,6 @@
-import { CalendarCog, ClipboardCheck, Clock, ListChecks, Scale, UsersRound } from "lucide-react";
+import { CalendarCog, Clock, ListChecks } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CarteVerre } from "./CarteVerre";
-
-/** Onglet Manager / RH : réservé au Lot 2. */
-export function EspaceExpert() {
-  return (
-    <EspaceAVenir
-      lot="Lot 2"
-      titre="Espace Expert (Manager / RH)"
-      description="Traitement des demandes de l'équipe et suivi des absences."
-      fonctions={[
-        { icone: ClipboardCheck, texte: "Valider ou refuser les demandes en attente, avec motif de refus" },
-        { icone: Scale, texte: "Déduire les soldes CP et RTT à la validation" },
-        { icone: UsersRound, texte: "Planning des absences de l'équipe" },
-      ]}
-    />
-  );
-}
 
 /** Onglet Paramétrage : réservé au Lot 3. */
 export function EspaceParametrage() {

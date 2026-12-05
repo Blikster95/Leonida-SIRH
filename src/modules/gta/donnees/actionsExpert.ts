@@ -1,0 +1,226 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { PoolClient } from "pg";
+import { db } from "@/core/db";
+import { exigerUtilisateur } from "@/core/auth/session";
+import { decrireVolume } from "./calendrier";
+import { alerterRefus, alerterValidation, type DemandeNotifiee } from "./notifications";
+import { COMPTEURS, LIBELLES_COMPTEUR, formaterNombre, type Compteur, type EtatAction, type TypeDemande } from "./types";
+
+/*
+ * Actions de l'Espace Expert. Phase de build (CLAUDE.md) : tout salarié connecté peut les utiliser ;
+ * la restriction aux managers et RH viendra avec les permissions par rôle.
+ */
+
+const CHEMIN = "/gta";
+const MAX_MOTIF = 500;
+
+/** Erreur métier : annule la transaction et s'affiche telle quelle. */
+class Refus extends Error {}
+
+const lireId = (f: FormData) => {
+  const n = Number(f.get("id"));
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+
+async function enTransaction<T>(travail: (c: PoolClient) => Promise<T>): Promise<T> {
+  const client = await db().connect();
+  try {
+    await client.query("begin");
+    const r = await travail(client);
+    await client.query("commit");
+    return r;
+  } catch (e) {
+    await client.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+type LigneDemande = DemandeNotifiee & { idCollaborateur: number; statut: string };
+
+/** Verrouille la demande jusqu'à la fin de la transaction et vérifie qu'elle est toujours EN_ATTENTE. */
+async function verrouillerEnAttente(c: PoolClient, id: number): Promise<LigneDemande> {
+  const { rows } = await c.query<Omit<LigneDemande, "nbJoursOuvres" | "nbHeures"> & { nbJoursOuvres: string; nbHeures: string | null }>(
+    `select id_collaborateur as "idCollaborateur", type_demande as type, statut,
+            date_debut::text as "dateDebut", demi_journee_debut as "demiJourneeDebut",
+            date_fin::text as "dateFin", demi_journee_fin as "demiJourneeFin",
+            nb_jours_ouvres as "nbJoursOuvres", nb_heures as "nbHeures"
+       from public.gta_demandes where id = $1 for update`,
+    [id],
+  );
+  const l = rows[0];
+  if (!l) throw new Refus("Demande introuvable.");
+  if (l.statut !== "EN_ATTENTE") throw new Refus("Cette demande a déjà été traitée.");
+  return { ...l, nbJoursOuvres: Number(l.nbJoursOuvres), nbHeures: l.nbHeures === null ? null : Number(l.nbHeures) };
+}
+
+const SOLDES: Partial<Record<TypeDemande, { colonne: "solde_cp" | "solde_rtt"; libelle: string }>> = {
+  CP: { colonne: "solde_cp", libelle: "de congés payés" },
+  RTT: { colonne: "solde_rtt", libelle: "de RTT" },
+};
+
+/**
+ * Valide une demande EN_ATTENTE, en une seule transaction : statut VALIDEE, débit du solde CP ou RTT
+ * dans `public.collaborateurs` (refusé s'il deviendrait négatif) ou crédit du compteur de récupération.
+ * Le demandeur est prévenu après le commit.
+ */
+export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const u = await exigerUtilisateur();
+  const id = lireId(f);
+  if (!id) return { ok: false, erreur: "Demande invalide." };
+
+  let d: LigneDemande;
+  try {
+    d = await enTransaction(async (c) => {
+      const d = await verrouillerEnAttente(c, id);
+      const solde = SOLDES[d.type];
+      if (solde) {
+        const { rowCount } = await c.query(
+          `update public.collaborateurs set ${solde.colonne} = ${solde.colonne} - $1, updated_at = now()
+            where id_collaborateur = $2 and ${solde.colonne} - $1 >= 0`,
+          [d.nbJoursOuvres, d.idCollaborateur],
+        );
+        if (rowCount === 0) {
+          const { rows } = await c.query<{ s: string }>(
+            `select ${solde.colonne} as s from public.collaborateurs where id_collaborateur = $1`,
+            [d.idCollaborateur],
+          );
+          throw new Refus(
+            `Solde ${solde.libelle} insuffisant : ${formaterNombre(Number(rows[0]?.s ?? 0))} j disponibles pour ` +
+              `${decrireVolume(d)}. Régularisez le solde ou refusez la demande.`,
+          );
+        }
+      } else if (d.type === "HEURES_SUP") {
+        await c.query(
+          `insert into public.gta_compteurs_recup (id_collaborateur, solde_heures_recup) values ($1, $2)
+           on conflict (id_collaborateur)
+           do update set solde_heures_recup = public.gta_compteurs_recup.solde_heures_recup + excluded.solde_heures_recup`,
+          [d.idCollaborateur, d.nbHeures],
+        );
+      }
+      await c.query(
+        "update public.gta_demandes set statut = 'VALIDEE', id_valideur = $2, decided_at = now() where id = $1",
+        [id, u.id],
+      );
+      return d;
+    });
+  } catch (e) {
+    if (e instanceof Refus) return { ok: false, erreur: e.message };
+    throw e;
+  }
+
+  await alerterValidation(d.idCollaborateur, u, d);
+  revalidatePath(CHEMIN);
+  return { ok: true, message: "Demande validée.", jeton: Date.now() };
+}
+
+/** Refuse une demande EN_ATTENTE avec un motif obligatoire, sans toucher aux soldes. Le demandeur est prévenu. */
+export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const u = await exigerUtilisateur();
+  const id = lireId(f);
+  const motif = String(f.get("motif") ?? "").trim();
+  if (!id) return { ok: false, erreur: "Demande invalide." };
+  if (!motif) return { ok: false, erreur: "Le motif du refus est obligatoire." };
+  if (motif.length > MAX_MOTIF) return { ok: false, erreur: `Le motif ne peut pas dépasser ${MAX_MOTIF} caractères.` };
+
+  let d: LigneDemande;
+  try {
+    d = await enTransaction(async (c) => {
+      const d = await verrouillerEnAttente(c, id);
+      await c.query(
+        `update public.gta_demandes set statut = 'REFUSEE', motif_refus = $2, id_valideur = $3, decided_at = now()
+          where id = $1`,
+        [id, motif, u.id],
+      );
+      return d;
+    });
+  } catch (e) {
+    if (e instanceof Refus) return { ok: false, erreur: e.message };
+    throw e;
+  }
+
+  await alerterRefus(d.idCollaborateur, u, d, motif);
+  revalidatePath(CHEMIN);
+  return { ok: true, message: "Demande refusée.", jeton: Date.now() };
+}
+
+const MAX_SOLDE: Record<Compteur, number> = { CP: 999.99, RTT: 999.99, RECUP: 9999.99 };
+
+/**
+ * Régularisation manuelle d'un solde : fixe la nouvelle valeur et journalise l'ancienne, l'écart, le motif et l'auteur
+ * dans `public.gta_regularisations`. `ancienne` (valeur affichée à l'écran) protège d'une modification concurrente.
+ */
+export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const u = await exigerUtilisateur();
+  const idSalarie = Number(f.get("salarie"));
+  const compteur = String(f.get("compteur")) as Compteur;
+  const nombre = (cle: string) => Number(String(f.get(cle) ?? "").replace(",", ".").trim() || NaN);
+  const nouvelle = nombre("nouvelle");
+  const affichee = nombre("ancienne");
+  const motif = String(f.get("motif") ?? "").trim();
+
+  if (!Number.isSafeInteger(idSalarie) || idSalarie <= 0) return { ok: false, erreur: "Choisissez un salarié." };
+  if (!COMPTEURS.includes(compteur)) return { ok: false, erreur: "Compteur inconnu." };
+  if (!Number.isFinite(nouvelle) || nouvelle < 0 || nouvelle > MAX_SOLDE[compteur])
+    return { ok: false, erreur: `Le nouveau solde doit être compris entre 0 et ${formaterNombre(MAX_SOLDE[compteur])}.` };
+  if (Math.round(nouvelle * 100) !== nouvelle * 100) return { ok: false, erreur: "Deux décimales au plus." };
+  if (motif.length < 3) return { ok: false, erreur: "Le motif est obligatoire (3 caractères au moins)." };
+  if (motif.length > MAX_MOTIF) return { ok: false, erreur: `Le motif ne peut pas dépasser ${MAX_MOTIF} caractères.` };
+
+  try {
+    await enTransaction(async (c) => {
+      const existe = await c.query("select 1 from public.collaborateurs where id_collaborateur = $1", [idSalarie]);
+      if (existe.rowCount === 0) throw new Refus("Salarié introuvable.");
+      let ancienne: number;
+      if (compteur === "RECUP") {
+        // Crée la ligne du compteur au besoin, puis la verrouille.
+        await c.query(
+          "insert into public.gta_compteurs_recup (id_collaborateur) values ($1) on conflict (id_collaborateur) do nothing",
+          [idSalarie],
+        );
+        const { rows } = await c.query<{ s: string }>(
+          "select solde_heures_recup as s from public.gta_compteurs_recup where id_collaborateur = $1 for update",
+          [idSalarie],
+        );
+        ancienne = Number(rows[0].s);
+      } else {
+        const colonne = compteur === "CP" ? "solde_cp" : "solde_rtt";
+        const { rows } = await c.query<{ s: string }>(
+          `select ${colonne} as s from public.collaborateurs where id_collaborateur = $1 for update`,
+          [idSalarie],
+        );
+        if (!rows[0]) throw new Refus("Salarié introuvable.");
+        ancienne = Number(rows[0].s);
+      }
+      if (Number.isFinite(affichee) && affichee !== ancienne)
+        throw new Refus(
+          `Le solde a changé entre-temps (${formaterNombre(ancienne)} au lieu de ${formaterNombre(affichee)}). Vérifiez puis recommencez.`,
+        );
+      if (nouvelle === ancienne) throw new Refus("Le nouveau solde est identique au solde actuel.");
+
+      if (compteur === "RECUP") {
+        await c.query("update public.gta_compteurs_recup set solde_heures_recup = $2 where id_collaborateur = $1", [idSalarie, nouvelle]);
+      } else {
+        const colonne = compteur === "CP" ? "solde_cp" : "solde_rtt";
+        await c.query(`update public.collaborateurs set ${colonne} = $2, updated_at = now() where id_collaborateur = $1`, [
+          idSalarie,
+          nouvelle,
+        ]);
+      }
+      await c.query(
+        `insert into public.gta_regularisations (id_collaborateur, compteur, ancienne_valeur, nouvelle_valeur, motif, id_auteur)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [idSalarie, compteur, ancienne, nouvelle, motif, u.id],
+      );
+    });
+  } catch (e) {
+    if (e instanceof Refus) return { ok: false, erreur: e.message };
+    throw e;
+  }
+
+  revalidatePath(CHEMIN);
+  return { ok: true, message: `${LIBELLES_COMPTEUR[compteur]} régularisé à ${formaterNombre(nouvelle)}.`, jeton: Date.now() };
+}
