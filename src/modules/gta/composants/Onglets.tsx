@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { SlidersHorizontal, UserRound, UsersRound } from "lucide-react";
+import { BookOpen, SlidersHorizontal, UserRound, UsersRound } from "lucide-react";
 
 export const ONGLETS = [
   { cle: "utilisateur", libelle: "Espace Utilisateur", icone: UserRound },
   { cle: "expert", libelle: "Espace Expert (Manager / RH)", icone: UsersRound },
   { cle: "parametrage", libelle: "Espace Paramétrage", icone: SlidersHorizontal },
+  { cle: "infos", libelle: "Infos utiles", icone: BookOpen },
 ] as const;
 export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 

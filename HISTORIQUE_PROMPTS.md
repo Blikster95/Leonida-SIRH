@@ -727,3 +727,40 @@ Teste sur localhost:3000 avec un compte CDI (ex. Pierre Blanc : "Contrat école"
 
 **Résumé :** nouveau `donnees/eligibilite.ts` (règles pures : contrat, 12 mois depuis `date_embauche`, solde CET, favoris par défaut selon le profil) ; `lecture.ts` (`lireProfilEligibilite`), `actions.ts` (refus serveur d'un motif non éligible), `favoris.ts` (pas d'épinglage hors profil).
 `SelecteurMotif.tsx` / `NouvelleDemande.tsx` / `EspaceUtilisateur.tsx` : motifs masqués ou grisés avec leur raison, barre « Mes favoris » filtrée ; `FAVORIS_PAR_DEFAUT` retiré de `types.ts`.
+
+---
+
+## 34. 2026-12-05 — GTA : onglet « Infos utiles » (guide pratique RH)
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules).
+
+Inspecte d'abord la structure de navigation et les composants de src/modules/gta/ afin de respecter strictement la charte visuelle sombre « Aurore Numérique » de Leonida (surfaces sombres semi-transparentes, bordures subtiles, dégradés bleu/cyan/violet, badges et typographie existants).
+
+Ajoute un onglet / espace « Infos utiles » dans le module GTA, accessible à TOUS les profils (Collaborateur, Manager et RH/Admin), structuré comme un guide pratique RH clair avec navigation par rubriques / accordéons et une barre de recherche rapide par mot-clé :
+
+1. Durée du travail et plafonds légaux :
+   - Durée légale : 35 heures par semaine (151,67 heures par mois).
+   - Durées maximales : 10 heures par jour (sauf dérogation), 48 heures sur une semaine isolée, et 44 heures en moyenne sur une période de 12 semaines consécutives.
+2. Temps de repos obligatoires :
+   - Repos quotidien minimal : 11 heures consécutives entre deux journées de travail.
+   - Repos hebdomadaire minimal : 35 heures consécutives (24h de repos hebdomadaire + 11h de repos quotidien), en principe le dimanche.
+3. Régimes particuliers selon le statut :
+   - Forfait heures et Forfait jours : décompte en jours travaillés (plafond légal de 218 jours par an), autonomie dans l'organisation de l'emploi du temps avec respect des plages fixes de joignabilité/réunion d'équipe et du droit à la déconnexion.
+   - Alternants : les périodes de formation en école / CFA sont assimilées à du temps de travail effectif et intégrées dans la durée hebdomadaire de 35 heures.
+   - Stagiaires : soumis aux durées maximales et aux règles de repos applicables aux salariés, sans heures supplémentaires, avec gratification obligatoire au-delà de 2 mois de présence.
+   - Cadres dirigeants : exclus de la réglementation sur la durée du travail, les heures supplémentaires et les repos obligatoires (art. L3111-2 du Code du travail).
+4. Règles d'acquisition et de prise des compteurs (CP, RTT, CET) :
+   - Congés Payés (CP) : acquisition de 2,5 jours ouvrables par mois (2,08 jours ouvrés), prise du congé principal entre le 1er mai et le 31 octobre (au moins 12 jours ouvrables consécutifs).
+   - RTT : jours de repos acquis en compensation d'une durée collective supérieure à 35h (ex. 39h), posables à la journée ou demi-journée.
+   - Compte Épargne Temps (CET) : permet d'épargner des jours de repos non pris (CP au-delà de 24 jours ouvrables, RTT, repos compensateurs) pour les utiliser ultérieurement sous forme de congé rémunéré.
+5. Guide récapitulatif des absences et justificatifs :
+   - Tableau synthétique présentant les principales familles d'absences disponibles dans Leonida (compteurs, événements familiaux mariage/décès/enfant malade, formation/alternance, engagements civiques) avec la durée de référence et l'indication si un justificatif est obligatoire.
+6. Procédure en cas d'arrêt de travail :
+   - Prévenir son manager dès le premier jour d'absence et déposer obligatoirement le volet employeur de l'avis d'arrêt de travail sous 48 heures directement via le formulaire « Nouvelle demande > Absence > Arrêt de travail » (PDF, JPG ou PNG).
+
+Vérifie uniquement la compilation TypeScript et ESLint. Pas besoin de tester dans le navigateur intégré, je vais le vérifier moi-même sur localhost:3000.
+````
+
+**Résumé :** nouveaux `donnees/infosUtiles.ts` (6 rubriques, tableau des absences, recherche sans casse ni accents) et `composants/InfosUtiles.tsx` (sommaire, accordéons, recherche, badges de justificatif lus via `justificatifPour`).
+`composants/Onglets.tsx` (onglet « Infos utiles », `/gta?onglet=infos`) et `pages/AccueilGta.tsx` (onglet ouvert à tous les profils).

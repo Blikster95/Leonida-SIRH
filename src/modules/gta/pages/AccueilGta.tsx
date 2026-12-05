@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpert";
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
+import { InfosUtiles } from "../composants/InfosUtiles";
 import type { ParamsPlanning } from "../composants/PlanningUtilisateur";
 import { lireAcces } from "../donnees/droits";
 import { EspaceParametrage, type ParamsParametrage } from "../composants/parametrage/EspaceParametrage";
@@ -10,7 +11,7 @@ import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
 export const metadata: Metadata = { title: "GTA" };
 
 /**
- * Accueil du module : 3 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=parametrage`).
+ * Accueil du module : 4 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=parametrage`, `/gta?onglet=infos`).
  * Onglets visibles selon le rôle (`donnees/droits.ts`) ; un onglet interdit forcé dans l'URL renvoie vers `/gta`.
  */
 export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsParametrage & ParamsPlanning> }) {
@@ -19,6 +20,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
   const autorises: CleOnglet[] = ["utilisateur"];
   if (acces.expert) autorises.push("expert");
   if (acces.parametrage) autorises.push("parametrage");
+  autorises.push("infos"); // Ouvert à tous les profils.
   const onglet: CleOnglet = ONGLETS.some((o) => o.cle === params.onglet) ? (params.onglet as CleOnglet) : "utilisateur";
   if (!autorises.includes(onglet)) redirect("/gta");
 
@@ -31,6 +33,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
         {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
         {onglet === "expert" && <EspaceExpert params={params} idManager={acces.idManager} />}
         {onglet === "parametrage" && <EspaceParametrage params={params} />}
+        {onglet === "infos" && <InfosUtiles />}
       </div>
     </div>
   );
