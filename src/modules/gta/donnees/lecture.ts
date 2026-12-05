@@ -1,14 +1,20 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import type { Demande, Soldes } from "./types";
+import type { Disponible } from "./calendrier";
+import { HEURES_PAR_JOUR, type Demande, type Soldes } from "./types";
 
 type Requeteur = Pick<PoolClient, "query">;
+
+/** Justificatif de la demande `d` (nom, type, taille ; jamais le contenu), ou null. Objet JSON relu tel quel par pg. */
+export const SQL_JUSTIFICATIF = `(select json_build_object('nom', j.nom_fichier, 'type', j.type_mime, 'taille', j.taille)
+     from public.gta_justificatifs j where j.id_demande = d.id) as justificatif`;
 
 /** Les dates sont relues en texte (« AAAA-MM-JJ ») : pg les convertirait sinon en Date locale. */
 const COLONNES = `d.id, d.type_demande as type, d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",
   d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin", d.nb_jours_ouvres as "nbJoursOuvres",
-  d.nb_heures as "nbHeures", d.statut, d.commentaire, d.motif_refus as "motifRefus", d.created_at as "creeLe"`;
+  d.nb_heures as "nbHeures", d.statut, d.commentaire, d.motif_refus as "motifRefus", d.created_at as "creeLe",
+  ${SQL_JUSTIFICATIF}`;
 
 type Ligne = Omit<Demande, "nbJoursOuvres" | "nbHeures" | "creeLe"> & {
   nbJoursOuvres: string;
@@ -44,32 +50,51 @@ export async function lireSoldes(idCollaborateur: number, q: Requeteur = db()): 
     rtt: string;
     taux: string;
     recup: string;
+    cet: string;
     attente_cp: string;
     attente_rtt: string;
+    attente_cet: string;
+    attente_recup: string;
     attente_hs: string;
   }>(
     `select c.solde_cp as cp, c.solde_rtt as rtt, c.taux_temps_travail as taux,
             coalesce(r.solde_heures_recup, 0) as recup,
+            coalesce(e.solde_jours_cet, 0) as cet,
             coalesce(sum(d.nb_jours_ouvres) filter (where d.type_demande = 'CP'), 0) as attente_cp,
             coalesce(sum(d.nb_jours_ouvres) filter (where d.type_demande = 'RTT'), 0) as attente_rtt,
+            coalesce(sum(d.nb_jours_ouvres) filter (where d.type_demande = 'CET'), 0) as attente_cet,
+            coalesce(sum(d.nb_jours_ouvres) filter (where d.type_demande = 'RECUPERATION'), 0) * $2 as attente_recup,
             coalesce(sum(d.nb_heures) filter (where d.type_demande = 'HEURES_SUP'), 0) as attente_hs
        from public.collaborateurs c
        left join public.gta_compteurs_recup r on r.id_collaborateur = c.id_collaborateur
+       left join public.gta_compteurs_cet e on e.id_collaborateur = c.id_collaborateur
        left join public.gta_demandes d on d.id_collaborateur = c.id_collaborateur and d.statut = 'EN_ATTENTE'
       where c.id_collaborateur = $1
-      group by c.id_collaborateur, r.solde_heures_recup`,
-    [idCollaborateur],
+      group by c.id_collaborateur, r.solde_heures_recup, e.solde_jours_cet`,
+    [idCollaborateur, HEURES_PAR_JOUR],
   );
   const l = rows[0];
   if (!l) return null;
   return {
     cp: Number(l.cp),
     rtt: Number(l.rtt),
+    cet: Number(l.cet),
     recupHeures: Number(l.recup),
     tauxTempsTravail: Number(l.taux),
-    enAttente: { cp: Number(l.attente_cp), rtt: Number(l.attente_rtt), heuresSup: Number(l.attente_hs) },
+    enAttente: {
+      cp: Number(l.attente_cp),
+      rtt: Number(l.attente_rtt),
+      cet: Number(l.attente_cet),
+      recup: Number(l.attente_recup),
+      heuresSup: Number(l.attente_hs),
+    },
   };
 }
 
 /** Soldes disponibles pour une nouvelle demande : solde réel moins les demandes déjà en attente. */
-export const disponible = (s: Soldes) => ({ CP: s.cp - s.enAttente.cp, RTT: s.rtt - s.enAttente.rtt });
+export const disponible = (s: Soldes): Disponible => ({
+  CP: s.cp - s.enAttente.cp,
+  RTT: s.rtt - s.enAttente.rtt,
+  CET: s.cet - s.enAttente.cet,
+  RECUP: s.recupHeures - s.enAttente.recup,
+});

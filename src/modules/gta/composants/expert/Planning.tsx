@@ -2,7 +2,7 @@ import { nomPropre, SERVICES } from "@/core/auth/identite";
 import { creneaux, joursOuvresDuMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
-import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, type DemandeEquipe } from "../../donnees/types";
+import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, couleurDemande, type DemandeEquipe } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { Filtres } from "./Filtres";
 import type { Filtres as TFiltres } from "./liens";
@@ -17,7 +17,7 @@ const date = (n: number) => new Date(n * 86_400_000);
 
 /** Fond d'une demi-case : plein si validée, hachuré si en attente. */
 const fond = (d: DemandePlanning) => {
-  const c = COULEURS_TYPE[d.type];
+  const c = couleurDemande(d.type);
   return d.statut === "VALIDEE"
     ? { backgroundColor: c }
     : { backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, ${c}40 3px 6px)`, boxShadow: `inset 0 0 0 1px ${c}` };

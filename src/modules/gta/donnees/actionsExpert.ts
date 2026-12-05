@@ -6,7 +6,15 @@ import { db } from "@/core/db";
 import { exigerExpert } from "./droits";
 import { decrireVolume } from "./calendrier";
 import { alerterRefus, alerterValidation, type DemandeNotifiee } from "./notifications";
-import { COMPTEURS, LIBELLES_COMPTEUR, formaterNombre, type Compteur, type EtatAction, type TypeDemande } from "./types";
+import {
+  COMPTEURS,
+  LIBELLES_COMPTEUR,
+  formaterNombre,
+  volumeDebite,
+  type Compteur,
+  type EtatAction,
+  type TypeDemande,
+} from "./types";
 
 /*
  * Actions de l'Espace Expert, réservées aux managers et RH / Admin (`exigerExpert()`). Un manager n'agit que
@@ -69,6 +77,12 @@ const SOLDES: Partial<Record<TypeDemande, { colonne: "solde_cp" | "solde_rtt"; l
   RTT: { colonne: "solde_rtt", libelle: "de RTT" },
 };
 
+/** Compteurs GTA débités à la validation : CET (jours) et récupération (heures). */
+const COMPTEURS_GTA: Partial<Record<TypeDemande, { table: string; colonne: string; libelle: string; unite: string }>> = {
+  CET: { table: "public.gta_compteurs_cet", colonne: "solde_jours_cet", libelle: "du CET", unite: "j" },
+  RECUPERATION: { table: "public.gta_compteurs_recup", colonne: "solde_heures_recup", libelle: "de récupération", unite: "h" },
+};
+
 /**
  * Valide une demande EN_ATTENTE, en une seule transaction : statut VALIDEE, débit du solde CP ou RTT
  * dans `public.collaborateurs` (refusé s'il deviendrait négatif) ou crédit du compteur de récupération.
@@ -98,6 +112,22 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
           throw new Refus(
             `Solde ${solde.libelle} insuffisant : ${formaterNombre(Number(rows[0]?.s ?? 0))} j disponibles pour ` +
               `${decrireVolume(d)}. Régularisez le solde ou refusez la demande.`,
+          );
+        }
+      } else if (COMPTEURS_GTA[d.type]) {
+        const g = COMPTEURS_GTA[d.type]!;
+        const volume = volumeDebite(d.type, d.nbJoursOuvres);
+        const { rowCount } = await c.query(
+          `update ${g.table} set ${g.colonne} = ${g.colonne} - $1 where id_collaborateur = $2 and ${g.colonne} - $1 >= 0`,
+          [volume, d.idCollaborateur],
+        );
+        if (rowCount === 0) {
+          const { rows } = await c.query<{ s: string }>(`select ${g.colonne} as s from ${g.table} where id_collaborateur = $1`, [
+            d.idCollaborateur,
+          ]);
+          throw new Refus(
+            `Solde ${g.libelle} insuffisant : ${formaterNombre(Number(rows[0]?.s ?? 0))} ${g.unite} disponibles pour ` +
+              `${formaterNombre(volume)} ${g.unite}. Régularisez le solde ou refusez la demande.`,
           );
         }
       } else if (d.type === "HEURES_SUP") {

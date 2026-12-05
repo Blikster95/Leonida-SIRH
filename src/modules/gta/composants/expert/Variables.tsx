@@ -3,7 +3,7 @@ import { nomPropre, SERVICES } from "@/core/auth/identite";
 import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
-import { formaterNombre, LIBELLES_COMPTEUR } from "../../donnees/types";
+import { formaterNombre, LIBELLES_COMPTEUR, type TypeDemande } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { ExportCsv, type LigneRecap } from "./ExportCsv";
 import { Filtres } from "./Filtres";
@@ -19,6 +19,13 @@ const COLONNES = [
   { cle: "teletravail", libelle: "Télétravail", unite: "j" },
   { cle: "heuresSup", libelle: "Heures sup", unite: "h" },
 ] as const;
+const COLONNE_DU_TYPE: Partial<Record<TypeDemande, "cp" | "rtt" | "maladie" | "anr" | "teletravail">> = {
+  CP: "cp",
+  RTT: "rtt",
+  MALADIE: "maladie",
+  ABSENCE_NON_REMUNEREE: "anr",
+  TELETRAVAIL: "teletravail",
+};
 const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -49,7 +56,9 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
       if (d.dateDebut >= debut && d.dateDebut <= fin) l.heuresSup += d.nbHeures ?? 0;
       continue;
     }
-    const cle = ({ CP: "cp", RTT: "rtt", MALADIE: "maladie", ABSENCE_NON_REMUNEREE: "anr", TELETRAVAIL: "teletravail" } as const)[d.type];
+    const cle = COLONNE_DU_TYPE[d.type];
+    // Motifs sans colonne dans ce récapitulatif (événements familiaux, formation…) : non repris pour l’instant.
+    if (!cle) continue;
     l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
   }
   const recap = [...lignes.values()];

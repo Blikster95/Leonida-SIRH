@@ -1,6 +1,34 @@
 /** Types et libellés partagés (serveur et navigateur) des demandes GTA. */
 
-export const TYPES_DEMANDE = ["CP", "RTT", "TELETRAVAIL", "MALADIE", "ABSENCE_NON_REMUNEREE", "HEURES_SUP"] as const;
+/*
+ * Motifs de demande. Codes historiques conservés (lignes déjà en base) : MALADIE = « Arrêt de travail »,
+ * ABSENCE_NON_REMUNEREE = « Congé sans solde ». HEURES_SUP n'est pas un motif d'absence : c'est une déclaration.
+ */
+export const TYPES_DEMANDE = [
+  "CP",
+  "RTT",
+  "CET",
+  "RECUPERATION",
+  "REPOS_COMPENSATEUR",
+  "RCE",
+  "MARIAGE_SALARIE",
+  "MARIAGE_FAMILLE",
+  "DECES_FAMILLE",
+  "ENFANT_MALADE",
+  "PROCHE_AIDANT",
+  "ACCORD_HANDICAP",
+  "CONTRAT_ECOLE",
+  "FORMATION_PAYEE",
+  "BILAN_COMPETENCES",
+  "TELETRAVAIL",
+  "MALADIE",
+  "ABSENCE_REMUNEREE",
+  "ABSENCE_NON_REMUNEREE",
+  "GARDE_NATIONALE_PAYEE",
+  "GARDE_NATIONALE_NON_PAYEE",
+  "FORMATION_POMPIER",
+  "HEURES_SUP",
+] as const;
 export type TypeDemande = (typeof TYPES_DEMANDE)[number];
 
 export const STATUTS = ["BROUILLON", "EN_ATTENTE", "VALIDEE", "REFUSEE", "ANNULEE"] as const;
@@ -10,42 +38,170 @@ export type DemiJourneeDebut = "JOURNEE" | "APRES_MIDI";
 export type DemiJourneeFin = "JOURNEE" | "MATIN";
 
 export const LIBELLES_TYPE: Record<TypeDemande, string> = {
-  CP: "Congés payés",
+  CP: "Congés Payés (CP)",
   RTT: "RTT",
+  CET: "Congé CET",
+  RECUPERATION: "Récupération",
+  REPOS_COMPENSATEUR: "Repos compensateur",
+  RCE: "Repos compensateur équivalent (RCE)",
+  MARIAGE_SALARIE: "Congé mariage du salarié",
+  MARIAGE_FAMILLE: "Congé mariage membre de la famille",
+  DECES_FAMILLE: "Congé décès événement familial (2j/3j)",
+  ENFANT_MALADE: "Congé enfant malade",
+  PROCHE_AIDANT: "Absence proche aidant",
+  ACCORD_HANDICAP: "Absence accord handicap",
+  CONTRAT_ECOLE: "Contrat école (Alternants)",
+  FORMATION_PAYEE: "Formation payée",
+  BILAN_COMPETENCES: "Bilan de compétences",
   TELETRAVAIL: "Télétravail",
-  MALADIE: "Maladie",
-  ABSENCE_NON_REMUNEREE: "Absence non rémunérée",
+  MALADIE: "Arrêt de travail",
+  ABSENCE_REMUNEREE: "Absence rémunérée",
+  ABSENCE_NON_REMUNEREE: "Congé sans solde",
+  GARDE_NATIONALE_PAYEE: "Garde nationale payée",
+  GARDE_NATIONALE_NON_PAYEE: "Garde nationale non payée",
+  FORMATION_POMPIER: "Formation pompier volontaire",
   HEURES_SUP: "Heures supplémentaires",
 };
 
-/** Libellés courts, pour les intitulés d'alerte (38 caractères au plus). */
+/** Libellés courts, pour les intitulés d'alerte (38 caractères au plus : 20 au plus ici). */
 export const LIBELLES_COURTS: Record<TypeDemande, string> = {
   CP: "CP",
   RTT: "RTT",
+  CET: "CET",
+  RECUPERATION: "Récupération",
+  REPOS_COMPENSATEUR: "Repos compensateur",
+  RCE: "RCE",
+  MARIAGE_SALARIE: "Mariage",
+  MARIAGE_FAMILLE: "Mariage famille",
+  DECES_FAMILLE: "Congé décès",
+  ENFANT_MALADE: "Enfant malade",
+  PROCHE_AIDANT: "Proche aidant",
+  ACCORD_HANDICAP: "Accord handicap",
+  CONTRAT_ECOLE: "Contrat école",
+  FORMATION_PAYEE: "Formation payée",
+  BILAN_COMPETENCES: "Bilan compétences",
   TELETRAVAIL: "Télétravail",
-  MALADIE: "Maladie",
-  ABSENCE_NON_REMUNEREE: "Absence non rém.",
+  MALADIE: "Arrêt de travail",
+  ABSENCE_REMUNEREE: "Absence rémunérée",
+  ABSENCE_NON_REMUNEREE: "Sans solde",
+  GARDE_NATIONALE_PAYEE: "Garde nationale",
+  GARDE_NATIONALE_NON_PAYEE: "Garde nat. non payée",
+  FORMATION_POMPIER: "Formation pompier",
   HEURES_SUP: "Heures sup",
 };
 
-/** Couleurs du planning, prises dans le dégradé signature. */
-export const COULEURS_TYPE: Record<Exclude<TypeDemande, "HEURES_SUP">, string> = {
+/** Couleurs du planning (légende), prises dans le dégradé signature. */
+export const COULEURS_TYPE = {
   CP: "#3b5ccd",
   RTT: "#6647c1",
   MALADIE: "#da4ec6",
   ABSENCE_NON_REMUNEREE: "#fe6b8f",
   TELETRAVAIL: "#ffbd62",
-};
+} as const satisfies Partial<Record<TypeDemande, string>>;
 
-/** Regroupement affiché dans la modale « Nouvelle demande ». */
-export const FAMILLES: { libelle: string; types: TypeDemande[] }[] = [
-  { libelle: "Absence", types: ["CP", "RTT", "MALADIE", "ABSENCE_NON_REMUNEREE"] },
-  { libelle: "Télétravail", types: ["TELETRAVAIL"] },
-  { libelle: "Heures sup", types: ["HEURES_SUP"] },
+/** Justificatif : masqué, facultatif ou obligatoire selon le motif. */
+export type Justificatif = "AUCUN" | "FACULTATIF" | "OBLIGATOIRE";
+
+export type CleCategorie = "COMPTEURS" | "FAMILLE" | "FORMATION" | "DIVERS" | "DECLARATION";
+
+/** Les 4 catégories de motifs d'absence de la modale « Nouvelle demande », puis la déclaration d'heures sup. */
+export const CATEGORIES: { cle: CleCategorie; libelle: string; couleur: string; justificatif: Justificatif; types: TypeDemande[] }[] = [
+  {
+    cle: "COMPTEURS",
+    libelle: "Compteurs & Repos",
+    couleur: "#3b5ccd",
+    justificatif: "AUCUN",
+    types: ["CP", "RTT", "CET", "RECUPERATION", "REPOS_COMPENSATEUR", "RCE"],
+  },
+  {
+    cle: "FAMILLE",
+    libelle: "Événements familiaux & Sociaux",
+    couleur: "#da4ec6",
+    justificatif: "FACULTATIF",
+    types: ["MARIAGE_SALARIE", "MARIAGE_FAMILLE", "DECES_FAMILLE", "ENFANT_MALADE", "PROCHE_AIDANT", "ACCORD_HANDICAP"],
+  },
+  {
+    cle: "FORMATION",
+    libelle: "Formation & Alternance",
+    couleur: "#6647c1",
+    justificatif: "FACULTATIF",
+    types: ["CONTRAT_ECOLE", "FORMATION_PAYEE", "BILAN_COMPETENCES"],
+  },
+  {
+    cle: "DIVERS",
+    libelle: "Arrêts, Engagements & Divers",
+    couleur: "#fe6b8f",
+    justificatif: "AUCUN",
+    types: [
+      "TELETRAVAIL",
+      "MALADIE",
+      "ABSENCE_REMUNEREE",
+      "ABSENCE_NON_REMUNEREE",
+      "GARDE_NATIONALE_PAYEE",
+      "GARDE_NATIONALE_NON_PAYEE",
+      "FORMATION_POMPIER",
+    ],
+  },
+  { cle: "DECLARATION", libelle: "Autre déclaration", couleur: "#ffbd62", justificatif: "AUCUN", types: ["HEURES_SUP"] },
 ];
 
-/** Types dont le solde est contrôlé avant soumission. */
-export const TYPES_DECOMPTES = ["CP", "RTT"] as const satisfies readonly TypeDemande[];
+export const categorieDe = (t: TypeDemande) => CATEGORIES.find((c) => c.types.includes(t))!;
+
+/** Couleur d'une demande au planning : celle de son type, sinon celle de sa catégorie. */
+export const couleurDemande = (t: TypeDemande): string =>
+  (COULEURS_TYPE as Partial<Record<TypeDemande, string>>)[t] ?? categorieDe(t).couleur;
+
+/** Motifs qui ne peuvent pas être soumis sans justificatif. */
+export const JUSTIFICATIF_REQUIS: readonly TypeDemande[] = [
+  "MALADIE",
+  "MARIAGE_SALARIE",
+  "MARIAGE_FAMILLE",
+  "DECES_FAMILLE",
+  "ENFANT_MALADE",
+  "GARDE_NATIONALE_PAYEE",
+  "GARDE_NATIONALE_NON_PAYEE",
+  "FORMATION_POMPIER",
+];
+
+/** Justificatif requis (liste ci-dessus), sinon facultatif pour les événements familiaux et la formation. */
+export const justificatifPour = (t: TypeDemande): Justificatif =>
+  JUSTIFICATIF_REQUIS.includes(t) ? "OBLIGATOIRE" : categorieDe(t).justificatif;
+
+/* ---------- Compteurs débités par une absence ---------- */
+
+/** Compteurs contrôlés avant soumission : CP, RTT et CET en jours, récupération en heures. */
+export const TYPES_DECOMPTES = ["CP", "RTT", "CET", "RECUP"] as const;
+export type CompteurDebite = (typeof TYPES_DECOMPTES)[number];
+
+/** Une journée de récupération débite 7 h du compteur (35 h / 5 jours), une demi-journée 3,5 h. */
+export const HEURES_PAR_JOUR = 7;
+
+/** Motifs qui débitent un compteur à la validation, avec l'unité de ce compteur. */
+export const DEBITS: Partial<Record<TypeDemande, { compteur: CompteurDebite; unite: "j" | "h"; libelle: string }>> = {
+  CP: { compteur: "CP", unite: "j", libelle: "de congés payés" },
+  RTT: { compteur: "RTT", unite: "j", libelle: "de RTT" },
+  CET: { compteur: "CET", unite: "j", libelle: "du CET" },
+  RECUPERATION: { compteur: "RECUP", unite: "h", libelle: "de récupération" },
+};
+
+/** Volume débité pour `jours` jours ouvrés (en heures pour la récupération). */
+export const volumeDebite = (t: TypeDemande, jours: number) => (DEBITS[t]?.unite === "h" ? jours * HEURES_PAR_JOUR : jours);
+
+/* ---------- Justificatif ---------- */
+
+/**
+ * Taille maximale d'un justificatif : une Server Action accepte 1 Mo par défaut, formulaire compris.
+ * Les photos plus lourdes sont recompressées dans le navigateur avant l'envoi.
+ */
+export const MAX_JUSTIFICATIF = 900 * 1024;
+export const TYPES_JUSTIFICATIF = ["application/pdf", "image/jpeg", "image/png"] as const;
+export type TypeJustificatif = (typeof TYPES_JUSTIFICATIF)[number];
+
+/** Justificatif joint à une demande, sans son contenu (lu à la demande, voir `justificatifs.ts`). */
+export type InfoJustificatif = { nom: string; type: TypeJustificatif; taille: number };
+
+/** Contenu d'un justificatif renvoyé au navigateur pour l'aperçu. */
+export type ContenuJustificatif = { ok: true; nom: string; type: TypeJustificatif; base64: string } | { ok: false; erreur: string };
 
 export const LIBELLES_STATUT: Record<Statut, string> = {
   BROUILLON: "Brouillon",
@@ -69,15 +225,19 @@ export type Demande = {
   commentaire: string | null;
   motifRefus: string | null;
   creeLe: string;
+  justificatif: InfoJustificatif | null;
 };
 
 /** Soldes réels (table centrale et compteur de récupération) et volumes encore en attente. */
 export type Soldes = {
   cp: number;
   rtt: number;
+  /** Compte épargne-temps (jours) : 0 sans ligne dans `gta_compteurs_cet`. */
+  cet: number;
   recupHeures: number;
   tauxTempsTravail: number;
-  enAttente: { cp: number; rtt: number; heuresSup: number };
+  /** cet : jours ; recup : heures de récupération posées en absence, à débiter à la validation. */
+  enAttente: { cp: number; rtt: number; cet: number; recup: number; heuresSup: number };
 };
 
 /* ---------- Espace Expert ---------- */

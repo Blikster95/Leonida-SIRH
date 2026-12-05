@@ -9,10 +9,12 @@
  * ponts, fermetures employeur, fériés ajoutés). Elles s'ajoutent toujours aux fériés légaux calculés.
  */
 import {
+  DEBITS,
   LIBELLES_TYPE,
   MAX_HEURES,
-  TYPES_DECOMPTES,
   formaterNombre,
+  volumeDebite,
+  type CompteurDebite,
   type DemiJourneeDebut,
   type DemiJourneeFin,
   type TypeDemande,
@@ -243,8 +245,8 @@ export function joursOuvresDansMois(p: Omit<Periode, "type">, mois: string, f: F
 
 export type Brouillon = Periode & { nbHeures: number | null; commentaire: string };
 
-/** Soldes disponibles, en attente déduites. */
-export type Disponible = Record<(typeof TYPES_DECOMPTES)[number], number>;
+/** Soldes disponibles, en attente déduites (CP, RTT, CET en jours ; RECUP en heures). */
+export type Disponible = Record<CompteurDebite, number>;
 
 /**
  * Contrôles bloquants d'une demande. Renvoie le nombre de jours ouvrés calculé et la liste des erreurs
@@ -285,11 +287,15 @@ export function controlerDemande(
       `Chevauchement avec votre demande de ${LIBELLES_TYPE[conflit.type].toLowerCase()} : ${decrirePeriode(conflit).replace(/^Du /, "du ")}.`,
     );
 
-  if ((d.type === "CP" || d.type === "RTT") && jours > disponible[d.type])
-    erreurs.push(
-      `Solde ${d.type === "CP" ? "de congés payés" : "de RTT"} insuffisant : ${formaterNombre(jours)} j demandés, ` +
-        `${formaterNombre(Math.max(0, disponible[d.type]))} j disponibles (demandes en attente déduites).`,
-    );
+  const debit = DEBITS[d.type];
+  if (debit) {
+    const volume = volumeDebite(d.type, jours);
+    if (volume > disponible[debit.compteur])
+      erreurs.push(
+        `Solde ${debit.libelle} insuffisant : ${formaterNombre(volume)} ${debit.unite} demandé${volume > 1 ? "s" : ""}, ` +
+          `${formaterNombre(Math.max(0, disponible[debit.compteur]))} ${debit.unite} disponibles (demandes en attente déduites).`,
+      );
+  }
 
   return { jours, erreurs };
 }

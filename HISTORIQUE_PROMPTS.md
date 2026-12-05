@@ -597,3 +597,49 @@ En conservant strictement la charte graphique Leonida et les règles techniques 
 
 **Résumé :** `src/modules/gta/donnees/droits.ts` (accès Collaborateur / Manager / RH_ADMIN relus en base) : onglets masqués et redirection vers `/gta` sur onglet interdit,
 `exigerExpert()` / `exigerParametrage()` dans toutes les Server Actions ; Espace Expert (file, planning, variables, régularisations) limité aux subordonnés directs d'un manager.
+
+---
+
+## 28. 2026-12-05 — GTA : motifs d'absence en 4 catégories et justificatif
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans le dossier src/modules/gta/ (interdiction absolue de modifier src/core/ ou les dossiers des autres modules).
+
+Avant toute modification, inspecte les composants existants dans src/modules/gta/ et les styles du socle (src/core/ ou tailwind.config) afin de respecter strictement l'identité visuelle « Aurore Numérique » de Leonida : thème sombre (#0C1127 / surfaces semi-transparentes avec bordures subtiles), dégradés signature (bleu électrique / cyan / violet), typographie, arrondis, boutons et badges déjà utilisés dans l'application.
+
+Mets à jour la modale de demande d'absence de l'Espace Utilisateur (Lot 1) en conservant exactement le même style visuel, les jauges et la logique Supabase existante :
+1. Remplace la liste des motifs d'absence par un sélecteur stylisé aux couleurs de la modale, structuré en 4 catégories claires :
+- Compteurs & Repos : Congés Payés (CP), RTT, Congé CET, Récupération, Repos compensateur, Repos compensateur équivalent (RCE)
+- Événements familiaux & Sociaux : Congé mariage du salarié, Congé mariage membre de la famille, Congé décès événement familial (2j/3j), Congé enfant malade, Absence proche aidant, Absence accord handicap
+- Formation & Alternance : Contrat école (Alternants), Formation payée, Bilan de compétences
+- Arrêts, Engagements & Divers : Télétravail, Arrêt de travail, Absence rémunérée, Congé sans solde, Garde nationale payée, Garde nationale non payée, Formation pompier volontaire
+2. Conserve le calcul temps réel des jours ouvrés (hors week-ends et jours fériés) et l'affichage de l'impact sur les compteurs lorsque le motif débite un solde (CP, RTT, Récupération, CET).
+3. Ajoute une zone de dépôt de justificatif (drag & drop ou sélection de fichier PDF, JPG, PNG, stylisée selon la charte sombre Leonida) qui s'affiche automatiquement et devient obligatoire dès que l'utilisateur sélectionne "Arrêt de travail" (et optionnelle pour les événements familiaux/formation), en enregistrant le justificatif avec la demande dans Supabase.
+
+Ne modifie aucun autre onglet pour l'instant. Dis-moi quand c'est prêt pour que je vérifie le rendu sur localhost:3000.
+````
+
+**Résumé :** Migration `0011_gta_motifs_justificatifs.sql` (22 motifs, `gta_compteurs_cet`, `gta_justificatifs` en bytea ≤ 900 Ko) ; `donnees/types.ts` (`CATEGORIES`, `DEBITS`), `SelecteurMotif.tsx`, `DepotJustificatif.tsx`, modale et `actions.ts` (justificatif contrôlé et enregistré dans la même transaction).
+Impact CP / RTT / CET / Récupération (7 h par jour) contrôlé avant soumission et débité à la validation (`actionsExpert.ts`) ; Planning et Variables de l'Espace Expert rendus compatibles avec les nouveaux motifs.
+
+---
+
+## 29. 2026-12-05 — GTA : justificatifs requis, consultation et remplacement
+
+````text
+Dans le cadre du projet Leonida SIRH, travaille UNIQUEMENT dans src/modules/gta/ (interdiction absolue de modifier src/core/ ou les autres modules).
+
+Respecte strictement la charte visuelle sombre « Aurore Numérique » de Leonida déjà en place.
+
+Complète la gestion des justificatifs que tu viens de créer sur le Lot 1 et l'Espace Expert :
+1. Règles de justificatif obligatoire dans la modale « Nouvelle demande » : passe en "Justificatif requis" (obligatoire à la soumission) les motifs suivants en plus de "Arrêt de travail" : Congé mariage du salarié, Congé mariage membre de la famille, Congé décès événement familial (2j/3j), Congé enfant malade, Garde nationale payée, Garde nationale non payée et Formation pompier volontaire.
+2. Consultation et remplacement du justificatif dans « Mes demandes » (Espace Utilisateur) :
+   - Sur chaque demande ayant un justificatif en base (table des justificatifs), affiche un bouton/lien stylisé avec le nom du fichier permettant de l'ouvrir/prévisualiser (dans une modale ou un nouvel onglet via son contenu/URL en base).
+   - Tant que la demande est au statut "En attente", ajoute un bouton « Remplacer le justificatif » permettant de téléverser un nouveau fichier (PDF, JPG, PNG ≤ 900 Ko avec recompression auto) qui met à jour le justificatif en base.
+3. Consultation côté Manager / RH (Espace Expert) : dans la file de validation des demandes, affiche également le bouton permettant de visualiser le justificatif joint avant de valider ou refuser la demande.
+
+Teste sur localhost:3000 (dépôt, ouverture du fichier, remplacement puis contrôle côté Manager) et dis-moi quand c'est prêt.
+````
+
+**Résumé :** `donnees/types.ts` (`JUSTIFICATIF_REQUIS` : 8 motifs), `donnees/fichier.ts` (contrôle partagé), `donnees/justificatifs.ts` (lecture : demandeur, manager direct ou RH ; remplacement tant que EN_ATTENTE), `SQL_JUSTIFICATIF` dans les lectures.
+`composants/Justificatif.tsx` (aperçu PDF / image en modale, nouvel onglet, téléchargement ; modale de remplacement) branché dans `Historique.tsx` et `expert/FileValidation.tsx`.

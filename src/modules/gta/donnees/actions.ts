@@ -7,7 +7,8 @@ import { controlerDemande, versFermetures, type Brouillon } from "./calendrier";
 import { disponible, lireDemandes, lireSoldes } from "./lecture";
 import { alerterManager } from "./notifications";
 import { lireFermetures } from "./parametrage";
-import { MAX_COMMENTAIRE, TYPES_DEMANDE, type EtatSoumission, type TypeDemande } from "./types";
+import { lireFichier, type FichierLu } from "./fichier";
+import { LIBELLES_TYPE, MAX_COMMENTAIRE, TYPES_DEMANDE, justificatifPour, type EtatSoumission, type TypeDemande } from "./types";
 
 const CHEMIN = "/gta";
 
@@ -31,9 +32,21 @@ function lireFormulaire(f: FormData): Brouillon | null {
   };
 }
 
+/** Justificatif joint, recontrôlé ici : présence selon le motif, taille et format. */
+async function lireJustificatif(f: FormData, type: TypeDemande): Promise<{ fichier: FichierLu | null; erreur?: string }> {
+  const regle = justificatifPour(type);
+  // Un fichier envoyé pour un motif qui n'en prévoit pas est ignoré.
+  if (regle === "AUCUN") return { fichier: null };
+  const lu = await lireFichier(f);
+  if (lu.erreur) return lu;
+  if (!lu.fichier && regle === "OBLIGATOIRE")
+    return { fichier: null, erreur: `Le motif « ${LIBELLES_TYPE[type]} » exige un justificatif (PDF, JPG ou PNG).` };
+  return lu;
+}
+
 /**
- * Crée une demande EN_ATTENTE pour le salarié connecté. Le solde réel de `public.collaborateurs`
- * n'est pas touché : il ne sera déduit qu'à la validation (Lot 2).
+ * Crée une demande EN_ATTENTE pour le salarié connecté, avec son justificatif éventuel. Les soldes réels
+ * ne sont pas touchés : ils ne seront débités qu'à la validation (Lot 2).
  */
 export async function creerDemande(_precedent: EtatSoumission, f: FormData): Promise<EtatSoumission> {
   const u = await exigerUtilisateur();
@@ -41,6 +54,8 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   if (!d) return { ok: false, erreurs: ["Type de demande inconnu."] };
   if (d.commentaire.length > MAX_COMMENTAIRE)
     return { ok: false, erreurs: [`Le commentaire ne peut pas dépasser ${MAX_COMMENTAIRE} caractères.`] };
+  const { fichier, erreur } = await lireJustificatif(f, d.type);
+  if (erreur) return { ok: false, erreurs: [erreur] };
 
   let jours = 0;
   let idManager: number | null = null;
@@ -66,13 +81,21 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
       return { ok: false, erreurs };
     }
 
-    await client.query(
+    const insertion = await client.query<{ id: number }>(
       `insert into public.gta_demandes
          (id_collaborateur, type_demande, date_debut, demi_journee_debut, date_fin, demi_journee_fin,
           nb_jours_ouvres, nb_heures, statut, commentaire)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, 'EN_ATTENTE', $9)`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, 'EN_ATTENTE', $9)
+       returning id`,
       [u.id, d.type, d.dateDebut, d.demiJourneeDebut, d.dateFin, d.demiJourneeFin, jours, d.nbHeures, d.commentaire || null],
     );
+    // Même transaction : pas de demande d'arrêt de travail enregistrée sans son justificatif.
+    if (fichier)
+      await client.query(
+        `insert into public.gta_justificatifs (id_demande, nom_fichier, type_mime, taille, contenu)
+         values ($1, $2, $3, $4, $5)`,
+        [insertion.rows[0].id, fichier.nom, fichier.type, fichier.contenu.length, fichier.contenu],
+      );
     // Manager lu dans la table centrale, jamais fourni par le navigateur.
     const { rows } = await client.query<{ id_manager: number | null }>(
       "select id_manager from public.collaborateurs where id_collaborateur = $1",

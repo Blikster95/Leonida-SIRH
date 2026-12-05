@@ -3,7 +3,17 @@ import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import { bornesMois } from "./calendrier";
-import type { Compteur, DemandeAValider, DemandeEquipe, Regularisation, SalarieEquipe, Statut, TypeDemande } from "./types";
+import { SQL_JUSTIFICATIF } from "./lecture";
+import type {
+  Compteur,
+  DemandeAValider,
+  DemandeEquipe,
+  InfoJustificatif,
+  Regularisation,
+  SalarieEquipe,
+  Statut,
+  TypeDemande,
+} from "./types";
 
 /*
  * Lectures de l'Espace Expert. `idManager` borne le périmètre : un manager ne voit que ses subordonnés
@@ -33,12 +43,13 @@ export async function lireFileAttente(idManager: number | null): Promise<Demande
     codeService: string;
     mPrenom: string | null;
     mNom: string | null;
+    justificatif: InfoJustificatif | null;
   }>(
     `select d.id, d.type_demande as type, d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",
             d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin", d.nb_jours_ouvres as "nbJoursOuvres",
             d.nb_heures as "nbHeures", d.statut, d.commentaire, d.motif_refus as "motifRefus", d.created_at as "creeLe",
             c.id_collaborateur as "idCollaborateur", c.prenom, c.nom, c.code_service as "codeService",
-            m.prenom as "mPrenom", m.nom as "mNom"
+            m.prenom as "mPrenom", m.nom as "mNom", ${SQL_JUSTIFICATIF}
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        left join public.collaborateurs m on m.id_collaborateur = c.id_manager

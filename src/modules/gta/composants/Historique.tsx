@@ -1,8 +1,9 @@
 import { CalendarDays, MessageSquareText, X } from "lucide-react";
 import { annulerDemande } from "../donnees/actions";
 import { decrirePeriode, decrireVolume } from "../donnees/calendrier";
-import { LIBELLES_STATUT, LIBELLES_TYPE, type Demande, type Statut } from "../donnees/types";
+import { LIBELLES_STATUT, LIBELLES_TYPE, justificatifPour, type Demande, type Statut } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
+import { ApercuJustificatif, RemplacerJustificatif } from "./Justificatif";
 
 /** Couleurs normalisées des statuts (pastille, fond et contour du badge). */
 const COULEURS: Record<Statut, string> = {
@@ -60,6 +61,18 @@ export function Historique({ demandes }: { demandes: Demande[] }) {
                   <MessageSquareText size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
                   {d.commentaire}
                 </p>
+              )}
+              {(d.justificatif || (d.statut === "EN_ATTENTE" && justificatifPour(d.type) !== "AUCUN")) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {d.justificatif && <ApercuJustificatif idDemande={d.id} info={d.justificatif} />}
+                  {d.statut === "EN_ATTENTE" && justificatifPour(d.type) !== "AUCUN" && (
+                    <RemplacerJustificatif
+                      idDemande={d.id}
+                      existe={!!d.justificatif}
+                      resume={`${LIBELLES_TYPE[d.type]} : ${periode(d)}`}
+                    />
+                  )}
+                </div>
               )}
               {d.statut === "REFUSEE" && (
                 <p className="mt-2 rounded-lg border border-[#ff4d6d]/50 bg-[#ff4d6d]/10 px-3 py-2 text-sm">

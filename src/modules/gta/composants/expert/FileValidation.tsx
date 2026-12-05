@@ -1,8 +1,9 @@
-import { CalendarDays, Inbox, MessageSquareText, UserRound } from "lucide-react";
+import { CalendarDays, Inbox, MessageSquareText, Paperclip, UserRound } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
 import { decrirePeriode, decrireVolume } from "../../donnees/calendrier";
-import { LIBELLES_TYPE, type DemandeAValider } from "../../donnees/types";
+import { LIBELLES_TYPE, justificatifPour, type DemandeAValider } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
+import { ApercuJustificatif } from "../Justificatif";
 import { ActionsValidation } from "./ActionsValidation";
 
 const DEPOSE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -58,6 +59,18 @@ export function FileValidation({ demandes }: { demandes: DemandeAValider[] }) {
                       <MessageSquareText size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
                       {d.commentaire}
                     </p>
+                  )}
+                  {d.justificatif ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <ApercuJustificatif idDemande={d.id} info={d.justificatif} />
+                    </div>
+                  ) : (
+                    justificatifPour(d.type) === "OBLIGATOIRE" && (
+                      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-alerte/50 bg-alerte/10 px-2.5 py-0.5 text-xs text-alerte">
+                        <Paperclip size={12} aria-hidden="true" />
+                        Justificatif requis manquant
+                      </p>
+                    )
                   )}
                   <p className="mt-1.5 text-xs text-texte-2">Déposée le {DEPOSE.format(new Date(d.creeLe))}</p>
                 </div>

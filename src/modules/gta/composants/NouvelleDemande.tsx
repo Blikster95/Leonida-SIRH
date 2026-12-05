@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, CalendarCheck, Plus, X } from "lucide-react";
 import { creerDemande } from "../donnees/actions";
 import {
@@ -15,15 +15,18 @@ import {
   type Periode,
 } from "../donnees/calendrier";
 import {
-  FAMILLES,
+  DEBITS,
   LIBELLES_TYPE,
   MAX_COMMENTAIRE,
   MAX_HEURES,
   formaterNombre,
+  justificatifPour,
+  volumeDebite,
   type EtatSoumission,
   type TypeDemande,
 } from "../donnees/types";
-import { surSoumission } from "./soumission";
+import { DepotJustificatif } from "./DepotJustificatif";
+import { SelecteurMotif } from "./SelecteurMotif";
 
 /** `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés. */
 type Props = { disponible: Disponible; existantes: (Periode & { id: number })[]; fermetures: JourFerme[] };
@@ -81,6 +84,8 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
   const [finMatin, setFinMatin] = useState(false);
   const [heures, setHeures] = useState("");
   const [commentaire, setCommentaire] = useState("");
+  const [justificatif, setJustificatif] = useState<File | null>(null);
+  const [preparation, setPreparation] = useState(false);
 
   useEffect(() => {
     if (etat?.ok) fermer();
@@ -97,13 +102,34 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
     nbHeures: Number.isFinite(nbHeures) ? nbHeures : null,
     commentaire,
   };
-  const { jours, erreurs } = controlerDemande(brouillon, disponible, existantes, fermetures);
+  const regleJustificatif = justificatifPour(type);
+  const controle = controlerDemande(brouillon, disponible, existantes, fermetures);
+  const { jours } = controle;
+  const erreurs =
+    regleJustificatif === "OBLIGATOIRE" && !justificatif
+      ? [...controle.erreurs, `Le motif « ${LIBELLES_TYPE[type]} » exige un justificatif (PDF, JPG ou PNG).`]
+      : controle.erreurs;
   const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon, fermetures);
   const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
-  const decompte = type === "CP" || type === "RTT";
+  const debit = DEBITS[type];
+  const volume = volumeDebite(type, jours);
+
+  const choisirType = (t: TypeDemande) => {
+    setType(t);
+    // Le fichier ne suit pas un motif qui n'en prévoit pas.
+    if (justificatifPour(t) === "AUCUN") setJustificatif(null);
+  };
+
+  // Formulaire envoyé sans la remise à zéro de React 19 (voir soumission.ts), avec le fichier gardé en mémoire.
+  const envoyer = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (justificatif && regleJustificatif !== "AUCUN") f.set("justificatif", justificatif);
+    startTransition(() => soumettre(f));
+  };
 
   return (
-    <form onSubmit={surSoumission(soumettre)} className="p-6" noValidate>
+    <form onSubmit={envoyer} className="p-6" noValidate>
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
@@ -121,27 +147,7 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
         </button>
       </div>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Type de demande</legend>
-        <div className="space-y-3">
-          {FAMILLES.map((f) => (
-            <div key={f.libelle}>
-              <p className="mb-1.5 text-xs text-texte-2">{f.libelle}</p>
-              <div className="flex flex-wrap gap-2">
-                {f.types.map((t) => (
-                  <label
-                    key={t}
-                    className="cursor-pointer rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                  >
-                    <input type="radio" name="type" value={t} checked={type === t} onChange={() => setType(t)} className="sr-only" />
-                    {LIBELLES_TYPE[t]}
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </fieldset>
+      <SelecteurMotif valeur={type} onChange={choisirType} />
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Champ libelle="Date de début" htmlFor={`${id}-debut`}>
@@ -202,6 +208,15 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
         </div>
       )}
 
+      {regleJustificatif !== "AUCUN" && (
+        <DepotJustificatif
+          obligatoire={regleJustificatif === "OBLIGATOIRE"}
+          fichier={justificatif}
+          onChange={setJustificatif}
+          onPreparation={setPreparation}
+        />
+      )}
+
       <div className="mt-4">
         <Champ libelle="Commentaire (facultatif)" htmlFor={`${id}-commentaire`}>
           <textarea
@@ -239,10 +254,11 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
             {feries.map((f) => `${f.nom} (${formaterDate(f.date, { day: "numeric", month: "short" })})`).join(", ")}
           </p>
         )}
-        {decompte && (
+        {debit && (
           <p className="mt-1 text-xs text-texte-2">
-            Solde {type === "CP" ? "CP" : "RTT"} disponible : {formaterNombre(Math.max(0, disponible[type]))} j, après cette
-            demande : {formaterNombre(Math.max(0, disponible[type] - jours))} j
+            Solde {debit.libelle} disponible : {formaterNombre(Math.max(0, disponible[debit.compteur]))} {debit.unite}, après
+            cette demande : {formaterNombre(Math.max(0, disponible[debit.compteur] - volume))} {debit.unite}
+            {debit.unite === "h" && jours > 0 && ` (${formaterNombre(volume)} h débitées, 7 h par jour)`}
           </p>
         )}
       </div>
@@ -264,7 +280,7 @@ function Formulaire({ disponible, existantes, fermetures: joursFermes, fermer }:
         </button>
         <button
           type="submit"
-          disabled={erreurs.length > 0 || enCours}
+          disabled={erreurs.length > 0 || enCours || preparation}
           className="degrade-action h-10 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enCours ? "Envoi…" : "Soumettre la demande"}
