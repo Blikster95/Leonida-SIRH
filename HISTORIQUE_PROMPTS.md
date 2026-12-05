@@ -484,3 +484,34 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/core/`. Ne modi
 
 **Résumé :** `src/core/alertes/` : pagination par numéros (`numerosDePage` : 3 premières, 3 dernières, page ± 1, `...`) et réponse bloquée pour tout message en corbeille.
 Migration `0007_alertes_exemples_masse.sql` : 100 notifications (dont 10 en corbeille) + 1 message de collègue en corbeille pour les 3 comptes de démo. Aucun module modifié.
+
+---
+
+## 24. 2026-12-05 — GTA Lot 1 : demandes d'absence, jauges et onglets
+
+````text
+En respectant strictement la charte graphique Leonida (`#0C1127` Nuit Profonde, dégradé signature Bleu `#3B5CCD` → Violet `#6647C1` → Magenta `#DA4EC6` → Corail `#FE6B8F` → Ambre `#FFBD62`, polices Poppins/Inter, cartes verre dépoli) et les conventions techniques du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2` côté serveur uniquement), développe le Lot 1 du module GTA :
+
+1. Migration SQL (`supabase/migrations/0008_gta_init.sql`) :
+   * Crée la table `public.gta_demandes` liée à `public.collaborateurs(id_collaborateur)` avec : `id` (serial primary key), `id_collaborateur` (integer not null), `type_demande` (`'CP' | 'RTT' | 'MALADIE' | 'TELETRAVAIL' | 'HEURES_SUP' | 'ABSENCE_NON_REMUNEREE'`), `date_debut` (date), `demi_journee_debut` (`'JOURNEE' | 'APRES_MIDI'`), `date_fin` (date), `demi_journee_fin` (`'JOURNEE' | 'MATIN'`), `nb_jours_ouvres` (numeric(5,2)), `nb_heures` (numeric(5,2), nullable, pour les heures sup), `statut` (`'BROUILLON' | 'EN_ATTENTE' | 'VALIDEE' | 'REFUSEE' | 'ANNULEE'`), `commentaire` (text), `motif_refus` (text), `id_valideur` (integer, nullable), `created_at` (timestamptz default now()), `decided_at` (timestamptz, nullable).
+   * Crée la table `public.gta_compteurs_recup` (`id_collaborateur` primary key references `public.collaborateurs`, `solde_heures_recup` numeric(6,2) default 0).
+   * Active le RLS (`enable row level security`) et applique `revoke all` sur ces tables comme sur les autres migrations du projet.
+2. Navigation interne à 3 onglets dans `src/modules/gta/` :
+   * Remplace la page d'accueil vide par une navigation interne claire à 3 onglets autonomes accessibles à tout utilisateur connecté pendant la phase de build :
+      1. Espace Utilisateur (actif par défaut)
+      2. Espace Expert (Manager / RH) (placeholder propre prêt pour le Lot 2)
+      3. Espace Paramétrage (placeholder propre prêt pour le Lot 3)
+3. Contenu complet de l'onglet « Espace Utilisateur » :
+   * Jauges en dégradé : lis `solde_cp`, `solde_rtt` et `taux_temps_travail` du collaborateur connecté depuis `public.collaborateurs` (ainsi que `solde_heures_recup` depuis `public.gta_compteurs_recup`) et affiche 3 jauges visuelles en dégradé signature avec le volume de jours/heures « En attente » à côté.
+   * Modale « + Nouvelle demande » (Absence / Télétravail / Heures sup) :
+      * Permet de choisir le type (`CP`, `RTT`, `Télétravail`, `Maladie`, `Absence non rémunérée`, `Heures supplémentaires`), la date de début, la date de fin, les options demi-journée (début après-midi / fin matin) ou le nombre d'heures pour les heures sup, et un commentaire.
+      * Calcule dynamiquement en temps réel le nombre de jours ouvrés (exclusion automatique des samedis, dimanches et jours fériés légaux français 2026/2027).
+      * Contrôles bloquants avant soumission : date de fin ≥ date de début, interdiction de chevauchement avec une demande `EN_ATTENTE` ou `VALIDEE`, et blocage si le solde CP ou RTT disponible (déduction faite des demandes déjà `EN_ATTENTE`) est insuffisant.
+      * Enregistre la demande en statut `EN_ATTENTE` via Server Action (sans déduire le solde réel de `public.collaborateurs` tant qu'elle n'est pas validée).
+   * Historique personnel : liste chronologique des demandes du collaborateur avec badges de statut normalisés (Gris Brume `BROUILLON`, Ambre `#FFBD62` `EN_ATTENTE`, Vert `#2EE6A6` `VALIDEE`, Rouge `#FF4D6D` `REFUSEE`), affichage du motif de refus si refusée, et bouton Annuler sur les demandes `EN_ATTENTE`.
+
+Règle stricte : travaille exclusivement dans `src/modules/gta/` et crée uniquement le fichier `supabase/migrations/0008_gta_init.sql`. Ne modifie aucun fichier dans `src/core/` ni dans les dossiers des deux autres modules.
+````
+
+**Résumé :** Migration `0008_gta_init.sql` (`gta_demandes`, `gta_compteurs_recup`, contraintes, RLS). `src/modules/gta/` : 3 onglets (`/gta?onglet=`), jauges CP / RTT / récupération,
+modale « Nouvelle demande » (jours ouvrés et fériés calculés en direct, contrôles refaits côté serveur sous verrou), historique avec badges et annulation. Aucun autre module ni `src/core/` modifié.

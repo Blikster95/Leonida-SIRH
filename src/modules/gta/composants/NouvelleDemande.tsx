@@ -1,0 +1,284 @@
+"use client";
+
+import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
+import { AlertTriangle, CalendarCheck, Plus, X } from "lucide-react";
+import { creerDemande } from "../donnees/actions";
+import { controlerDemande, compterJoursOuvres, formaterDate, prochainJourOuvre, type Disponible, type Periode } from "../donnees/calendrier";
+import {
+  FAMILLES,
+  LIBELLES_TYPE,
+  MAX_COMMENTAIRE,
+  MAX_HEURES,
+  formaterNombre,
+  type EtatSoumission,
+  type TypeDemande,
+} from "../donnees/types";
+
+type Props = { disponible: Disponible; existantes: (Periode & { id: number })[] };
+
+/** Bouton « + Nouvelle demande » et sa modale (<dialog> natif : piège de focus et touche Échap inclus). */
+export function NouvelleDemande(props: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // Change à chaque ouverture : le formulaire repart vide.
+  const [ouverture, setOuverture] = useState(0);
+
+  const ouvrir = () => {
+    setOuverture((n) => n + 1);
+    ref.current?.showModal();
+  };
+  const fermer = useCallback(() => ref.current?.close(), []);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={ouvrir}
+        className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white shadow-[0_8px_24px_rgb(59_92_205/0.35)]"
+      >
+        <Plus size={18} aria-hidden="true" />
+        Nouvelle demande
+      </button>
+      <dialog
+        ref={ref}
+        aria-labelledby="titre-nouvelle-demande"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) fermer();
+        }}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
+      >
+        {ouverture > 0 && <Formulaire key={ouverture} {...props} fermer={fermer} />}
+      </dialog>
+    </>
+  );
+}
+
+/** Date par défaut : aujourd’hui, ou le prochain jour ouvré si c’est un week-end ou un férié. */
+const JOUR_PAR_DEFAUT = () => {
+  const d = new Date();
+  return prochainJourOuvre(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+};
+
+function Formulaire({ disponible, existantes, fermer }: Props & { fermer: () => void }) {
+  const id = useId();
+  const [etat, soumettre, enCours] = useActionState<EtatSoumission, FormData>(creerDemande, null);
+  const [type, setType] = useState<TypeDemande>("CP");
+  const [dateDebut, setDateDebut] = useState(JOUR_PAR_DEFAUT);
+  const [dateFin, setDateFin] = useState(JOUR_PAR_DEFAUT);
+  const [debutApresMidi, setDebutApresMidi] = useState(false);
+  const [finMatin, setFinMatin] = useState(false);
+  const [heures, setHeures] = useState("");
+  const [commentaire, setCommentaire] = useState("");
+
+  useEffect(() => {
+    if (etat?.ok) fermer();
+  }, [etat, fermer]);
+
+  const heuresSup = type === "HEURES_SUP";
+  const nbHeures = heures.trim() === "" ? null : Number(heures.replace(",", "."));
+  const brouillon = {
+    type,
+    dateDebut,
+    dateFin,
+    demiJourneeDebut: !heuresSup && debutApresMidi ? ("APRES_MIDI" as const) : ("JOURNEE" as const),
+    demiJourneeFin: !heuresSup && finMatin ? ("MATIN" as const) : ("JOURNEE" as const),
+    nbHeures: Number.isFinite(nbHeures) ? nbHeures : null,
+    commentaire,
+  };
+  const { jours, erreurs } = controlerDemande(brouillon, disponible, existantes);
+  const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon);
+  const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
+  const decompte = type === "CP" || type === "RTT";
+
+  return (
+    <form action={soumettre} className="p-6" noValidate>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
+            Nouvelle demande
+          </h2>
+          <p className="text-sm text-texte-2">Elle sera envoyée en validation à votre manager.</p>
+        </div>
+        <button
+          type="button"
+          onClick={fermer}
+          aria-label="Fermer"
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-texte-2 hover:bg-surface-2 hover:text-texte"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Type de demande</legend>
+        <div className="space-y-3">
+          {FAMILLES.map((f) => (
+            <div key={f.libelle}>
+              <p className="mb-1.5 text-xs text-texte-2">{f.libelle}</p>
+              <div className="flex flex-wrap gap-2">
+                {f.types.map((t) => (
+                  <label
+                    key={t}
+                    className="cursor-pointer rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                  >
+                    <input type="radio" name="type" value={t} checked={type === t} onChange={() => setType(t)} className="sr-only" />
+                    {LIBELLES_TYPE[t]}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <Champ libelle="Date de début" htmlFor={`${id}-debut`}>
+          <input
+            id={`${id}-debut`}
+            type="date"
+            name="dateDebut"
+            required
+            value={dateDebut}
+            onChange={(e) => {
+              setDateDebut(e.target.value);
+              if (e.target.value > dateFin) setDateFin(e.target.value);
+            }}
+            className={CLASSE_CHAMP}
+          />
+          {!heuresSup && (
+            <Case name="debutApresMidi" coche={debutApresMidi} onChange={setDebutApresMidi}>
+              Commencer l’après-midi
+            </Case>
+          )}
+        </Champ>
+        <Champ libelle="Date de fin" htmlFor={`${id}-fin`}>
+          <input
+            id={`${id}-fin`}
+            type="date"
+            name="dateFin"
+            required
+            min={dateDebut}
+            value={dateFin}
+            onChange={(e) => setDateFin(e.target.value)}
+            className={CLASSE_CHAMP}
+          />
+          {!heuresSup && (
+            <Case name="finMatin" coche={finMatin} onChange={setFinMatin}>
+              Terminer le matin
+            </Case>
+          )}
+        </Champ>
+      </div>
+
+      {heuresSup && (
+        <div className="mt-4">
+          <Champ libelle={`Nombre d'heures (${MAX_HEURES} max, par quarts d'heure)`} htmlFor={`${id}-heures`}>
+            <input
+              id={`${id}-heures`}
+              type="number"
+              name="nbHeures"
+              inputMode="decimal"
+              min={0.25}
+              max={MAX_HEURES}
+              step={0.25}
+              required
+              value={heures}
+              onChange={(e) => setHeures(e.target.value)}
+              className={`${CLASSE_CHAMP} sm:max-w-40`}
+            />
+          </Champ>
+        </div>
+      )}
+
+      <div className="mt-4">
+        <Champ libelle="Commentaire (facultatif)" htmlFor={`${id}-commentaire`}>
+          <textarea
+            id={`${id}-commentaire`}
+            name="commentaire"
+            rows={3}
+            maxLength={MAX_COMMENTAIRE}
+            value={commentaire}
+            onChange={(e) => setCommentaire(e.target.value)}
+            className={`${CLASSE_CHAMP} h-auto py-2`}
+          />
+        </Champ>
+      </div>
+
+      {/* Récapitulatif recalculé à chaque saisie. */}
+      <div aria-live="polite" className="mt-5 rounded-xl border border-bord bg-surface-2/60 p-4 text-sm">
+        <p className="flex items-center gap-2">
+          <CalendarCheck size={16} aria-hidden="true" className="text-accent" />
+          {heuresSup ? (
+            <span>
+              <span className="font-titre text-base font-semibold">{formaterNombre(brouillon.nbHeures ?? 0)} h</span> à créditer
+              après validation
+            </span>
+          ) : (
+            <span>
+              <span className="font-titre text-base font-semibold">{formaterNombre(jours)}</span> jour{jours > 1 ? "s" : ""} ouvré
+              {jours > 1 ? "s" : ""}
+            </span>
+          )}
+        </p>
+        {!heuresSup && <p className="mt-1 text-xs text-texte-2">Samedis, dimanches et jours fériés exclus.</p>}
+        {feries.length > 0 && (
+          <p className="mt-1 text-xs text-texte-2">
+            Férié{feries.length > 1 ? "s" : ""} exclu{feries.length > 1 ? "s" : ""} :{" "}
+            {feries.map((f) => `${f.nom} (${formaterDate(f.date, { day: "numeric", month: "short" })})`).join(", ")}
+          </p>
+        )}
+        {decompte && (
+          <p className="mt-1 text-xs text-texte-2">
+            Solde {type === "CP" ? "CP" : "RTT"} disponible : {formaterNombre(Math.max(0, disponible[type]))} j, après cette
+            demande : {formaterNombre(Math.max(0, disponible[type] - jours))} j
+          </p>
+        )}
+      </div>
+
+      {(erreurs.length > 0 || erreursServeur.length > 0) && (
+        <ul role="alert" className="mt-4 space-y-1.5 rounded-xl border border-erreur/50 bg-erreur/10 p-4 text-sm">
+          {[...new Set([...erreurs, ...erreursServeur])].map((e) => (
+            <li key={e} className="flex items-start gap-2">
+              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" />
+              {e}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={fermer} className="h-10 rounded-xl px-4 text-sm text-texte-2 hover:bg-surface-2 hover:text-texte">
+          Annuler
+        </button>
+        <button
+          type="submit"
+          disabled={erreurs.length > 0 || enCours}
+          className="degrade-action h-10 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {enCours ? "Envoi…" : "Soumettre la demande"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const CLASSE_CHAMP = "h-10 w-full rounded-lg border border-bord-champ bg-fond px-3 text-sm text-texte";
+
+function Champ({ libelle, htmlFor, children }: { libelle: string; htmlFor: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="block text-sm font-medium">
+        {libelle}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function Case({ name, coche, onChange, children }: { name: string; coche: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm text-texte-2">
+      <input type="checkbox" name={name} checked={coche} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-[#6647c1]" />
+      {children}
+    </label>
+  );
+}
