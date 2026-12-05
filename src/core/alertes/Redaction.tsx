@@ -1,35 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { AlertTriangle, LoaderCircle, Send, X } from "lucide-react";
+import { envoyerMessage } from "./messagerie";
+import { PiecesJointesBrouillon } from "./PiecesJointesBrouillon";
 import { chercherSalaries } from "./recherche";
 import { MIN_RECHERCHE, type Personne } from "./types";
 
 type Champ = "a" | "cc" | "cci";
 const LIBELLES: Record<Champ, string> = { a: "À", cc: "Cc", cci: "Cci" };
 
-/** Zone de réponse : À, Cc et Cci en badges, auto-complétion sur les salariés actifs. L'envoi sera paramétré plus tard. */
+/**
+ * Rédaction d'un nouveau message ou d'une réponse : À, Cc et Cci en badges (auto-complétion sur les salariés actifs),
+ * objet, corps et pièces jointes (25 Mo au total). L'envoi est réel : le message part en base, puis s'ouvre dans « Envoyés ».
+ */
 export function Redaction({
   titre,
   objet,
   initial,
   annuler,
+  cadre = false,
 }: {
   titre: string;
   objet: string;
   initial: { a: Personne[]; cc: Personne[] };
   annuler: string;
+  /** Nouveau message : panneau autonome encadré (et non zone sous un mail ouvert). */
+  cadre?: boolean;
 }) {
   const [champs, setChamps] = useState<Record<Champ, Personne[]>>({ a: initial.a, cc: initial.cc, cci: [] });
+  const [etat, envoyer, enCours] = useActionState(envoyerMessage, null);
+  const [televersement, setTeleversement] = useState(false);
   const dejaChoisis = new Set(Object.values(champs).flat().map((p) => p.id));
+  const sansDestinataire = dejaChoisis.size === 0;
 
   const ajouter = (c: Champ, p: Personne) => setChamps((s) => ({ ...s, [c]: [...s[c], p] }));
   const retirer = (c: Champ, id: number) => setChamps((s) => ({ ...s, [c]: s[c].filter((p) => p.id !== id) }));
 
   return (
-    <section aria-label={titre} className="space-y-3 border-t border-bord px-5 py-4">
-      <h3 className="font-titre text-base font-medium">{titre}</h3>
+    <form
+      // Soumission manuelle : en cas d'erreur, l'objet et le texte saisis ne sont pas effacés (pas de reset automatique).
+      onSubmit={(e) => {
+        e.preventDefault();
+        const donnees = new FormData(e.currentTarget);
+        startTransition(() => envoyer(donnees));
+      }}
+      aria-label={titre}
+      className={`space-y-3 px-5 py-4 ${cadre ? "rounded-2xl border border-bord bg-surface" : "border-t border-bord"}`}
+    >
+      <h3 className={`font-titre font-medium ${cadre ? "text-xl" : "text-base"}`}>{titre}</h3>
       <div className="divide-y divide-bord rounded-xl border border-bord">
         {(["a", "cc", "cci"] as const).map((c) => (
           <ChampDestinataires
@@ -42,27 +62,51 @@ export function Redaction({
             onRetirer={(id) => retirer(c, id)}
           />
         ))}
-        <div className="flex items-center gap-3 px-3 py-2 text-sm">
+        <label className="flex items-center gap-3 px-3 py-2 text-sm">
           <span className="w-10 shrink-0 text-texte-2">Objet</span>
-          <span className="min-w-0 break-words">{objet}</span>
-        </div>
+          <input
+            name="objet"
+            required
+            maxLength={200}
+            defaultValue={objet}
+            autoComplete="off"
+            placeholder="Objet du message"
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            className="h-7 min-w-0 flex-1 bg-transparent outline-none placeholder:text-texte-2"
+          />
+        </label>
       </div>
       <textarea
-        rows={5}
-        aria-label="Votre réponse"
-        placeholder="Votre réponse…"
+        name="corps"
+        rows={cadre ? 10 : 6}
+        maxLength={20000}
+        aria-label="Message"
+        placeholder={cadre ? "Votre message…" : "Votre réponse…"}
         className="w-full rounded-xl border border-bord-champ bg-fond p-3 text-sm"
       />
+      <PiecesJointesBrouillon onOccupe={setTeleversement} />
+      {etat?.erreur && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-erreur/50 bg-erreur/10 p-3 text-sm">
+          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" />
+          {etat.erreur}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled className="h-9 cursor-not-allowed rounded-lg bg-accent px-4 text-sm font-medium text-fond opacity-50">
-          Envoyer
+        <button
+          type="submit"
+          disabled={enCours || televersement || sansDestinataire}
+          className="degrade-action inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Send size={16} aria-hidden="true" />}
+          {enCours ? "Envoi…" : "Envoyer"}
         </button>
         <Link href={annuler} className="text-sm text-texte-2 hover:text-texte">
           Annuler
         </Link>
-        <span className="text-xs text-texte-2">L&apos;envoi des réponses sera paramétré prochainement.</span>
+        {televersement && <span className="text-xs text-texte-2">Téléversement des pièces jointes en cours…</span>}
+        {!televersement && sansDestinataire && <span className="text-xs text-texte-2">Ajoutez au moins un destinataire.</span>}
       </div>
-    </section>
+    </form>
   );
 }
 
@@ -158,6 +202,8 @@ function ChampDestinataires({
           onBlur={() => setOuvert(false)}
           onKeyDown={(e) => {
             if (e.key === "Backspace" && saisie === "" && personnes.length) onRetirer(personnes[personnes.length - 1].id);
+            // Entrée choisit une suggestion, mais n'envoie jamais le message depuis un champ destinataire.
+            if (e.key === "Enter") e.preventDefault();
             if (!afficherListe) return;
             if (e.key === "ArrowDown") {
               e.preventDefault();

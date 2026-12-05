@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Inbox, Reply, ReplyAll, Trash2 } from "lucide-react";
+import { ArrowLeft, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ouvrirMessage, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
-import { lireBoiteReception, lireCorbeille, lireMessage } from "./donnees";
+import { lireBoiteReception, lireCorbeille, lireEnvoi, lireEnvoyes, lireMessage } from "./donnees";
+import { PiecesJointesLecture } from "./PiecesJointesLecture";
 import { Redaction } from "./Redaction";
 import {
   BADGES_MODULE,
@@ -12,36 +13,45 @@ import {
   EXPEDITEUR_AUTO,
   JOURS_CORBEILLE,
   LIBELLES_NIVEAU,
+  estMail,
   numerosDePage,
   type Alerte,
+  type Envoi,
   type Message,
   type Personne,
+  type PersonneActive,
 } from "./types";
 
 export const metadata: Metadata = { title: "Mes échanges" };
 
-type Vue = "reception" | "corbeille";
-type Params = { vue?: string; id?: string; repondre?: string; page?: string };
+type Vue = "reception" | "envoyes" | "corbeille";
+type Params = { vue?: string; id?: string; repondre?: string; page?: string; nouveau?: string };
 
 const PAR_PAGE = 10;
 
 const url = (vue: Vue, p: Record<string, string> = {}) => {
-  const q = new URLSearchParams({ ...(vue === "corbeille" ? { vue } : {}), ...p }).toString();
+  const q = new URLSearchParams({ ...(vue !== "reception" ? { vue } : {}), ...p }).toString();
   return q ? `${CHEMIN_ECHANGES}?${q}` : CHEMIN_ECHANGES;
 };
 
-/** Boîte mail des alertes : réception et corbeille, avec panneau de lecture (corbeille sans suppression). */
+/**
+ * Boîte mail intranet : réception (notifications de modules et mails de collègues), envoyés et corbeille,
+ * avec panneau de lecture, rédaction de nouveaux messages et de réponses, pièces jointes.
+ */
 export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
   const u = await exigerUtilisateur();
   const p = await searchParams;
-  const vue: Vue = p.vue === "corbeille" ? "corbeille" : "reception";
+  const vue: Vue = p.vue === "corbeille" ? "corbeille" : p.vue === "envoyes" ? "envoyes" : "reception";
   const id = Number(p.id);
-  const [reception, corbeille, message] = await Promise.all([
+  const idValide = Number.isSafeInteger(id) && id > 0;
+  const nouveau = p.nouveau === "1";
+  const [reception, corbeille, envoyes, message] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
-    Number.isSafeInteger(id) && id > 0 ? lireMessage(u.id, id) : null,
+    lireEnvoyes(u.id),
+    !nouveau && idValide ? (vue === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)) : null,
   ]);
-  const liste = vue === "corbeille" ? corbeille : reception;
+  const liste: { id: number }[] = vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : reception;
   // Page demandée ; à défaut, celle qui contient le message ouvert (ex. clic depuis la bulle des pastilles).
   const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
   const demandee = Number(p.page);
@@ -50,16 +60,29 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
     pages,
     Number.isSafeInteger(demandee) && demandee > 0 ? demandee : indexOuvert >= 0 ? Math.floor(indexOuvert / PAR_PAGE) + 1 : 1,
   );
+  const tranche = <T,>(l: T[]) => l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE);
   const nonLues = reception.filter((a) => !a.lu).length;
   const repondre = p.repondre === "tous" ? "tous" : p.repondre === "un" ? "un" : null;
+  const retourListe = url(vue, page > 1 ? { page: String(page) } : {});
 
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-4 font-titre text-2xl font-semibold">Mes échanges</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-titre text-2xl font-semibold">Mes échanges</h1>
+        <Link
+          href={url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) })}
+          className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white"
+        >
+          <PenSquare size={16} aria-hidden="true" /> Nouveau message
+        </Link>
+      </div>
 
-      <nav aria-label="Dossiers" className="mb-4 flex gap-2 border-b border-bord">
+      <nav aria-label="Dossiers" className="mb-4 flex flex-wrap gap-2 border-b border-bord">
         <Onglet href={url("reception")} actif={vue === "reception"} icone={<Inbox size={16} aria-hidden="true" />}>
           Boîte de réception{nonLues > 0 && <span className="ml-1 text-accent">({nonLues})</span>}
+        </Onglet>
+        <Onglet href={url("envoyes")} actif={vue === "envoyes"} icone={<Send size={16} aria-hidden="true" />}>
+          Envoyés <span className="ml-1 text-texte-2">({envoyes.length})</span>
         </Onglet>
         <Onglet href={url("corbeille")} actif={vue === "corbeille"} icone={<Trash2 size={16} aria-hidden="true" />}>
           Corbeille <span className="ml-1 text-texte-2">({corbeille.length})</span>
@@ -74,24 +97,35 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <div className={message ? "max-lg:hidden" : ""}>
-          <Liste
-            alertes={liste.slice((page - 1) * PAR_PAGE, page * PAR_PAGE)}
-            vue={vue}
-            page={page}
-            idOuvert={message?.id}
-            vide={vue === "corbeille" ? "La corbeille est vide." : "Aucun message dans la boîte de réception."}
-          />
+        <div className={message || nouveau ? "max-lg:hidden" : ""}>
+          {vue === "envoyes" ? (
+            <ListeEnvoyes envois={tranche(envoyes)} page={page} idOuvert={message?.id} />
+          ) : (
+            <Liste
+              alertes={tranche(vue === "corbeille" ? corbeille : reception)}
+              vue={vue}
+              page={page}
+              idOuvert={message?.id}
+              vide={vue === "corbeille" ? "La corbeille est vide." : "Aucun message dans la boîte de réception."}
+            />
+          )}
           {liste.length > PAR_PAGE && (
             <Pagination
               page={page}
               pages={pages}
               // « page » toujours explicite : sinon la page du message ouvert reprendrait le dessus.
-              lien={(n) => url(vue, { page: String(n), ...(message ? { id: String(message.id) } : {}) })}
+              lien={(n) => url(vue, { page: String(n), ...(message ? { id: String(message.id) } : {}), ...(nouveau ? { nouveau: "1" } : {}) })}
             />
           )}
         </div>
-        {message ? (
+        {nouveau ? (
+          <div>
+            <Link href={retourListe} className="mb-2 inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte lg:hidden">
+              <ArrowLeft size={16} aria-hidden="true" /> Retour
+            </Link>
+            <Redaction titre="Nouveau message" objet="" initial={{ a: [], cc: [] }} annuler={retourListe} cadre />
+          </div>
+        ) : message ? (
           <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={u.id} />
         ) : (
           <p className="rounded-2xl border border-dashed border-bord p-10 text-center text-sm text-texte-2 max-lg:hidden">
@@ -118,6 +152,28 @@ function Onglet({ href, actif, icone, children }: { href: string; actif: boolean
   );
 }
 
+/** Pastille de niveau pour une notification ; petite enveloppe pour un mail. */
+function Marqueur({ alerte: a, className = "" }: { alerte: Pick<Alerte, "module" | "niveau">; className?: string }) {
+  if (estMail(a) || !a.niveau) return <Mail size={14} aria-label="Mail" className={`shrink-0 text-texte-2 ${className}`} />;
+  return <span aria-hidden="true" title={LIBELLES_NIVEAU[a.niveau]} className={`size-3 shrink-0 rounded-full ${COULEURS_NIVEAU[a.niveau]} ${className}`} />;
+}
+
+function IndicateurPj({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 text-texte-2" title={`${n} pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}`}>
+      <Paperclip size={12} aria-hidden="true" />
+      <span className="sr-only">{n} pièce(s) jointe(s)</span>
+    </span>
+  );
+}
+
+const classeLigne = (ouvert: boolean, nonLu: boolean) =>
+  `relative flex items-center gap-3 px-4 py-3 ${ouvert ? "bg-surface-2" : nonLu ? "bg-surface-2/60" : ""}`;
+const BarreOuvert = () => (
+  <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full" style={{ background: "var(--degrade-v)" }} />
+);
+
 function Liste({ alertes, vue, page, idOuvert, vide }: { alertes: Alerte[]; vue: Vue; page: number; idOuvert?: number; vide: string }) {
   if (alertes.length === 0) return <p className="rounded-2xl border border-bord bg-surface p-6 text-sm text-texte-2">{vide}</p>;
   return (
@@ -125,20 +181,16 @@ function Liste({ alertes, vue, page, idOuvert, vide }: { alertes: Alerte[]; vue:
       {alertes.map((a) => {
         const ouvert = a.id === idOuvert;
         return (
-          <li
-            key={a.id}
-            className={`relative flex items-center gap-3 px-4 py-3 ${ouvert ? "bg-surface-2" : !a.lu ? "bg-surface-2/60" : ""}`}
-          >
-            {ouvert && (
-              <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-full" style={{ background: "var(--degrade-v)" }} />
-            )}
-            <span aria-hidden="true" title={LIBELLES_NIVEAU[a.niveau]} className={`size-3 shrink-0 rounded-full ${COULEURS_NIVEAU[a.niveau]}`} />
+          <li key={a.id} className={classeLigne(ouvert, !a.lu)}>
+            {ouvert && <BarreOuvert />}
+            <Marqueur alerte={a} />
             <form action={ouvrirMessage} className="min-w-0 flex-1">
               <input type="hidden" name="id" value={a.id} />
               <input type="hidden" name="vue" value={vue} />
               <button type="submit" aria-current={ouvert ? "true" : undefined} className="block w-full min-w-0 text-left">
                 <span className="flex items-center gap-2 text-xs text-texte-2">
-                  <span className="truncate">{a.expediteur ?? EXPEDITEUR_AUTO}</span>
+                  <span className="truncate">{a.expediteur ?? (estMail(a) ? "Ancien collaborateur" : EXPEDITEUR_AUTO)}</span>
+                  <IndicateurPj n={a.nbPiecesJointes} />
                   {!a.lu && <span className="shrink-0 rounded-full bg-accent px-1.5 font-medium text-fond">Non lu</span>}
                 </span>
                 <span className={`block truncate text-sm ${a.lu ? "text-texte-2" : "font-semibold text-texte"}`}>{a.intitule}</span>
@@ -153,7 +205,36 @@ function Liste({ alertes, vue, page, idOuvert, vide }: { alertes: Alerte[]; vue:
   );
 }
 
-function BoutonCorbeille({ alerte: a, page, avecTexte = false }: { alerte: Alerte; page: number; avecTexte?: boolean }) {
+function ListeEnvoyes({ envois, page, idOuvert }: { envois: Envoi[]; page: number; idOuvert?: number }) {
+  if (envois.length === 0) return <p className="rounded-2xl border border-bord bg-surface p-6 text-sm text-texte-2">Aucun message envoyé.</p>;
+  return (
+    <ul className="divide-y divide-bord overflow-hidden rounded-2xl border border-bord bg-surface">
+      {envois.map((e) => {
+        const ouvert = e.id === idOuvert;
+        return (
+          <li key={e.id} className={classeLigne(ouvert, false)}>
+            {ouvert && <BarreOuvert />}
+            <Send size={14} aria-hidden="true" className="shrink-0 text-texte-2" />
+            <Link
+              href={url("envoyes", { id: String(e.id), ...(page > 1 ? { page: String(page) } : {}) })}
+              aria-current={ouvert ? "true" : undefined}
+              className="block min-w-0 flex-1"
+            >
+              <span className="flex items-center gap-2 text-xs text-texte-2">
+                <span className="truncate">À : {e.destinataires || "ancien collaborateur"}</span>
+                <IndicateurPj n={e.nbPiecesJointes} />
+              </span>
+              <span className="block truncate text-sm text-texte">{e.objet}</span>
+              <span className="mt-0.5 block text-xs text-texte-2">{e.envoyeLe}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function BoutonCorbeille({ alerte: a, page, avecTexte = false }: { alerte: Pick<Alerte, "id" | "intitule">; page: number; avecTexte?: boolean }) {
   return (
     <form action={supprimerAlerte}>
       <input type="hidden" name="id" value={a.id} />
@@ -171,6 +252,8 @@ function BoutonCorbeille({ alerte: a, page, avecTexte = false }: { alerte: Alert
   );
 }
 
+const noms = (l: Personne[]) => (l.length ? l.map((p) => p.nom).join(", ") : <span className="text-texte-2">Aucun</span>);
+
 function PanneauLecture({
   message: m,
   vue,
@@ -184,28 +267,38 @@ function PanneauLecture({
   repondre: "un" | "tous" | null;
   idUtilisateur: number;
 }) {
-  const auto = m.expediteur === null;
-  // Réponse impossible : message en corbeille (lecture seule) ou notification automatique.
+  const auto = !estMail(m);
+  // Réponse impossible : message en corbeille (lecture seule), notification automatique, ou expéditeur parti.
   const blocage = m.dansCorbeille
     ? "Impossible de répondre à un message de la corbeille."
     : auto
       ? "Impossible de répondre à une notification automatique."
-      : null;
+      : !m.expediteurPersonne?.actif
+        ? "Impossible de répondre : l'expéditeur ne fait plus partie de l'entreprise."
+        : null;
   return (
     <article className="rounded-2xl border border-bord bg-surface" aria-labelledby="objet-message">
       <div className="flex flex-wrap items-center gap-2 border-b border-bord px-5 py-3">
         <Link href={url(vue, page > 1 ? { page: String(page) } : {})} className="mr-auto inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte lg:hidden">
           <ArrowLeft size={16} aria-hidden="true" /> Retour
         </Link>
-        <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "un" })} icone={<Reply size={16} aria-hidden="true" />}>
-          Répondre
-        </BoutonReponse>
-        <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "tous" })} icone={<ReplyAll size={16} aria-hidden="true" />}>
-          Répondre à tous
-        </BoutonReponse>
-        {!m.dansCorbeille && <BoutonCorbeille alerte={m} page={page} avecTexte />}
+        {m.envoye ? (
+          <span className="inline-flex items-center gap-2 text-sm text-texte-2">
+            <Send size={16} aria-hidden="true" /> Message envoyé
+          </span>
+        ) : (
+          <>
+            <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "un" })} icone={<Reply size={16} aria-hidden="true" />}>
+              Répondre
+            </BoutonReponse>
+            <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "tous" })} icone={<ReplyAll size={16} aria-hidden="true" />}>
+              Répondre à tous
+            </BoutonReponse>
+            {!m.dansCorbeille && <BoutonCorbeille alerte={m} page={page} avecTexte />}
+          </>
+        )}
       </div>
-      {blocage && (
+      {blocage && !m.envoye && (
         <p role="note" className="border-b border-bord bg-surface-2 px-5 py-2 text-xs text-texte-2">
           {blocage}
         </p>
@@ -216,30 +309,37 @@ function PanneauLecture({
           <dt className="self-center text-texte-2">Objet</dt>
           <dd className="min-w-0 break-words">
             <h2 id="objet-message" className="flex items-start gap-2 font-titre text-xl font-semibold">
-              <span aria-hidden="true" title={LIBELLES_NIVEAU[m.niveau]} className={`mt-2 size-3 shrink-0 rounded-full ${COULEURS_NIVEAU[m.niveau]}`} />
+              <Marqueur alerte={m} className="mt-2" />
               {m.intitule}
             </h2>
           </dd>
           <Champ nom="De">
-            {auto ? (
+            {auto && m.module ? (
               <span className="inline-flex flex-wrap items-center gap-2">
                 {EXPEDITEUR_AUTO}
                 <span className="rounded-md border border-bord-champ px-1.5 text-xs font-medium text-accent">{BADGES_MODULE[m.module]}</span>
               </span>
             ) : (
-              m.expediteur
+              (m.expediteur ?? "Ancien collaborateur")
             )}
           </Champ>
-          <Champ nom="À">{m.destinataire}</Champ>
-          <Champ nom="Cc">{m.copies.length ? m.copies.map((p) => p.nom).join(", ") : <span className="text-texte-2">Aucune</span>}</Champ>
-          <Champ nom="Reçu le">{m.genereLe}</Champ>
+          <Champ nom="À">{noms(m.destinataires)}</Champ>
+          <Champ nom="Cc">{noms(m.copies)}</Champ>
+          {m.copiesCachees.length > 0 && (
+            <Champ nom="Cci">{m.envoye ? noms(m.copiesCachees) : "Vous (copie cachée)"}</Champ>
+          )}
+          <Champ nom={m.envoye ? "Envoyé le" : "Reçu le"}>{m.genereLe}</Champ>
         </dl>
         {m.dansCorbeille && <p className="text-xs text-erreur">Ce message est dans la corbeille.</p>}
       </header>
 
       <div className="px-5 py-5 text-sm leading-6 whitespace-pre-line">{m.corps || <span className="text-texte-2">(Message sans contenu)</span>}</div>
 
-      {repondre && !blocage && <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} />}
+      {m.piecesJointes.length > 0 && <PiecesJointesLecture pieces={m.piecesJointes} />}
+
+      {repondre && !blocage && !m.envoye && (
+        <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} />
+      )}
     </article>
   );
 }
@@ -273,23 +373,28 @@ function BoutonReponse({ blocage, href, icone, children }: { blocage: string | n
 }
 
 /**
- * Réponse : « Répondre » adresse à l'expéditeur, « Répondre à tous » ajoute les personnes en copie.
- * Les salariés sortis ne sont pas repris ; le salarié connecté n'est jamais mis en copie de sa propre réponse.
+ * Réponse : « Répondre » adresse à l'expéditeur, « Répondre à tous » ajoute en copie les autres destinataires (À et Cc,
+ * jamais les Cci). Les salariés sortis ne sont pas repris ; le salarié connecté n'est jamais destinataire de sa propre réponse.
  */
 function Brouillon({ message: m, tous, annuler, idUtilisateur }: { message: Message; tous: boolean; annuler: string; idUtilisateur: number }) {
-  const actifs = (l: (Personne & { actif: boolean })[]): Personne[] => l.filter((p) => p.actif).map((p) => ({ id: p.id, nom: p.nom }));
+  const actifs = (l: PersonneActive[]): Personne[] => l.filter((p) => p.actif).map((p) => ({ id: p.id, nom: p.nom }));
   const a = actifs(m.expediteurPersonne ? [m.expediteurPersonne] : []);
-  const cc = tous ? actifs(m.copies).filter((p) => p.id !== idUtilisateur && !a.some((x) => x.id === p.id)) : [];
+  const cc = tous
+    ? actifs([...m.destinataires, ...m.copies]).filter(
+        (p, i, l) => p.id !== idUtilisateur && !a.some((x) => x.id === p.id) && l.findIndex((x) => x.id === p.id) === i,
+      )
+    : [];
   return (
     <Redaction
       key={tous ? "tous" : "un"}
       titre={tous ? "Répondre à tous" : "Répondre"}
-      objet={`RE : ${m.intitule}`}
+      objet={/^RE ?:/i.test(m.intitule) ? m.intitule : `RE : ${m.intitule}`}
       initial={{ a, cc }}
       annuler={annuler}
     />
   );
 }
+
 /** Pagination « annuaire » : numéros cliquables par fenêtres de 3 pages, « ... » entre les sauts. */
 function Pagination({ page, pages, lien }: { page: number; pages: number; lien: (n: number) => string }) {
   return (

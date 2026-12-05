@@ -6,31 +6,64 @@ export type ModuleOrigine = (typeof MODULES_ORIGINE)[number];
 export const NIVEAUX = ["ROUGE", "ORANGE", "VERT"] as const;
 export type Niveau = (typeof NIVEAUX)[number];
 
-/** Alerte telle qu'envoyée à l'affichage : la date est déjà formatée côté serveur. */
+/**
+ * Élément de « Mes échanges » tel qu'envoyé à l'affichage (date déjà formatée côté serveur) :
+ * - notification de module : `module` et `niveau` renseignés, expéditeur « Notification auto », affichée dans les pastilles ;
+ * - mail interne entre collègues : `module` et `niveau` nuls, jamais dans les pastilles (icône boîte mail uniquement).
+ */
 export type Alerte = {
   id: number;
-  module: ModuleOrigine;
-  niveau: Niveau;
+  module: ModuleOrigine | null;
+  niveau: Niveau | null;
   intitule: string;
   lien: string;
   genereLe: string;
   lu: boolean;
-  /** Nom de l'expéditeur humain ; null = « Notification auto » (aucune réponse possible). */
+  /** Nom de l'expéditeur humain ; null = « Notification auto » (ou ancien collaborateur pour un mail). */
   expediteur: string | null;
+  /** Nombre de pièces jointes (mails uniquement). */
+  nbPiecesJointes: number;
 };
+
+/** Mail interne (et non notification de module). */
+export const estMail = (a: Pick<Alerte, "module">) => a.module === null;
 
 /** Salarié affichable comme destinataire (badge À / Cc / Cci). */
 export type Personne = { id: number; nom: string };
+export type PersonneActive = Personne & { actif: boolean };
+
+/** Pièce jointe d'un mail, stockée en base par morceaux de `TAILLE_MORCEAU` octets. */
+export type PieceJointe = { id: number; nom: string; type: string; taille: number; morceaux: number };
 
 /** Message ouvert en lecture complète, façon e-mail. */
 export type Message = Alerte & {
   corps: string;
   /** Expéditeur humain (null pour une notification auto) et s'il est encore présent dans l'entreprise. */
-  expediteurPersonne: (Personne & { actif: boolean }) | null;
-  destinataire: string;
-  copies: (Personne & { actif: boolean })[];
+  expediteurPersonne: PersonneActive | null;
+  destinataires: PersonneActive[];
+  copies: PersonneActive[];
+  /** Cci : tous pour l'expéditeur (dossier Envoyés), soi-même seulement pour un destinataire en Cci. */
+  copiesCachees: PersonneActive[];
+  piecesJointes: PieceJointe[];
   dansCorbeille: boolean;
+  /** Message lu depuis le dossier « Envoyés ». */
+  envoye: boolean;
 };
+
+/** Ligne du dossier « Envoyés ». */
+export type Envoi = { id: number; objet: string; destinataires: string; envoyeLe: string; nbPiecesJointes: number };
+
+/** Pièces jointes : 25 Mo au plus par message (comme Gmail / Outlook), transférées par morceaux de 512 Kio. */
+export const TAILLE_MAX_PJ = 25 * 1024 * 1024;
+export const TAILLE_MORCEAU = 512 * 1024;
+/** Types prévisualisables directement dans le mail (le SVG, qui peut contenir du script, en est exclu). */
+export const TYPES_APERCU = ["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"];
+
+/** « 845 Ko », « 3,4 Mo ». */
+export const formaterTaille = (octets: number) =>
+  octets < 1024 * 1024
+    ? `${Math.max(1, Math.round(octets / 1024)).toLocaleString("fr-FR")} Ko`
+    : `${(Math.round(octets / 104857.6) / 10).toLocaleString("fr-FR")} Mo`;
 
 /**
  * Numéros de pagination « annuaire » : 3 premières pages, 3 dernières, et la page active ± 1.

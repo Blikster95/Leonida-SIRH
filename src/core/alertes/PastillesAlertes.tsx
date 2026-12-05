@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ouvrirMessage } from "./actions";
 import { COULEURS_NIVEAU, LIBELLES_NIVEAU, NIVEAUX, decouperIntitule, type Alerte, type Niveau } from "./types";
 
-/** Trois pastilles (rouge, orange, verte) et leur bulle déroulante d'alertes actives. */
+/** Trois pastilles (rouge, orange, verte) et leur bulle déroulante : notifications de modules uniquement, jamais les mails. */
 export function PastillesAlertes({ alertes }: { alertes: Alerte[] }) {
   const [ouvert, setOuvert] = useState<Niveau | null>(null);
   const racine = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ function CarteAlerte({ alerte: a }: { alerte: Alerte }) {
           a.lu ? "text-texte-2" : "font-semibold text-texte"
         }`}
       >
-        <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${a.lu ? "bg-transparent" : COULEURS_NIVEAU[a.niveau]}`} />
+        <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${a.lu || !a.niveau ? "bg-transparent" : COULEURS_NIVEAU[a.niveau]}`} />
         <span className="min-w-0">
           <span className="block text-sm leading-5 whitespace-pre">{l1}</span>
           {l2 && <span className="block text-sm leading-5 whitespace-pre">{l2}</span>}
