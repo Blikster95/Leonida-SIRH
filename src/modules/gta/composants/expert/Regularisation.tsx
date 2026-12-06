@@ -7,7 +7,8 @@ import { COMPTEURS, formaterNombre, LIBELLES_COMPTEUR, type Compteur, type EtatA
 import { CarteVerre } from "../CarteVerre";
 import { surSoumission } from "../soumission";
 
-type Salarie = { id: number; nom: string; cp: number; rtt: number; recup: number };
+/** `repos` : compteur RTT / JDR ouvert (false en temps plein 35h sans reliquat : option RTT / JDR bloquée). */
+type Salarie = { id: number; nom: string; cp: number; rtt: number; recup: number; repos: boolean };
 const CHAMP = "h-10 w-full rounded-lg border border-bord-champ bg-fond px-3 text-sm text-texte";
 const valeur = (s: Salarie, c: Compteur) => (c === "CP" ? s.cp : c === "RTT" ? s.rtt : s.recup);
 
@@ -33,7 +34,7 @@ export function Regularisation({ salaries }: { salaries: Salarie[] }) {
   const saisie = nouvelle.trim() === "" ? NaN : Number(nouvelle.replace(",", "."));
   const ecart = actuelle !== null && Number.isFinite(saisie) ? Math.round((saisie - actuelle) * 100) / 100 : null;
   const unite = compteur === "RECUP" ? "h" : "j";
-  const pret = !!salarie && Number.isFinite(saisie) && saisie >= 0 && ecart !== 0 && motif.trim().length >= 3;
+  const pret = !!salarie && !(compteur === "RTT" && !salarie.repos) && Number.isFinite(saisie) && saisie >= 0 && ecart !== 0 && motif.trim().length >= 3;
 
   return (
     <section aria-labelledby={`${id}-titre`}>
@@ -47,7 +48,11 @@ export function Regularisation({ salaries }: { salaries: Salarie[] }) {
             <label htmlFor={`${id}-salarie`} className="mb-1.5 block text-sm font-medium">
               Salarié
             </label>
-            <select id={`${id}-salarie`} name="salarie" required value={idSalarie} onChange={(e) => setIdSalarie(e.target.value)} className={CHAMP}>
+            <select id={`${id}-salarie`} name="salarie" required value={idSalarie} onChange={(e) => {
+                const choisi = salaries.find((s) => String(s.id) === e.target.value);
+                setIdSalarie(e.target.value);
+                if (compteur === "RTT" && choisi && !choisi.repos) setCompteur("CP");
+              }} className={CHAMP}>
               <option value="">Choisir un salarié…</option>
               {salaries.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -60,16 +65,33 @@ export function Regularisation({ salaries }: { salaries: Salarie[] }) {
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Compteur</legend>
             <div className="flex flex-wrap gap-2">
-              {COMPTEURS.map((c) => (
-                <label
-                  key={c}
-                  className="cursor-pointer rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                >
-                  <input type="radio" name="compteur" value={c} checked={compteur === c} onChange={() => setCompteur(c)} className="sr-only" />
-                  {LIBELLES_COMPTEUR[c]}
-                </label>
-              ))}
+              {COMPTEURS.map((c) => {
+                const bloque = c === "RTT" && !!salarie && !salarie.repos;
+                return (
+                  <label
+                    key={c}
+                    title={bloque ? "Temps plein 35h : pas de compteur RTT / JDR" : undefined}
+                    className={`rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                      bloque ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="compteur"
+                      value={c}
+                      checked={compteur === c}
+                      disabled={bloque}
+                      onChange={() => setCompteur(c)}
+                      className="sr-only"
+                    />
+                    {LIBELLES_COMPTEUR[c]}
+                  </label>
+                );
+              })}
             </div>
+            {salarie && !salarie.repos && (
+              <p className="mt-1.5 text-xs text-texte-2">Temps plein 35h : aucun compteur RTT / JDR pour ce salarié.</p>
+            )}
           </fieldset>
 
           <div className="grid gap-4 sm:grid-cols-2">

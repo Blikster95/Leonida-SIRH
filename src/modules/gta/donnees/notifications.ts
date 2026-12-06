@@ -60,20 +60,69 @@ export const alerterValidation = (idDemandeur: number, valideur: { prenom: strin
     `Votre demande a été validée par ${nomComplet(valideur.prenom, valideur.nom)}.\n\n` +
       resume(d) +
       (d.type === "CP" || d.type === "RTT"
-        ? `\n\nVotre solde ${d.type === "CP" ? "de congés payés" : "de RTT"} a été débité de ${decrireVolume(d).replace(/ ouvrés?$/, "")}.`
+        ? `\n\nVotre solde ${d.type === "CP" ? "de congés payés" : "de RTT / JDR"} a été débité de ${decrireVolume(d).replace(/ ouvrés?$/, "")}.`
         : d.type === "HEURES_SUP"
           ? `\n\nVotre compteur de récupération a été crédité de ${decrireVolume(d)}.`
           : ""),
   );
 
-/** Au demandeur : demande refusée, avec le motif. */
-export const alerterRefus = (idDemandeur: number, valideur: { prenom: string; nom: string }, d: DemandeNotifiee, motif: string) =>
+/**
+ * Au demandeur : demande refusée, avec le motif (VERT : décision rendue). Refus pour justificatif rejeté
+ * ou manquant : ROUGE, le collaborateur doit fournir une pièce conforme et redéposer sa demande.
+ */
+export const alerterRefus = (
+  idDemandeur: number,
+  valideur: { prenom: string; nom: string },
+  d: DemandeNotifiee,
+  motif: string,
+  justificatifRejete = false,
+) =>
   envoyer(
     idDemandeur,
-    "ROUGE",
-    `Demande refusée : ${LIBELLES_COURTS[d.type]}`,
+    justificatifRejete ? "ROUGE" : "VERT",
+    justificatifRejete ? `Justificatif rejeté : ${LIBELLES_COURTS[d.type]}` : `Demande refusée : ${LIBELLES_COURTS[d.type]}`,
     "/gta",
-    `Votre demande a été refusée par ${nomComplet(valideur.prenom, valideur.nom)}.\n\n` +
+    `Votre demande a été refusée par ${nomComplet(valideur.prenom, valideur.nom)}` +
+      (justificatifRejete ? ", car son justificatif est rejeté ou manquant.\n\n" : ".\n\n") +
       resume(d) +
-      `\n\nMotif du refus : ${motif}`,
+      `\n\nMotif du refus : ${motif}` +
+      (justificatifRejete ? "\n\nDéposez une nouvelle demande avec un justificatif conforme (PDF, JPG ou PNG)." : ""),
+  );
+
+/**
+ * Arrêt de travail déclaré : ROUGE au manager N+1 et aux RH / Admin (présents), sans doublon ni envoi au déclarant.
+ * Remplace l'alerte ORANGE « nouvelle demande » pour ce motif.
+ */
+export async function alerterArretTravail(
+  destinataires: number[],
+  demandeur: { id: number; prenom: string; nom: string },
+  d: DemandeNotifiee,
+  commentaire: string,
+) {
+  const corps =
+    `${nomComplet(demandeur.prenom, demandeur.nom)} a déclaré un arrêt de travail, en attente de validation.\n\n` +
+    resume(d) +
+    (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
+    "\n\nLe justificatif est consultable dans la GTA, onglet « Espace Expert ».";
+  for (const id of new Set(destinataires))
+    if (id !== demandeur.id)
+      await envoyer(id, "ROUGE", `Arrêt de travail : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+}
+
+/** Au salarié : solde régularisé manuellement (VERT), avec l'ancienne et la nouvelle valeur et le motif. */
+export const alerterRegularisation = (
+  idSalarie: number,
+  auteur: { prenom: string; nom: string },
+  compteur: string,
+  ancienne: string,
+  nouvelle: string,
+  motif: string,
+) =>
+  envoyer(
+    idSalarie,
+    "VERT",
+    `Solde régularisé : ${compteur}`,
+    "/gta",
+    `${nomComplet(auteur.prenom, auteur.nom)} a régularisé votre solde ${compteur}.\n\n` +
+      `Ancien solde : ${ancienne}\nNouveau solde : ${nouvelle}\n\nMotif : ${motif}`,
   );

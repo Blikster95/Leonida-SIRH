@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarRange, ClipboardCheck, TableProperties } from "lucide-react";
 import { estMois, moisCourant } from "../../donnees/calendrier";
 import { lireFileAttente, lireServices } from "../../donnees/expert";
+import { synchroniserReposSeul } from "../../donnees/repos";
 import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
 import { Variables } from "./Variables";
@@ -17,6 +18,8 @@ const ICONES = { validation: ClipboardCheck, planning: CalendarRange, variables:
  */
 export async function EspaceExpert({ params, idManager }: { params: ParamsExpert; idManager: number | null }) {
   const vue: Vue = VUES.some((v) => v.cle === params.vue) ? (params.vue as Vue) : "validation";
+  // Soldes RTT / JDR du périmètre à jour (périodes ADP, acquisitions, péremption) avant tout affichage.
+  await synchroniserReposSeul({ idManager });
   const [file, services] = await Promise.all([lireFileAttente(idManager), lireServices(idManager)]);
   const filtres: Filtres = {
     mois: estMois(params.mois) ? params.mois : moisCourant(),

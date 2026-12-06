@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Crown, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
 import {
   aujourdhui,
   bornesMois,
@@ -367,9 +367,11 @@ function GrilleEquipe({
     <>
       <p className="flex items-start gap-2 text-xs text-texte-2">
         <ShieldCheck size={14} aria-hidden="true" className="mt-px shrink-0 text-accent" />
-        {sansManager
+        {sansManager && !membres.some((m) => m.subordonne)
           ? "Aucun manager n’est rattaché à votre fiche : seul votre planning est affiché."
-          : "Collègues rattachés au même manager que vous. Par confidentialité, les absences de nature personnelle ou médicale s’affichent « Absent »."}
+          : `${sansManager ? "Vous" : "Votre manager, vous et les collègues qui lui sont rattachés"}${
+              membres.some((m) => m.subordonne) ? `${sansManager ? " et" : ", puis"} vos subordonnés directs (N-1)` : ""
+            }. Par confidentialité, les absences de nature personnelle ou médicale des autres s’affichent « Absent ».`}
       </p>
       <CarteVerre className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-sm">
@@ -410,7 +412,21 @@ function GrilleEquipe({
                   className="sticky left-0 z-10 border-b border-bord bg-surface px-4 py-1.5 text-left font-normal whitespace-nowrap group-hover:bg-surface-2"
                 >
                   {m.nom}
+                  {m.manager && (
+                    <span
+                      title="Responsable hiérarchique (N+1)"
+                      className="ml-2 inline-flex items-center gap-1 rounded-full bg-[#ffbd62]/20 px-1.5 align-[1px] text-[11px] font-medium text-[#ffbd62]"
+                    >
+                      <Crown size={11} aria-hidden="true" />
+                      Manager
+                    </span>
+                  )}
                   {m.moi && <span className="ml-2 rounded-full bg-accent/15 px-1.5 text-[11px] text-accent">vous</span>}
+                  {m.subordonne && (
+                    <span title="Subordonné direct" className="ml-2 rounded-full bg-surface-2 px-1.5 text-[11px] text-texte-2">
+                      N-1
+                    </span>
+                  )}
                 </th>
                 {jours.map((n) => {
                   const ferie = nomJourFerme(n, fermetures);

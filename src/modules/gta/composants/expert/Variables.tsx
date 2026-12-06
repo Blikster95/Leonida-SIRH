@@ -133,7 +133,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Regularisation
-          salaries={equipe.map((s) => ({ id: s.id, nom: `${nomPropre(s.nom)} ${s.prenom}`, cp: s.cp, rtt: s.rtt, recup: s.recup }))}
+          salaries={equipe.map((s) => ({ id: s.id, nom: `${nomPropre(s.nom)} ${s.prenom}`, cp: s.cp, rtt: s.rtt, recup: s.recup, repos: s.repos }))}
         />
 
         <section aria-labelledby="titre-journal">

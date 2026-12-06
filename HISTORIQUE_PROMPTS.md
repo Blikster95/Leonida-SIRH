@@ -983,3 +983,102 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 **Résumé :** migration `0016_adp_avenants.sql` (lieu de travail sur périodes et salariés, motif d'avenant, fin de période possible pour un CDI clos par avenant) ; `effectuerAvenant` dans `actionsContrats.ts` (clôture la veille, nouvelle période modifiée, suppression = annulation de l'avenant) ; synchronisation sur la période en vigueur à la date du jour.
 Interface : bouton « Effectuer un avenant » et `ModaleAvenant.tsx` (4 étapes progressives), champ « Lieu de travail » ; fiche annuaire : bouton « Accéder au dossier contrat du salarié » réservé au service RH et RH_ADMIN (`DossierPage.tsx`, `DossierVue.tsx`).
+
+
+## 41. 2026-12-06 — GTA : manager en tête du planning d'équipe, cycles de travail et compteurs RTT / JDR
+
+````text
+Contexte : Projet SIRH Leonida (Next.js App Router + Supabase).
+RÈGLE D'OR STRICTE : Tu dois modifier UNIQUEMENT les fichiers situés dans `src/modules/gta/` (et créer une migration SQL dédiée si nécessaire). Ne touche à AUCUN fichier dans `src/core/`, `src/modules/adp/` ou `src/modules/recrutement/`. Ne lance PAS de navigateur ni de serveur pour tester toi-même (je testerai manuellement sur localhost:3000).
+
+Avant de coder, inspecte rapidement :
+1. Comment `src/modules/adp/` expose les périodes/avenants de contrat (cycles de travail `TEMPS_PLEIN_35H`, `TEMPS_PLEIN_39H`, `FORFAIT_JOURS`) et **l'ancienneté comptabilisée** d'un salarié (affichée dans Mon dossier / Contrat).
+2. Comment la table/fonction des alertes globales du socle (barre du haut : Rouge / Orange / Vert) est structurée en base ou dans `src/core/`, afin d'y insérer des alertes depuis `src/modules/gta/` sans modifier `src/core/`.
+
+Implémente ensuite les 4 évolutions suivantes dans `src/modules/gta/` :
+
+1. **Planning d'équipe (Lot 1 — Espace Utilisateur) :**
+   - Afficher le responsable hiérarchique (`manager_id` / N+1) tout en haut de la grille du planning d'équipe avec un petit badge/logo distinctif « Manager », tout en conservant le badge « vous » sur l'utilisateur connecté.
+
+2. **Gestion dynamique des cycles de travail & compteurs RTT / JDR (synchronisée avec les périodes/avenants ADP) :**
+   - **Temps plein 35h (`TEMPS_PLEIN_35H`) :** masquer complètement la carte compteur RTT/JDR dans l'Espace Utilisateur, bloquer/masquer l'option RTT/JDR dans la modale de nouvelle demande et dans la régularisation RH (Lot 2), et remettre à `0` les éventuels soldes RTT résiduels générés par erreur sur les profils 35h.
+   - **Temps plein 39h (`TEMPS_PLEIN_39H` — RTT) :** acquisition mensuelle calculée le 1er jour du mois suivant, alignée sur la période des CP (`1er juin → 31 mai`) avec distinction **RTT Acquis (N-1)** et **RTT En cours (N)**. Bascule au **1er juin** avec **arrondi au demi-jour supérieur**.
+   - **Validité & péremption des RTT (19 mois) :** utilisables jusqu'au **31 décembre N+1** ; tout solde RTT Acquis (N-1) non utilisé au **31/12/N+1** est automatiquement remis à `0` (perdu).
+   - **Forfait jours (`FORFAIT_JOURS` — JDR) :** attribution annuelle des Jours de Repos au **1er janvier**, utilisables sur l'année civile (`1er janvier → 31 décembre`) et automatiquement remis à `0` au **31/12** s'ils ne sont pas utilisés.
+   - **Proratisation automatique lors d'un changement de cycle (avenant ADP) :** calcul au prorata en jours calendaires (`base 30` sur le mois pour les RTT, ex. changement le 10 = `10/30` ou `20/30` ; `base 365` sur l'année pour les JDR) en lisant l'historique des périodes/avenants ADP afin d'éviter toute perte de droits lors d'un changement
+````
+
+**Résumé :** planning d'équipe : N+1 en tête avec badge « Manager » (`planning.ts`, `PlanningUtilisateur.tsx`) ; migration `0017_gta_compteurs_repos.sql` (tranches RTT / JDR, reprise des soldes, remise à 0 des 35h) et moteur `reglesRepos.ts` / `repos.ts` (acquisition mensuelle, bascule au 1er juin, péremption, JDR au prorata, lecture de `adp_periodes_contrat`).
+Carte RTT / JDR dynamique (`Jauges.tsx`), motif RTT masqué en 35h (`eligibilite.ts`), débit FIFO des tranches à la validation et régularisation RTT / JDR bloquée en 35h (`actionsExpert.ts`, `Regularisation.tsx`, `expert.ts`).
+
+
+## 42. 2026-12-06 — GTA : ancienneté ADP pour l'éligibilité et alertes globales Rouge / Orange / Vert
+
+````text
+Parfait pour les évolutions 1 et 2 ! Je valide tes 3 choix techniques (notamment le calcul exact 9/30 + 21/30 pour un avenant au 10, et la conservation des droits RTT acquis jusqu'à expiration lors d'un passage en 35H).
+
+Voici la fin du prompt avec les évolutions **3 et 4** à implémenter dans `src/modules/gta/` (toujours sans toucher à `src/core/` ni `src/modules/administration-personnel/`) :
+
+3. **Synchronisation de l'ancienneté (`eligibilite.ts`) :**
+   - Supprimer tout calcul basé uniquement sur la date d'embauche et utiliser directement `collaborateurs.date_anciennete` (qui contient la date d'ancienneté manuelle en priorité si renseignée dans ADP, sinon la date d'embauche) pour vérifier le seuil d'1 an (CET / congé sabbatique).
+
+4. **Branchement des alertes globales (`creerAlerte` depuis `@/core/alertes` avec `module: "GTA"`) :**
+   - Déclencher une alerte réelle lors des actions GTA selon les 3 niveaux de criticité :
+     - **Rouge :** arrêt de travail / accident du travail déclaré (vers le Manager N+1 et les RH) ou justificatif rejeté/manquant (vers le Collaborateur).
+     - **Orange :** nouvelle demande (congé, RTT/JDR, télétravail, heures sup, etc.) en attente de validation (vers le Manager N+1).
+     - **Vert :** demande validée ou refusée (vers le Collaborateur) + régularisation manuelle de solde effectuée par un RH (vers le Collaborateur).
+
+Exécute aussi `npm run db:migrate` pour appliquer la migration `0017`, vérifie `npx tsc` et `npx eslint src/modules/gta`, puis affiche un résumé concis des fichiers modifiés (sans ouvrir de navigateur).
+````
+
+**Résumé :** éligibilité sur `collaborateurs.date_anciennete` (repli sur la date d'embauche si vide) dans `eligibilite.ts` et `lecture.ts` ; migration 0017 appliquée.
+Alertes GTA (`notifications.ts`, `actions.ts`, `actionsExpert.ts`, `ActionsValidation.tsx`, `FileValidation.tsx`) : arrêt de travail en ROUGE au N+1 et aux RH_ADMIN, refus pour justificatif rejeté / manquant en ROUGE, refus en VERT (au lieu de ROUGE), régularisation de solde en VERT au salarié.
+
+
+## 43. 2026-12-06 — GTA : absences validées au planning d'équipe et motif « Congé sabbatique »
+
+````text
+J'ai fait la recette complète sur localhost:3000 : les compteurs 35H/39H/FORFAIT_JOURS, le badge Manager en haut du planning et les alertes Rouge/Orange/Vert fonctionnent parfaitement. Il reste uniquement 2 ajustements à faire dans `src/modules/gta/` (sans toucher à `src/core/` ni `src/modules/administration-personnel/`) :
+
+1. **Désynchronisation entre Planning d'équipe (Espace Utilisateur) et Planning Expert :**
+   - Une demande RTT / JDR validée apparaît bien en violet sur le Planning de l'Espace Expert, mais les cases correspondantes restent vides sur le « Planning de mon équipe » dans l'Espace Utilisateur. Corrige la lecture des absences validées dans `planning.ts` / `PlanningUtilisateur.tsx` pour qu'elles s'affichent bien (masquées sous le libellé générique « Absent » pour les collègues, et visibles normalement pour l'utilisateur connecté).
+
+2. **Motif « Congé sabbatique » + règle d'ancienneté (1 an) :**
+   - Ajoute le motif **Congé sabbatique** dans la liste des absences (sans impact sur les compteurs CP/RTT) et applique la même vérification d'ancienneté (`>= 1 an` calculé uniquement à partir de `collaborateurs.date_anciennete`) que pour le Bilan de compétences et le Congé proche aidant.
+
+Vérifie `npx tsc` et `npx eslint src/modules/gta`, puis affiche un résumé court des corrections (sans commiter et sans ouvrir de navigateur).
+````
+
+**Résumé :** planning d'équipe (`planning.ts`) : motif réel pour l'utilisateur connecté, « Absent » pour les motifs sensibles des autres ; rendu serveur vérifié (RTT validés bien présents).
+Motif `CONGE_SABBATIQUE` (`types.ts`, `eligibilite.ts`, `infosUtiles.ts`) soumis à 1 an d'ancienneté, sans décompte ; migration `0018_gta_conge_sabbatique.sql` et contrainte de `0011` passée en `not valid` pour rester rejouable.
+
+
+## 44. 2026-12-06 — GTA : subordonnés directs (N-1) dans « Planning de mon équipe »
+
+````text
+Parfait, je valide totalement ton arbitrage sur `date_anciennete ?? date_embauche` (ça colle exactement à la règle ADP et évite de bloquer les 97 salariés).
+
+Avant de passer à la suite, ajoute un dernier ajustement dans `src/modules/gta/` (sans toucher à `src/core/` ni `src/modules/administration-personnel/`) :
+- Dans le **« Planning de mon équipe » de l'Espace Utilisateur** (`planning.ts`), lorsque l'utilisateur connecté est manager, inclus également ses **subordonnés directs (N-1)** en plus de son manager (en haut avec le badge « Manager ») et de ses pairs — en conservant le même masquage côté serveur (« Absent ») pour les motifs sensibles des collègues et subordonnés.
+
+Lance ensuite `npm run db:migrate` pour appliquer la migration `0018`, vérifie `npx tsc` et `npx eslint src/modules/gta`, puis affiche un résumé court (sans commiter et sans ouvrir de navigateur).
+````
+
+**Résumé :** `planning.ts` : subordonnés directs présents ajoutés (ordre : manager, soi, pairs, N-1), même masquage « Absent » côté serveur ; `PlanningUtilisateur.tsx` : badge « N-1 » et texte d'explication adapté.
+Migration 0018 appliquée (contrainte des motifs avec `CONGE_SABBATIQUE`, validée).
+
+
+## 45. 2026-12-06 — GTA : Infos utiles (alertes, Mes échanges, péremption RTT / JDR)
+
+````text
+Mets à jour uniquement le composant de l'onglet « Infos utiles » dans `src/modules/gta/` (sans toucher à `src/core/` ni aucun autre fichier) pour ajouter/préciser les 3 règles suivantes dans le guide collaborateur & manager :
+
+1. **Circuit de validation & alertes automatiques :** préciser les actions qui déclenchent une notification automatique dans la barre d'alertes du haut (Orange lors du dépôt d'une demande vers le manager, Vert lors de la validation/refus ou d'une régularisation de solde vers le collaborateur, Rouge lors d'un arrêt de travail ou d'un justificatif rejeté/manquant).
+2. **Quand utiliser « Mes échanges » :** préciser que la messagerie interne « Mes échanges » doit être utilisée pour toute précision contextuelle, demande de report à l'amiable ou question RH qui ne passe pas par un changement de statut automatique.
+3. **Dates limites d'utilisation RTT / JDR :** préciser les règles de validité et de péremption (JDR utilisables sur l'année civile jusqu'au 31/12 et perdus ensuite ; RTT acquis utilisables pendant 19 mois jusqu'au 31/12 N+1 et perdus ensuite).
+
+Vérifie `npx tsc` et `npx eslint src/modules/gta`, mets à jour `HISTORIQUE_PROMPTS.md`, puis affiche un résumé court (sans commiter et sans ouvrir de navigateur).
+````
+
+**Résumé :** `infosUtiles.ts` : rubriques « Circuit de validation et alertes automatiques » (Orange / Vert / Rouge) et « Quand utiliser Mes échanges », points de péremption RTT (31/12 N+1) et JDR (31/12) dans les compteurs.
+`InfosUtiles.tsx` : icônes des 2 nouvelles rubriques et bouton « Ouvrir Mes échanges » ; tsc et eslint OK.

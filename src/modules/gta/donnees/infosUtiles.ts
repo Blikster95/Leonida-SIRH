@@ -11,7 +11,7 @@ export type Point = { libelle: string; valeur?: string; detail: string };
 /** Ligne du tableau récapitulatif des absences : le justificatif se lit sur le motif (`justificatifPour`). */
 export type LigneAbsence = { famille: string; motif: string; types: TypeDemande[]; duree: string };
 
-export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret";
+export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret" | "alertes" | "echanges";
 
 export type Rubrique = {
   cle: CleRubrique;
@@ -109,7 +109,8 @@ export const RUBRIQUES: Rubrique[] = [
     cle: "compteurs",
     titre: "Acquisition et prise des compteurs (CP, RTT, CET)",
     resume: "Comment se constituent et se posent vos congés payés, RTT et jours épargnés.",
-    motsCles: "congés payés vacances acquisition solde compte épargne temps jours ouvrables ouvrés",
+    motsCles:
+      "congés payés vacances acquisition solde compte épargne temps jours ouvrables ouvrés JDR jours de repos forfait péremption date limite validité perdu expiration 31 décembre",
     points: [
       {
         libelle: "Congés payés (CP)",
@@ -122,6 +123,18 @@ export const RUBRIQUES: Rubrique[] = [
         valeur: "Journée ou ½ journée",
         detail:
           "Jours de repos acquis en compensation d'une durée collective supérieure à 35 h (par exemple 39 h), posables à la journée ou à la demi-journée.",
+      },
+      {
+        libelle: "Date limite d'utilisation des RTT",
+        valeur: "19 mois, jusqu'au 31/12 N+1",
+        detail:
+          "Les RTT acquis au cours de l'année N restent utilisables pendant 19 mois, jusqu'au 31 décembre de l'année N+1. Les jours non posés à cette date sont définitivement perdus.",
+      },
+      {
+        libelle: "Jours de repos (JDR, forfait jours)",
+        valeur: "Jusqu'au 31/12",
+        detail:
+          "Les JDR sont attribués pour l'année civile et utilisables jusqu'au 31 décembre de l'année en cours. Les jours non posés à cette date sont définitivement perdus.",
       },
       {
         libelle: "Compte épargne-temps (CET)",
@@ -167,6 +180,12 @@ export const RUBRIQUES: Rubrique[] = [
       { famille: "Formation & Alternance", motif: "Bilan de compétences", types: ["BILAN_COMPETENCES"], duree: "24 heures maximum" },
       { famille: "Arrêts & Divers", motif: "Arrêt de travail", types: ["MALADIE"], duree: "Durée prescrite sur l'avis d'arrêt" },
       {
+        famille: "Arrêts & Divers",
+        motif: "Congé sabbatique (1 an d'ancienneté requis)",
+        types: ["CONGE_SABBATIQUE"],
+        duree: "6 à 11 mois, sans décompte CP ni RTT",
+      },
+      {
         famille: "Engagements civiques",
         motif: "Garde nationale (payée ou non)",
         types: ["GARDE_NATIONALE_PAYEE", "GARDE_NATIONALE_NON_PAYEE"],
@@ -197,6 +216,61 @@ export const RUBRIQUES: Rubrique[] = [
       "Prévenez votre manager dès le premier jour d'absence.",
       "Ouvrez « Nouvelle demande > Absence > Arrêt de travail » dans votre Espace Utilisateur.",
       "Joignez obligatoirement le volet employeur de l'avis d'arrêt de travail (PDF, JPG ou PNG), sous 48 heures.",
+    ],
+  },
+  {
+    cle: "alertes",
+    titre: "Circuit de validation et alertes automatiques",
+    resume: "Les actions qui déclenchent une notification dans la barre d'alertes du haut.",
+    motsCles:
+      "notification alerte pastille cloche orange vert rouge validation refus manager demande dépôt régularisation solde arrêt justificatif rejeté manquant",
+    points: [
+      {
+        libelle: "Dépôt d'une demande",
+        valeur: "Orange → manager",
+        detail:
+          "Dès qu'un collaborateur dépose une demande d'absence ou de congé, son manager reçoit une alerte orange pour la traiter dans l'Espace Expert.",
+      },
+      {
+        libelle: "Validation, refus ou régularisation de solde",
+        valeur: "Vert → collaborateur",
+        detail:
+          "Le collaborateur reçoit une alerte verte lorsque sa demande est validée ou refusée, ou lorsqu'un de ses soldes (CP, RTT / JDR, récupération) est régularisé.",
+      },
+      {
+        libelle: "Arrêt de travail ou justificatif",
+        valeur: "Rouge",
+        detail:
+          "Une alerte rouge signale un arrêt de travail déclaré, ou un justificatif rejeté ou manquant à fournir sans attendre.",
+      },
+      {
+        libelle: "Lecture des alertes",
+        detail:
+          "Les pastilles du haut comptent les alertes non lues par couleur. Un clic ouvre le message complet dans « Mes échanges » et le marque comme lu.",
+      },
+    ],
+  },
+  {
+    cle: "echanges",
+    titre: "Quand utiliser « Mes échanges »",
+    resume: "La messagerie interne pour tout ce qui ne passe pas par un changement de statut automatique.",
+    motsCles: "messagerie message mail écrire contacter question RH report amiable précision contexte manager",
+    points: [
+      {
+        libelle: "Précision contextuelle",
+        detail:
+          "Pour apporter un complément d'information sur une demande (contexte, organisation de l'équipe, pièce complémentaire), écrivez dans « Mes échanges ».",
+      },
+      {
+        libelle: "Demande de report à l'amiable",
+        detail:
+          "Pour proposer ou négocier le décalage d'un congé avec votre manager avant tout dépôt ou annulation, utilisez « Mes échanges ».",
+      },
+      {
+        libelle: "Question RH",
+        detail:
+          "Toute question RH qui ne correspond pas à un changement de statut automatique (dépôt, validation, refus, régularisation) passe par la messagerie interne.",
+      },
     ],
   },
 ];

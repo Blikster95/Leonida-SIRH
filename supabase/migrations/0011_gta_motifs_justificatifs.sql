@@ -4,6 +4,8 @@
 -- Nouveaux motifs. Codes historiques conservés : MALADIE = « Arrêt de travail »,
 -- ABSENCE_NON_REMUNEREE = « Congé sans solde ».
 alter table public.gta_demandes drop constraint if exists gta_demandes_type_demande_check;
+-- not valid : la liste complète (CONGE_SABBATIQUE…) est reposée et validée par la migration 0018 ; sans cela, le rejeu
+-- de cette migration échouerait dès qu'une demande d'un motif plus récent existe.
 alter table public.gta_demandes add constraint gta_demandes_type_demande_check check (type_demande in (
   'CP', 'RTT', 'CET', 'RECUPERATION', 'REPOS_COMPENSATEUR', 'RCE',
   'MARIAGE_SALARIE', 'MARIAGE_FAMILLE', 'DECES_FAMILLE', 'ENFANT_MALADE', 'PROCHE_AIDANT', 'ACCORD_HANDICAP',
@@ -11,7 +13,7 @@ alter table public.gta_demandes add constraint gta_demandes_type_demande_check c
   'TELETRAVAIL', 'MALADIE', 'ABSENCE_REMUNEREE', 'ABSENCE_NON_REMUNEREE',
   'GARDE_NATIONALE_PAYEE', 'GARDE_NATIONALE_NON_PAYEE', 'FORMATION_POMPIER',
   'HEURES_SUP'
-));
+)) not valid;
 
 -- Compte épargne-temps (jours) ; un salarié sans ligne a un solde de 0.
 create table if not exists public.gta_compteurs_cet (

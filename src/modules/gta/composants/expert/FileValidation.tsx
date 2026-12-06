@@ -76,6 +76,7 @@ export function FileValidation({ demandes }: { demandes: DemandeAValider[] }) {
                 </div>
                 <ActionsValidation
                   id={d.id}
+                  avecJustificatif={justificatifPour(d.type) !== "AUCUN"}
                   resume={`${LIBELLES_TYPE[d.type]} de ${d.prenom} ${nomPropre(d.nom)} : ${decrirePeriode(d)}`}
                 />
               </li>

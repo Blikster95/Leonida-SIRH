@@ -86,11 +86,18 @@ export async function lireEquipe(service: string | null, idManager: number | nul
     cp: string;
     rtt: string;
     recup: string;
+    repos: boolean;
   }>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as "codeService",
-            c.solde_cp as cp, c.solde_rtt as rtt, coalesce(r.solde_heures_recup, 0) as recup
+            c.solde_cp as cp, c.solde_rtt as rtt, coalesce(r.solde_heures_recup, 0) as recup,
+            -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle (false en 35h).
+            (coalesce(g.rtt_annuels, 0) > 0
+             or exists (select 1 from public.gta_compteurs_repos t
+                         where t.id_collaborateur = c.id_collaborateur and t.perdu is null
+                           and t.acquis + t.ajustement - t.consomme > 0)) as repos
        from public.collaborateurs c
        left join public.gta_compteurs_recup r on r.id_collaborateur = c.id_collaborateur
+       left join public.gta_cycles_travail g on g.code = c.cycle_travail
       where ${PRESENT} and ($1::text is null or c.code_service = $1) and ($2::int is null or c.id_manager = $2)
       order by c.nom, c.prenom`,
     [service, idManager],

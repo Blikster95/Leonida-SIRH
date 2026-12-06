@@ -1,6 +1,7 @@
 import { eligibilites } from "../donnees/eligibilite";
 import { disponible, lireDemandes, lireFavoris, lireProfilEligibilite, lireSoldes } from "../donnees/lecture";
 import { lireFermetures } from "../donnees/parametrage";
+import { lireRepos, synchroniserReposSeul } from "../donnees/repos";
 import { formaterNombre } from "../donnees/types";
 import { Historique } from "./Historique";
 import { Jauges } from "./Jauges";
@@ -9,11 +10,14 @@ import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur"
 
 /** Onglet par défaut : soldes du salarié connecté, nouvelle demande, historique personnel et planning. */
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
-  const [soldes, demandes, fermetures, profil] = await Promise.all([
+  // Compteurs RTT / JDR recalculés d'après les périodes de contrat ADP (acquisitions, bascule, péremption).
+  await synchroniserReposSeul({ ids: [idCollaborateur] });
+  const [soldes, demandes, fermetures, profil, repos] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
     lireProfilEligibilite(idCollaborateur),
+    lireRepos(idCollaborateur),
   ]);
   if (!soldes || !profil) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
@@ -40,6 +44,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
             </h2>
             <p className="text-sm text-texte-2">
               Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
+              {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
             </p>
           </div>
           <NouvelleDemande
@@ -50,7 +55,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
             eligibilites={eligibilites(profil)}
           />
         </div>
-        <Jauges soldes={soldes} />
+        <Jauges soldes={soldes} repos={repos} />
       </section>
 
       <section aria-labelledby="titre-historique">

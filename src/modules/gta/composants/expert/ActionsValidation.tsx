@@ -9,7 +9,7 @@ import { surSoumission } from "../soumission";
 const MAX_MOTIF = 500;
 
 /** Boutons « Valider » et « Refuser » d'une demande ; le refus passe par une petite modale à motif obligatoire. */
-export function ActionsValidation({ id, resume }: { id: number; resume: string }) {
+export function ActionsValidation({ id, resume, avecJustificatif = false }: { id: number; resume: string; avecJustificatif?: boolean }) {
   const [etatValider, valider, validation] = useActionState<EtatAction, FormData>(validerDemande, null);
   const [etatRefuser, refuser, refus] = useActionState<EtatAction, FormData>(refuserDemande, null);
   const [motif, setMotif] = useState("");
@@ -88,6 +88,15 @@ export function ActionsValidation({ id, resume }: { id: number; resume: string }
             className="mt-1.5 w-full rounded-lg border border-bord-champ bg-fond px-3 py-2 text-sm"
           />
           <p className="mt-1 text-xs text-texte-2">Le salarié recevra ce motif dans « Mes échanges ».</p>
+          {avecJustificatif && (
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input type="checkbox" name="justificatifRejete" className="mt-0.5 accent-[#ff4d6d]" />
+              <span>
+                Justificatif rejeté ou manquant
+                <span className="block text-xs text-texte-2">Le salarié reçoit une alerte rouge l’invitant à fournir une pièce conforme.</span>
+              </span>
+            </label>
+          )}
           {erreurRefus && (
             <p role="alert" className="mt-3 flex items-start gap-1.5 text-sm text-erreur">
               <AlertTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />

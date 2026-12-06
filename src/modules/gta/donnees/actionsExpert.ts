@@ -5,11 +5,14 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerExpert } from "./droits";
 import { decrireVolume } from "./calendrier";
-import { alerterRefus, alerterValidation, type DemandeNotifiee } from "./notifications";
+import { alerterRefus, alerterRegularisation, alerterValidation, type DemandeNotifiee } from "./notifications";
+import type { CompteurRepos } from "./reglesRepos";
+import { ajusterRepos, debiterRepos, lireRepos, synchroniserRepos } from "./repos";
 import {
   COMPTEURS,
   LIBELLES_COMPTEUR,
   formaterNombre,
+  justificatifPour,
   volumeDebite,
   type Compteur,
   type EtatAction,
@@ -98,6 +101,8 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
     d = await enTransaction(async (c) => {
       const d = await verrouillerEnAttente(c, id, idManager);
       const solde = SOLDES[d.type];
+      // RTT / JDR : tranches à jour (acquisitions, péremption) avant le contrôle du solde.
+      if (d.type === "RTT") await synchroniserRepos(c, { ids: [d.idCollaborateur] });
       if (solde) {
         const { rowCount } = await c.query(
           `update public.collaborateurs set ${solde.colonne} = ${solde.colonne} - $1, updated_at = now()
@@ -114,6 +119,8 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
               `${decrireVolume(d)}. Régularisez le solde ou refusez la demande.`,
           );
         }
+        // Débit des tranches RTT / JDR, la plus proche de sa péremption d'abord.
+        if (d.type === "RTT") await debiterRepos(c, d.idCollaborateur, d.nbJoursOuvres);
       } else if (COMPTEURS_GTA[d.type]) {
         const g = COMPTEURS_GTA[d.type]!;
         const volume = volumeDebite(d.type, d.nbJoursOuvres);
@@ -159,6 +166,7 @@ export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatA
   const { utilisateur: u, idManager } = await exigerExpert();
   const id = lireId(f);
   const motif = String(f.get("motif") ?? "").trim();
+  const justificatifRejete = f.get("justificatifRejete") === "on";
   if (!id) return { ok: false, erreur: "Demande invalide." };
   if (!motif) return { ok: false, erreur: "Le motif du refus est obligatoire." };
   if (motif.length > MAX_MOTIF) return { ok: false, erreur: `Le motif ne peut pas dépasser ${MAX_MOTIF} caractères.` };
@@ -179,12 +187,14 @@ export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatA
     throw e;
   }
 
-  await alerterRefus(d.idCollaborateur, u, d, motif);
+  // Justificatif rejeté ou manquant : alerte ROUGE au collaborateur (seulement pour un motif qui en prévoit un).
+  await alerterRefus(d.idCollaborateur, u, d, motif, justificatifRejete && justificatifPour(d.type) !== "AUCUN");
   revalidatePath(CHEMIN);
   return { ok: true, message: "Demande refusée.", jeton: Date.now() };
 }
 
 const MAX_SOLDE: Record<Compteur, number> = { CP: 999.99, RTT: 999.99, RECUP: 9999.99 };
+const NOMS_COMPTEUR: Record<Compteur, string> = { CP: "CP", RTT: "RTT / JDR", RECUP: "Récupération" };
 
 /**
  * Régularisation manuelle d'un solde : fixe la nouvelle valeur et journalise l'ancienne, l'écart, le motif et l'auteur
@@ -207,13 +217,23 @@ export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<Eta
   if (motif.length < 3) return { ok: false, erreur: "Le motif est obligatoire (3 caractères au moins)." };
   if (motif.length > MAX_MOTIF) return { ok: false, erreur: `Le motif ne peut pas dépasser ${MAX_MOTIF} caractères.` };
 
+  let ancienneValeur: number;
   try {
-    await enTransaction(async (c) => {
+    ancienneValeur = await enTransaction(async (c) => {
       const existe = await c.query(
         "select 1 from public.collaborateurs where id_collaborateur = $1 and ($2::int is null or id_manager = $2)",
         [idSalarie, idManager],
       );
       if (existe.rowCount === 0) throw new Refus("Salarié introuvable ou hors de votre périmètre.");
+      let cycleRepos: CompteurRepos | null = null;
+      if (compteur === "RTT") {
+        // Tranches RTT / JDR à jour ; temps plein 35h sans reliquat : aucun compteur à régulariser.
+        await synchroniserRepos(c, { ids: [idSalarie] });
+        const etat = await lireRepos(idSalarie, c);
+        if (!etat.droits)
+          throw new Refus("Ce salarié est en temps plein 35h : il n'a pas de compteur RTT / JDR à régulariser.");
+        cycleRepos = etat.cycle;
+      }
       let ancienne: number;
       if (compteur === "RECUP") {
         // Crée la ligne du compteur au besoin, puis la verrouille.
@@ -249,18 +269,32 @@ export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<Eta
           idSalarie,
           nouvelle,
         ]);
+        // Même écart reporté sur les tranches, pour qu'un recalcul ne l'efface pas.
+        if (compteur === "RTT" && !(await ajusterRepos(c, idSalarie, Math.round((nouvelle - ancienne) * 100) / 100, cycleRepos)))
+          throw new Refus("Aucun compteur RTT / JDR à régulariser pour ce salarié.");
       }
       await c.query(
         `insert into public.gta_regularisations (id_collaborateur, compteur, ancienne_valeur, nouvelle_valeur, motif, id_auteur)
          values ($1, $2, $3, $4, $5, $6)`,
         [idSalarie, compteur, ancienne, nouvelle, motif, u.id],
       );
+      return ancienne;
     });
   } catch (e) {
     if (e instanceof Refus) return { ok: false, erreur: e.message };
     throw e;
   }
 
+  // Après le commit : le salarié est prévenu de la régularisation (VERT).
+  const unite = compteur === "RECUP" ? "h" : "j";
+  await alerterRegularisation(
+    idSalarie,
+    u,
+    NOMS_COMPTEUR[compteur],
+    `${formaterNombre(ancienneValeur)} ${unite}`,
+    `${formaterNombre(nouvelle)} ${unite}`,
+    motif,
+  );
   revalidatePath(CHEMIN);
   return { ok: true, message: `${LIBELLES_COMPTEUR[compteur]} régularisé à ${formaterNombre(nouvelle)}.`, jeton: Date.now() };
 }

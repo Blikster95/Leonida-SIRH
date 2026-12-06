@@ -5,8 +5,11 @@
  */
 import { TYPES_DEMANDE, type TypeDemande } from "./types";
 
-/** Données de la table centrale utiles au filtrage : `type_contrat`, `date_embauche` (date d'entrée) et solde CET réel. */
-export type ProfilEligibilite = { typeContrat: string; dateEmbauche: string; soldeCet: number };
+/**
+ * Données de la table centrale utiles au filtrage : `type_contrat`, `date_anciennete` (date d'ancienneté ADP), solde CET réel
+ * et droits RTT / JDR (cycle de travail à RTT ou forfait jours, ou reliquat ; false en temps plein 35h).
+ */
+export type ProfilEligibilite = { typeContrat: string; dateAnciennete: string; soldeCet: number; droitsRepos: boolean };
 
 /** ACTIF : sélectionnable ; DESACTIVE : affiché grisé avec sa raison ; MASQUE : absent de la liste. */
 export type Eligibilite = { etat: "ACTIF" } | { etat: "DESACTIVE"; raison: string } | { etat: "MASQUE" };
@@ -25,15 +28,15 @@ export const estStagiaire = (p: ProfilEligibilite) => /stage|stagiaire/.test(nor
 /** Motifs incompatibles avec le statut de stagiaire (pas de RTT, de CET, de bilan ni d'heures supplémentaires). */
 const INTERDITS_STAGIAIRE: readonly TypeDemande[] = ["RTT", "CET", "BILAN_COMPETENCES", "HEURES_SUP"];
 
-/** Motifs soumis à 12 mois d'ancienneté légale. */
-const ANCIENNETE_REQUISE: readonly TypeDemande[] = ["BILAN_COMPETENCES", "PROCHE_AIDANT"];
+/** Motifs soumis à 12 mois d'ancienneté (date d'ancienneté ADP). */
+const ANCIENNETE_REQUISE: readonly TypeDemande[] = ["BILAN_COMPETENCES", "PROCHE_AIDANT", "CONGE_SABBATIQUE"];
 
 export const RAISON_ANCIENNETE = "Requiert 1 an d'ancienneté";
 export const RAISON_CET = "Solde CET à 0 j";
 
-/** Au moins 12 mois révolus depuis la date d'entrée (« AAAA-MM-JJ »), à la date `aujourdhui` (même format). */
-export function aUnAnAnciennete(dateEmbauche: string, aujourdhui: string): boolean {
-  const [a, m, j] = dateEmbauche.split("-").map(Number);
+/** Au moins 12 mois révolus depuis la date d'ancienneté (« AAAA-MM-JJ »), à la date `aujourdhui` (même format). */
+export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boolean {
+  const [a, m, j] = dateAnciennete.split("-").map(Number);
   if (!a || !m || !j) return false;
   // 29 février : l'anniversaire tombe le 1er mars d'une année non bissextile.
   const anniversaire = new Date(Date.UTC(a + 1, m - 1, j)).toISOString().slice(0, 10);
@@ -43,12 +46,14 @@ export function aUnAnAnciennete(dateEmbauche: string, aujourdhui: string): boole
 /** Date du jour à Paris (« AAAA-MM-JJ »), référence du calcul d'ancienneté. */
 export const aujourdhuiParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
-/** Règles par ordre de priorité : contrat (masqué), ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé). */
+/** Règles par ordre de priorité : cycle sans RTT / JDR (masqué), contrat (masqué), ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé). */
 export function eligibilite(t: TypeDemande, p: ProfilEligibilite, aujourdhui: string): Eligibilite {
   const stagiaire = estStagiaire(p);
+  // Temps plein 35h : ni RTT ni JDR, le motif n'est pas proposé.
+  if (t === "RTT" && !p.droitsRepos) return { etat: "MASQUE" };
   if (t === "CONTRAT_ECOLE" && !estAlternant(p)) return { etat: "MASQUE" };
   if (stagiaire && INTERDITS_STAGIAIRE.includes(t)) return { etat: "MASQUE" };
-  if (ANCIENNETE_REQUISE.includes(t) && !aUnAnAnciennete(p.dateEmbauche, aujourdhui))
+  if (ANCIENNETE_REQUISE.includes(t) && !aUnAnAnciennete(p.dateAnciennete, aujourdhui))
     return stagiaire ? { etat: "MASQUE" } : { etat: "DESACTIVE", raison: RAISON_ANCIENNETE };
   if (t === "CET" && p.soldeCet <= 0) return { etat: "DESACTIVE", raison: RAISON_CET };
   return { etat: "ACTIF" };

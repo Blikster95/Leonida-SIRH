@@ -1,0 +1,168 @@
+/**
+ * Règles d'acquisition des RTT (cycles horaires avec RTT, ex. « 39H ») et des Jours de repos (JDR, forfait jours),
+ * calculées à partir de l'historique des périodes de contrat ADP (`public.adp_periodes_contrat`, avenants compris).
+ * Fonctions pures, sans base : `repos.ts` lit les périodes, appelle `calculerDroits` et écrit les tranches.
+ *
+ *   - RTT : acquisition mensuelle, créditée le 1er jour du mois suivant, au prorata des jours calendaires du mois
+ *     passés sous un cycle à RTT (base 30, convention 30/360 : un mois entier compte 30 jours, le 31 est ignoré).
+ *     Période de référence alignée sur les CP : 1er juin N → 31 mai N+1. Pendant la période : « En cours (N) » ;
+ *     au 1er juin N+1 : bascule en « Acquis (N-1) » avec arrondi au demi-jour supérieur. Validité : 31 décembre N+1
+ *     (19 mois) ; le reliquat est perdu au 1er janvier N+2.
+ *   - JDR : attribution annuelle au 1er janvier (ou à la date d'effet d'un passage au forfait en cours d'année),
+ *     au prorata des jours de l'année civile passés au forfait (base 365), arrondie au demi-jour supérieur.
+ *     Utilisables jusqu'au 31 décembre de l'année ; le reliquat est perdu au 1er janvier suivant.
+ *
+ * Dates au format « AAAA-MM-JJ » : la comparaison de chaînes suit l'ordre chronologique.
+ */
+
+export type CompteurRepos = "RTT" | "JDR";
+
+/** Période de contrat : `fin` null = en cours, sans date de fin connue. */
+export type PeriodeCycle = { debut: string; fin: string | null; cycle: string };
+
+/** Paramètres d'un cycle (`public.gta_cycles_travail`) : `rttAnnuels` = RTT/an, ou JDR/an pour un forfait jours. */
+export type ParamCycle = { rttAnnuels: number; forfait: boolean };
+
+/** Tranche de droits : une période de référence RTT, ou une année civile de JDR. */
+export type Tranche = {
+  compteur: CompteurRepos;
+  periodeDebut: string;
+  periodeFin: string;
+  expireLe: string;
+  acquis: number;
+};
+
+/** Premières acquisitions calculées (antérieures : reprise des soldes existants, voir migration 0017). */
+export type Demarrage = { rtt: string; jdr: string };
+
+export const typeRepos = (c: ParamCycle | undefined): CompteurRepos | null =>
+  !c ? null : c.forfait ? (c.rttAnnuels > 0 ? "JDR" : null) : c.rttAnnuels > 0 ? "RTT" : null;
+
+const deux = (n: number) => String(n).padStart(2, "0");
+const iso = (a: number, m: number, j: number) => `${a}-${deux(m)}-${deux(j)}`;
+const joursDansMois = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate();
+const jour = (d: string) => Number(d.slice(8, 10));
+const min = (a: string, b: string) => (a < b ? a : b);
+const max = (a: string, b: string) => (a > b ? a : b);
+
+/** Arrondi au demi-jour supérieur (2,1 → 2,5 ; 2,5 → 2,5). La marge absorbe les erreurs d'arrondi binaire. */
+export const arrondiDemiJourSup = (n: number) => Math.ceil(n * 2 - 1e-9) / 2;
+const centiemes = (n: number) => Math.round(n * 100) / 100;
+
+/** Année de la période de référence RTT (1er juin N → 31 mai N+1) qui contient la date. */
+export const anneeReferenceRtt = (d: string) => (Number(d.slice(5, 7)) >= 6 ? Number(d.slice(0, 4)) : Number(d.slice(0, 4)) - 1);
+
+export const bornesRtt = (annee: number) => ({
+  periodeDebut: iso(annee, 6, 1),
+  periodeFin: iso(annee + 1, 5, 31),
+  expireLe: iso(annee + 1, 12, 31),
+});
+export const bornesJdr = (annee: number) => ({ periodeDebut: iso(annee, 1, 1), periodeFin: iso(annee, 12, 31), expireLe: iso(annee, 12, 31) });
+
+/** Bornes de la tranche en cours à la date `aujourdhui` pour un compteur. */
+export const trancheCourante = (compteur: CompteurRepos, aujourdhui: string) =>
+  compteur === "RTT" ? bornesRtt(anneeReferenceRtt(aujourdhui)) : bornesJdr(Number(aujourdhui.slice(0, 4)));
+
+/**
+ * Jours de la période `p` dans le mois (`annee`, `mois` 1-12), en base 30 : un avenant à effet le 10 donne
+ * 9/30 à l'ancien cycle (du 1er au 9) et 21/30 au nouveau (du 10 au 30) ; la somme vaut toujours 30.
+ */
+export function jours30(annee: number, mois: number, p: PeriodeCycle): number {
+  const debutMois = iso(annee, mois, 1);
+  const finMois = iso(annee, mois, joursDansMois(annee, mois));
+  const d = max(p.debut, debutMois);
+  const f = p.fin === null ? finMois : min(p.fin, finMois);
+  if (d > f) return 0;
+  const s = Math.min(jour(d), 30);
+  const e = f === finMois ? 30 : Math.min(jour(f), 30);
+  return Math.max(0, e - s + 1);
+}
+
+/** RTT acquis sur un mois : Σ (RTT annuels du cycle / 12) × jours du mois sous ce cycle / 30. */
+export function rttDuMois(annee: number, mois: number, periodes: PeriodeCycle[], cycles: Map<string, ParamCycle>): number {
+  let total = 0;
+  for (const p of periodes) {
+    const c = cycles.get(p.cycle);
+    if (typeRepos(c) !== "RTT") continue;
+    total += (c!.rttAnnuels / 12) * (jours30(annee, mois, p) / 30);
+  }
+  return total;
+}
+
+const ecartJours = (d: string, f: string) =>
+  (Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, jour(f)) - Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, jour(d))) / 86_400_000 + 1;
+
+/**
+ * JDR de l'année civile avant arrondi : Σ (JDR annuels du forfait) × jours de l'année passés au forfait / 365,
+ * parmi les périodes déjà commencées (un avenant à effet futur n'attribue rien avant sa date d'effet).
+ */
+export function jdrDeLAnnee(annee: number, periodes: PeriodeCycle[], cycles: Map<string, ParamCycle>, aujourdhui: string): number {
+  const { periodeDebut, periodeFin } = bornesJdr(annee);
+  let total = 0;
+  for (const p of periodes) {
+    const c = cycles.get(p.cycle);
+    if (typeRepos(c) !== "JDR" || p.debut > aujourdhui) continue;
+    const d = max(p.debut, periodeDebut);
+    const f = p.fin === null ? periodeFin : min(p.fin, periodeFin);
+    if (d > f) continue;
+    total += (c!.rttAnnuels * Math.min(365, ecartJours(d, f))) / 365;
+  }
+  return total;
+}
+
+/** Cycle en vigueur à une date (dernière période commencée qui la couvre). */
+export function cycleA(periodes: PeriodeCycle[], date: string): string | null {
+  let cycle: string | null = null;
+  for (const p of periodes) if (p.debut <= date && (p.fin === null || p.fin >= date)) cycle = p.cycle;
+  return cycle;
+}
+
+/**
+ * Tranches attendues à la date `aujourdhui`, hors tranches déjà périmées (expiration passée).
+ * Une tranche n'est produite que si elle a des droits, ou si c'est la tranche en cours d'un cycle qui en acquiert
+ * (elle peut alors recevoir une régularisation).
+ */
+export function calculerDroits(
+  periodes: PeriodeCycle[],
+  cycles: Map<string, ParamCycle>,
+  aujourdhui: string,
+  demarrage: Demarrage,
+): Tranche[] {
+  const tranches: Tranche[] = [];
+  const triees = [...periodes].sort((a, b) => (a.debut < b.debut ? -1 : 1));
+  if (triees.length === 0) return tranches;
+  const cycleDuJour = typeRepos(cycles.get(cycleA(triees, aujourdhui) ?? ""));
+
+  /* RTT : mois révolus (crédités le 1er du mois suivant), depuis le démarrage et l'entrée du salarié. */
+  const parAnnee = new Map<number, number>();
+  const premier = max(demarrage.rtt, triees[0].debut);
+  let a = Number(premier.slice(0, 4));
+  let m = Number(premier.slice(5, 7));
+  const moisCourant = aujourdhui.slice(0, 7);
+  while (iso(a, m, 1).slice(0, 7) < moisCourant) {
+    const ref = m >= 6 ? a : a - 1;
+    parAnnee.set(ref, (parAnnee.get(ref) ?? 0) + rttDuMois(a, m, triees, cycles));
+    if (++m > 12) {
+      m = 1;
+      a++;
+    }
+  }
+  const refCourante = anneeReferenceRtt(aujourdhui);
+  if (cycleDuJour === "RTT" && !parAnnee.has(refCourante) && bornesRtt(refCourante).periodeDebut >= demarrage.rtt) parAnnee.set(refCourante, 0);
+  for (const [annee, brut] of parAnnee) {
+    const b = bornesRtt(annee);
+    if (b.expireLe < aujourdhui) continue;
+    // Bascule au 1er juin N+1 : la période close est arrondie au demi-jour supérieur.
+    const acquis = aujourdhui > b.periodeFin ? arrondiDemiJourSup(centiemes(brut)) : centiemes(brut);
+    if (acquis > 0 || (annee === refCourante && cycleDuJour === "RTT")) tranches.push({ compteur: "RTT", ...b, acquis });
+  }
+
+  /* JDR : une tranche par année civile commencée, depuis le démarrage. */
+  for (let annee = Number(demarrage.jdr.slice(0, 4)); annee <= Number(aujourdhui.slice(0, 4)); annee++) {
+    const b = bornesJdr(annee);
+    if (b.expireLe < aujourdhui) continue;
+    const acquis = arrondiDemiJourSup(centiemes(jdrDeLAnnee(annee, triees, cycles, aujourdhui)));
+    if (acquis > 0 || (cycleDuJour === "JDR" && annee === Number(aujourdhui.slice(0, 4)))) tranches.push({ compteur: "JDR", ...b, acquis });
+  }
+  return tranches;
+}

@@ -27,6 +27,7 @@ export const TYPES_DEMANDE = [
   "GARDE_NATIONALE_PAYEE",
   "GARDE_NATIONALE_NON_PAYEE",
   "FORMATION_POMPIER",
+  "CONGE_SABBATIQUE",
   "HEURES_SUP",
 ] as const;
 export type TypeDemande = (typeof TYPES_DEMANDE)[number];
@@ -39,7 +40,7 @@ export type DemiJourneeFin = "JOURNEE" | "MATIN";
 
 export const LIBELLES_TYPE: Record<TypeDemande, string> = {
   CP: "Congés Payés (CP)",
-  RTT: "RTT",
+  RTT: "RTT / Jours de repos (JDR)",
   CET: "Congé CET",
   RECUPERATION: "Récupération",
   REPOS_COMPENSATEUR: "Repos compensateur",
@@ -60,13 +61,14 @@ export const LIBELLES_TYPE: Record<TypeDemande, string> = {
   GARDE_NATIONALE_PAYEE: "Garde nationale payée",
   GARDE_NATIONALE_NON_PAYEE: "Garde nationale non payée",
   FORMATION_POMPIER: "Formation pompier volontaire",
+  CONGE_SABBATIQUE: "Congé sabbatique",
   HEURES_SUP: "Heures supplémentaires",
 };
 
 /** Libellés courts, pour les intitulés d'alerte (38 caractères au plus : 20 au plus ici). */
 export const LIBELLES_COURTS: Record<TypeDemande, string> = {
   CP: "CP",
-  RTT: "RTT",
+  RTT: "RTT / JDR",
   CET: "CET",
   RECUPERATION: "Récupération",
   REPOS_COMPENSATEUR: "Repos compensateur",
@@ -87,6 +89,7 @@ export const LIBELLES_COURTS: Record<TypeDemande, string> = {
   GARDE_NATIONALE_PAYEE: "Garde nationale",
   GARDE_NATIONALE_NON_PAYEE: "Garde nat. non payée",
   FORMATION_POMPIER: "Formation pompier",
+  CONGE_SABBATIQUE: "Congé sabbatique",
   HEURES_SUP: "Heures sup",
 };
 
@@ -162,6 +165,7 @@ export const CATEGORIES: {
       "GARDE_NATIONALE_PAYEE",
       "GARDE_NATIONALE_NON_PAYEE",
       "FORMATION_POMPIER",
+      "CONGE_SABBATIQUE",
     ],
   },
 ];
@@ -231,7 +235,7 @@ export const HEURES_PAR_JOUR = 7;
 /** Motifs qui débitent un compteur à la validation, avec l'unité de ce compteur. */
 export const DEBITS: Partial<Record<TypeDemande, { compteur: CompteurDebite; unite: "j" | "h"; libelle: string }>> = {
   CP: { compteur: "CP", unite: "j", libelle: "de congés payés" },
-  RTT: { compteur: "RTT", unite: "j", libelle: "de RTT" },
+  RTT: { compteur: "RTT", unite: "j", libelle: "de RTT / JDR" },
   CET: { compteur: "CET", unite: "j", libelle: "du CET" },
   RECUPERATION: { compteur: "RECUP", unite: "h", libelle: "de récupération" },
 };
@@ -312,6 +316,8 @@ export type SalarieEquipe = {
   cp: number;
   rtt: number;
   recup: number;
+  /** Compteur RTT / JDR ouvert (false en temps plein 35h sans reliquat). */
+  repos: boolean;
 };
 
 /** Demande d'un salarié sur le mois (planning : EN_ATTENTE et VALIDEE ; récapitulatif : VALIDEE). */
@@ -322,7 +328,7 @@ export type DemandeEquipe = Pick<
 
 export const COMPTEURS = ["CP", "RTT", "RECUP"] as const;
 export type Compteur = (typeof COMPTEURS)[number];
-export const LIBELLES_COMPTEUR: Record<Compteur, string> = { CP: "Congés payés (j)", RTT: "RTT (j)", RECUP: "Récupération (h)" };
+export const LIBELLES_COMPTEUR: Record<Compteur, string> = { CP: "Congés payés (j)", RTT: "RTT / JDR (j)", RECUP: "Récupération (h)" };
 
 export type Regularisation = {
   id: number;

@@ -4,11 +4,13 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import {
   BedDouble,
+  Bell,
   BookOpen,
   ChevronDown,
   ClipboardList,
   Clock,
   FileWarning,
+  MessagesSquare,
   Search,
   UserCog,
   Wallet,
@@ -35,6 +37,8 @@ const ICONES: Record<CleRubrique, LucideIcon> = {
   compteurs: Wallet,
   absences: ClipboardList,
   arret: FileWarning,
+  alertes: Bell,
+  echanges: MessagesSquare,
 };
 
 /** Badge du justificatif, aux couleurs normalisées des statuts (rouge, orange, gris). */
@@ -107,6 +111,14 @@ function Contenu({ rubrique, recherche }: { rubrique: Rubrique; recherche: strin
           Aller à « Nouvelle demande »
         </Link>
       )}
+      {rubrique.cle === "echanges" && points.length > 0 && (
+        <Link
+          href="/mes-echanges"
+          className="degrade-action inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium text-white"
+        >
+          Ouvrir « Mes échanges »
+        </Link>
+      )}
 
       {lignes.length > 0 && (
         <div className="-mx-5 overflow-x-auto px-5">
@@ -167,7 +179,7 @@ export function InfosUtiles() {
             <BookOpen size={20} aria-hidden="true" className="text-accent" />
             Infos utiles
           </h2>
-          <p className="text-sm text-texte-2">Guide pratique des règles de temps de travail, de repos et d’absences.</p>
+          <p className="text-sm text-texte-2">Guide pratique des règles de temps de travail, de repos, d’absences et du circuit de validation.</p>
         </div>
         {!actif && (
           <div className="flex gap-1">

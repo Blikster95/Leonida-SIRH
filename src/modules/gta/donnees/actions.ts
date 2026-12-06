@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
-import { exigerUtilisateur } from "@/core/auth/session";
+import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { controlerDemande, versFermetures, type Brouillon } from "./calendrier";
 import { aujourdhuiParis, eligibilite, erreurEligibilite } from "./eligibilite";
 import { disponible, lireDemandes, lireProfilEligibilite, lireSoldes } from "./lecture";
-import { alerterManager } from "./notifications";
+import { alerterArretTravail, alerterManager } from "./notifications";
+import { synchroniserRepos } from "./repos";
 import { lireFermetures } from "./parametrage";
 import { lireFichier, type FichierLu } from "./fichier";
 import { LIBELLES_TYPE, MAX_COMMENTAIRE, TYPES_DEMANDE, justificatifPour, type EtatSoumission, type TypeDemande } from "./types";
@@ -60,11 +61,14 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
 
   let jours = 0;
   let idManager: number | null = null;
+  let idsRh: number[] = [];
   const client = await db().connect();
   try {
     await client.query("begin");
     // Verrou par salarié : deux envois simultanés ne peuvent pas contourner les contrôles de solde et de chevauchement.
     await client.query("select pg_advisory_xact_lock(hashtext('gta_demandes'), $1)", [u.id]);
+    // Soldes RTT / JDR à jour (acquisitions du mois, péremption) avant les contrôles.
+    await synchroniserRepos(client, { ids: [u.id] });
 
     const [soldes, demandes, fermetures, profil] = await Promise.all([
       lireSoldes(u.id, client),
@@ -110,6 +114,13 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
       [u.id],
     );
     idManager = rows[0]?.id_manager ?? null;
+    // Arrêt de travail : les RH / Admin présents sont aussi prévenus.
+    if (d.type === "MALADIE") {
+      const rh = await client.query<{ id: number }>(
+        `select c.id_collaborateur as id from public.collaborateurs c where c.profil_acces = 'RH_ADMIN' and ${PRESENT}`,
+      );
+      idsRh = rh.rows.map((r) => r.id);
+    }
     await client.query("commit");
   } catch (e) {
     await client.query("rollback").catch(() => {});
@@ -118,9 +129,12 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     client.release();
   }
 
-  // Après le commit : le manager est prévenu (un échec d'envoi n'annule pas la demande).
-  if (idManager !== null && idManager !== u.id)
-    await alerterManager(idManager, u, { ...d, nbJoursOuvres: jours }, d.commentaire);
+  // Après le commit (un échec d'envoi n'annule pas la demande) : arrêt de travail en ROUGE au N+1 et aux RH,
+  // toute autre demande en ORANGE au N+1.
+  const demande = { ...d, nbJoursOuvres: jours };
+  if (d.type === "MALADIE")
+    await alerterArretTravail([...(idManager !== null ? [idManager] : []), ...idsRh], u, demande, d.commentaire);
+  else if (idManager !== null && idManager !== u.id) await alerterManager(idManager, u, demande, d.commentaire);
 
   revalidatePath(CHEMIN);
   return { ok: true, jeton: Date.now() };

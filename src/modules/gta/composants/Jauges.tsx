@@ -1,4 +1,6 @@
-import { Hourglass } from "lucide-react";
+import { CalendarClock, Hourglass } from "lucide-react";
+import { formaterDate } from "../donnees/calendrier";
+import type { EtatRepos } from "../donnees/repos";
 import { formaterNombre, type Soldes } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
 
@@ -13,14 +15,53 @@ type Jauge = {
   total: number;
   legende: string;
   detailAttente: string;
+  /** Détail par tranche (RTT / JDR) : libellé, volume, validité. */
+  details?: { libelle: string; valeur: number; note?: string }[];
 };
 
+const somme = (xs: { solde: number }[]) => Math.round(xs.reduce((t, x) => t + x.solde, 0) * 100) / 100;
+const jusquau = (iso: string) => `jusqu’au ${formaterDate(iso, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+
 /**
- * 3 jauges en dégradé signature. CP et RTT : la barre entière est le solde acquis, la partie pleine
- * ce qui reste disponible, la partie hachurée ce qui est déjà demandé. Récupération : la partie pleine
- * est le solde acquis, la partie hachurée les heures supplémentaires déclarées en attente de validation.
+ * Carte RTT / JDR selon le cycle de travail : RTT (cycle horaire à RTT) avec « Acquis (N-1) » et « En cours (N) »,
+ * Jours de repos (forfait jours) par année civile. Null en temps plein 35h sans reliquat : la carte est masquée.
  */
-export function Jauges({ soldes: s }: { soldes: Soldes }) {
+function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
+  if (!r.droits) return null;
+  const rtt = r.tranches.filter((t) => t.compteur === "RTT");
+  const jdr = r.tranches.filter((t) => t.compteur === "JDR");
+  const avecRtt = r.cycle === "RTT" || rtt.length > 0;
+  const avecJdr = r.cycle === "JDR" || jdr.length > 0;
+  const details: NonNullable<Jauge["details"]> = [];
+  if (avecRtt) {
+    const acquis = rtt.filter((t) => !t.enCours);
+    const premiere = acquis.find((t) => t.solde > 0) ?? acquis[0];
+    details.push({ libelle: "RTT Acquis (N-1)", valeur: somme(acquis), note: premiere ? jusquau(premiere.expireLe) : undefined });
+    const enCours = rtt.filter((t) => t.enCours);
+    details.push({ libelle: "RTT En cours (N)", valeur: somme(enCours), note: enCours[0] ? jusquau(enCours[0].expireLe) : undefined });
+  }
+  for (const t of jdr) details.push({ libelle: `JDR ${t.periodeDebut.slice(0, 4)}`, valeur: t.solde, note: jusquau(t.expireLe) });
+  if (avecJdr && jdr.length === 0) details.push({ libelle: "JDR", valeur: 0 });
+  return {
+    titre: avecRtt && avecJdr ? "RTT / Jours de repos" : avecJdr ? "Jours de repos (JDR)" : "RTT",
+    unite: "j",
+    valeur: s.rtt - s.enAttente.rtt,
+    attente: s.enAttente.rtt,
+    total: s.rtt,
+    legende: `disponibles sur ${formaterNombre(s.rtt)} j acquis`,
+    detailAttente: "demandés",
+    details,
+  };
+}
+
+/**
+ * Jauges en dégradé signature : CP, RTT / JDR (masquée en temps plein 35h) et récupération. CP et RTT / JDR :
+ * la barre entière est le solde acquis, la partie pleine ce qui reste disponible, la partie hachurée ce qui est
+ * déjà demandé. Récupération : la partie pleine est le solde acquis, la partie hachurée les heures supplémentaires
+ * déclarées en attente de validation.
+ */
+export function Jauges({ soldes: s, repos }: { soldes: Soldes; repos: EtatRepos }) {
+  const rttJdr = jaugeRepos(s, repos);
   const jauges: Jauge[] = [
     {
       titre: "Congés payés",
@@ -31,15 +72,7 @@ export function Jauges({ soldes: s }: { soldes: Soldes }) {
       legende: `disponibles sur ${formaterNombre(s.cp)} j acquis`,
       detailAttente: "demandés",
     },
-    {
-      titre: "RTT",
-      unite: "j",
-      valeur: s.rtt - s.enAttente.rtt,
-      attente: s.enAttente.rtt,
-      total: s.rtt,
-      legende: `disponibles sur ${formaterNombre(s.rtt)} j acquis`,
-      detailAttente: "demandés",
-    },
+    ...(rttJdr ? [rttJdr] : []),
     {
       titre: "Récupération",
       unite: "h",
@@ -52,7 +85,7 @@ export function Jauges({ soldes: s }: { soldes: Soldes }) {
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className={`grid gap-4 ${jauges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
       {jauges.map((j) => (
         <CarteJauge key={j.titre} j={j} />
       ))}
@@ -97,6 +130,22 @@ function CarteJauge({ j }: { j: Jauge }) {
         </span>{" "}
         {j.detailAttente}
       </p>
+      {j.details && j.details.length > 0 && (
+        <dl className="mt-3 space-y-1 border-t border-bord pt-3 text-xs text-texte-2">
+          {j.details.map((d) => (
+            <div key={d.libelle} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <dt className="flex items-center gap-1.5">
+                <CalendarClock size={13} aria-hidden="true" className="text-accent" />
+                {d.libelle}
+              </dt>
+              <dd>
+                <span className="font-medium text-texte">{formaterNombre(d.valeur)} j</span>
+                {d.note && <span className="ml-1.5">· {d.note}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </CarteVerre>
   );
 }

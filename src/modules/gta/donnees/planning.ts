@@ -42,26 +42,42 @@ export async function lireMonPlanning(idCollaborateur: number, mois: string): Pr
   return rows.map(({ type, ...l }) => ({ ...l, motif: type }));
 }
 
-export type MembreEquipe = { id: number; nom: string; moi: boolean };
+/** `subordonne` : subordonné direct (N-1) de l'utilisateur connecté, quand celui-ci est manager. */
+export type MembreEquipe = { id: number; nom: string; moi: boolean; manager: boolean; subordonne: boolean };
 
 /**
- * « Planning de mon équipe » : collaborateurs présents rattachés au même manager que le collaborateur connecté
- * (lui compris), et leurs demandes. Le motif des collègues est masqué ici, côté serveur : un motif sensible
- * n'est jamais envoyé au navigateur. Sans manager rattaché, l'équipe se réduit au collaborateur lui-même.
+ * « Planning de mon équipe » : responsable hiérarchique (N+1, `id_manager`) en tête s'il est présent, puis le
+ * collaborateur connecté, les collaborateurs présents rattachés au même manager et, si l'utilisateur est manager,
+ * ses subordonnés directs présents (N-1), et leurs demandes. Le motif des autres est masqué ici, côté serveur : un motif sensible d'autrui n'est jamais envoyé au navigateur. Sans manager
+ * rattaché, l'équipe se réduit au collaborateur lui-même.
  */
 export async function lirePlanningEquipe(
   idCollaborateur: number,
   mois: string,
 ): Promise<{ membres: MembreEquipe[]; cases: CasePlanning[]; sansManager: boolean }> {
   const { debut, fin } = bornesMois(mois);
-  const { rows: membres } = await db().query<{ id: number; prenom: string; nom: string; sansManager: boolean }>(
-    `select c.id_collaborateur as id, c.prenom, c.nom, moi.id_manager is null as "sansManager"
+  const { rows: membres } = await db().query<{
+    id: number;
+    prenom: string;
+    nom: string;
+    sansManager: boolean;
+    manager: boolean;
+    subordonne: boolean;
+  }>(
+    `select c.id_collaborateur as id, c.prenom, c.nom, moi.id_manager is null as "sansManager",
+            c.id_collaborateur is not distinct from moi.id_manager as manager,
+            c.id_manager is not distinct from moi.id_collaborateur and c.id_collaborateur <> moi.id_collaborateur as subordonne
        from public.collaborateurs moi
        join public.collaborateurs c
          on c.id_collaborateur = moi.id_collaborateur
          or (moi.id_manager is not null and c.id_manager = moi.id_manager and ${PRESENT})
+         or (c.id_collaborateur = moi.id_manager and c.id_collaborateur <> moi.id_collaborateur and ${PRESENT})
+         -- Utilisateur manager : ses subordonnés directs (N-1) présents.
+         or (c.id_manager = moi.id_collaborateur and c.id_collaborateur <> moi.id_collaborateur and ${PRESENT})
       where moi.id_collaborateur = $1
-      order by c.id_collaborateur <> $1, c.nom, c.prenom`,
+      -- Manager (N+1), puis soi, puis les pairs, puis les subordonnés (N-1), par nom.
+      order by c.id_collaborateur is distinct from moi.id_manager, c.id_collaborateur <> $1,
+               c.id_manager is not distinct from moi.id_collaborateur, c.nom, c.prenom`,
     [idCollaborateur],
   );
   const ids = membres.map((m) => m.id);
@@ -73,9 +89,16 @@ export async function lirePlanningEquipe(
       ])
     : { rows: [] as Ligne[] };
   return {
-    membres: membres.map((m) => ({ id: m.id, nom: `${m.prenom} ${nomPropre(m.nom)}`, moi: m.id === idCollaborateur })),
-    // Même règle pour soi dans la vue équipe : elle montre ce que voient les collègues.
-    cases: rows.map(({ type, ...l }) => ({ ...l, motif: motifPourEquipe(type) })),
+    membres: membres.map((m) => ({
+      id: m.id,
+      nom: `${m.prenom} ${nomPropre(m.nom)}`,
+      moi: m.id === idCollaborateur,
+      manager: m.manager && m.id !== idCollaborateur,
+      subordonne: m.subordonne,
+    })),
+    // Absences EN_ATTENTE et VALIDEE de chacun : motif réel pour l'utilisateur connecté, « Absent » pour
+    // les motifs sensibles des autres (masqués ici, côté serveur).
+    cases: rows.map(({ type, ...l }) => ({ ...l, motif: l.idCollaborateur === idCollaborateur ? type : motifPourEquipe(type) })),
     sansManager: membres[0]?.sansManager ?? true,
   };
 }
