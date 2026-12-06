@@ -17,19 +17,8 @@ const champ = "h-11 rounded-xl border border-bord-champ bg-surface px-3 text-sm 
 const colonnes =
   "xl:grid xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_10.75rem_5.75rem_5.5rem_5.5rem] xl:items-center xl:gap-3";
 
-/**
- * Liste filtrable des salariés. `base` : adresse ouverte au clic (`base/<matricule>`), le dossier de l'annuaire
- * par défaut ; `pageEntiere` : la cible est une page entière (retour en haut de page), pas le panneau latéral.
- */
-export function Annuaire({
-  collaborateurs,
-  base = ANNUAIRE,
-  pageEntiere = false,
-}: {
-  collaborateurs: CollaborateurResume[];
-  base?: string;
-  pageEntiere?: boolean;
-}) {
+/** Liste filtrable des salariés ; le clic ouvre le dossier dans le panneau latéral de l'annuaire. */
+export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResume[] }) {
   const [recherche, setRecherche] = useState("");
   const [codeService, setCodeService] = useState("");
   const [contrat, setContrat] = useState("");
@@ -177,8 +166,8 @@ export function Annuaire({
             {visibles.map(({ c }) => (
               <li key={c.id_collaborateur}>
                 <Link
-                  href={`${base}/${c.id_collaborateur}`}
-                  scroll={pageEntiere}
+                  href={`${ANNUAIRE}/${c.id_collaborateur}`}
+                  scroll={false}
                   className={`block px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2 ${
                     c.date_fin_contrat && tri.startsWith("sortie") ? "border-l-4 border-alerte bg-surface-2" : ""
                   } ${colonnes}`}

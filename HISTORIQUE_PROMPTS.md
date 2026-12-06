@@ -1111,3 +1111,82 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` et `supa
 
 **Résumé :** migration `0019_messagerie_favoris.sql` (`messages_favoris`, clé unique utilisateur + favori) ; `favoris.ts` (lecture, recherche nom / prénom / matricule / service, ajout, retrait) ; onglet « Favoris » (`GestionFavoris.tsx`) et étoile en lecture (`EtoileFavori.tsx`, `PageMesEchanges.tsx`).
 Rédaction (`Redaction.tsx`) : bandeau de badges favoris vers le champ où se trouve le curseur (À par défaut), favoris étoilés en tête de l'auto-complétion dès le clic dans le champ.
+
+## 47. 2026-12-06 — ADP : onglet « Événement » (suivi des événements d'absence)
+
+````	ext
+Ajoute un nouvel onglet « Suivi des événements » dans mon module Administration du personnel (`src/modules/administration-personnel/`) pour gérer et suivre les événements d'absence (arrêts maladie, suspensions de contrat, congés, etc.) synchronisés avec la GTA, selon le fonctionnement exact ci-dessous :
+1. Accès et modale de sélection au clic sur « Événement » :
+
+* Menu : Ajoute l'onglet « Événement » dans la navigation latérale du module Administration du personnel (ainsi que sa carte d'accès sur l'accueil du module ADP, réservé au service RH / `RH_ADMIN` comme pour « Contrat »).
+* Ouverture immédiate d'une modale de recherche : Dès que l'utilisateur clique sur l'onglet « Événement », une bulle / modale s'ouvre au centre de l'écran avec 4 champs :
+   * `N° période`
+   * `Matricule`
+   * `Nom`
+   * `Prénom`
+* Règles de recherche et sélection :
+   * La recherche s'effectue par Matricule, Nom ou Prénom.
+   * Si plusieurs salariés partagent le même nom ou prénom saisi, affiche la liste ligne par ligne de tous les salariés correspondants (Matricule, Nom, Prénom, Service) pour que le gestionnaire clique sur la ligne souhaitée.
+   * Si le champ « N° période » n'est pas renseigné, affiche toutes les périodes contractuelles associées à ce matricule (issues de la table des périodes de contrat créée précédemment) pour que le gestionnaire sélectionne la période voulue (ou accède à l'ensemble des périodes).
+
+2. Écran des événements d'absence du salarié (synchronisation GTA & Planning) :
+
+* Une fois le salarié et la période sélectionnés, affiche l'écran principal présentant sous forme de tableau (lignes structurées type SIRH) tous les événements d'absence du salarié sur cette période.
+* Synchronisation automatique avec la GTA :
+   * Alimente automatiquement ce tableau à partir des absences enregistrées dans la GTA et le planning du salarié (tables GTA existantes).
+   * Exclusion stricte du télétravail : Le motif Télétravail ne doit jamais apparaître dans cette liste, même s'il est enregistré comme motif dans la GTA.
+* Colonnes du tableau des événements :
+   1. Libellé de l'absence (ex. Arrêt maladie, Congés payés, Suspension de contrat, Congé sans solde, etc.)
+   2. Date de début
+   3. Date de fin
+   4. Modifié (une colonne contenant une petite case carrée cochée automatiquement si les dates de l'événement ont été modifiées, et vide sinon)
+   5. Supprimé (une colonne contenant une petite case carrée cochée automatiquement si l'événement a été marqué comme supprimé, et vide sinon)
+
+3. Sélection, modification, suppression et contrôle de chevauchement :
+
+* Sélection d'une ligne et bouton « Modifier » :
+   * Cliquer sur une ligne d'événement la sélectionne (surbrillance bleue) et active un bouton « Modifier ».
+   * Cliquer sur « Modifier » permet soit de modifier la date de début / date de fin de l'événement (ce qui coche le carré de la colonne Modifié), soit de supprimer l'événement (ce qui le marque comme supprimé en cochant le carré de la colonne Supprimé sans faire disparaître la trace visuelle avant/après validation).
+   * Tant qu'aucune modification ou suppression n'a été effectuée sur une ligne, les deux carrés (Modifié et Supprimé) restent vides.
+* Contrôle bloquant de chevauchement à l'enregistrement :
+   * Ajoute un bouton « Enregistrer » (et « Annuler ») en bas de l'écran.
+   * Au clic sur « Enregistrer », vérifie qu'aucun événement actif (non supprimé) ne chevauche les dates d'un autre événement actif du même salarié.
+   * En cas de chevauchement : bloque l'enregistrement et affiche un message d'erreur clair expliquant le conflit de dates entre les événements concernés et l'impossibilité d'enregistrer tant que le chevauchement n'est pas corrigé.
+   * Si aucun chevauchement : enregistre les modifications en base (et synchronise l'impact avec la GTA / planning du salarié si applicable) et affiche une confirmation.
+* Crée toute migration SQL nécessaire dans `supabase/migrations/` (en vérifiant le dernier numéro existant pour éviter tout doublon, ex. `0020_...`).
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`, `supabase/` et la petite entrée de navigation dans `src/core/navigation/menu.ts`. Ne modifie pas les fichiers internes de `src/modules/gta/` ni `src/modules/recrutement/`.
+````
+
+**Résumé :** migration `0020_adp_suivi_evenements.sql` (trace des corrections RH) ; onglet « Événement » (`menu.ts`, RH / RH_ADMIN) avec modale de recherche (`ModaleRechercheEvenement.tsx` : N° période, matricule, nom, prénom, homonymes, choix de période).
+Écran `SuiviEvenements.tsx` : absences validées de la GTA hors télétravail, cases Modifié / Supprimé, contrôle bloquant de chevauchement, synchronisation de `gta_demandes` (dates, jours ouvrés, ANNULEE) et du solde de CP (`actionsEvenements.ts`).
+
+## 48. 2026-12-06 — ADP : modale de recherche multicritère sur l'onglet « Contrat »
+
+````	ext
+Problème identifié : L'onglet « Contrat » utilise encore l'écran de recherche de type annuaire au lieu de la modale de sélection multicritère (N° période / Matricule / Nom / Prénom) mise en place sur l'onglet « Événement », créant un manque d'homogénéité dans la navigation RH du module Administration du personnel.
+Apporte l'ajustement suivant sur l'onglet « Contrat » dans mon module Administration du personnel (`src/modules/administration-personnel/`) :
+1. Suppression de la recherche type annuaire sur « Contrat » :
+
+* Supprime la page de recherche de type annuaire affichée à l'ouverture de l'onglet « Contrat ».
+
+2. Remplacement par la même modale de sélection que sur l'onglet « Événement » :
+
+* Dès que l'utilisateur clique sur l'onglet « Contrat » (dans le menu latéral ou sur la carte d'accueil ADP), ouvre immédiatement au centre de l'écran la même modale de recherche composée des 4 champs :
+   * `N° période`
+   * `Matricule`
+   * `Nom`
+   * `Prénom`
+* Règles de recherche et sélection identiques :
+   * La recherche s'effectue par Matricule, Nom ou Prénom.
+   * Si plusieurs salariés partagent le même nom ou prénom saisi, affiche ligne par ligne tous les salariés correspondants (Matricule, Nom, Prénom, Service) pour que le gestionnaire sélectionne la personne souhaitée.
+   * Si le champ « N° période » n'est pas renseigné, affiche toutes les périodes contractuelles associées à ce matricule afin de permettre au gestionnaire de sélectionner directement la période à ouvrir (ou d'ouvrir la page contrat sur la période sélectionnée).
+   * Si un numéro de période précis est renseigné et correspond, ouvre directement la page entière du contrat positionnée sur cette période.
+* Bouton « Précédent » / Changement de salarié : Le lien « Précédent » (ou « Changer de salarié / période ») en haut de la page contrat rouvre cette modale de recherche.
+* (Conserve bien le lien direct depuis l'annuaire ADP qui ouvre directement la page contrat du salarié cliqué.)
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** modale commune `ModaleRechercheSalarie.tsx` / `RechercheSalarie.tsx` (ex-modale Événement, paramétrée par adresse et titre) et `actionsRecherche.ts` (`chercherPeriodes`) ; `ContratsRecherchePage.tsx` l'ouvre à la place de la liste type annuaire.
+`ContratPage.tsx` lit `?periode=N` et `GestionContrat.tsx` s'ouvre sur cette période (sinon la dernière) ; « Précédent » rouvre la modale, lien direct de l'annuaire conservé (`Annuaire.tsx` simplifié).

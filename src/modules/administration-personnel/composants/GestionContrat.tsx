@@ -83,6 +83,7 @@ export function GestionContrat({
   cycles,
   lieux,
   aujourdhui,
+  periodeInitiale,
 }: {
   salarie: Salarie;
   periodesInitiales: Periode[];
@@ -92,10 +93,12 @@ export function GestionContrat({
   lieux: string[];
   /** Date du jour (AAAA-MM-JJ, Paris), fournie par le serveur. */
   aujourdhui: string;
+  /** N° de période à afficher à l'ouverture (choisi dans la modale de recherche) ; par défaut, la dernière. */
+  periodeInitiale?: number;
 }) {
   const router = useRouter();
   const [periodes, setPeriodes] = useState(periodesInitiales);
-  const derniere = periodesInitiales.at(-1) ?? null;
+  const derniere = (periodeInitiale ? periodesInitiales[periodeInitiale - 1] : undefined) ?? periodesInitiales.at(-1) ?? null;
   const [selection, setSelection] = useState<Selection>(derniere?.id ?? null);
   const [reference, setReference] = useState<ValeursPeriode | null>(derniere ? versValeurs(derniere) : null);
   const [valeurs, setValeurs] = useState<ValeursPeriode | null>(reference);

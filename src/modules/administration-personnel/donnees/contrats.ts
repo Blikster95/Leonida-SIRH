@@ -28,6 +28,11 @@ export async function listerSalariesContrats(): Promise<CollaborateurResume[]> {
   return rows;
 }
 
+/** Liste allégée pour la modale de recherche (Contrat, Événement) : matricule, nom, prénom, service. */
+export async function listerSalariesRecherche() {
+  return (await listerSalariesContrats()).map(({ id_collaborateur, nom, prenom, code_service }) => ({ id_collaborateur, nom, prenom, code_service }));
+}
+
 export type SalarieContrat = {
   id_collaborateur: number;
   nom: string;
