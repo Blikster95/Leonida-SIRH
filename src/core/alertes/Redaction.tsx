@@ -2,36 +2,43 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle, LoaderCircle, Send, X } from "lucide-react";
+import { AlertTriangle, LoaderCircle, Send, Star, X } from "lucide-react";
 import { envoyerMessage } from "./messagerie";
 import { PiecesJointesBrouillon } from "./PiecesJointesBrouillon";
 import { chercherSalaries } from "./recherche";
-import { MIN_RECHERCHE, type Personne } from "./types";
+import { commencePar, MIN_RECHERCHE, type Favori, type Personne } from "./types";
 
 type Champ = "a" | "cc" | "cci";
 const LIBELLES: Record<Champ, string> = { a: "À", cc: "Cc", cci: "Cci" };
 
 /**
  * Rédaction d'un nouveau message ou d'une réponse : À, Cc et Cci en badges (auto-complétion sur les salariés actifs),
- * objet, corps et pièces jointes (25 Mo au total). L'envoi est réel : le message part en base, puis s'ouvre dans « Envoyés ».
+ * objet, corps et pièces jointes (25 Mo au total). Bandeau « Favoris » : un clic ajoute le contact au champ où se trouve
+ * le curseur (À par défaut) ; les favoris passent aussi en tête de l'auto-complétion.
+ * L'envoi est réel : le message part en base, puis s'ouvre dans « Envoyés ».
  */
 export function Redaction({
   titre,
   objet,
   initial,
   annuler,
+  favoris = [],
   cadre = false,
 }: {
   titre: string;
   objet: string;
   initial: { a: Personne[]; cc: Personne[] };
   annuler: string;
+  /** Contacts favoris du salarié connecté. */
+  favoris?: Favori[];
   /** Nouveau message : panneau autonome encadré (et non zone sous un mail ouvert). */
   cadre?: boolean;
 }) {
   const [champs, setChamps] = useState<Record<Champ, Personne[]>>({ a: initial.a, cc: initial.cc, cci: [] });
   const [etat, envoyer, enCours] = useActionState(envoyerMessage, null);
   const [televersement, setTeleversement] = useState(false);
+  // Champ destinataire où se trouve le curseur (null : aucun, les favoris vont alors dans « À »).
+  const [champActif, setChampActif] = useState<Champ | null>(null);
   const dejaChoisis = new Set(Object.values(champs).flat().map((p) => p.id));
   const sansDestinataire = dejaChoisis.size === 0;
 
@@ -50,6 +57,9 @@ export function Redaction({
       className={`space-y-3 px-5 py-4 ${cadre ? "rounded-2xl border border-bord bg-surface" : "border-t border-bord"}`}
     >
       <h3 className={`font-titre font-medium ${cadre ? "text-xl" : "text-base"}`}>{titre}</h3>
+      {favoris.length > 0 && (
+        <BandeauFavoris favoris={favoris} choisis={dejaChoisis} cible={LIBELLES[champActif ?? "a"]} onChoisir={(p) => ajouter(champActif ?? "a", p)} />
+      )}
       <div className="divide-y divide-bord rounded-xl border border-bord">
         {(["a", "cc", "cci"] as const).map((c) => (
           <ChampDestinataires
@@ -58,6 +68,9 @@ export function Redaction({
             libelle={LIBELLES[c]}
             personnes={champs[c]}
             exclus={dejaChoisis}
+            favoris={favoris}
+            onFocus={() => setChampActif(c)}
+            onBlur={() => setChampActif((a) => (a === c ? null : a))}
             onAjouter={(p) => ajouter(c, p)}
             onRetirer={(id) => retirer(c, id)}
           />
@@ -115,6 +128,9 @@ function ChampDestinataires({
   libelle,
   personnes,
   exclus,
+  favoris,
+  onFocus,
+  onBlur,
   onAjouter,
   onRetirer,
 }: {
@@ -122,6 +138,9 @@ function ChampDestinataires({
   libelle: string;
   personnes: Personne[];
   exclus: Set<number>;
+  favoris: Favori[];
+  onFocus: () => void;
+  onBlur: () => void;
   onAjouter: (p: Personne) => void;
   onRetirer: (id: number) => void;
 }) {
@@ -134,7 +153,13 @@ function ChampDestinataires({
   const idChamp = useId();
 
   const suffisant = Array.from(saisie.trim()).length >= MIN_RECHERCHE;
-  const suggestions = suffisant ? resultats.filter((p) => !exclus.has(p.id)) : [];
+  // Favoris en tête (étoile), dès le clic dans le champ et avant 3 lettres ; puis les autres salariés présents trouvés.
+  const idsFavoris = new Set(favoris.map((f) => f.id));
+  const favorisProposes = favoris.filter((f) => !exclus.has(f.id) && (saisie.trim() === "" || commencePar(f, saisie)));
+  const suggestions: (Personne & { favori?: boolean })[] = [
+    ...favorisProposes.map((f) => ({ id: f.id, nom: f.nom, favori: true })),
+    ...(suffisant ? resultats.filter((p) => !exclus.has(p.id) && !idsFavoris.has(p.id)) : []),
+  ];
 
   // Recherche à chaque caractère dès le 3e ; une réponse arrivée après une saisie plus récente est ignorée.
   useEffect(() => {
@@ -160,7 +185,7 @@ function ChampDestinataires({
     champ.current?.focus();
   };
 
-  const afficherListe = ouvert && suffisant && suggestions.length > 0;
+  const afficherListe = ouvert && suggestions.length > 0;
 
   return (
     <div className="relative flex items-start gap-3 px-3 py-2 text-sm">
@@ -198,8 +223,15 @@ function ChampDestinataires({
             setSaisie(e.target.value);
             setOuvert(true);
           }}
-          onFocus={() => setOuvert(true)}
-          onBlur={() => setOuvert(false)}
+          onFocus={() => {
+            setOuvert(true);
+            setActif(0);
+            onFocus();
+          }}
+          onBlur={() => {
+            setOuvert(false);
+            onBlur();
+          }}
           onKeyDown={(e) => {
             if (e.key === "Backspace" && saisie === "" && personnes.length) onRetirer(personnes[personnes.length - 1].id);
             // Entrée choisit une suggestion, mais n'envoie jamais le message depuis un champ destinataire.
@@ -240,13 +272,56 @@ function ChampDestinataires({
                 choisir(p);
               }}
               onMouseEnter={() => setActif(i)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 ${i === actif ? "bg-fond text-texte" : "text-texte-2"}`}
+              className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 ${i === actif ? "bg-fond text-texte" : "text-texte-2"}`}
             >
+              {p.favori && <Star size={13} aria-label="Favori" className="shrink-0 fill-amber-400 text-amber-400" />}
               {p.nom}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * Bandeau « Favoris » : badges cliquables (« ★ Prénom Nom ») ; un contact déjà choisi est grisé.
+ * mousedown évité : le curseur reste dans le champ destinataire actif, qui reçoit le contact.
+ */
+function BandeauFavoris({
+  favoris,
+  choisis,
+  cible,
+  onChoisir,
+}: {
+  favoris: Favori[];
+  choisis: Set<number>;
+  cible: string;
+  onChoisir: (p: Personne) => void;
+}) {
+  return (
+    <div role="group" aria-label={`Favoris : ajouter au champ ${cible}`} className="flex flex-wrap items-center gap-1.5 text-xs">
+      <span className="mr-1 text-texte-2">
+        Favoris <span className="sr-only">(ajout dans le champ {cible})</span>
+        <span aria-hidden="true">→ {cible}</span>
+      </span>
+      {favoris.map((f) => {
+        const deja = choisis.has(f.id);
+        return (
+          <button
+            key={f.id}
+            type="button"
+            disabled={deja}
+            title={deja ? `${f.nom} est déjà destinataire` : `Ajouter ${f.nom} au champ ${cible}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onChoisir({ id: f.id, nom: f.nom })}
+            className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-texte hover:bg-amber-400/20 disabled:cursor-default disabled:border-bord disabled:bg-transparent disabled:text-texte-2 disabled:line-through disabled:opacity-60"
+          >
+            <Star size={12} aria-hidden="true" className="fill-amber-400 text-amber-400" />
+            {f.nom}
+          </button>
+        );
+      })}
     </div>
   );
 }

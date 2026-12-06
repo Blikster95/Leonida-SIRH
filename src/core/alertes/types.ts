@@ -32,6 +32,15 @@ export const estMail = (a: Pick<Alerte, "module">) => a.module === null;
 export type Personne = { id: number; nom: string };
 export type PersonneActive = Personne & { actif: boolean };
 
+/** Contact favori (ou résultat de la recherche de favoris) : salarié présent, avec son poste et son service. */
+export type Favori = Personne & { prenom: string; nomFamille: string; poste: string; service: string; matricule: number };
+
+/** Le prénom ou le nom commence par la saisie (casse et accents ignorés). */
+export const commencePar = (p: Pick<Favori, "prenom" | "nomFamille">, saisie: string) => {
+  const q = sansAccents(saisie.trim());
+  return sansAccents(p.prenom).startsWith(q) || sansAccents(p.nomFamille).startsWith(q);
+};
+
 /** Pièce jointe d'un mail, stockée en base par morceaux de `TAILLE_MORCEAU` octets. */
 export type PieceJointe = { id: number; nom: string; type: string; taille: number; morceaux: number };
 

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ouvrirMessage, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
 import { lireBoiteReception, lireCorbeille, lireEnvoi, lireEnvoyes, lireMessage } from "./donnees";
+import { EtoileFavori } from "./EtoileFavori";
+import { lireFavoris } from "./favoris";
+import { GestionFavoris } from "./GestionFavoris";
 import { PiecesJointesLecture } from "./PiecesJointesLecture";
 import { Redaction } from "./Redaction";
 import {
@@ -17,6 +20,7 @@ import {
   numerosDePage,
   type Alerte,
   type Envoi,
+  type Favori,
   type Message,
   type Personne,
   type PersonneActive,
@@ -24,7 +28,7 @@ import {
 
 export const metadata: Metadata = { title: "Mes échanges" };
 
-type Vue = "reception" | "envoyes" | "corbeille";
+type Vue = "reception" | "envoyes" | "corbeille" | "favoris";
 type Params = { vue?: string; id?: string; repondre?: string; page?: string; nouveau?: string };
 
 const PAR_PAGE = 10;
@@ -41,17 +45,18 @@ const url = (vue: Vue, p: Record<string, string> = {}) => {
 export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
   const u = await exigerUtilisateur();
   const p = await searchParams;
-  const vue: Vue = p.vue === "corbeille" ? "corbeille" : p.vue === "envoyes" ? "envoyes" : "reception";
+  const vue: Vue = p.vue === "corbeille" || p.vue === "envoyes" || p.vue === "favoris" ? p.vue : "reception";
   const id = Number(p.id);
   const idValide = Number.isSafeInteger(id) && id > 0;
-  const nouveau = p.nouveau === "1";
-  const [reception, corbeille, envoyes, message] = await Promise.all([
+  const nouveau = p.nouveau === "1" && vue !== "favoris";
+  const [reception, corbeille, envoyes, favoris, message] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
     lireEnvoyes(u.id),
-    !nouveau && idValide ? (vue === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)) : null,
+    lireFavoris(),
+    !nouveau && vue !== "favoris" && idValide ? (vue === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)) : null,
   ]);
-  const liste: { id: number }[] = vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : reception;
+  const liste: { id: number }[] = vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : vue === "favoris" ? [] : reception;
   // Page demandée ; à défaut, celle qui contient le message ouvert (ex. clic depuis la bulle des pastilles).
   const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
   const demandee = Number(p.page);
@@ -87,6 +92,9 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
         <Onglet href={url("corbeille")} actif={vue === "corbeille"} icone={<Trash2 size={16} aria-hidden="true" />}>
           Corbeille <span className="ml-1 text-texte-2">({corbeille.length})</span>
         </Onglet>
+        <Onglet href={url("favoris")} actif={vue === "favoris"} icone={<Star size={16} aria-hidden="true" />}>
+          Favoris <span className="ml-1 text-texte-2">({favoris.length})</span>
+        </Onglet>
       </nav>
 
       {vue === "corbeille" && (
@@ -96,6 +104,9 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
         </p>
       )}
 
+      {vue === "favoris" ? (
+        <GestionFavoris favoris={favoris} />
+      ) : (
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className={message || nouveau ? "max-lg:hidden" : ""}>
           {vue === "envoyes" ? (
@@ -123,16 +134,17 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
             <Link href={retourListe} className="mb-2 inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte lg:hidden">
               <ArrowLeft size={16} aria-hidden="true" /> Retour
             </Link>
-            <Redaction titre="Nouveau message" objet="" initial={{ a: [], cc: [] }} annuler={retourListe} cadre />
+            <Redaction titre="Nouveau message" objet="" initial={{ a: [], cc: [] }} annuler={retourListe} favoris={favoris} cadre />
           </div>
         ) : message ? (
-          <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={u.id} />
+          <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={u.id} favoris={favoris} />
         ) : (
           <p className="rounded-2xl border border-dashed border-bord p-10 text-center text-sm text-texte-2 max-lg:hidden">
             Sélectionnez un message pour le lire.
           </p>
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -252,7 +264,21 @@ function BoutonCorbeille({ alerte: a, page, avecTexte = false }: { alerte: Pick<
   );
 }
 
-const noms = (l: Personne[]) => (l.length ? l.map((p) => p.nom).join(", ") : <span className="text-texte-2">Aucun</span>);
+/** Liste de noms, chacun suivi d'une étoile favori (salariés présents, hors soi-même). */
+function Noms({ personnes, favoris, idUtilisateur }: { personnes: PersonneActive[]; favoris: Set<number>; idUtilisateur: number }) {
+  if (!personnes.length) return <span className="text-texte-2">Aucun</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1">
+      {personnes.map((p, i) => (
+        <span key={p.id} className="inline-flex items-center">
+          {p.nom}
+          {p.actif && p.id !== idUtilisateur && <EtoileFavori id={p.id} nom={p.nom} favori={favoris.has(p.id)} />}
+          {i < personnes.length - 1 && ","}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function PanneauLecture({
   message: m,
@@ -260,13 +286,17 @@ function PanneauLecture({
   page,
   repondre,
   idUtilisateur,
+  favoris,
 }: {
   message: Message;
   vue: Vue;
   page: number;
   repondre: "un" | "tous" | null;
   idUtilisateur: number;
+  favoris: Favori[];
 }) {
+  const idsFavoris = new Set(favoris.map((f) => f.id));
+  const noms = (l: PersonneActive[]) => <Noms personnes={l} favoris={idsFavoris} idUtilisateur={idUtilisateur} />;
   const auto = !estMail(m);
   // Réponse impossible : message en corbeille (lecture seule), notification automatique, ou expéditeur parti.
   const blocage = m.dansCorbeille
@@ -319,6 +349,8 @@ function PanneauLecture({
                 {EXPEDITEUR_AUTO}
                 <span className="rounded-md border border-bord-champ px-1.5 text-xs font-medium text-accent">{BADGES_MODULE[m.module]}</span>
               </span>
+            ) : m.expediteurPersonne ? (
+              noms([m.expediteurPersonne])
             ) : (
               (m.expediteur ?? "Ancien collaborateur")
             )}
@@ -338,7 +370,7 @@ function PanneauLecture({
       {m.piecesJointes.length > 0 && <PiecesJointesLecture pieces={m.piecesJointes} />}
 
       {repondre && !blocage && !m.envoye && (
-        <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} />
+        <Brouillon message={m} tous={repondre === "tous"} annuler={url(vue, { id: String(m.id) })} idUtilisateur={idUtilisateur} favoris={favoris} />
       )}
     </article>
   );
@@ -376,7 +408,19 @@ function BoutonReponse({ blocage, href, icone, children }: { blocage: string | n
  * Réponse : « Répondre » adresse à l'expéditeur, « Répondre à tous » ajoute en copie les autres destinataires (À et Cc,
  * jamais les Cci). Les salariés sortis ne sont pas repris ; le salarié connecté n'est jamais destinataire de sa propre réponse.
  */
-function Brouillon({ message: m, tous, annuler, idUtilisateur }: { message: Message; tous: boolean; annuler: string; idUtilisateur: number }) {
+function Brouillon({
+  message: m,
+  tous,
+  annuler,
+  idUtilisateur,
+  favoris,
+}: {
+  message: Message;
+  tous: boolean;
+  annuler: string;
+  idUtilisateur: number;
+  favoris: Favori[];
+}) {
   const actifs = (l: PersonneActive[]): Personne[] => l.filter((p) => p.actif).map((p) => ({ id: p.id, nom: p.nom }));
   const a = actifs(m.expediteurPersonne ? [m.expediteurPersonne] : []);
   const cc = tous
@@ -391,6 +435,7 @@ function Brouillon({ message: m, tous, annuler, idUtilisateur }: { message: Mess
       objet={/^RE ?:/i.test(m.intitule) ? m.intitule : `RE : ${m.intitule}`}
       initial={{ a, cc }}
       annuler={annuler}
+      favoris={favoris}
     />
   );
 }

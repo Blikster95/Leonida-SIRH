@@ -1082,3 +1082,32 @@ Vérifie `npx tsc` et `npx eslint src/modules/gta`, mets à jour `HISTORIQUE_PRO
 
 **Résumé :** `infosUtiles.ts` : rubriques « Circuit de validation et alertes automatiques » (Orange / Vert / Rouge) et « Quand utiliser Mes échanges », points de péremption RTT (31/12 N+1) et JDR (31/12) dans les compteurs.
 `InfosUtiles.tsx` : icônes des 2 nouvelles rubriques et bouton « Ouvrir Mes échanges » ; tsc et eslint OK.
+
+---
+
+## 46. 2026-12-06 — Mes échanges : contacts favoris
+
+````text
+Ajoute un système de contacts favoris dans la messagerie interne « Mes échanges » (`src/core/`) afin de permettre à chaque utilisateur d'ajouter des collaborateurs en favoris et de les insérer en un clic dans les destinataires d'un message, sans toucher aux modules métier :
+1. Gestion des contacts favoris (ajout et suppression) :
+
+* Onglet / bouton « Favoris » dans « Mes échanges » : Ajoute un accès « Favoris » (dans le menu latéral de la boîte mail ou via un bouton dédié à côté de « Nouveau message ») permettant de :
+   * Rechercher n'importe quel salarié actif de l'entreprise (via l'auto-complétion existante par nom, prénom, matricule ou service) et l'ajouter à ses favoris en un clic.
+   * Visualiser la liste de ses contacts favoris (avec nom, prénom, poste/service) et retirer un contact de ses favoris via une icône étoile / corbeille.
+* Ajout rapide depuis un mail reçu ou envoyé : Dans la vue de lecture d'un message, ajoute une petite icône étoile à côté du nom de l'expéditeur ou d'un destinataire pour l'ajouter ou le retirer directement de ses favoris.
+
+2. Insertion rapide des favoris dans les destinataires (`À`, `Cc`, `Cci`) :
+
+* Lors de la rédaction d'un Nouveau message ou d'une Réponse :
+   * Bandeau « Favoris » au-dessus des destinataires : Affiche la liste des contacts favoris de l'utilisateur sous forme de petits badges cliquables (ex. `★ Sophie Martin`). Cliquer sur un badge ajoute immédiatement le contact dans le champ actif (`À` par défaut, ou `Cc` / `Cci` si le curseur est dedans) et le grise/masque tant qu'il est déjà sélectionné.
+   * Priorité dans l'auto-complétion : Si l'utilisateur clique dans le champ `À`, `Cc` ou `Cci` (avant même de taper 3 lettres, ou en tête des résultats de recherche), affiche en premier ses contacts favoris marqués d'une étoile, suivis des autres salariés actifs.
+
+3. Base de données (`supabase/`) :
+
+* Crée la table SQL nécessaire (ex. `user_mail_favorites` liant l'utilisateur connecté `user_id` au salarié favori `favorite_employee_id`, avec contrainte d'unicité) et la migration correspondante dans `supabase/`.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/` et `supabase/`. Ne modifie aucun fichier dans `src/modules/recrutement/`, `src/modules/gta/` ou `src/modules/administration-personnel/`.
+````
+
+**Résumé :** migration `0019_messagerie_favoris.sql` (`messages_favoris`, clé unique utilisateur + favori) ; `favoris.ts` (lecture, recherche nom / prénom / matricule / service, ajout, retrait) ; onglet « Favoris » (`GestionFavoris.tsx`) et étoile en lecture (`EtoileFavori.tsx`, `PageMesEchanges.tsx`).
+Rédaction (`Redaction.tsx`) : bandeau de badges favoris vers le champ où se trouve le curseur (À par défaut), favoris étoilés en tête de l'auto-complétion dès le clic dans le champ.
