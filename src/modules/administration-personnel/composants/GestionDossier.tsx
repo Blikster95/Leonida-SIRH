@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, LoaderCircle, Pencil, Plus, Save, Trash2, Undo2, Users, X } from "lucide-react";
-import { nomPropre, service } from "@/core/auth/identite";
+import { nomPropre } from "@/core/auth/identite";
 import { enregistrerDossier } from "../donnees/actionsDossiers";
 import { DOSSIERS_PERSONNELS } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
@@ -161,8 +161,7 @@ export function GestionDossier({
           Dossier personnel · {reference.valeurs.prenom} {nomPropre(reference.valeurs.nom)}
         </h1>
         <p className="mt-1 text-sm text-texte-2">
-          Matricule {salarie.id_collaborateur} · {salarie.intitule_poste} · {service(salarie.code_service).libelle} · entré le{" "}
-          {formaterDateCourte(salarie.date_embauche)}
+          Matricule {salarie.id_collaborateur}
         </p>
         {salarie.date_sortie && conserveJusquau && (
           <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm">

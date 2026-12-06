@@ -1295,3 +1295,20 @@ Règle stricte de cloisonnement : Travaille uniquement dans src/modules/administ
 
 **Résumé :** migration `0021_adp_dossier_personnel.sql` (`adp_dossiers_personnels`, `adp_personnes_a_charge` = employee_dependents, purge `adp_purger_dossiers_expires()` à sortie + 3 ans avec suppression complète, `adp_prochain_matricule()`) ; `reglesDossier.ts`, `dossiers.ts`, `actionsDossiers.ts` (synchro nom / prénom / date de naissance vers `collaborateurs`).
 `DossiersPersonnelsRecherchePage.tsx` (modale commune sans période, badge « Sorti le », prochain matricule) et `DossierPersonnelPage.tsx` / `GestionDossier.tsx` (formulaire, RIB conditionnel, enfants en bas de page, garde de sortie `gardeSortie.ts`) ; entrée « Dossier personnel » dans `menu.ts` (RH, RH_ADMIN).
+
+## 50. 2026-12-06 — ADP : en-tête allégé de l'onglet « Dossier personnel »
+
+````text
+Problème identifié : L'en-tête de l'onglet « Dossier personnel » affiche actuellement la date d'entrée, le poste et le service sous le nom et le prénom du salarié, alors que ces informations relèvent de l'historique contractuel et sont superflues sur un dossier personnel unique.
+Apporte l'ajustement suivant dans l'onglet « Dossier personnel » de mon module Administration du personnel (`src/modules/administration-personnel/`) :
+
+* Nettoyage de l'en-tête de la fiche « Dossier personnel » :
+   * Sous le Nom et Prénom tout en haut de la page « Dossier personnel », supprime l'affichage de la date d'entrée, du poste et du service.
+   * Conserve uniquement le Matricule (et, le cas échéant, le badge `Sorti le JJ/MM/AAAA` si le collaborateur est sorti).
+* (Ne modifie pas l'en-tête des onglets « Contrat » et « Événement », qui doivent conserver leurs informations contractuelles.)
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier dans `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** `GestionDossier.tsx` : l'en-tête n'affiche plus que le matricule sous le nom (poste, service et date d'entrée retirés), le badge « Sorti le » est conservé.
+Les en-têtes des onglets « Contrat » et « Événement » sont inchangés.
