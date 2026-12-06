@@ -1,0 +1,79 @@
+import "server-only";
+import type { PoolClient } from "pg";
+import { db } from "@/core/db";
+import { CHAMPS_DOSSIER, type PersonneACharge, type ValeursDossier } from "./reglesDossier";
+
+/**
+ * Rétention de 3 ans après la sortie : supprime les salariés sortis depuis plus de 3 ans (fonction SQL de la
+ * migration 0021). Appelée au chargement de l'onglet ; un échec n'empêche pas l'affichage.
+ */
+export async function purgerDossiersExpires(): Promise<number> {
+  try {
+    const { rows } = await db().query<{ n: number }>(`select public.adp_purger_dossiers_expires() as n`);
+    return rows[0]?.n ?? 0;
+  } catch (e) {
+    console.error("purgerDossiersExpires", e);
+    return 0;
+  }
+}
+
+/** Prochain matricule attribuable (le plus petit libre à partir de 1001, après la purge). */
+export async function prochainMatricule(): Promise<number | null> {
+  try {
+    const { rows } = await db().query<{ m: number }>(`select public.adp_prochain_matricule() as m`);
+    return rows[0]?.m ?? null;
+  } catch (e) {
+    console.error("prochainMatricule", e);
+    return null;
+  }
+}
+
+export type SalarieDossier = {
+  id_collaborateur: number;
+  email: string;
+  intitule_poste: string;
+  code_service: string;
+  date_embauche: string;
+  date_sortie: string | null;
+};
+
+export type Dossier = { salarie: SalarieDossier; valeurs: ValeursDossier; personnes: PersonneACharge[] };
+
+/**
+ * Dossier d'un salarié, pré-rempli avec ce qui existe en base (table centrale + dossier personnel) ;
+ * tout champ absent reste vide.
+ */
+export async function lireDossier(id: number, client?: PoolClient): Promise<Dossier | null> {
+  const q = client ?? db();
+  const { rows } = await q.query<SalarieDossier & Record<string, string | null> & { nom: string; prenom: string; date_naissance: string }>(
+    `select c.id_collaborateur, c.email, c.intitule_poste, c.code_service, c.date_embauche::text,
+            case when c.date_fin_contrat < (now() at time zone 'Europe/Paris')::date then c.date_fin_contrat::text end as date_sortie,
+            c.nom, c.prenom, c.date_naissance::text,
+            ${CHAMPS_DOSSIER.map((k) => `d.${k}`).join(", ")}
+       from public.collaborateurs c
+       left join public.adp_dossiers_personnels d using (id_collaborateur)
+      where c.id_collaborateur = $1`,
+    [id],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  const valeurs = { nom: r.nom, prenom: r.prenom, date_naissance: r.date_naissance ?? "" } as ValeursDossier;
+  for (const k of CHAMPS_DOSSIER) valeurs[k] = r[k] ?? "";
+  const { rows: personnes } = await q.query<PersonneACharge>(
+    `select id::int, id::text as cle, nom, prenom, date_naissance::text
+       from public.adp_personnes_a_charge where id_collaborateur = $1 order by date_naissance, id`,
+    [id],
+  );
+  return {
+    salarie: {
+      id_collaborateur: r.id_collaborateur,
+      email: r.email,
+      intitule_poste: r.intitule_poste,
+      code_service: r.code_service,
+      date_embauche: r.date_embauche,
+      date_sortie: r.date_sortie,
+    },
+    valeurs,
+    personnes,
+  };
+}

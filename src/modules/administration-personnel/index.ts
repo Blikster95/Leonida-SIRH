@@ -7,5 +7,7 @@ export { VersAnnuaire, VersDossier, VersMonDossier } from "./pages/Redirections"
 export { Panneau as DossierLayout } from "./composants/Panneau";
 export { default as ContratsRecherchePage, metadata as metadataContrats } from "./pages/ContratsRecherchePage";
 export { default as ContratPage, generateMetadata as generateMetadataContrat } from "./pages/ContratPage";
+export { default as DossiersPersonnelsRecherchePage, metadata as metadataDossiersPersonnels } from "./pages/DossiersPersonnelsRecherchePage";
+export { default as DossierPersonnelPage, generateMetadata as generateMetadataDossierPersonnel } from "./pages/DossierPersonnelPage";
 export { default as EvenementsRecherchePage, metadata as metadataEvenements } from "./pages/EvenementsRecherchePage";
 export { default as EvenementsPage, generateMetadata as generateMetadataEvenements } from "./pages/EvenementsPage";

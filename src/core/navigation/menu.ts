@@ -1,4 +1,4 @@
-import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, IdCard, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -30,6 +30,7 @@ const MODULES: Module[] = [
     onglets: [
       { href: "/administration/mon-dossier", libelle: "Mon dossier", icone: UserRound, roles: TOUS },
       { href: "/administration/annuaire", libelle: "Annuaire", icone: BookUser, roles: ["RH_ADMIN", "MANAGER"] },
+      { href: "/administration/dossiers-personnels", libelle: "Dossier personnel", icone: IdCard, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/contrats", libelle: "Contrat", icone: FileSignature, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/evenements", libelle: "Événement", icone: CalendarX2, roles: ["RH_ADMIN"], services: ["RH"] },
     ],

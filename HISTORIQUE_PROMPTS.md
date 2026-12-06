@@ -1114,7 +1114,7 @@ Rédaction (`Redaction.tsx`) : bandeau de badges favoris vers le champ où se tr
 
 ## 47. 2026-12-06 — ADP : onglet « Événement » (suivi des événements d'absence)
 
-````	ext
+````text
 Ajoute un nouvel onglet « Suivi des événements » dans mon module Administration du personnel (`src/modules/administration-personnel/`) pour gérer et suivre les événements d'absence (arrêts maladie, suspensions de contrat, congés, etc.) synchronisés avec la GTA, selon le fonctionnement exact ci-dessous :
 1. Accès et modale de sélection au clic sur « Événement » :
 
@@ -1163,7 +1163,7 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 ## 48. 2026-12-06 — ADP : modale de recherche multicritère sur l'onglet « Contrat »
 
-````	ext
+````text
 Problème identifié : L'onglet « Contrat » utilise encore l'écran de recherche de type annuaire au lieu de la modale de sélection multicritère (N° période / Matricule / Nom / Prénom) mise en place sur l'onglet « Événement », créant un manque d'homogénéité dans la navigation RH du module Administration du personnel.
 Apporte l'ajustement suivant sur l'onglet « Contrat » dans mon module Administration du personnel (`src/modules/administration-personnel/`) :
 1. Suppression de la recherche type annuaire sur « Contrat » :
@@ -1190,3 +1190,108 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 **Résumé :** modale commune `ModaleRechercheSalarie.tsx` / `RechercheSalarie.tsx` (ex-modale Événement, paramétrée par adresse et titre) et `actionsRecherche.ts` (`chercherPeriodes`) ; `ContratsRecherchePage.tsx` l'ouvre à la place de la liste type annuaire.
 `ContratPage.tsx` lit `?periode=N` et `GestionContrat.tsx` s'ouvre sur cette période (sinon la dernière) ; « Précédent » rouvre la modale, lien direct de l'annuaire conservé (`Annuaire.tsx` simplifié).
+
+## 49. 2026-12-06 — ADP : onglet « Dossier personnel »
+
+````text
+Ajoute un nouvel onglet « Dossier personnel » dans mon module Administration du personnel (src/modules/administration-personnel/), strictement réservé aux collaborateurs du service RH et RH_ADMIN (visible dans le menu latéral ADP et sur la page d'accueil ADP), selon les spécifications exactes ci-dessous :
+
+1. Modale de recherche et cycle de vie (conservation 3 ans après sortie) :
+
+Ouverture au clic sur « Dossier personnel » : Ouvre immédiatement au centre de l'écran la même modale de recherche que sur « Contrat » et « Événement », adaptée au dossier unique (recherche par Matricule, Nom ou Prénom, avec sélection ligne par ligne en cas d'homonymes).
+
+Inclusion des salariés sortis et règle des 3 ans :
+
+La recherche inclut à la fois les salariés actifs et les salariés sortis (avec un badge visuel Sorti le JJ/MM/AAAA pour ces derniers).
+
+Règle de rétention et libération du matricule : Le dossier personnel d'un salarié sorti reste conservé et consultable pendant 3 ans après sa date de sortie. Passé ce délai de 3 ans (date_sortie + 3 ans), le dossier personnel est automatiquement purgé/supprimé et son matricule redevient libre pour être réattribué au prochain salarié entrant (implémente une fonction SQL ou un nettoyage automatique au chargement ainsi que dans la logique d'attribution des prochains matricules).
+
+Dossier unique sans historique de période : Contrairement à « Contrat », ce dossier est unique par salarié (aucune période contractuelle).
+
+2. Pré-remplissage des données existantes et champs du formulaire « Dossier personnel » :
+
+Règle d'initialisation des données : Pour chaque salarié, remplis automatiquement toutes les informations déjà existantes dans la base de données (employees et éventuelles tables existantes : nom, prénom, mail pro, mail perso, téléphone, date de naissance, adresse, etc.). Pour toutes les informations non présentes en base, laisse les champs strictement vides (ne génère pas de fausses données fictives par défaut).
+
+Identité & État civil :
+
+Civilité (M., Mme)
+
+Nom
+
+Nom de jeune fille
+
+Prénom
+
+Situation familiale (Célibataire, Marié(e), Pacsé(e), Divorcé(e), Veuf(ve))
+
+Numéro de sécurité sociale (15 chiffres, avec validation de format si renseigné)
+
+Date de naissance
+
+Département de naissance, Ville de naissance et Pays de naissance
+
+Coordonnées personnelles & professionnelles :
+
+Adresse postale perso 1
+
+Adresse postale perso 2
+
+Code postal et Ville
+
+Téléphone personnel
+
+Adresse mail perso
+
+Adresse mail pro (affiché en lecture seule / non modifiable)
+
+Contact d'urgence :
+
+Nom et prénom du contact d'urgence
+
+Lien de parenté (ex. Conjoint(e), Parent, Proche)
+
+Numéro de téléphone d'urgence
+
+Méthode de rémunération :
+
+Champ Méthode de rémunération sous forme de menu déroulant avec 3 choix : Espèce, Chèque, RIB (vide par défaut si non renseigné en base).
+
+Affichage conditionnel si RIB est sélectionné : Fait apparaître dynamiquement les champs IBAN, BIC et Nom de la banque (masqués si Espèce, Chèque ou vide est choisi).
+
+3. Gestion des enfants / personnes à charge (bas de page type interrupteur) :
+
+Case / bouton « Possède des enfants / personnes à charge » :
+
+Lorsqu'on l'active ou clique pour ajouter un enfant, un mini-onglet / panneau de saisie s'ouvre permettant de renseigner le Nom, le Prénom et la Date de naissance de l'enfant/personne à charge, avec un bouton de validation.
+
+Onglet / bouton interrupteur « Enfants / personnes à charge » :
+
+Une fois au moins un enfant validé, un bouton/champ « Enfants / personnes à charge » apparaît juste à côté de « Possède des enfants / personnes à charge ».
+
+Ce bouton fonctionne comme un interrupteur (toggle) : un clic affiche en bas de page (à l'emplacement habituel des périodes des autres onglets) le tableau des enfants/personnes à charge ; un second clic masque ce tableau en bas de page.
+
+Colonnes du tableau en bas de page :
+
+Date de naissance
+
+Nom
+
+Prénom
+
+Âge (calculé automatiquement en années à partir de la date de naissance jusqu'à la date du jour)
+
+Permets également de supprimer ou modifier une ligne d'enfant en bas de page.
+
+4. Enregistrement, synchronisation et base de données (supabase/) :
+
+Reprends la même ergonomie d'enregistrement que sur « Contrat » : bouton « Enregistrer » grisé par défaut qui devient actif dès qu'un champ est modifié, confirmation avant sauvegarde, et modale d'alerte en cas de tentative de sortie sans avoir enregistré (Oui / Non).
+
+Synchronise les informations d'identité/coordonnées modifiées avec la table employees.
+
+Crée la migration SQL nécessaire dans supabase/migrations/ (en vérifiant le dernier numéro existant pour éviter tout doublon) pour stocker les informations du dossier personnel et la table des enfants/personnes à charge (employee_dependents), ainsi que la règle de rétention de 3 ans après sortie.
+
+Règle stricte de cloisonnement : Travaille uniquement dans src/modules/administration-personnel/, supabase/ et l'entrée de menu dans src/core/navigation/menu.ts. Ne modifie aucun fichier interne de src/modules/gta/ ni src/modules/recrutement/.
+````
+
+**Résumé :** migration `0021_adp_dossier_personnel.sql` (`adp_dossiers_personnels`, `adp_personnes_a_charge` = employee_dependents, purge `adp_purger_dossiers_expires()` à sortie + 3 ans avec suppression complète, `adp_prochain_matricule()`) ; `reglesDossier.ts`, `dossiers.ts`, `actionsDossiers.ts` (synchro nom / prénom / date de naissance vers `collaborateurs`).
+`DossiersPersonnelsRecherchePage.tsx` (modale commune sans période, badge « Sorti le », prochain matricule) et `DossierPersonnelPage.tsx` / `GestionDossier.tsx` (formulaire, RIB conditionnel, enfants en bas de page, garde de sortie `gardeSortie.ts`) ; entrée « Dossier personnel » dans `menu.ts` (RH, RH_ADMIN).

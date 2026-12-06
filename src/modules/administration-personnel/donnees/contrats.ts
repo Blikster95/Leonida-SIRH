@@ -5,7 +5,7 @@ import { db } from "@/core/db";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { libelleCycle } from "./libellesCycles";
 import type { CollaborateurResume } from "./types";
-import type { CycleContrat, Periode } from "./reglesContrat";
+import { aujourdhuiParis, type CycleContrat, type Periode } from "./reglesContrat";
 
 /** Gestion des contrats : salariés du service RH et profils RH_ADMIN uniquement. */
 export const accesContrats = (u: Pick<Utilisateur, "role" | "code_service">) => u.role === "RH_ADMIN" || u.code_service === "RH";
@@ -30,7 +30,15 @@ export async function listerSalariesContrats(): Promise<CollaborateurResume[]> {
 
 /** Liste allégée pour la modale de recherche (Contrat, Événement) : matricule, nom, prénom, service. */
 export async function listerSalariesRecherche() {
-  return (await listerSalariesContrats()).map(({ id_collaborateur, nom, prenom, code_service }) => ({ id_collaborateur, nom, prenom, code_service }));
+  const jour = aujourdhuiParis();
+  return (await listerSalariesContrats()).map(({ id_collaborateur, nom, prenom, code_service, date_fin_contrat }) => ({
+    id_collaborateur,
+    nom,
+    prenom,
+    code_service,
+    // Sorti : date de fin passée (le jour de sortie reste un jour de présence, comme PRESENT).
+    date_sortie: date_fin_contrat && date_fin_contrat < jour ? date_fin_contrat : null,
+  }));
 }
 
 export type SalarieContrat = {

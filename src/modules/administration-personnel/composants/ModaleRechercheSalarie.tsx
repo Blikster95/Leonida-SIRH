@@ -7,25 +7,35 @@ import { nomPropre, service } from "@/core/auth/identite";
 import { chercherPeriodes, type PeriodeChoix } from "../donnees/actionsRecherche";
 import { formaterDateCourte, normaliser } from "../donnees/formats";
 
-export type SalarieRecherche = { id_collaborateur: number; nom: string; prenom: string; code_service: string };
+export type SalarieRecherche = {
+  id_collaborateur: number;
+  nom: string;
+  prenom: string;
+  code_service: string;
+  /** Date de sortie si le salarié est sorti (badge « Sorti le … »), sinon null. */
+  date_sortie: string | null;
+};
 
 const champ = "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte";
 const ligne = "cursor-pointer border-b border-bord last:border-b-0 hover:bg-blue-600/15 focus-visible:bg-blue-600/25 focus-visible:outline-none";
 
 /**
- * Modale centrée des onglets « Contrat » et « Événement » : N° période, Matricule, Nom, Prénom.
+ * Modale centrée des onglets « Contrat », « Événement » et « Dossier personnel » : N° période, Matricule, Nom, Prénom.
  * Plusieurs salariés trouvés → liste à choisir ; sans N° période → liste des périodes du salarié.
- * Le choix ouvre `{base}/{matricule}?periode={n | toutes}`.
+ * Le choix ouvre `{base}/{matricule}?periode={n | toutes}`, ou `{base}/{matricule}` avec `sansPeriode`
+ * (dossier unique : ni champ N° période ni choix de période).
  */
 export function ModaleRechercheSalarie({
   salaries,
   base,
   titre,
+  sansPeriode = false,
   onFermer,
 }: {
   salaries: SalarieRecherche[];
   base: string;
   titre: string;
+  sansPeriode?: boolean;
   onFermer: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -46,6 +56,7 @@ export function ModaleRechercheSalarie({
 
   const choisirSalarie = (s: SalarieRecherche) => {
     setErreur(null);
+    if (sansPeriode) return router.push(`${base}/${s.id_collaborateur}`);
     demarrer(async () => {
       const periodes = await chercherPeriodes(s.id_collaborateur);
       const numero = Number(saisie.periode);
@@ -98,14 +109,18 @@ export function ModaleRechercheSalarie({
         <h2 id="titre-recherche-evenement" className="font-titre text-lg font-semibold">
           {titre}
         </h2>
-        <p className="mt-1 text-texte-2">Recherchez le salarié par matricule, nom ou prénom. Le N° période est facultatif.</p>
+        <p className="mt-1 text-texte-2">
+          Recherchez le salarié par matricule, nom ou prénom{sansPeriode ? ", salariés sortis compris." : ". Le N° période est facultatif."}
+        </p>
 
         <form onSubmit={rechercher} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-texte-2">N° période</span>
-            <input className={champ} inputMode="numeric" value={saisie.periode} onChange={changer("periode")} placeholder="Toutes" />
-          </label>
-          <label className="block">
+          {!sansPeriode && (
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-texte-2">N° période</span>
+              <input className={champ} inputMode="numeric" value={saisie.periode} onChange={changer("periode")} placeholder="Toutes" />
+            </label>
+          )}
+          <label className={`block ${sansPeriode ? "sm:col-span-2" : ""}`}>
             <span className="mb-1 block text-xs font-medium text-texte-2">Matricule</span>
             <input className={champ} inputMode="numeric" value={saisie.matricule} onChange={changer("matricule")} autoFocus />
           </label>
@@ -143,7 +158,10 @@ export function ModaleRechercheSalarie({
               <Ligne key={s.id_collaborateur} onChoisir={() => choisirSalarie(s)}>
                 <td className="px-4 py-2 tabular-nums">{s.id_collaborateur}</td>
                 <td className="px-3 py-2">{nomPropre(s.nom)}</td>
-                <td className="px-3 py-2">{s.prenom}</td>
+                <td className="px-3 py-2">
+                  {s.prenom}
+                  {s.date_sortie && <BadgeSorti date={s.date_sortie} />}
+                </td>
                 <td className="px-3 py-2">{service(s.code_service).libelle}</td>
               </Ligne>
             ))}
@@ -208,5 +226,14 @@ function Ligne({ onChoisir, children }: { onChoisir: () => void; children: React
     >
       {children}
     </tr>
+  );
+}
+
+/** Badge des salariés sortis (dossier conservé 3 ans après la sortie). */
+function BadgeSorti({ date }: { date: string }) {
+  return (
+    <span className="ml-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-px text-[11px] font-medium whitespace-nowrap text-amber-500">
+      Sorti le {formaterDateCourte(date)}
+    </span>
   );
 }

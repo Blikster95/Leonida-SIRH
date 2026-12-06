@@ -4,8 +4,18 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { ModaleRechercheSalarie, type SalarieRecherche } from "./ModaleRechercheSalarie";
 
-/** Contrat / Événement : la modale de recherche s'ouvre dès l'arrivée sur l'onglet ; un bouton la rouvre après fermeture. */
-export function RechercheSalarie({ salaries, base, titre }: { salaries: SalarieRecherche[]; base: string; titre: string }) {
+/** Contrat / Événement / Dossier personnel : la modale de recherche s'ouvre dès l'arrivée ; un bouton la rouvre. */
+export function RechercheSalarie({
+  salaries,
+  base,
+  titre,
+  sansPeriode,
+}: {
+  salaries: SalarieRecherche[];
+  base: string;
+  titre: string;
+  sansPeriode?: boolean;
+}) {
   const [ouverte, setOuverte] = useState(true);
   return (
     <>
@@ -16,7 +26,7 @@ export function RechercheSalarie({ salaries, base, titre }: { salaries: SalarieR
       >
         <Search size={16} aria-hidden="true" /> Rechercher un salarié
       </button>
-      {ouverte && <ModaleRechercheSalarie salaries={salaries} base={base} titre={titre} onFermer={() => setOuverte(false)} />}
+      {ouverte && <ModaleRechercheSalarie salaries={salaries} base={base} titre={titre} sansPeriode={sansPeriode} onFermer={() => setOuverte(false)} />}
     </>
   );
 }
