@@ -520,7 +520,7 @@ function Confirmation({
     >
       {modale?.type === "enregistrer" && (
         <>
-          <p>Enregistrer les modifications du dossier personnel ? Le nom, le prénom et la date de naissance seront aussi mis à jour dans la fiche du salarié.</p>
+          <p>Enregistrer les modifications ?</p>
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" className={secondaire} onClick={fermer}>Non</button>
             <button type="button" className={principal} onClick={onEnregistrer} disabled={enCours}>Oui, enregistrer</button>

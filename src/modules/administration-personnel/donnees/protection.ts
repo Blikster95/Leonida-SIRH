@@ -22,7 +22,7 @@ type Ligne =Omit<PeriodeProtection, "ayants_droit"> & Record<string, unknown> & 
 /** Périodes d'adhésion du salarié (ordre chronologique), avec leurs ayants droit. */
 export async function lirePeriodesProtection(id: number, client?: PoolClient): Promise<PeriodeProtection[]> {
   const { rows } = await (client ?? db()).query<Ligne>(
-    `select p.id::int, p.date_debut::text, p.date_fin::text, p.mutuelle,
+    `select p.id::int, p.date_debut::text, coalesce(p.date_fin::text, '') as date_fin, p.mutuelle,
             coalesce(p.motif_dispense, '') as motif_dispense, coalesce(p.contrat_mutuelle, '') as contrat_mutuelle,
             coalesce(p.option_mutuelle, '') as option_mutuelle, p.prevoyance, coalesce(p.formule_prevoyance, '') as formule_prevoyance,
             coalesce((select json_agg(json_build_object('type', a.type, 'id_personne', a.id_personne) order by a.type, a.id_personne)
@@ -73,5 +73,5 @@ export async function lireFamille(id: number): Promise<Famille> {
 export async function lireCouvertureActive(id: number): Promise<PeriodeProtection | null> {
   const jour = aujourdhuiParis();
   const periodes = await lirePeriodesProtection(id);
-  return periodes.filter((p) => p.date_debut <= jour && (p.date_fin === null || p.date_fin >= jour)).at(-1) ?? null;
+  return periodes.filter((p) => p.date_debut <= jour && (!p.date_fin || p.date_fin >= jour)).at(-1) ?? null;
 }

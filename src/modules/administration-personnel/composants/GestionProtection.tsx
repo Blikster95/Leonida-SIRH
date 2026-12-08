@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, LoaderCircle, Plus, Save, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardPaste, Copy, FilePlus2, LoaderCircle, Plus, Save, Trash2, Undo2 } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
-import { enregistrerProtection } from "../donnees/actionsProtection";
+import { enregistrerProtection, supprimerProtection } from "../donnees/actionsProtection";
 import type { PeriodeChoix } from "../donnees/actionsRecherche";
 import { PROTECTION_SOCIALE } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
@@ -19,44 +19,55 @@ import {
   PAR_DEFAUT,
   avecFamille,
   avecOption,
+  chevauchement,
+  clotureAuto,
   erreursProtection,
   normaliserProtection,
   resumeMutuelle,
   resumePrevoyance,
   type Erreurs,
+  type ParametresProtection,
   type PeriodeProtection,
+  type ResultatProtection,
   type ValeursProtection,
 } from "../donnees/reglesProtection";
 import { useGardeSortie, type SuiteSortie } from "./gardeSortie";
 
 type Salarie = { id_collaborateur: number; nom: string; prenom: string; date_embauche: string; date_sortie: string | null };
 type Famille = { conjoint: string | null; personnes: { cle: string; libelle: string }[] };
-type Modale = { type: "enregistrer"; nouvelle: boolean } | { type: "sortie"; suite: SuiteSortie } | null;
+type Selection = number | "nouvelle" | null;
+/** Actions de la page qui abandonnent une saisie non enregistrée. */
+type SuiteInterne = { type: "periode"; id: number } | { type: "nouvelle" } | { type: "coller" };
+type Modale =
+  | { type: "enregistrer" }
+  | { type: "supprimer" }
+  | { type: "sortie"; suite: SuiteSortie | SuiteInterne }
+  | null;
+type Copie = ParametresProtection & { source: number };
 
+const CLE_COPIE = "adp-protection-copie";
 const champ =
   "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-erreur";
 const bouton =
   "inline-flex h-9 items-center gap-2 rounded-lg border border-bord px-3 text-sm hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
 const MESSAGE_SORTIE = "Vous n'avez pas enregistré vos informations, voulez-vous enregistrer vos informations avant de quitter ?";
 
-const valeursDe = (p: PeriodeProtection | null): ValeursProtection =>
-  p
-    ? {
-        date_debut: p.date_debut,
-        mutuelle: p.mutuelle,
-        motif_dispense: p.motif_dispense,
-        contrat_mutuelle: p.contrat_mutuelle,
-        option_mutuelle: p.option_mutuelle,
-        prevoyance: p.prevoyance,
-        formule_prevoyance: p.formule_prevoyance,
-        ayants_droit: p.ayants_droit,
-      }
-    : { date_debut: "", ...PAR_DEFAUT };
-const egal = (a: ValeursProtection, b: ValeursProtection) => JSON.stringify(normaliserProtection(a)) === JSON.stringify(normaliserProtection(b));
+const parametres = (p: ParametresProtection): ParametresProtection => ({
+  mutuelle: p.mutuelle,
+  motif_dispense: p.motif_dispense,
+  contrat_mutuelle: p.contrat_mutuelle,
+  option_mutuelle: p.option_mutuelle,
+  prevoyance: p.prevoyance,
+  formule_prevoyance: p.formule_prevoyance,
+  ayants_droit: p.ayants_droit,
+});
+const valeursDe = (p: PeriodeProtection): ValeursProtection => ({ date_debut: p.date_debut, date_fin: p.date_fin, ...parametres(p) });
+const egal = (a: ValeursProtection | null, b: ValeursProtection | null) =>
+  JSON.stringify(a && normaliserProtection(a)) === JSON.stringify(b && normaliserProtection(b));
 
 /** N° de la période de contrat qui contient le début de la période d'adhésion (ou qui la recoupe). */
 function numeroContrat(p: PeriodeProtection, contrats: PeriodeChoix[]): number | null {
-  const fin = p.date_fin ?? "9999-12-31";
+  const fin = p.date_fin || "9999-12-31";
   const c =
     contrats.find((c) => c.date_debut <= p.date_debut && (c.date_fin ?? "9999-12-31") >= p.date_debut) ??
     contrats.find((c) => c.date_debut <= fin && (c.date_fin ?? "9999-12-31") >= p.date_debut);
@@ -64,8 +75,9 @@ function numeroContrat(p: PeriodeProtection, contrats: PeriodeChoix[]): number |
 }
 
 /**
- * « Protection sociale » d'un salarié : état complet mutuelle + prévoyance de la période d'adhésion en cours,
- * historique des périodes groupées en bas de page (consultation en lecture seule au clic).
+ * « Protection sociale » d'un salarié, même ergonomie que « Contrat » : barre d'actions (Nouveau contrat, Supprimer,
+ * Copier, Coller), formulaire de la période d'adhésion sélectionnée (dates + mutuelle + prévoyance) et historique
+ * des périodes en bas de page (un clic sélectionne la période).
  */
 export function GestionProtection({
   salarie,
@@ -83,79 +95,167 @@ export function GestionProtection({
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [periodes, setPeriodes] = useState(periodesInitiales);
-  const courante = periodes.at(-1) ?? null;
-  const [valeurs, setValeurs] = useState(() => valeursDe(courante));
-  const [consultee, setConsultee] = useState<number | null>(null);
+  // Période ouverte par défaut : la dernière de la période de contrat choisie, sinon la dernière tout court.
+  const initiale =
+    (periodeContrat
+      ? periodesInitiales.filter((p) => p.date_debut <= (periodeContrat.date_fin ?? "9999-12-31") && (p.date_fin || "9999-12-31") >= periodeContrat.date_debut).at(-1)
+      : undefined) ??
+    periodesInitiales.at(-1) ??
+    null;
+  const [selection, setSelection] = useState<Selection>(initiale?.id ?? null);
+  const [reference, setReference] = useState<ValeursProtection | null>(initiale ? valeursDe(initiale) : null);
+  const [valeurs, setValeurs] = useState<ValeursProtection | null>(reference);
+  const [copie, setCopie] = useState<Copie | null>(null);
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [modale, setModale] = useState<Modale>(null);
 
-  const reference = valeursDe(courante);
-  const modifie = !egal(valeurs, reference);
+  const modifie = selection === "nouvelle" || !egal(valeurs, reference);
   const { ignorer } = useGardeSortie(modifie, "[data-gestion-protection]", (suite) => setModale({ type: "sortie", suite }));
+  const enregistree = typeof selection === "number" ? periodes.find((p) => p.id === selection) ?? null : null;
 
-  const vue = consultee !== null ? periodes.find((p) => p.id === consultee) ?? null : null;
-  const affichees = vue ? valeursDe(vue) : valeurs;
-  const lecture = vue !== null;
+  // Presse-papiers conservé pendant la session (copier chez un salarié, coller chez un autre).
+  useEffect(() => {
+    try {
+      const brut = sessionStorage.getItem(CLE_COPIE);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture unique du stockage de session au montage.
+      if (brut) setCopie(JSON.parse(brut) as Copie);
+    } catch {
+      /* stockage indisponible : copier / coller limité à la page */
+    }
+  }, []);
+
+  const afficher = (liste: PeriodeProtection[], id: number | null) => {
+    const p = liste.find((x) => x.id === id) ?? liste.at(-1) ?? null;
+    setSelection(p?.id ?? null);
+    const v = p ? valeursDe(p) : null;
+    setReference(v);
+    setValeurs(v);
+    setErreurs({});
+  };
 
   const maj = <K extends keyof ValeursProtection>(cle: K, v: ValeursProtection[K]) => {
     setInfo(null);
     setErreurs((e) => ({ ...e, [cle]: undefined }));
-    setValeurs((s) => ({ ...s, [cle]: v }));
+    setValeurs((s) => (s ? { ...s, [cle]: v } : s));
   };
 
-  const demanderEnregistrement = () => {
-    const e = erreursProtection(normaliserProtection(valeurs), courante?.date_debut ?? salarie.date_embauche);
-    setErreurs(e);
-    if (Object.keys(e).length) return setErreur("Corrigez les champs signalés avant d'enregistrer.");
+  /** Nouvelle période : paramètres repris de la dernière période (continuité), dates à saisir. */
+  const nouvelle = (params?: ParametresProtection) => {
     setErreur(null);
-    setModale({ type: "enregistrer", nouvelle: !!courante && valeurs.date_debut !== courante.date_debut });
+    setErreurs({});
+    setSelection("nouvelle");
+    setReference(null);
+    const base = params ?? (periodes.at(-1) ? parametres(periodes.at(-1)!) : PAR_DEFAUT);
+    setValeurs({ date_debut: "", date_fin: "", ...base });
   };
 
-  const enregistrer = () => {
+  const coller = () => {
+    if (!copie) return;
+    const { source, ...params } = copie;
+    // Les ayants droit appartiennent à la famille du salarié copié : ils ne suivent pas chez un autre salarié.
+    const p = source === salarie.id_collaborateur ? params : { ...params, ayants_droit: [] };
+    if (selection === "nouvelle") setValeurs((v) => (v ? { ...v, ...p } : v));
+    else nouvelle(p);
+    setInfo(
+      source === salarie.id_collaborateur
+        ? "Paramètres collés sur une nouvelle période : saisissez la date d'effet puis cliquez sur « Enregistrer »."
+        : "Paramètres collés (ayants droit non repris : ils dépendent de la famille du salarié) : saisissez la date d'effet puis enregistrez.",
+    );
+  };
+
+  const copier = () => {
+    if (!valeurs) return;
+    const c: Copie = { ...parametres(normaliserProtection(valeurs)), source: salarie.id_collaborateur };
+    setCopie(c);
+    try {
+      sessionStorage.setItem(CLE_COPIE, JSON.stringify(c));
+    } catch {
+      /* copie limitée à la page */
+    }
+    setInfo("Paramètres Mutuelle + Prévoyance copiés : cliquez sur « Coller le contrat » pour les reporter sur une nouvelle période.");
+  };
+
+  const poursuivre = (s: SuiteSortie | SuiteInterne) => {
+    if (s.type === "periode") return afficher(periodes, s.id);
+    if (s.type === "nouvelle") return nouvelle();
+    if (s.type === "coller") return coller();
+    setValeurs(reference);
+    ignorer();
+    if (s.type === "lien") router.push(s.href);
+    else s.formulaire.requestSubmit();
+  };
+  /** Changer de période, en créer une ou coller : protégé comme une sortie si la saisie n'est pas enregistrée. */
+  const proteger = (suite: SuiteInterne) => {
+    setInfo(null);
+    if (modifie) setModale({ type: "sortie", suite });
+    else poursuivre(suite);
+  };
+
+  const executer = (action: () => Promise<ResultatProtection>) => {
     setModale(null);
+    setErreur(null);
+    setInfo(null);
     demarrer(async () => {
-      const r = await enregistrerProtection(salarie.id_collaborateur, normaliserProtection(valeurs)).catch(() => ({
-        ok: false as const,
-        erreur: "Le serveur n'a pas répondu. Réessayez.",
-        champs: undefined,
-      }));
+      const r = await action().catch(() => ({ ok: false as const, erreur: "Le serveur n'a pas répondu. Réessayez.", champs: undefined }));
       if (!r.ok) {
         setErreur(r.erreur);
         setErreurs(r.champs ?? {});
         return;
       }
       setPeriodes(r.periodes);
-      setValeurs(valeursDe(r.periodes.at(-1) ?? null));
-      setErreurs({});
-      setErreur(null);
+      afficher(r.periodes, r.selection);
       setInfo(r.message);
       router.refresh();
     });
   };
 
-  const annuler = () => {
-    setValeurs(reference);
-    setErreurs({});
+  const demanderEnregistrement = () => {
+    if (!valeurs) return;
+    const v = normaliserProtection(valeurs);
+    const e = erreursProtection(v);
+    if (!e.date_debut && !e.date_fin) {
+      const cloture = selection === "nouvelle" ? clotureAuto(periodes, v.date_debut) : null;
+      const apres = periodes.map((p) => (p.id === cloture?.id ? { ...p, date_fin: cloture.date_fin } : p));
+      const conflit = chevauchement(apres, v, typeof selection === "number" ? selection : null);
+      if (conflit) e.date_debut = conflit;
+    }
+    setErreurs(e);
+    if (Object.keys(e).length) return setErreur(e.date_debut && Object.keys(e).length === 1 ? e.date_debut : "Corrigez les champs signalés avant d'enregistrer.");
     setErreur(null);
+    setModale({ type: "enregistrer" });
+  };
+
+  const enregistrer = () => {
+    if (!valeurs) return;
+    executer(() => enregistrerProtection(salarie.id_collaborateur, typeof selection === "number" ? selection : null, normaliserProtection(valeurs)));
+  };
+
+  const annuler = () => {
+    setErreur(null);
+    if (selection === "nouvelle") afficher(periodes, periodes.at(-1)?.id ?? null);
+    else {
+      setValeurs(reference);
+      setErreurs({});
+    }
   };
 
   // Ayants droit : conjoint du dossier personnel puis personnes à charge.
   const choix = [...(famille.conjoint ? [{ cle: CONJOINT, libelle: `${famille.conjoint} (conjoint / partenaire de PACS)` }] : []), ...famille.personnes];
   const libelleAyant = (cle: string) => choix.find((c) => c.cle === cle)?.libelle ?? "Ayant droit retiré du dossier personnel";
-  const ayants = affichees.ayants_droit;
+  const ayants = valeurs?.ayants_droit ?? [];
   const majAyant = (i: number, cle: string) => maj("ayants_droit", ayants.map((a, j) => (j === i ? cle : a)));
 
   // Historique : périodes qui recoupent la période de contrat choisie (toutes sinon).
   const historique = periodeContrat
-    ? periodes.filter((p) => p.date_debut <= (periodeContrat.date_fin ?? "9999-12-31") && (p.date_fin ?? "9999-12-31") >= periodeContrat.date_debut)
+    ? periodes.filter((p) => p.date_debut <= (periodeContrat.date_fin ?? "9999-12-31") && (p.date_fin || "9999-12-31") >= periodeContrat.date_debut)
     : periodes;
 
-  const props = (cle: keyof ValeursProtection) => ({
+  const props = (cle: Exclude<keyof ValeursProtection, "ayants_droit">) => ({
     id: cle,
-    value: affichees[cle] as string,
-    disabled: lecture || enCours,
+    value: valeurs?.[cle] ?? "",
+    disabled: enCours,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => maj(cle, e.target.value),
     "aria-invalid": erreurs[cle] ? true : undefined,
     "aria-describedby": erreurs[cle] ? `erreur-${cle}` : undefined,
@@ -185,7 +285,33 @@ export function GestionProtection({
         </p>
       </div>
 
-      <div role="toolbar" aria-label="Période de contrat" className="flex flex-wrap items-center gap-3 rounded-2xl border border-bord bg-surface p-3">
+      {/* Barre d'actions sur les périodes d'adhésion (comme « Contrat ») */}
+      <div role="toolbar" aria-label="Actions sur les périodes d'adhésion" className="flex flex-wrap items-center gap-2 rounded-2xl border border-bord bg-surface p-3">
+        <button type="button" className={bouton} disabled={enCours} onClick={() => proteger({ type: "nouvelle" })}>
+          <FilePlus2 size={16} aria-hidden="true" /> Nouveau contrat
+        </button>
+        <button
+          type="button"
+          className={`${bouton} hover:text-erreur`}
+          disabled={enCours || selection === null}
+          onClick={() => (selection === "nouvelle" ? annuler() : setModale({ type: "supprimer" }))}
+        >
+          <Trash2 size={16} aria-hidden="true" /> Supprimer le contrat
+        </button>
+        <span aria-hidden="true" className="mx-1 h-6 w-px bg-bord" />
+        <button type="button" className={bouton} disabled={!valeurs || enCours} onClick={copier}>
+          <Copy size={16} aria-hidden="true" /> Copier le contrat
+        </button>
+        <button
+          type="button"
+          className={bouton}
+          disabled={!copie || enCours}
+          title={copie ? undefined : "Copiez d'abord un contrat"}
+          onClick={() => (selection === "nouvelle" ? coller() : proteger({ type: "coller" }))}
+        >
+          <ClipboardPaste size={16} aria-hidden="true" /> Coller le contrat
+        </button>
+        <span aria-hidden="true" className="mx-1 h-6 w-px bg-bord" />
         <label className="flex items-center gap-2 text-sm">
           <span className="text-texte-2">Période de contrat</span>
           <select
@@ -204,7 +330,7 @@ export function GestionProtection({
             ))}
           </select>
         </label>
-        <p className="text-xs text-texte-2">Les choix en cours sont reconduits d&apos;office sur chaque nouvelle période de contrat.</p>
+        {enCours && <LoaderCircle size={18} aria-label="Enregistrement en cours" className="ml-auto animate-spin text-accent" />}
       </div>
 
       {erreur && (
@@ -218,83 +344,76 @@ export function GestionProtection({
         </p>
       )}
 
-      <section aria-label="Couvertures mutuelle et prévoyance" className="rounded-2xl border border-bord bg-surface p-5">
-        {vue && (
-          <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm">
-            <span className="flex items-center gap-2">
-              <Eye size={16} aria-hidden="true" className="text-accent" />
-              Consultation en lecture seule de la période du {formaterDateCourte(vue.date_debut)}
-              {vue.date_fin ? ` au ${formaterDateCourte(vue.date_fin)}` : " (en cours)"}.
-            </span>
-            <button type="button" className={bouton} onClick={() => setConsultee(null)}>
-              <X size={16} aria-hidden="true" /> Revenir à la période en cours
-            </button>
-          </div>
-        )}
-
-        <div className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Champ id="date_debut" libelle="Date d'effet *" erreur={erreurs.date_debut}>
-            <input type="date" min={lecture ? undefined : courante?.date_debut ?? salarie.date_embauche} {...props("date_debut")} />
-          </Champ>
-          {!lecture && (
-            <p className="self-end pb-2 text-xs text-texte-2 sm:col-span-1 lg:col-span-3">
-              {courante
-                ? "Même date d'effet : correction de la période en cours. Nouvelle date : la période en cours est close la veille et une nouvelle période groupée (mutuelle + prévoyance) est créée."
-                : "Aucune période d'adhésion : renseignez la date d'effet de la première période."}
-            </p>
-          )}
+      {!valeurs ? (
+        <div className="rounded-2xl border border-dashed border-bord p-10 text-center text-sm text-texte-2">
+          Aucune période d&apos;adhésion pour ce salarié. Cliquez sur « Nouveau contrat » pour en créer une.
         </div>
+      ) : (
+        <section aria-labelledby="titre-periode-protection" className="rounded-2xl border border-bord bg-surface p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 id="titre-periode-protection" className="font-titre text-lg font-medium text-accent">
+              {selection === "nouvelle" ? "Nouvelle période d'adhésion" : "Période d'adhésion"}
+            </h2>
+            {modifie && <span className="rounded-full bg-alerte/15 px-2 py-0.5 text-xs font-medium text-alerte">Modifications non enregistrées</span>}
+          </div>
 
-        <fieldset className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
-          <legend className="mb-3 text-sm font-medium text-accent">Mutuelle</legend>
-          <Champ id="mutuelle" libelle="Mutuelle *" erreur={erreurs.mutuelle}>
-            <select {...props("mutuelle")}>{options(ADHESIONS)}</select>
-          </Champ>
-          {affichees.mutuelle === "NON_ADHERENT" && (
-            <Champ id="motif_dispense" libelle="Motif de non-adhésion / dispense *" erreur={erreurs.motif_dispense}>
-              <select {...props("motif_dispense")}>{options(MOTIFS_DISPENSE)}</select>
+          <div className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Champ id="date_debut" libelle="Date d'effet *" erreur={erreurs.date_debut}>
+              <input type="date" {...props("date_debut")} />
             </Champ>
-          )}
-          {affichees.mutuelle === "ADHERENT" && (
-            <Champ id="contrat_mutuelle" libelle="Contrat mutuelle *" erreur={erreurs.contrat_mutuelle}>
-              <select {...props("contrat_mutuelle")}>{options(CONTRATS_MUTUELLE)}</select>
+            <Champ id="date_fin" libelle="Date de fin" erreur={erreurs.date_fin}>
+              <input type="date" min={valeurs.date_debut || undefined} {...props("date_fin")} />
             </Champ>
-          )}
-          {affichees.mutuelle === "ADHERENT" && avecOption(affichees.contrat_mutuelle) && (
-            <Champ id="option_mutuelle" libelle="Choix de l'option *" erreur={erreurs.option_mutuelle}>
-              <select {...props("option_mutuelle")}>{options(OPTIONS_MUTUELLE)}</select>
-            </Champ>
-          )}
+            <p className="self-end pb-2 text-xs text-texte-2 sm:col-span-2">
+              {selection === "nouvelle"
+                ? "À l'enregistrement, la période précédente se termine automatiquement la veille de cette date d'effet."
+                : "Modifier les dates met à jour cette période, sans en créer de nouvelle (« Nouveau contrat » pour cela)."}
+            </p>
+          </div>
 
-          {affichees.mutuelle === "ADHERENT" && avecFamille(affichees.contrat_mutuelle) && (
-            <div role="group" aria-labelledby="titre-ayants" className="rounded-xl border border-bord bg-surface-2/40 p-4 sm:col-span-2 lg:col-span-4">
-              <p id="titre-ayants" className="mb-3 text-sm font-medium">Rattachement ayants droit (Famille)</p>
-              {choix.length === 0 && (
-                <p className="text-xs text-texte-2">
-                  Aucun conjoint ni enfant / personne à charge dans le Dossier personnel : renseignez-les d&apos;abord dans l&apos;onglet « Dossier personnel ».
-                </p>
-              )}
-              {ayants.length === 0 && choix.length > 0 && <p className="mb-3 text-xs text-texte-2">Aucun ayant droit rattaché.</p>}
-              <ul className="space-y-2">
-                {ayants.map((a, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <label className="sr-only" htmlFor={`ayant-${i}`}>Ayant droit {i + 1}</label>
-                    <select
-                      id={`ayant-${i}`}
-                      className={`${champ} max-w-lg`}
-                      value={a}
-                      disabled={lecture || enCours}
-                      onChange={(e) => majAyant(i, e.target.value)}
-                    >
-                      <option value="">— Choisir un ayant droit —</option>
-                      {a && !choix.some((c) => c.cle === a) && <option value={a}>{libelleAyant(a)}</option>}
-                      {choix
-                        .filter((c) => c.cle === a || !ayants.includes(c.cle))
-                        .map((c) => (
-                          <option key={c.cle} value={c.cle}>{c.libelle}</option>
-                        ))}
-                    </select>
-                    {!lecture && (
+          <fieldset className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
+            <legend className="mb-3 text-sm font-medium text-accent">Mutuelle</legend>
+            <Champ id="mutuelle" libelle="Mutuelle *" erreur={erreurs.mutuelle}>
+              <select {...props("mutuelle")}>{options(ADHESIONS)}</select>
+            </Champ>
+            {valeurs.mutuelle === "NON_ADHERENT" && (
+              <Champ id="motif_dispense" libelle="Motif de non-adhésion / dispense *" erreur={erreurs.motif_dispense}>
+                <select {...props("motif_dispense")}>{options(MOTIFS_DISPENSE)}</select>
+              </Champ>
+            )}
+            {valeurs.mutuelle === "ADHERENT" && (
+              <Champ id="contrat_mutuelle" libelle="Contrat mutuelle *" erreur={erreurs.contrat_mutuelle}>
+                <select {...props("contrat_mutuelle")}>{options(CONTRATS_MUTUELLE)}</select>
+              </Champ>
+            )}
+            {valeurs.mutuelle === "ADHERENT" && avecOption(valeurs.contrat_mutuelle) && (
+              <Champ id="option_mutuelle" libelle="Choix de l'option *" erreur={erreurs.option_mutuelle}>
+                <select {...props("option_mutuelle")}>{options(OPTIONS_MUTUELLE)}</select>
+              </Champ>
+            )}
+
+            {valeurs.mutuelle === "ADHERENT" && avecFamille(valeurs.contrat_mutuelle) && (
+              <div role="group" aria-labelledby="titre-ayants" className="rounded-xl border border-bord bg-surface-2/40 p-4 sm:col-span-2 lg:col-span-4">
+                <p id="titre-ayants" className="mb-3 text-sm font-medium">Rattachement ayants droit (Famille)</p>
+                {choix.length === 0 && (
+                  <p className="text-xs text-texte-2">
+                    Aucun conjoint ni enfant / personne à charge dans le Dossier personnel : renseignez-les d&apos;abord dans l&apos;onglet « Dossier personnel ».
+                  </p>
+                )}
+                {ayants.length === 0 && choix.length > 0 && <p className="mb-3 text-xs text-texte-2">Aucun ayant droit rattaché.</p>}
+                <ul className="space-y-2">
+                  {ayants.map((a, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <label className="sr-only" htmlFor={`ayant-${i}`}>Ayant droit {i + 1}</label>
+                      <select id={`ayant-${i}`} className={`${champ} max-w-lg`} value={a} disabled={enCours} onChange={(e) => majAyant(i, e.target.value)}>
+                        <option value="">— Choisir un ayant droit —</option>
+                        {a && !choix.some((c) => c.cle === a) && <option value={a}>{libelleAyant(a)}</option>}
+                        {choix
+                          .filter((c) => c.cle === a || !ayants.includes(c.cle))
+                          .map((c) => (
+                            <option key={c.cle} value={c.cle}>{c.libelle}</option>
+                          ))}
+                      </select>
                       <button
                         type="button"
                         aria-label={`Retirer l'ayant droit ${i + 1}`}
@@ -303,37 +422,35 @@ export function GestionProtection({
                       >
                         <Trash2 size={15} aria-hidden="true" />
                       </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {!lecture && choix.length > ayants.length && (
-                <button type="button" className={`${bouton} mt-3`} onClick={() => maj("ayants_droit", [...ayants, ""])}>
-                  <Plus size={16} aria-hidden="true" /> Ajouter un ayant droit
-                </button>
-              )}
-              {erreurs.ayants_droit && (
-                <p id="erreur-ayants_droit" className="mt-2 flex items-start gap-1 text-xs text-erreur">
-                  <AlertTriangle size={13} aria-hidden="true" className="mt-0.5 shrink-0" /> {erreurs.ayants_droit}
-                </p>
-              )}
-            </div>
-          )}
-        </fieldset>
+                    </li>
+                  ))}
+                </ul>
+                {choix.length > ayants.length && (
+                  <button type="button" className={`${bouton} mt-3`} onClick={() => maj("ayants_droit", [...ayants, ""])}>
+                    <Plus size={16} aria-hidden="true" /> Ajouter un ayant droit
+                  </button>
+                )}
+                {erreurs.ayants_droit && (
+                  <p id="erreur-ayants_droit" className="mt-2 flex items-start gap-1 text-xs text-erreur">
+                    <AlertTriangle size={13} aria-hidden="true" className="mt-0.5 shrink-0" /> {erreurs.ayants_droit}
+                  </p>
+                )}
+              </div>
+            )}
+          </fieldset>
 
-        <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          <legend className="mb-3 text-sm font-medium text-accent">Prévoyance</legend>
-          <Champ id="prevoyance" libelle="Prévoyance *" erreur={erreurs.prevoyance}>
-            <select {...props("prevoyance")}>{options(ADHESIONS)}</select>
-          </Champ>
-          {affichees.prevoyance === "ADHERENT" && (
-            <Champ id="formule_prevoyance" libelle="Formule prévoyance *" erreur={erreurs.formule_prevoyance}>
-              <select {...props("formule_prevoyance")}>{options(FORMULES_PREVOYANCE)}</select>
+          <fieldset className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+            <legend className="mb-3 text-sm font-medium text-accent">Prévoyance</legend>
+            <Champ id="prevoyance" libelle="Prévoyance *" erreur={erreurs.prevoyance}>
+              <select {...props("prevoyance")}>{options(ADHESIONS)}</select>
             </Champ>
-          )}
-        </fieldset>
+            {valeurs.prevoyance === "ADHERENT" && (
+              <Champ id="formule_prevoyance" libelle="Formule prévoyance *" erreur={erreurs.formule_prevoyance}>
+                <select {...props("formule_prevoyance")}>{options(FORMULES_PREVOYANCE)}</select>
+              </Champ>
+            )}
+          </fieldset>
 
-        {!lecture && (
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-bord pt-4">
             <button
               type="button"
@@ -352,8 +469,8 @@ export function GestionProtection({
               <Undo2 size={16} aria-hidden="true" /> Annuler
             </button>
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       <section aria-labelledby="titre-historique" className="rounded-2xl border border-bord bg-surface">
         <h2 id="titre-historique" className="border-b border-bord px-5 py-3 font-titre text-base font-medium">
@@ -367,8 +484,8 @@ export function GestionProtection({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-bord text-left text-xs text-texte-2">
-                  <th scope="col" className="px-5 py-2 font-medium">Du</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Au</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Date d&apos;effet</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Date de fin</th>
                   <th scope="col" className="px-3 py-2 font-medium">Contrat N°</th>
                   <th scope="col" className="px-3 py-2 font-medium">Mutuelle</th>
                   <th scope="col" className="px-3 py-2 font-medium">Ayants droit</th>
@@ -377,19 +494,19 @@ export function GestionProtection({
               </thead>
               <tbody className="tabular-nums">
                 {[...historique].reverse().map((p) => {
-                  const active = consultee === p.id || (consultee === null && p.id === courante?.id);
+                  const active = p.id === selection;
                   const n = numeroContrat(p, contrats);
                   return (
                     <tr
                       key={p.id}
                       aria-selected={active}
                       tabIndex={0}
-                      title="Afficher les paramètres de cette période en lecture seule"
-                      onClick={() => !modifie && setConsultee(p.id === courante?.id ? null : p.id)}
+                      title="Afficher cette période"
+                      onClick={() => !active && proteger({ type: "periode", id: p.id })}
                       onKeyDown={(e) => {
-                        if ((e.key === "Enter" || e.key === " ") && !modifie) {
+                        if ((e.key === "Enter" || e.key === " ") && !active) {
                           e.preventDefault();
-                          setConsultee(p.id === courante?.id ? null : p.id);
+                          proteger({ type: "periode", id: p.id });
                         }
                       }}
                       className={`cursor-pointer border-b border-bord last:border-b-0 hover:bg-surface-2 ${active ? "bg-accent/10" : ""}`}
@@ -407,21 +524,20 @@ export function GestionProtection({
             </table>
           </div>
         )}
-        {modifie && <p className="border-t border-bord px-5 py-2 text-xs text-texte-2">Enregistrez ou annulez vos modifications pour consulter une autre période.</p>}
       </section>
 
       <Confirmation
         modale={modale}
         enCours={enCours}
-        dateEffet={valeurs.date_debut}
+        nouvelle={selection === "nouvelle"}
+        periode={enregistree}
         fermer={() => setModale(null)}
         onEnregistrer={enregistrer}
+        onSupprimer={() => enregistree && executer(() => supprimerProtection(salarie.id_collaborateur, enregistree.id))}
         onSortieNon={(suite) => {
           setModale(null);
-          annuler();
-          ignorer();
-          if (suite.type === "lien") router.push(suite.href);
-          else suite.formulaire.requestSubmit();
+          if (selection === "nouvelle" && suite.type !== "nouvelle" && suite.type !== "coller") afficher(periodes, periodes.at(-1)?.id ?? null);
+          poursuivre(suite);
         }}
       />
     </div>
@@ -447,17 +563,21 @@ function Champ({ id, libelle, erreur, children }: { id: string; libelle: string;
 function Confirmation({
   modale,
   enCours,
-  dateEffet,
+  nouvelle,
+  periode,
   fermer,
   onEnregistrer,
+  onSupprimer,
   onSortieNon,
 }: {
   modale: Modale;
   enCours: boolean;
-  dateEffet: string;
+  nouvelle: boolean;
+  periode: PeriodeProtection | null;
   fermer: () => void;
   onEnregistrer: () => void;
-  onSortieNon: (suite: SuiteSortie) => void;
+  onSupprimer: () => void;
+  onSortieNon: (suite: SuiteSortie | SuiteInterne) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -467,6 +587,7 @@ function Confirmation({
     if (!modale && d.open) d.close();
   }, [modale]);
   const principal = "degrade-action inline-flex h-10 items-center rounded-xl px-5 text-sm font-medium text-white disabled:opacity-50";
+  const danger = "inline-flex h-10 items-center rounded-xl bg-erreur px-5 text-sm font-medium text-white disabled:opacity-50";
   const secondaire = "inline-flex h-10 items-center rounded-xl border border-bord px-5 text-sm hover:bg-surface-2";
   return (
     <dialog
@@ -480,14 +601,22 @@ function Confirmation({
     >
       {modale?.type === "enregistrer" && (
         <>
-          <p>
-            {modale.nouvelle
-              ? `Créer une nouvelle période d'adhésion à compter du ${formaterDateCourte(dateEffet)} ? La période en cours sera close la veille.`
-              : "Enregistrer les modifications de la période d'adhésion en cours ?"}
-          </p>
+          <p>{nouvelle ? "Créer cette nouvelle période d'adhésion ? La période précédente se terminera la veille de sa date d'effet." : "Enregistrer les modifications ?"}</p>
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" className={secondaire} onClick={fermer}>Non</button>
             <button type="button" className={principal} onClick={onEnregistrer} disabled={enCours}>Oui, enregistrer</button>
+          </div>
+        </>
+      )}
+      {modale?.type === "supprimer" && periode && (
+        <>
+          <p>
+            Supprimer la période d&apos;adhésion du {formaterDateCourte(periode.date_debut)}
+            {periode.date_fin ? ` au ${formaterDateCourte(periode.date_fin)}` : " (en cours)"} ? Cette action est définitive.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <button type="button" className={secondaire} onClick={fermer}>Non</button>
+            <button type="button" className={danger} onClick={onSupprimer} disabled={enCours}>Oui, supprimer</button>
           </div>
         </>
       )}

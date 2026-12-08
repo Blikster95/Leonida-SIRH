@@ -1371,3 +1371,39 @@ Ajoute un nouvel onglet « Protection sociale » dans mon module Administration 
 
 **Résumé :** migration `0022_adp_protection_sociale.sql` (`conjoint_nom`, `adp_protection_periodes` groupées mutuelle + prévoyance, `adp_protection_ayants_droit`, initialisation Standard / Standard des salariés présents, déclencheur pour chaque nouvel entrant) ; `reglesProtection.ts`, `protection.ts`, `actionsProtection.ts` (correction ou nouvelle période close la veille).
 `GestionProtection.tsx` et pages `ProtectionSociale*` (modale commune, champs conditionnels, ayants droit, historique en lecture seule), bloc « Famille » + conjoint dans `GestionDossier.tsx`, récapitulatif dans « Mon dossier » (`DossierVue.tsx`) ; entrée « Protection sociale » ajoutée ensuite dans `menu.ts` (RH, RH_ADMIN) après accord explicite (« Oui, ajoute-la »).
+
+## 52. 2026-12-08 — ADP : barre d'actions « Protection sociale », ouverture directe et confirmation simplifiée
+
+````text
+Problèmes identifiés :
+
+1. Sur l'onglet « Protection sociale », la création d'une nouvelle période d'adhésion se déclenche actuellement par simple modification de la date d'effet, au lieu de fonctionner avec la barre d'actions explicite de gestion de contrats/périodes (« Nouveau contrat », « Supprimer », « Copier », « Coller ») et un champ « Date de fin » comme sur l'onglet « Contrat ».
+2. Dans la modale de recherche commune à tous les onglets ADP (« Contrat », « Événement », « Protection sociale »), lorsqu'un salarié sélectionné n'a qu'une seule période, une étape intermédiaire oblige inutilement le gestionnaire à cliquer sur « Période 1 » au lieu d'ouvrir directement sa fiche.
+3. Sur l'onglet « Dossier personnel », la boîte de confirmation d'enregistrement affiche un message technique trop verbeux (« Enregistrer les modifications du dossier personnel ? Le nom, le prénom et la date de naissance seront aussi mis à jour dans la fiche du salarié. ») au lieu d'une confirmation simple.
+
+Apporte les 3 ajustements suivants dans mon module Administration du personnel (`src/modules/administration-personnel/`) :
+1. Gestion des contrats/périodes par boutons sur « Protection sociale » (comme sur « Contrat ») :
+
+* Suppression de la création automatique au changement de date : Modifier uniquement la `Date d'effet` sur une période existante met à jour la date de cette période sans créer de nouvelle période d'adhésion.
+* Ajout du champ `Date de fin` : Ajoute un champ `Date de fin` à côté de la `Date d'effet` dans le formulaire « Protection sociale » (ainsi que la colonne correspondante dans l'historique en bas de page). Ce champ peut être saisi manuellement, et est renseigné automatiquement (à la veille de la nouvelle `Date d'effet`) lorsqu'un nouveau contrat/période de protection sociale est créé.
+* Barre d'actions en haut de page (identique à « Contrat ») : Ajoute en haut de la fiche « Protection sociale » les boutons d'action suivants pour gérer les périodes d'adhésion groupées (Mutuelle + Prévoyance) :
+   * `Nouveau contrat` : crée une nouvelle période d'adhésion groupée (Mutuelle + Prévoyance) avec une nouvelle `Date d'effet` et clôture automatiquement la `Date de fin` de la période précédente.
+   * `Supprimer le contrat` : supprime la période d'adhésion sélectionnée (avec confirmation).
+   * `Copier le contrat` et `Coller le contrat` : permet de copier l'ensemble des paramètres Mutuelle + Prévoyance d'une période pour les coller sur une nouvelle période.
+
+2. Ouverture directe dans la modale de recherche si une seule période existe (tous onglets ADP) :
+
+* Dans la modale de recherche commune utilisée sur « Contrat », « Événement » et « Protection sociale » :
+   * Lorsqu'un salarié est sélectionné dans la liste des résultats (et qu'aucun `N° période` n'était filtré), vérifie le nombre de périodes associées à ce salarié :
+      * S'il ne possède qu'une seule période : ouvre immédiatement la page de l'onglet sur cette période, sans afficher l'écran intermédiaire de sélection de la période 1.
+      * S'il possède plusieurs périodes : affiche la liste des périodes pour que le gestionnaire choisisse celle qu'il souhaite ouvrir.
+
+3. Simplification du message de confirmation sur « Dossier personnel » :
+
+* Dans l'onglet « Dossier personnel », remplace le texte de la modale de confirmation au clic sur « Enregistrer » par uniquement : `Enregistrer les modifications ?` (tout en conservant bien la synchronisation en arrière-plan vers la fiche salarié).
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` (et `supabase/` uniquement si une colonne `date_fin` manque sur la table de protection sociale). Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** « Protection sociale » : barre Nouveau contrat / Supprimer / Copier / Coller, champ et colonne « Date de fin », modifier la date met à jour la période, création = précédente close la veille, contrôle des chevauchements, suppression qui rouvre la précédente (`GestionProtection.tsx`, `actionsProtection.ts`, `reglesProtection.ts`, `protection.ts` ; colonne date_fin déjà présente, aucune migration).
+`ModaleRechercheSalarie.tsx` ouvre directement la fiche quand le salarié n'a qu'une période ; `GestionDossier.tsx` : confirmation réduite à « Enregistrer les modifications ? ».

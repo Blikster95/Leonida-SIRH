@@ -63,6 +63,9 @@ export function ModaleRechercheSalarie({
       if (saisie.periode.trim()) {
         if (periodes.some((p) => p.numero === numero)) return ouvrir(s.id_collaborateur, numero);
         setErreur(`${s.prenom} ${nomPropre(s.nom)} n'a pas de période n° ${saisie.periode.trim()} : choisissez une période ci-dessous.`);
+      } else if (periodes.length === 1) {
+        // Une seule période : pas d'écran intermédiaire, la fiche s'ouvre directement sur elle.
+        return ouvrir(s.id_collaborateur, periodes[0].numero);
       }
       setChoisi({ salarie: s, periodes });
     });

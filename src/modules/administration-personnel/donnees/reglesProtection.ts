@@ -20,9 +20,10 @@ export const avecFamille = (contrat: string) => contrat === "STANDARD_FAMILLE" |
 export type AyantDroit = string;
 export const CONJOINT = "CONJOINT";
 
-/** État complet des deux couvertures (chaîne vide = non renseigné). */
+/** Période d'adhésion groupée : dates + état complet des deux couvertures (chaîne vide = non renseigné). */
 export type ValeursProtection = {
   date_debut: string;
+  date_fin: string;
   mutuelle: string;
   motif_dispense: string;
   contrat_mutuelle: string;
@@ -32,9 +33,12 @@ export type ValeursProtection = {
   ayants_droit: AyantDroit[];
 };
 
-export type PeriodeProtection = ValeursProtection & { id: number; date_fin: string | null };
+export type PeriodeProtection = ValeursProtection & { id: number };
 
-export const PAR_DEFAUT: Omit<ValeursProtection, "date_debut"> = {
+/** Paramètres copiables d'une période vers une autre (tout sauf les dates). */
+export type ParametresProtection = Omit<ValeursProtection, "date_debut" | "date_fin">;
+
+export const PAR_DEFAUT: ParametresProtection = {
   mutuelle: "ADHERENT",
   motif_dispense: "",
   contrat_mutuelle: "STANDARD",
@@ -44,8 +48,10 @@ export const PAR_DEFAUT: Omit<ValeursProtection, "date_debut"> = {
   ayants_droit: [],
 };
 
-export type ResultatProtection = { ok: true; message: string; periodes: PeriodeProtection[] } | { ok: false; erreur: string; champs?: Erreurs };
 export type Erreurs = Partial<Record<keyof ValeursProtection, string>>;
+export type ResultatProtection =
+  | { ok: true; message: string; periodes: PeriodeProtection[]; selection: number | null }
+  | { ok: false; erreur: string; champs?: Erreurs };
 
 /** Vide les champs masqués par les choix (motif si adhérent, option hors contrat « avec option »…). */
 export function normaliserProtection(v: ValeursProtection): ValeursProtection {
@@ -53,6 +59,7 @@ export function normaliserProtection(v: ValeursProtection): ValeursProtection {
   const contrat = adherent ? v.contrat_mutuelle : "";
   return {
     date_debut: v.date_debut,
+    date_fin: v.date_fin,
     mutuelle: v.mutuelle,
     motif_dispense: adherent ? "" : v.motif_dispense,
     contrat_mutuelle: contrat,
@@ -63,14 +70,14 @@ export function normaliserProtection(v: ValeursProtection): ValeursProtection {
   };
 }
 
-/**
- * Erreurs par champ (valeurs normalisées). `debutMin` : début de la période d'adhésion en cours (une nouvelle date
- * d'effet ne peut pas la précéder) ou, sans période, date d'embauche.
- */
-export function erreursProtection(v: ValeursProtection, debutMin: string): Erreurs {
+const fr = (iso: string) => iso.split("-").reverse().join("/");
+
+/** Erreurs par champ, sur des valeurs normalisées (objet vide = période valide). */
+export function erreursProtection(v: ValeursProtection): Erreurs {
   const e: Erreurs = {};
-  if (!v.date_debut || !estDateIso(v.date_debut)) e.date_debut = "La date d'effet est obligatoire.";
-  else if (v.date_debut < debutMin) e.date_debut = `La date d'effet ne peut pas précéder le ${debutMin.split("-").reverse().join("/")}.`;
+  if (!v.date_debut || !estDateIso(v.date_debut) || v.date_debut < "1900-01-01") e.date_debut = "La date d'effet est obligatoire.";
+  if (v.date_fin && (!estDateIso(v.date_fin) || v.date_fin < "1900-01-01")) e.date_fin = "Date de fin invalide.";
+  else if (v.date_fin && !e.date_debut && v.date_fin < v.date_debut) e.date_fin = "La date de fin ne peut pas précéder la date d'effet.";
   if (!(v.mutuelle in ADHESIONS)) e.mutuelle = "Choisissez Adhérent ou Non adhérent.";
   else if (v.mutuelle === "NON_ADHERENT" && !(v.motif_dispense in MOTIFS_DISPENSE)) e.motif_dispense = "Choisissez le motif de non-adhésion.";
   else if (v.mutuelle === "ADHERENT" && !(v.contrat_mutuelle in CONTRATS_MUTUELLE)) e.contrat_mutuelle = "Choisissez le contrat mutuelle.";
@@ -79,6 +86,24 @@ export function erreursProtection(v: ValeursProtection, debutMin: string): Erreu
   else if (v.prevoyance === "ADHERENT" && !(v.formule_prevoyance in FORMULES_PREVOYANCE)) e.formule_prevoyance = "Choisissez la formule.";
   if (v.ayants_droit.some((a) => a !== CONJOINT && !/^P\d+$/.test(a))) e.ayants_droit = "Ayant droit invalide.";
   return e;
+}
+
+/**
+ * Création d'une période : la période précédente (la dernière qui commence avant la nouvelle date d'effet) est
+ * close la veille si elle est encore ouverte ou se termine après. Renvoie son id et sa nouvelle date de fin, ou null.
+ */
+export function clotureAuto(periodes: Pick<PeriodeProtection, "id" | "date_debut" | "date_fin">[], debut: string): { id: number; date_fin: string } | null {
+  const precedente = periodes.filter((p) => p.date_debut < debut).at(-1);
+  if (!precedente || (precedente.date_fin && precedente.date_fin < debut)) return null;
+  return { id: precedente.id, date_fin: veille(debut) };
+}
+
+/** Chevauchement avec une autre période (message), ou null. `periodes` : état après la clôture automatique. */
+export function chevauchement(periodes: Pick<PeriodeProtection, "id" | "date_debut" | "date_fin">[], v: Pick<ValeursProtection, "date_debut" | "date_fin">, idExclu: number | null): string | null {
+  const fin = v.date_fin || "9999-12-31";
+  const autre = periodes.find((p) => p.id !== idExclu && p.date_debut <= fin && (p.date_fin || "9999-12-31") >= v.date_debut);
+  if (!autre) return null;
+  return `Cette période chevauche celle du ${fr(autre.date_debut)}${autre.date_fin ? ` au ${fr(autre.date_fin)}` : " (sans date de fin)"} : ajustez les dates.`;
 }
 
 const lib = <T extends Record<string, string>>(liste: T, k: string) => (k in liste ? liste[k as keyof T] : k);
