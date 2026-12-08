@@ -1407,3 +1407,80 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 **Résumé :** « Protection sociale » : barre Nouveau contrat / Supprimer / Copier / Coller, champ et colonne « Date de fin », modifier la date met à jour la période, création = précédente close la veille, contrôle des chevauchements, suppression qui rouvre la précédente (`GestionProtection.tsx`, `actionsProtection.ts`, `reglesProtection.ts`, `protection.ts` ; colonne date_fin déjà présente, aucune migration).
 `ModaleRechercheSalarie.tsx` ouvre directement la fiche quand le salarié n'a qu'une période ; `GestionDossier.tsx` : confirmation réduite à « Enregistrer les modifications ? ».
+
+## 53. 2026-12-07 — Recrutement : Lot 1 Cooptation (écran salarié, écran production, socle Lot 2)
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB\EB_Lot1_Cooptation.docx"
+
+Tu agis en tant qu'architecte logiciel full-stack, expert SIRH et UI/UX designer senior. Le dépôt Git du SIRH Leonida vient d'être mis à jour (git pull). Nous allons effectuer les premiers ajouts du module Recrutement en nous appuyant sur l'EB détaillée du Lot 1 – Cooptation (v0.4), tout en préparant proprement ses liens avec le Lot 2 (Offres, Candidatures, Tableau de bord).
+
+1. Rappel du cadrage et état des lieux Avant d'écrire le code, vérifie l'état actuel du dépôt après git pull (ce qui existe déjà dans le module Recrutement ou les briques partagées : référentiel des 100 salariés / 9 services / 63 compétences, profils collaborateur / manager / RH administrateur, design system sombre par défaut, accessibilité RGAA / WCAG 2.1 AA, centre de notifications, recherche globale). Si des éléments du Lot 2 (offres, candidatures, indicateurs) n'existent pas encore dans le dépôt, crée des modèles, interfaces, mocks ou stubs propres et extensibles afin que le Lot 1 soit immédiatement fonctionnel et connectable au Lot 2 sans réécriture lourde.
+2. Périmètre de ce premier ajout (Lot 1 – Cooptation)
+
+A. Écran salarié – Cooptation (tous les salariés : collaborateurs, managers, RH) :
+
+* Accès et navigation (L1-01) : onglet « Cooptation » accessible à tous les salariés (y compris managers et RH), ouvert par défaut sur l'écran salarié, pensé mobile-first et conforme au design system sombre de Leonida.
+* Catalogue des offres ouvertes à la cooptation (L1-02) : affichage en cartes (service, lieu, type de contrat) ; filtres par service (référentiel existant), type de contrat (CDI, CDD, Alternance, Freelance, Stage) et lieu ; mise à jour automatique dès qu'une offre est ouverte, retirée, suspendue ou clôturée.
+* Fiche détaillée de l'offre (L1-03) : intitulé, service, lieu, type de contrat, missions, compétences recherchées affichées en étiquettes (référentiel des 63 compétences), et lien de partage vers l'offre.
+* Formulaire de cooptation (L1-04 et L1-05) : champs pour l'offre concernée (obligatoire, parmi les offres ouvertes à la cooptation), nom et prénom du candidat (obligatoires), adresse e-mail (obligatoire, format vérifié), relation avec le candidat (obligatoire, liste normalisée configurable), motivation de la recommandation (obligatoire), commentaire (prévu dans le formulaire avec indicateur ou paramètre clair pour le point « À VALIDER » sur son caractère obligatoire) ; téléphone, profil LinkedIn et CV facultatifs (avec contraintes de format et de taille configurables). Ajoute les contrôles de saisie en temps réel, la validation avant envoi, l'interdiction de se coopter soi-même, la confirmation de dépôt et la transmission automatique à l'équipe RH.
+* Suivi « Mes cooptations » (L1-06) : affichage pour chaque cooptation de l'offre, du candidat recommandé, de la date de dépôt et du statut simplifié (Reçue, Étudiée, Retenue, Recrutement clôturé). Règle stricte : n'afficher jamais d'évaluation du candidat ni de motif de refus.
+* Préparation prime de cooptation (L1-08) : prévoir dès la conception dans le modèle de données l'association future d'une prime de cooptation à une offre, sans gérer le calcul ni le paiement.
+
+B. Écran production – Gestion et suivi de la cooptation (profil recrutement / RH) :
+
+* Bascule de contexte en 1 clic (L1-G01 et ergonomie) : bascule visible uniquement pour les profils recrutement dans l'en-tête du module (« Écran salarié ⇄ Écran production »), permettant de passer d'un écran à l'autre en un clic dans les deux sens en conservant le contexte (offre ou cooptation consultée) et sans menu inutile pour les autres profils.
+* Ouverture, retrait et retrait automatique (L1-G02, L1-G03, L1-G04) : action « Ouvrir à la cooptation » (avec dates de début et de fin facultatives) faisant apparaître l'offre dans l'écran salarié ; action « Retirer de la cooptation » retirant immédiatement l'offre de l'onglet salarié tout en conservant les cooptations déjà reçues consultables et traitables ; retrait automatique de la cooptation lorsque l'offre est suspendue ou clôturée.
+* Pilotage des cooptations reçues (L1-G05, L1-G06, L1-G08, L1-G09) : liste filtrable par offre, statut et période affichant collaborateur à l'origine, personne recommandée, offre, relation, motivation et date ; mise à jour des statuts (Reçue, Étudiée, Retenue, Recrutement clôturé), visible en version simplifiée côté salarié ; détection et alerte à l'équipe RH si la personne est déjà candidate ou déjà recommandée sur la même offre ; identification claire des cooptations ayant abouti à un recrutement.
+* Transformation en candidature et export (L1-G07, L1-G10) : action de transformation d'une cooptation en candidature (lien vers les candidatures du Lot 2) en conservant le lien vers le collaborateur à l'origine ; export Excel/CSV des cooptations incluant les données utiles au suivi d'une future prime (offre éligible, date de prise de poste) sans calcul ni paiement.
+
+3. Règles transverses, notifications, RGPD et points « À VALIDER »
+
+* Affichage des statuts et accessibilité : chaque statut s'affiche toujours avec une icône et un libellé (jamais la couleur seule), listes normalisées, conformité RGAA / WCAG 2.1 AA, écran salarié mobile-first et écran production pensé poste de travail.
+* Notifications : intégrer au centre de notifications existant (confirmation de dépôt et changement de statut pour le salarié ; nouvelle cooptation pour l'équipe RH), strictement limité au profil concerné.
+* RGPD et traçabilité : tracer chaque action importante (auteur, date, ancienne et nouvelle valeur, commentaire), restreindre l'accès aux évaluations et motifs de refus au profil recrutement, et inclure une base configurable pour la durée de conservation des données des personnes cooptées (hypothèse par défaut : 2 ans après le dernier contact) et l'information des personnes cooptées.
+* Points « À VALIDER » : rends configurables les points ouverts de l'EB (droits vision globale responsable RH vs portefeuille chargé de recrutement, liste des relations, caractère obligatoire du commentaire, format et taille du CV, durée de rétention RGPD, sens précis des statuts) avec des valeurs par défaut sûres et documente-les.
+
+4. Livrable attendu pour ce commit / ajout
+5. Résume brièvement ce que tu as trouvé dans le dépôt et comment tu organises ces premiers fichiers.
+6. Implémente le code de manière propre, typée et modulaire.
+7. Fournis la liste des fichiers créés ou modifiés, comment tester rapidement les parcours (salarié qui coopte et suit sa recommandation ; chargé de recrutement qui bascule, ouvre ou retire une offre, détecte un doublon, transforme en candidature et exporte), ainsi que les points à trancher lors de la validation métier.
+
+ 
+*Règle d'or :* ne touche *JAMAIS* aux fichiers dans src/core/ (sidebar, header, layout, auth, alertes…) ni aux dossiers adp/ et gta/.
+Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migrations SQL propres côté Supabase).
+````
+
+**Résumé :** migration `0023_recrutement_cooptation.sql` (paramètres « À VALIDER », équipe recrutement, socle Lot 2 offres / candidatures, cooptations, CV, historique, déclencheur de retrait automatique, anonymisation RGPD, offres de démonstration) ; couche `src/modules/recrutement/donnees/` (droits, paramètres, règles de saisie partagées, lectures, actions salarié et production, notifications via `@/core/alertes`, traçabilité).
+Écrans dans `src/modules/recrutement/composants/` : en-tête avec bascule à contexte conservé, écran salarié (catalogue filtrable, fiche, partage, formulaire, « Mes cooptations ») et écran production (cooptations reçues, doublons, transformation, clôture, export CSV, onglets Offres et Candidatures) ; `PARAMETRAGE.md` documente les points à valider.
+
+## 54. 2026-12-08 — Recrutement : corrections de la recette Lot 1 Cooptation et prime de cooptation
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB\Recette_Lot1_Cooptation.xlsx" Corrige les anomalies avec ce fichier de recette. Et ajoute cette évolution : Dans les offres de cooptation, affiche le montant pour le coopté et le cooptant (500€ stage, alternance et CDD, 1000€ pour un CDI et 1500€ pour un manager). Mettre une mention/point d'attention sur le fait que tant que la période d'essai n'est pas validée, l'argent n'est pas distribué. et comme d'hab : ne touche *JAMAIS* aux fichiers dans src/core/ (sidebar, header, layout, auth, alertes…) ni aux dossiers adp/ et gta/. Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migrations SQL propres côté Supabase).
+````
+
+**Résumé :** migration `0024_recrutement_recette_lot1.sql` (statut `NON_RETENUE` dans la liste unique, précision de relation, manager du poste et poste de manager sur l'offre, paramètres `prime_montants` / `prime_mention`, offre OFF-2026-010) ; recette : offre verrouillée dans le formulaire, relations « Autre » + « Précisez », archives en cours / terminées partout, statut caché au salarié (avis unique « traitement terminé »), onglet « Suivi de mon équipe » du manager, rafraîchissement 15 s.
+Prime affichée sur les cartes, la fiche et l'écran production (montant salarié + coopté, mention période d'essai) ; `actionsProduction.ts` (statut unique, `mettreAJourOffre`), composants salarié / production, `PARAMETRAGE.md` mis à jour.
+
+## 55. 2026-12-08 — Recrutement : rappel visuel de la prime, enregistrement unique et clôture avec message
+
+````text
+Ok toute la recette est bonne. Mais voici des évolutions à intégrer : 
+Les points d’attention pour les sommes, je veux juste un petit point d’interrogation entouré à côté du montant. Et quand l’utilisateur passe sur le point d’interrogation, le message s’affiche. 
+Je veux également que les montants soient plus visuels. En principe les salariés connaissent déjà les montants, il s’agit juste d’un « rappel ». Il les faut donc à droite de l’intitulé de poste. S’inspirer de la charte pour le montant, mais seulement pour lui afin qu’il ressorte. 
+-	Quand le RH modifie le statut, je ne veux plus qu’un bouton « Enregistrer » plutôt que 2 aujourd’hui (un pour le statut et un autre pour l’évaluation). 
+-	Sur le changement de statut (côté RH), la mention "Recrutement clôturée" doit être supprimer. Du moment où le motif est Retenue/Non-retenue, le recrutement est clôturée. Néanmoins, côté salarié, le motif doit s'afficher en "Recrutement clôturé". Un message du RH lui sera envoyé parallèlement avec la décision finale.
+````
+
+**Résumé :** nouveau composant `composants/Prime.tsx` (montant en dégradé de la charte à droite de l'intitulé, « ? » entouré avec info-bulle accessible) ; action unique `traiterCooptation` (statut + évaluation, un seul bouton) dans `actionsProduction.ts` et `ActionsCooptation.tsx`.
+Migration `0025_recrutement_cloture_message.sql` : suppression du statut `CLOTUREE`, message de décision obligatoire à la clôture envoyé au salarié (« Recrutement clôturé » dans « Mes échanges » et ses archives) ; migrations Recrutement renumérotées 0023 à 0025 après `0022_adp_protection_sociale.sql`.
+
+## 56. 2026-12-08 — Recrutement : push
+
+````text
+push
+````
+
+**Résumé :** mise à jour depuis `origin/main` (2 commits ADP), renumérotation des migrations Recrutement (0023 à 0025) et des entrées d'historique (53 à 55) pour éviter les doublons.
+Commit du module `src/modules/recrutement/` et des migrations, puis push sur `origin/main`.
