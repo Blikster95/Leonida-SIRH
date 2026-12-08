@@ -15,6 +15,7 @@ import {
   METHODES,
   SITUATIONS,
   age,
+  avecConjoint,
   erreurPersonne,
   erreursDossier,
   normaliserDossier,
@@ -205,14 +206,6 @@ export function GestionDossier({
           <Champ id="prenom" libelle="Prénom *" erreur={erreurs.prenom}>
             <input id="prenom" autoComplete="off" {...props("prenom")} />
           </Champ>
-          <Champ id="situation_familiale" libelle="Situation familiale" erreur={erreurs.situation_familiale}>
-            <select id="situation_familiale" {...props("situation_familiale")}>
-              <option value="">—</option>
-              {Object.entries(SITUATIONS).map(([k, l]) => (
-                <option key={k} value={k}>{l}</option>
-              ))}
-            </select>
-          </Champ>
           <Champ id="numero_secu" libelle="N° de sécurité sociale (15 chiffres)" erreur={erreurs.numero_secu}>
             <input id="numero_secu" inputMode="numeric" autoComplete="off" maxLength={21} {...props("numero_secu")} />
           </Champ>
@@ -292,6 +285,22 @@ export function GestionDossier({
                 <input id="nom_banque" autoComplete="off" {...props("nom_banque")} />
               </Champ>
             </>
+          )}
+        </Bloc>
+
+        <Bloc titre="Famille">
+          <Champ id="situation_familiale" libelle="Situation familiale" erreur={erreurs.situation_familiale}>
+            <select id="situation_familiale" {...props("situation_familiale")}>
+              <option value="">—</option>
+              {Object.entries(SITUATIONS).map(([k, l]) => (
+                <option key={k} value={k}>{l}</option>
+              ))}
+            </select>
+          </Champ>
+          {avecConjoint(valeurs.situation_familiale) && (
+            <Champ id="conjoint_nom" libelle="Nom et prénom du conjoint / partenaire de PACS" erreur={erreurs.conjoint_nom} large>
+              <input id="conjoint_nom" autoComplete="off" {...props("conjoint_nom")} />
+            </Champ>
           )}
         </Bloc>
 

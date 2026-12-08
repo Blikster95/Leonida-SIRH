@@ -1312,3 +1312,62 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 **Résumé :** `GestionDossier.tsx` : l'en-tête n'affiche plus que le matricule sous le nom (poste, service et date d'entrée retirés), le badge « Sorti le » est conservé.
 Les en-têtes des onglets « Contrat » et « Événement » sont inchangés.
+
+## 51. 2026-12-08 — ADP : onglet « Protection sociale » (mutuelle, prévoyance) et conjoint du dossier personnel
+
+````text
+Ajoute un nouvel onglet « Protection sociale » dans mon module Administration du personnel (`src/modules/administration-personnel/`) pour gérer la mutuelle et la prévoyance des salariés, ainsi que l'évolution associée sur « Dossier personnel » et « Mon dossier », selon les spécifications exactes ci-dessous :
+1. Evolution préalable dans « Dossier personnel » (Conjoint / Partenaire de PACS) :
+
+* Dans l'onglet « Dossier personnel », déplace le champ `Situation familiale` dans la section dédiée à la famille / état civil en bas du formulaire (juste au-dessus de la section des enfants/personnes à charge).
+* Si la valeur sélectionnée pour `Situation familiale` est `Marié(e)` ou `Pacsé(e)`, fais apparaître dynamiquement un champ `Nom et prénom du conjoint / partenaire de PACS` (et stocke-le en base dans le dossier personnel). Si une autre situation est choisie, masque ce champ.
+
+2. Accès et modale de recherche de l'onglet « Protection sociale » :
+
+* Droits d'accès : Onglet strictement réservé aux collaborateurs du service RH et `RH_ADMIN` (visible dans la barre latérale du module ADP et sur la page d'accueil ADP).
+* Modale de recherche à l'ouverture : Dès qu'on clique sur « Protection sociale », ouvre au centre de l'écran exactement la même modale multicritère que sur « Contrat » et « Événement » (`N° période` contrat, `Matricule`, `Nom`, `Prénom`).
+* Rattachement à la période de contrat et continuité automatique :
+   * La protection sociale est rattachée à la période contractuelle du salarié.
+   * Lorsqu'un salarié change de période de contrat (renouvellement CDD, transformation CDD en CDI, avenant créant une nouvelle période), ses choix de Mutuelle et de Prévoyance en cours sont automatiquement reconduits sur la nouvelle période de contrat.
+
+3. Structure de l'écran « Protection sociale » (2 catégories segmentées + historique propre) :
+
+* Initialisation par défaut : Pour tous les salariés existants (et chaque nouvel entrant par défaut), initialise les deux couvertures en `Mutuelle : Adhérent — Standard` et `Prévoyance : Adhérent — Standard`.
+* Champ commun en tête : `Date d'effet` de la période d'adhésion en cours.
+* Catégorie 1 (en haut) : Mutuelle
+   * Champ `Mutuelle` (menu déroulant) : `Adhérent` ou `Non adhérent`.
+   * Si `Non adhérent` est sélectionné : Fait apparaître juste en dessous un menu déroulant `Motif de non-adhésion / dispense` avec 3 choix : `Autre couverture`, `Temps partiel`, `Suspendu`.
+   * Si `Adhérent` est sélectionné : Fait apparaître juste en dessous un menu déroulant `Contrat mutuelle` avec 4 choix :
+      1. `Standard`
+      2. `Standard avec option`
+      3. `Standard avec famille`
+      4. `Standard avec option et famille`
+   * Règle conditionnelle « Option » : Si `Standard avec option` ou `Standard avec option et famille` est sélectionné, affiche un menu déroulant supplémentaire `Choix de l'option` proposant `Option 1` ou `Option 2`.
+   * Règle conditionnelle « Famille » : Si `Standard avec famille` ou `Standard avec option et famille` est sélectionné, affiche une sous-section `Rattachement ayants droit (Famille)` permettant d'ajouter et sélectionner via des menus déroulants :
+      * Le conjoint / partenaire de PACS renseigné dans le Dossier personnel (affiché automatiquement s'il existe dans le dossier personnel).
+      * Un ou plusieurs enfants / personnes à charge parmi ceux enregistrés dans le Dossier personnel du salarié (possibilité d'ajouter plusieurs lignes de menus déroulants pour rattacher chaque enfant souhaité).
+* Catégorie 2 (segmentée plus bas sur la même page) : Prévoyance
+   * Séparée visuellement par une ligne / section dédiée en dessous de la Mutuelle.
+   * Champ `Prévoyance` (menu déroulant) : `Adhérent` ou `Non adhérent`.
+   * Si `Adhérent` est sélectionné : Fait apparaître juste en dessous un menu déroulant `Formule prévoyance` proposant `Standard` ou `Avancé`.
+
+4. Historique des périodes d'adhésion groupées en bas de page :
+
+* En bas de l'onglet « Protection sociale », affiche un tableau d'historique des périodes propres à la protection sociale (distinctes des périodes de contrat).
+* Règle de création de période groupée : Chaque modification enregistrée avec une nouvelle `Date d'effet` (qu'elle porte uniquement sur la Mutuelle, uniquement sur la Prévoyance, ou sur les deux) clôture la période d'adhésion précédente la veille de la nouvelle date d'effet et crée une nouvelle période d'adhésion groupée contenant l'état complet des deux couvertures (Mutuelle + Prévoyance), même si l'une des deux est restée identique.
+* Cliquer sur une ligne de période dans l'historique en bas de page affiche en lecture seule les paramètres de cette période.
+
+5. Affichage récapitulatif dans « Mon dossier » (vue salarié) :
+
+* Dans l'espace personnel « Mon dossier » accessible à tous les salariés, ajoute dans le carré / bloc « Identité » le récapitulatif en lecture seule des couvertures actives du collaborateur :
+   * Mutuelle : statut (ex. Adhérent — Standard avec option (Option 1), Adhérent — Standard avec famille, ou Non adhérent (Autre couverture)).
+   * Prévoyance : statut (ex. Adhérent — Standard, Adhérent — Avancé, ou Non adhérent).
+
+6. Base de données (`supabase/`) et cloisonnement :
+
+* Crée la migration SQL nécessaire dans `supabase/migrations/` (vérifie le dernier numéro de migration existant après un éventuel `git pull` pour éviter tout doublon) pour stocker les périodes d'adhésion mutuelle/prévoyance, les ayants droit rattachés et le champ conjoint du dossier personnel, en initialisant tous les salariés actifs en Mutuelle Standard et Prévoyance Standard.
+* Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** migration `0022_adp_protection_sociale.sql` (`conjoint_nom`, `adp_protection_periodes` groupées mutuelle + prévoyance, `adp_protection_ayants_droit`, initialisation Standard / Standard des salariés présents, déclencheur pour chaque nouvel entrant) ; `reglesProtection.ts`, `protection.ts`, `actionsProtection.ts` (correction ou nouvelle période close la veille).
+`GestionProtection.tsx` et pages `ProtectionSociale*` (modale commune, champs conditionnels, ayants droit, historique en lecture seule), bloc « Famille » + conjoint dans `GestionDossier.tsx`, récapitulatif dans « Mon dossier » (`DossierVue.tsx`) ; entrée « Protection sociale » ajoutée ensuite dans `menu.ts` (RH, RH_ADMIN) après accord explicite (« Oui, ajoute-la »).

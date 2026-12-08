@@ -11,3 +11,5 @@ export { default as DossiersPersonnelsRecherchePage, metadata as metadataDossier
 export { default as DossierPersonnelPage, generateMetadata as generateMetadataDossierPersonnel } from "./pages/DossierPersonnelPage";
 export { default as EvenementsRecherchePage, metadata as metadataEvenements } from "./pages/EvenementsRecherchePage";
 export { default as EvenementsPage, generateMetadata as generateMetadataEvenements } from "./pages/EvenementsPage";
+export { default as ProtectionSocialeRecherchePage, metadata as metadataProtectionSociale } from "./pages/ProtectionSocialeRecherchePage";
+export { default as ProtectionSocialePage, generateMetadata as generateMetadataProtectionSociale } from "./pages/ProtectionSocialePage";

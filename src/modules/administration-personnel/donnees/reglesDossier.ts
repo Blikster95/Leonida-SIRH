@@ -8,6 +8,8 @@ export const SITUATIONS = {
   DIVORCE: "Divorcé(e)",
   VEUF: "Veuf(ve)",
 } as const;
+/** Situations ouvrant la saisie du conjoint / partenaire de PACS. */
+export const avecConjoint = (situation: string) => situation === "MARIE" || situation === "PACSE";
 export const METHODES = { ESPECE: "Espèce", CHEQUE: "Chèque", RIB: "RIB" } as const;
 export const LIENS_URGENCE = ["Conjoint(e)", "Parent", "Enfant", "Frère / sœur", "Proche"];
 
@@ -21,6 +23,7 @@ export type ValeursDossier = {
   nom_jeune_fille: string;
   prenom: string;
   situation_familiale: string;
+  conjoint_nom: string;
   numero_secu: string;
   date_naissance: string;
   departement_naissance: string;
@@ -46,6 +49,7 @@ export const CHAMPS_DOSSIER = [
   "civilite",
   "nom_jeune_fille",
   "situation_familiale",
+  "conjoint_nom",
   "numero_secu",
   "departement_naissance",
   "ville_naissance",
@@ -89,6 +93,7 @@ export function normaliserDossier(v: ValeursDossier): ValeursDossier {
     iban: rib ? sansEspaces(t.iban).toUpperCase() : "",
     bic: rib ? sansEspaces(t.bic).toUpperCase() : "",
     nom_banque: rib ? t.nom_banque : "",
+    conjoint_nom: avecConjoint(t.situation_familiale) ? t.conjoint_nom : "",
   };
 }
 
@@ -104,7 +109,7 @@ function ibanValide(iban: string): boolean {
 const TELEPHONE = /^\+?[0-9 .()-]{6,20}$/;
 const LONGUEURS: Partial<Record<keyof ValeursDossier, number>> = {
   nom: 80, prenom: 80, nom_jeune_fille: 80, departement_naissance: 60, ville_naissance: 80, pays_naissance: 60,
-  adresse_1: 120, adresse_2: 120, ville: 80, urgence_nom: 120, urgence_lien: 60, nom_banque: 80, email_perso: 120,
+  adresse_1: 120, adresse_2: 120, ville: 80, urgence_nom: 120, urgence_lien: 60, conjoint_nom: 120, nom_banque: 80, email_perso: 120,
 };
 
 /** Erreurs par champ, sur des valeurs normalisées (objet vide = dossier valide). */

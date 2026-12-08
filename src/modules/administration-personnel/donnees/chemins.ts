@@ -7,3 +7,5 @@ export const CONTRATS = "/administration/contrats";
 export const DOSSIERS_PERSONNELS = "/administration/dossiers-personnels";
 /** Suivi des événements d'absence (service RH et RH_ADMIN) : modale de recherche, puis écran par salarié. */
 export const EVENEMENTS = "/administration/evenements";
+/** Mutuelle et prévoyance (service RH et RH_ADMIN) : modale de recherche, puis écran par salarié. */
+export const PROTECTION_SOCIALE = "/administration/protection-sociale";

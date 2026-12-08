@@ -40,8 +40,19 @@ function Alerte({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** `lienContrat` : lien vers la gestion contractuelle, fourni seulement aux profils autorisés (service RH, RH_ADMIN). */
-export function DossierVue({ d, lienContrat }: { d: Dossier; lienContrat?: string }) {
+/**
+ * `lienContrat` : lien vers la gestion contractuelle, fourni seulement aux profils autorisés (service RH, RH_ADMIN).
+ * `protection` : récapitulatif des couvertures actives, fourni par « Mon dossier » (undefined = non affiché).
+ */
+export function DossierVue({
+  d,
+  lienContrat,
+  protection,
+}: {
+  d: Dossier;
+  lienContrat?: string;
+  protection?: { mutuelle: string; prevoyance: string } | null;
+}) {
   const taux = Math.round(d.taux_temps_travail * 100);
   const aujourdhui = aujourdhuiParis();
   // Même calcul que l'onglet « Contrat » : date d'ancienneté prioritaire (manuelle, sinon embauche).
@@ -80,6 +91,12 @@ export function DossierVue({ d, lienContrat }: { d: Dossier; lienContrat?: strin
           <Champ libelle="Adresse e-mail">
             <a href={`mailto:${d.email}`} className="text-accent hover:underline">{d.email}</a>
           </Champ>
+          {protection !== undefined && (
+            <>
+              <Champ libelle="Mutuelle">{protection?.mutuelle ?? "Aucune adhésion en cours"}</Champ>
+              <Champ libelle="Prévoyance">{protection?.prevoyance ?? "Aucune adhésion en cours"}</Champ>
+            </>
+          )}
         </Champs>
       </Section>
 
