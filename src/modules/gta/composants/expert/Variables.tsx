@@ -9,6 +9,7 @@ import { ExportCsv, type LigneRecap } from "./ExportCsv";
 import { Filtres } from "./Filtres";
 import type { Filtres as TFiltres } from "./liens";
 import { Regularisation } from "./Regularisation";
+import { Repartition, type FamilleRepartition } from "./Repartition";
 
 const LIBELLES_SERVICES = Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.libelle]));
 const COLONNES = [
@@ -68,6 +69,20 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
   >;
   const avecVariables = recap.filter((l) => COLONNES.some((c) => l[c.cle] > 0)).length;
 
+  // Répartition par grande famille : tous les motifs d'absence comptent (y compris ceux sans colonne ci-dessous).
+  const parFamille = { cp: 0, rtt: 0, teletravail: 0, absences: 0 };
+  for (const d of demandes) {
+    if (!lignes.has(d.idCollaborateur) || d.type === "HEURES_SUP") continue;
+    const famille = d.type === "CP" ? "cp" : d.type === "RTT" ? "rtt" : d.type === "TELETRAVAIL" ? "teletravail" : "absences";
+    parFamille[famille] += joursOuvresDansMois(d, filtres.mois, fermetures);
+  }
+  const familles: FamilleRepartition[] = [
+    { cle: "cp", libelle: "Congés payés", jours: parFamille.cp },
+    { cle: "rtt", libelle: "RTT / JDR", jours: parFamille.rtt },
+    { cle: "teletravail", libelle: "Télétravail", jours: parFamille.teletravail },
+    { cle: "absences", libelle: "Arrêts maladie / autres absences", jours: parFamille.absences },
+  ];
+
   return (
     <div className="space-y-8">
       <section aria-labelledby="titre-recap" className="space-y-4">
@@ -84,6 +99,8 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
           <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
         </div>
         <Filtres vue="variables" filtres={filtres} services={services} libelles={LIBELLES_SERVICES} />
+
+        <Repartition familles={familles} heuresSup={totaux.heuresSup} mois={libelleMois(filtres.mois)} />
 
         <CarteVerre className="max-h-[32rem] overflow-auto">
           <table className="w-full border-separate border-spacing-0 text-sm">

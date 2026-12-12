@@ -55,7 +55,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
             eligibilites={eligibilites(profil)}
           />
         </div>
-        <Jauges soldes={soldes} repos={repos} />
+        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} />
       </section>
 
       <section aria-labelledby="titre-historique">

@@ -1501,3 +1501,18 @@ Validation : Vérifie uniquement la compilation TypeScript (`npx tsc --noEmit`) 
 
 **Résumé :** nouveau composant client `composants/RechercheHistorique.tsx` (recherche sans casse ni accents sur le motif, le commentaire et le motif de refus, pilules de statut avec compteurs, filtre par mois couvert par la période, « Réinitialiser »).
 `Historique.tsx` fournit les lignes rendues côté serveur à cette liste ; `FiltreHistorique.tsx` partage l'état de l'interrupteur des annulées par un contexte (au lieu du masquage CSS).
+
+## 58. 2026-12-12 — GTA : graphiques RH (répartition mensuelle et consommation CP / RTT)
+
+````text
+Périmètre : Travaille uniquement dans `src/modules/gta/` (interdiction de toucher aux autres dossiers) en respectant le thème existant.
+Besoin (Graphiques RH — Section 11 du cahier des charges) : Ajoute une visualisation graphique légère (SVG pur ou bibliothèque déjà présente dans `package.json`, sans lourde dépendance) compatible mode sombre/clair :
+
+1. Dans l'Espace Expert — Récapitulatif mensuel des variables : affiche un graphique de répartition du mois sélectionné montrant les volumes posés par grande famille (Congés Payés, RTT/JDR, Télétravail, Arrêts maladie/autres absences, Heures supplémentaires) avec légende, volume/pourcentage et infobulle au survol.
+2. Dans l'Espace Utilisateur (au niveau des jauges de compteurs) : ajoute un indicateur visuel compact de consommation comparant les jours consommés vs le solde restant sur la période en cours (CP et RTT/JDR).
+
+Validation : Vérifie uniquement `npx tsc --noEmit` et ESLint sans lancer de navigateur, sans capture d'écran et sans push (je teste moi-même sur `localhost:3000`).
+````
+
+**Résumé :** nouveaux `composants/expert/Repartition.tsx` (barre segmentée en jours par famille, légende volume / %, infobulle au survol et au focus, heures sup à part en heures) et `composants/StylesGraphiques.tsx` (palette sombre / clair validée daltonisme) ; branchement dans `expert/Variables.tsx`.
+`Jauges.tsx` : indicateur « consommé / restant » sous les jauges CP et RTT / JDR (période 1er juin → 31 mai, année civile pour les JDR), données passées par `EspaceUtilisateur.tsx`. Sans nouvelle dépendance.

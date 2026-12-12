@@ -1,8 +1,51 @@
 import { CalendarClock, Hourglass } from "lucide-react";
-import { formaterDate } from "../donnees/calendrier";
+import { compterJoursOuvres, formaterDate, versFermetures, type Fermetures, type JourFerme } from "../donnees/calendrier";
+import { aujourdhuiParis } from "../donnees/eligibilite";
 import type { EtatRepos } from "../donnees/repos";
-import { formaterNombre, type Soldes } from "../donnees/types";
+import { formaterNombre, type Demande, type Soldes, type TypeDemande } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
+import { StylesGraphiques } from "./StylesGraphiques";
+
+/** Jours consommés (demandes validées) sur la période en cours, comparés au solde restant. */
+type Consommation = { consommes: number; restants: number; debut: string; fin: string };
+
+/**
+ * Période en cours : CP et RTT sur la période de référence (1er juin N → 31 mai N+1) ;
+ * Jours de repos (forfait jours) sur l'année civile.
+ */
+function periodeEnCours(civile: boolean): { debut: string; fin: string } {
+  const jour = aujourdhuiParis();
+  const a = Number(jour.slice(0, 4));
+  if (civile) return { debut: `${a}-01-01`, fin: `${a}-12-31` };
+  const n = jour.slice(5) >= "06-01" ? a : a - 1;
+  return { debut: `${n}-06-01`, fin: `${n + 1}-05-31` };
+}
+
+/** Jours ouvrés des demandes validées du type, coupés aux bornes de la période (fériés et fermetures exclus). */
+function consommation(
+  demandes: Demande[],
+  type: TypeDemande,
+  restants: number,
+  periode: { debut: string; fin: string },
+  f: Fermetures,
+): Consommation {
+  let consommes = 0;
+  for (const d of demandes) {
+    if (d.type !== type || d.statut !== "VALIDEE" || d.dateFin < periode.debut || d.dateDebut > periode.fin) continue;
+    const coupeDebut = d.dateDebut < periode.debut;
+    const coupeFin = d.dateFin > periode.fin;
+    consommes += compterJoursOuvres(
+      {
+        dateDebut: coupeDebut ? periode.debut : d.dateDebut,
+        demiJourneeDebut: coupeDebut ? "JOURNEE" : d.demiJourneeDebut,
+        dateFin: coupeFin ? periode.fin : d.dateFin,
+        demiJourneeFin: coupeFin ? "JOURNEE" : d.demiJourneeFin,
+      },
+      f,
+    ).jours;
+  }
+  return { consommes, restants: Math.max(0, restants), ...periode };
+}
 
 type Jauge = {
   titre: string;
@@ -17,6 +60,8 @@ type Jauge = {
   detailAttente: string;
   /** Détail par tranche (RTT / JDR) : libellé, volume, validité. */
   details?: { libelle: string; valeur: number; note?: string }[];
+  /** CP et RTT / JDR : consommé sur la période en cours face au solde restant. */
+  consommation?: Consommation;
 };
 
 const somme = (xs: { solde: number }[]) => Math.round(xs.reduce((t, x) => t + x.solde, 0) * 100) / 100;
@@ -60,8 +105,20 @@ function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
  * déjà demandé. Récupération : la partie pleine est le solde acquis, la partie hachurée les heures supplémentaires
  * déclarées en attente de validation.
  */
-export function Jauges({ soldes: s, repos }: { soldes: Soldes; repos: EtatRepos }) {
+export function Jauges({
+  soldes: s,
+  repos,
+  demandes,
+  fermetures,
+}: {
+  soldes: Soldes;
+  repos: EtatRepos;
+  demandes: Demande[];
+  fermetures: readonly JourFerme[];
+}) {
+  const f = versFermetures(fermetures);
   const rttJdr = jaugeRepos(s, repos);
+  if (rttJdr) rttJdr.consommation = consommation(demandes, "RTT", s.rtt, periodeEnCours(repos.cycle === "JDR"), f);
   const jauges: Jauge[] = [
     {
       titre: "Congés payés",
@@ -71,6 +128,7 @@ export function Jauges({ soldes: s, repos }: { soldes: Soldes; repos: EtatRepos 
       total: s.cp,
       legende: `disponibles sur ${formaterNombre(s.cp)} j acquis`,
       detailAttente: "demandés",
+      consommation: consommation(demandes, "CP", s.cp, periodeEnCours(false), f),
     },
     ...(rttJdr ? [rttJdr] : []),
     {
@@ -130,6 +188,7 @@ function CarteJauge({ j }: { j: Jauge }) {
         </span>{" "}
         {j.detailAttente}
       </p>
+      {j.consommation && <IndicateurConsommation c={j.consommation} />}
       {j.details && j.details.length > 0 && (
         <dl className="mt-3 space-y-1 border-t border-bord pt-3 text-xs text-texte-2">
           {j.details.map((d) => (
@@ -147,5 +206,60 @@ function CarteJauge({ j }: { j: Jauge }) {
         </dl>
       )}
     </CarteVerre>
+  );
+}
+
+const COURT = { day: "numeric", month: "short", year: "numeric" } as const;
+
+/**
+ * Indicateur compact « consommé / restant » sur la période en cours : barre fine en deux segments
+ * (consommé en bleu de la palette des graphiques, restant en neutre, filet de 2 px entre eux), valeurs écrites.
+ */
+function IndicateurConsommation({ c }: { c: Consommation }) {
+  const base = c.consommes + c.restants;
+  const part = base > 0 ? (c.consommes / base) * 100 : 0;
+  const pct = `${formaterNombre(Math.round(part))} %`;
+  const periode = `du ${formaterDate(c.debut, COURT)} au ${formaterDate(c.fin, COURT)}`;
+  return (
+    <div className="gta-viz mt-3 border-t border-bord pt-3 text-xs text-texte-2">
+      <StylesGraphiques />
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span>Consommation de la période</span>
+        <span className="font-medium text-texte tabular-nums">{pct}</span>
+      </p>
+      <div
+        role="img"
+        aria-label={`Période ${periode} : ${formaterNombre(c.consommes)} j consommés, ${formaterNombre(c.restants)} j restants, soit ${pct} consommé`}
+        className="mt-1.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+      >
+        {base === 0 ? (
+          <span className="h-full w-full bg-surface-2" />
+        ) : (
+          <>
+            {c.consommes > 0 && (
+              <span
+                title={`${formaterNombre(c.consommes)} j consommés`}
+                className="h-full"
+                style={{ width: `${part}%`, backgroundColor: "var(--viz-1)" }}
+              />
+            )}
+            {c.restants > 0 && (
+              <span title={`${formaterNombre(c.restants)} j restants`} className="h-full flex-1 bg-bord-champ/60" />
+            )}
+          </>
+        )}
+      </div>
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2 rounded-sm" style={{ backgroundColor: "var(--viz-1)" }} />
+          <span className="font-medium text-texte">{formaterNombre(c.consommes)} j</span> consommés
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2 rounded-sm bg-bord-champ/60" />
+          <span className="font-medium text-texte">{formaterNombre(c.restants)} j</span> restants
+        </span>
+      </p>
+      <p className="mt-0.5">Période {periode}</p>
+    </div>
   );
 }
