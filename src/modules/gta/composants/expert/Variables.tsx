@@ -1,11 +1,13 @@
 import { History } from "lucide-react";
-import { nomPropre, SERVICES } from "@/core/auth/identite";
+import { nomPropre, PROFILS, SERVICES } from "@/core/auth/identite";
+import { utilisateurCourant } from "@/core/auth/session";
 import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
 import { formaterNombre, LIBELLES_COMPTEUR, type TypeDemande } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { ExportCsv, type LigneRecap } from "./ExportCsv";
+import { ExportPdf } from "./ExportPdf";
 import { Filtres } from "./Filtres";
 import type { Filtres as TFiltres } from "./liens";
 import { Regularisation } from "./Regularisation";
@@ -27,6 +29,13 @@ const COLONNE_DU_TYPE: Partial<Record<TypeDemande, "cp" | "rtt" | "maladie" | "a
   ABSENCE_NON_REMUNEREE: "anr",
   TELETRAVAIL: "teletravail",
 };
+/** Lundi de la semaine d'une date « AAAA-MM-JJ » (même format). */
+function lundiDe(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
 const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -34,33 +43,66 @@ const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "nu
  * récapitulatif par salarié avec export CSV, régularisation manuelle journalisée.
  */
 export async function Variables({ filtres, services, idManager }: { filtres: TFiltres; services: string[]; idManager: number | null }) {
-  const [equipe, demandes, regularisations, jours] = await Promise.all([
+  const [equipe, demandes, regularisations, jours, moi] = await Promise.all([
     lireEquipe(filtres.service, idManager),
     lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service, idManager),
     lireRegularisations(idManager),
     lireFermetures(),
+    utilisateurCourant(),
   ]);
+  // Auteur et périmètre imprimés dans l'export PDF (identité relue en base, jamais fournie par le navigateur).
+  const auteur = moi ? `${moi.prenom} ${nomPropre(moi.nom)} (${PROFILS[moi.role] ?? moi.role})` : "Utilisateur inconnu";
+  const perimetre = `${idManager === null ? "Toute l'entreprise" : "Mon équipe (subordonnés directs)"} · ${
+    filtres.service ? `Service : ${LIBELLES_SERVICES[filtres.service] ?? filtres.service}` : "Tous les services"
+  }`;
   const fermetures = versFermetures(jours);
   const { debut, fin } = bornesMois(filtres.mois);
 
   const lignes = new Map<number, LigneRecap>(
     equipe.map((s) => [
       s.id,
-      { id: s.id, nom: nomPropre(s.nom), prenom: s.prenom, service: s.codeService, cp: 0, rtt: 0, maladie: 0, anr: 0, teletravail: 0, heuresSup: 0 },
+      {
+        id: s.id,
+        nom: nomPropre(s.nom),
+        prenom: s.prenom,
+        service: s.codeService,
+        cp: 0,
+        rtt: 0,
+        maladie: 0,
+        anr: 0,
+        teletravail: 0,
+        heuresSup: 0,
+        autres: 0,
+        hs25: 0,
+        hs50: 0,
+      },
     ]),
   );
+  // Heures sup par salarié et par semaine (lundi), pour la ventilation 25 % / 50 %.
+  const hsParSemaine = new Map<string, number>();
   for (const d of demandes) {
     const l = lignes.get(d.idCollaborateur);
     if (!l) continue;
     // Heures supplémentaires : rattachées au mois de leur date de début.
     if (d.type === "HEURES_SUP") {
-      if (d.dateDebut >= debut && d.dateDebut <= fin) l.heuresSup += d.nbHeures ?? 0;
+      if (d.dateDebut >= debut && d.dateDebut <= fin) {
+        l.heuresSup += d.nbHeures ?? 0;
+        const cleSemaine = `${d.idCollaborateur}|${lundiDe(d.dateDebut)}`;
+        hsParSemaine.set(cleSemaine, (hsParSemaine.get(cleSemaine) ?? 0) + (d.nbHeures ?? 0));
+      }
       continue;
     }
     const cle = COLONNE_DU_TYPE[d.type];
-    // Motifs sans colonne dans ce récapitulatif (événements familiaux, formation…) : non repris pour l’instant.
-    if (!cle) continue;
-    l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
+    // Motifs sans colonne dans ce tableau (événements familiaux, formation…) : repris dans « autres » (export PDF).
+    if (!cle) l.autres += joursOuvresDansMois(d, filtres.mois, fermetures);
+    else l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
+  }
+  // Paramétrage par défaut (Espace Paramétrage) : 25 % de la 36e à la 43e heure, soit les 8 premières heures sup
+  // de la semaine ; 50 % à partir de la 44e.
+  for (const [cleSemaine, heures] of hsParSemaine) {
+    const l = lignes.get(Number(cleSemaine.split("|")[0]))!;
+    l.hs25 += Math.min(heures, 8);
+    l.hs50 += Math.max(0, heures - 8);
   }
   const recap = [...lignes.values()];
   const totaux = Object.fromEntries(COLONNES.map((c) => [c.cle, recap.reduce((t, l) => t + l[c.cle], 0)])) as Record<
@@ -96,7 +138,10 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
               {avecVariables > 1 ? "s" : ""} sur {recap.length} avec des variables.
             </p>
           </div>
-          <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportPdf lignes={recap} familles={familles} mois={filtres.mois} perimetre={perimetre} auteur={auteur} />
+            <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
+          </div>
         </div>
         <Filtres vue="variables" filtres={filtres} services={services} libelles={LIBELLES_SERVICES} />
 

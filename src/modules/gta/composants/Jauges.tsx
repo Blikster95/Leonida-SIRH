@@ -7,13 +7,13 @@ import { CarteVerre } from "./CarteVerre";
 import { StylesGraphiques } from "./StylesGraphiques";
 
 /** Jours consommés (demandes validées) sur la période en cours, comparés au solde restant. */
-type Consommation = { consommes: number; restants: number; debut: string; fin: string };
+export type Consommation = { consommes: number; restants: number; debut: string; fin: string };
 
 /**
  * Période en cours : CP et RTT sur la période de référence (1er juin N → 31 mai N+1) ;
  * Jours de repos (forfait jours) sur l'année civile.
  */
-function periodeEnCours(civile: boolean): { debut: string; fin: string } {
+export function periodeEnCours(civile: boolean): { debut: string; fin: string } {
   const jour = aujourdhuiParis();
   const a = Number(jour.slice(0, 4));
   if (civile) return { debut: `${a}-01-01`, fin: `${a}-12-31` };
@@ -22,7 +22,7 @@ function periodeEnCours(civile: boolean): { debut: string; fin: string } {
 }
 
 /** Jours ouvrés des demandes validées du type, coupés aux bornes de la période (fériés et fermetures exclus). */
-function consommation(
+export function consommation(
   demandes: Demande[],
   type: TypeDemande,
   restants: number,

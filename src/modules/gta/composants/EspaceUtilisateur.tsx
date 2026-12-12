@@ -1,25 +1,103 @@
+import { nomPropre, service } from "@/core/auth/identite";
+import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
 import { eligibilites } from "../donnees/eligibilite";
-import { disponible, lireDemandes, lireFavoris, lireProfilEligibilite, lireSoldes } from "../donnees/lecture";
+import {
+  disponible,
+  lireDemandes,
+  lireFavoris,
+  lireIdentiteReleve,
+  lireProfilEligibilite,
+  lireSoldes,
+  type IdentiteReleve,
+} from "../donnees/lecture";
 import { lireFermetures } from "../donnees/parametrage";
-import { lireRepos, synchroniserReposSeul } from "../donnees/repos";
-import { formaterNombre } from "../donnees/types";
+import { lireRepos, synchroniserReposSeul, type EtatRepos } from "../donnees/repos";
+import { formaterNombre, type Demande, type Soldes } from "../donnees/types";
 import { Historique } from "./Historique";
-import { Jauges } from "./Jauges";
+import { consommation, Jauges, periodeEnCours } from "./Jauges";
 import { NouvelleDemande } from "./NouvelleDemande";
 import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur";
+import { ReleveGta, type CompteurReleve, type DonneesReleve } from "./ReleveGta";
+
+const CYCLES: Record<string, string> = { "35H": "35H", "39H": "39H", FORFAIT_JOURS: "Forfait jours" };
+const JJMMAAAA = { day: "2-digit", month: "2-digit", year: "numeric" } as const;
+const periodeCourte = (p: { debut: string; fin: string }) => `${formaterDate(p.debut, JJMMAAAA)} au ${formaterDate(p.fin, JJMMAAAA)}`;
+
+/** Données imprimées sur le relevé GTA : identité, cycle et compteurs calculés comme les jauges. */
+function donneesReleve(
+  id: IdentiteReleve,
+  s: Soldes,
+  repos: EtatRepos,
+  demandes: Demande[],
+  jours: readonly JourFerme[],
+): DonneesReleve {
+  const f = versFermetures(jours);
+  const pCp = periodeEnCours(false);
+  const pRepos = periodeEnCours(repos.cycle === "JDR");
+  const compteurs: CompteurReleve[] = [
+    {
+      libelle: "Congés payés",
+      unite: "j",
+      solde: s.cp,
+      attente: s.enAttente.cp,
+      disponible: s.cp - s.enAttente.cp,
+      consommes: consommation(demandes, "CP", s.cp, pCp, f).consommes,
+      periode: periodeCourte(pCp),
+    },
+  ];
+  if (repos.droits)
+    compteurs.push({
+      libelle: repos.cycle === "JDR" ? "Jours de repos (JDR)" : "RTT",
+      unite: "j",
+      solde: s.rtt,
+      attente: s.enAttente.rtt,
+      disponible: s.rtt - s.enAttente.rtt,
+      consommes: consommation(demandes, "RTT", s.rtt, pRepos, f).consommes,
+      periode: periodeCourte(pRepos),
+    });
+  if (s.cet > 0 || s.enAttente.cet > 0)
+    compteurs.push({ libelle: "Compte épargne-temps (CET)", unite: "j", solde: s.cet, attente: s.enAttente.cet, disponible: s.cet - s.enAttente.cet });
+  compteurs.push({
+    libelle: "Récupération",
+    unite: "h",
+    solde: s.recupHeures,
+    attente: s.enAttente.heuresSup,
+    disponible: s.recupHeures,
+  });
+
+  return {
+    matricule: id.id,
+    nomComplet: `${id.prenom} ${nomPropre(id.nom)}`,
+    service: service(id.codeService).libelle,
+    cycle: id.cycle ? `${CYCLES[id.cycle] ?? id.cycle}${id.libelleCycle ? ` (${id.libelleCycle})` : ""}` : "Non renseigné",
+    tempsTravail: `${formaterNombre(s.tauxTempsTravail * 100)} %`,
+    dateEntree: id.dateEntree,
+    compteurs,
+    tranches: repos.tranches.map((t) => ({
+      libelle:
+        t.compteur === "JDR"
+          ? `JDR ${t.periodeDebut.slice(0, 4)}`
+          : `RTT ${t.enCours ? "En cours (N)" : "Acquis (N-1)"}, période ${t.periodeDebut.slice(0, 4)}-${t.periodeFin.slice(0, 4)}`,
+      solde: t.solde,
+      validite: `jusqu'au ${formaterDate(t.expireLe, JJMMAAAA)}`,
+    })),
+  };
+}
 
 /** Onglet par défaut : soldes du salarié connecté, nouvelle demande, historique personnel et planning. */
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   // Compteurs RTT / JDR recalculés d'après les périodes de contrat ADP (acquisitions, bascule, péremption).
   await synchroniserReposSeul({ ids: [idCollaborateur] });
-  const [soldes, demandes, fermetures, profil, repos] = await Promise.all([
+  const [soldes, demandes, fermetures, profil, repos, identite] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
     lireProfilEligibilite(idCollaborateur),
     lireRepos(idCollaborateur),
+    lireIdentiteReleve(idCollaborateur),
   ]);
-  if (!soldes || !profil) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
+  if (!soldes || !profil || !identite) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
+  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
 
@@ -47,13 +125,16 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
               {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
             </p>
           </div>
-          <NouvelleDemande
-            disponible={disponible(soldes)}
-            existantes={actives}
-            fermetures={fermetures}
-            favoris={favoris}
-            eligibilites={eligibilites(profil)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ReleveGta releve={releve} demandes={demandes} />
+            <NouvelleDemande
+              disponible={disponible(soldes)}
+              existantes={actives}
+              fermetures={fermetures}
+              favoris={favoris}
+              eligibilites={eligibilites(profil)}
+            />
+          </div>
         </div>
         <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} />
       </section>

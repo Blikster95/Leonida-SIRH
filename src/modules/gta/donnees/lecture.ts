@@ -130,3 +130,27 @@ export const disponible = (s: Soldes): Disponible => ({
   CET: s.cet - s.enAttente.cet,
   RECUP: s.recupHeures - s.enAttente.recup,
 });
+
+/** Identité imprimée sur le relevé GTA, lue dans la table centrale (`public.collaborateurs`). */
+export type IdentiteReleve = {
+  id: number;
+  nom: string;
+  prenom: string;
+  codeService: string;
+  /** Code du cycle (« 35H », « 39H », « FORFAIT_JOURS »…) et libellé du paramétrage. */
+  cycle: string | null;
+  libelleCycle: string | null;
+  dateEntree: string | null;
+};
+
+export async function lireIdentiteReleve(idCollaborateur: number, q: Requeteur = db()): Promise<IdentiteReleve | null> {
+  const { rows } = await q.query<IdentiteReleve>(
+    `select c.id_collaborateur as id, c.nom, c.prenom, c.code_service as "codeService",
+            c.cycle_travail as cycle, g.libelle as "libelleCycle", c.date_embauche::text as "dateEntree"
+       from public.collaborateurs c
+       left join public.gta_cycles_travail g on g.code = c.cycle_travail
+      where c.id_collaborateur = $1`,
+    [idCollaborateur],
+  );
+  return rows[0] ?? null;
+}

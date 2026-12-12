@@ -1516,3 +1516,19 @@ Validation : Vérifie uniquement `npx tsc --noEmit` et ESLint sans lancer de nav
 
 **Résumé :** nouveaux `composants/expert/Repartition.tsx` (barre segmentée en jours par famille, légende volume / %, infobulle au survol et au focus, heures sup à part en heures) et `composants/StylesGraphiques.tsx` (palette sombre / clair validée daltonisme) ; branchement dans `expert/Variables.tsx`.
 `Jauges.tsx` : indicateur « consommé / restant » sous les jauges CP et RTT / JDR (période 1er juin → 31 mai, année civile pour les JDR), données passées par `EspaceUtilisateur.tsx`. Sans nouvelle dépendance.
+
+## 59. 2026-12-12 — GTA : exports PDF (récapitulatif mensuel et relevé individuel)
+
+````text
+C’est testé et validé sur localhost:3000 ! Commite ces 6 fichiers en local (sans push), puis réalise cette dernière évolution :
+Périmètre : Travaille uniquement dans `src/modules/gta/` (installe `jspdf` + `jspdf-autotable` si aucune bibliothèque PDF n'est déjà dans `package.json`, sans toucher aux autres dossiers).
+Besoin (Export PDF obligatoire — Section 11 du cahier des charges) : Ajoute deux exports PDF propres et bien mis en page (en-tête Leonida People Platform, date d'édition, auteur, tableaux lisibles) :
+
+1. Côté Expert (Manager / RH) — Récapitulatif mensuel des variables : ajoute un bouton « Exporter PDF » juste à côté du bouton « Exporter CSV » existant, générant le récapitulatif du mois et du périmètre sélectionnés (synthèse des volumes + tableau complet des collaborateurs avec CP, RTT/JDR, maladie/absences, heures sup 25%/50% et ligne de totaux).
+2. Côté Collaborateur — Espace Utilisateur : ajoute un bouton « Télécharger mon relevé GTA (PDF) » générant une attestation individuelle avec l'identité du salarié, son service, son cycle de travail (`35H`, `39H`, `Forfait jours`), l'état actuel de ses compteurs et l'historique de ses demandes.
+
+Validation : Vérifie uniquement `npx tsc --noEmit` et ESLint sans lancer de navigateur, sans capture d'écran et sans push (je testerai le téléchargement des deux PDF sur `localhost:3000`)
+````
+
+**Résumé :** commit local des graphiques RH, puis installation de `jspdf` et `jspdf-autotable` (`package.json`, `package-lock.json`) ; mise en page commune `composants/pdf/miseEnPage.ts` (bandeau, date d'édition, auteur, pieds de page numérotés), `expert/ExportPdf.tsx` à côté de l'export CSV (synthèse + tableau, HS 25 % / 50 % ventilées par semaine).
+`ReleveGta.tsx` et `donnees/lecture.ts` (`lireIdentiteReleve`) : relevé individuel (identité, service, cycle, compteurs et tranches RTT / JDR, historique) ; `Variables.tsx`, `ExportCsv.tsx` (champs `autres`, `hs25`, `hs50`), `Jauges.tsx` et `EspaceUtilisateur.tsx` adaptés.
