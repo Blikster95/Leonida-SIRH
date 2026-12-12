@@ -7,9 +7,16 @@ import { TYPES_DEMANDE, type TypeDemande } from "./types";
 
 /**
  * Données de la table centrale utiles au filtrage : `type_contrat`, `date_anciennete` (date d'ancienneté ADP), solde CET réel
- * et droits RTT / JDR (cycle de travail à RTT ou forfait jours, ou reliquat ; false en temps plein 35h).
+ * droits RTT / JDR (cycle de travail à RTT ou forfait jours, ou reliquat ; false en temps plein 35h)
+ * et `forfaitJours` (cycle de travail actuel de type forfait jours : `gta_cycles_travail.est_forfait_jours`).
  */
-export type ProfilEligibilite = { typeContrat: string; dateAnciennete: string; soldeCet: number; droitsRepos: boolean };
+export type ProfilEligibilite = {
+  typeContrat: string;
+  dateAnciennete: string;
+  soldeCet: number;
+  droitsRepos: boolean;
+  forfaitJours: boolean;
+};
 
 /** ACTIF : sélectionnable ; DESACTIVE : affiché grisé avec sa raison ; MASQUE : absent de la liste. */
 export type Eligibilite = { etat: "ACTIF" } | { etat: "DESACTIVE"; raison: string } | { etat: "MASQUE" };
@@ -33,6 +40,8 @@ const ANCIENNETE_REQUISE: readonly TypeDemande[] = ["BILAN_COMPETENCES", "PROCHE
 
 export const RAISON_ANCIENNETE = "Requiert 1 an d'ancienneté";
 export const RAISON_CET = "Solde CET à 0 j";
+/** Forfait jours : le temps de travail se décompte en jours, sans régime d'heures supplémentaires. */
+export const RAISON_FORFAIT_JOURS = "Les salariés en forfait jours ne sont pas soumis au régime des heures supplémentaires";
 
 /** Au moins 12 mois révolus depuis la date d'ancienneté (« AAAA-MM-JJ »), à la date `aujourdhui` (même format). */
 export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boolean {
@@ -46,13 +55,18 @@ export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boo
 /** Date du jour à Paris (« AAAA-MM-JJ »), référence du calcul d'ancienneté. */
 export const aujourdhuiParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
-/** Règles par ordre de priorité : cycle sans RTT / JDR (masqué), contrat (masqué), ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé). */
+/**
+ * Règles par ordre de priorité : cycle sans RTT / JDR (masqué), contrat (masqué), heures supplémentaires en forfait jours (grisé),
+ * ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé).
+ */
 export function eligibilite(t: TypeDemande, p: ProfilEligibilite, aujourdhui: string): Eligibilite {
   const stagiaire = estStagiaire(p);
   // Temps plein 35h : ni RTT ni JDR, le motif n'est pas proposé.
   if (t === "RTT" && !p.droitsRepos) return { etat: "MASQUE" };
   if (t === "CONTRAT_ECOLE" && !estAlternant(p)) return { etat: "MASQUE" };
   if (stagiaire && INTERDITS_STAGIAIRE.includes(t)) return { etat: "MASQUE" };
+  // Forfait jours : motif affiché grisé, avec l'explication, plutôt que masqué.
+  if (t === "HEURES_SUP" && p.forfaitJours) return { etat: "DESACTIVE", raison: RAISON_FORFAIT_JOURS };
   if (ANCIENNETE_REQUISE.includes(t) && !aUnAnAnciennete(p.dateAnciennete, aujourdhui))
     return stagiaire ? { etat: "MASQUE" } : { etat: "DESACTIVE", raison: RAISON_ANCIENNETE };
   if (t === "CET" && p.soldeCet <= 0) return { etat: "DESACTIVE", raison: RAISON_CET };
@@ -68,6 +82,8 @@ export const estActif = (e: Eligibilites, t: TypeDemande) => e[t].etat === "ACTI
 /** Message d'erreur serveur pour un motif non éligible (null s'il l'est). */
 export function erreurEligibilite(e: Eligibilite, libelle: string): string | null {
   if (e.etat === "MASQUE") return `Le motif « ${libelle} » n'est pas ouvert à votre type de contrat.`;
+  // La raison du forfait jours est déjà une phrase complète : elle est renvoyée telle quelle.
+  if (e.etat === "DESACTIVE" && e.raison === RAISON_FORFAIT_JOURS) return `${e.raison}.`;
   if (e.etat === "DESACTIVE") return `Le motif « ${libelle} » est indisponible (${e.raison}).`;
   return null;
 }

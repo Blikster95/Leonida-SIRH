@@ -97,13 +97,15 @@ export async function lireSoldes(idCollaborateur: number, q: Requeteur = db()): 
  * solde CET réel (0 sans ligne dans `gta_compteurs_cet`).
  */
 export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteur = db()): Promise<ProfilEligibilite | null> {
-  const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; cet: string; repos: boolean }>(
+  const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; cet: string; repos: boolean; forfait: boolean }>(
     `select c.type_contrat, coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, coalesce(e.solde_jours_cet, 0) as cet,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle encore utilisable.
             (coalesce(g.rtt_annuels, 0) > 0
              or exists (select 1 from public.gta_compteurs_repos r
                          where r.id_collaborateur = c.id_collaborateur and r.perdu is null
-                           and r.acquis + r.ajustement - r.consomme > 0)) as repos
+                           and r.acquis + r.ajustement - r.consomme > 0)) as repos,
+            -- Forfait jours : pas de régime d'heures supplémentaires.
+            coalesce(g.est_forfait_jours, false) as forfait
        from public.collaborateurs c
        left join public.gta_compteurs_cet e on e.id_collaborateur = c.id_collaborateur
        left join public.gta_cycles_travail g on g.code = c.cycle_travail
@@ -111,7 +113,15 @@ export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteu
     [idCollaborateur],
   );
   const l = rows[0];
-  return l ? { typeContrat: l.type_contrat, dateAnciennete: l.date_anciennete, soldeCet: Number(l.cet), droitsRepos: l.repos } : null;
+  return l
+    ? {
+        typeContrat: l.type_contrat,
+        dateAnciennete: l.date_anciennete,
+        soldeCet: Number(l.cet),
+        droitsRepos: l.repos,
+        forfaitJours: l.forfait,
+      }
+    : null;
 }
 
 /** Motifs favoris du collaborateur (favoris par défaut adaptés à son profil s'il n'a rien enregistré). */

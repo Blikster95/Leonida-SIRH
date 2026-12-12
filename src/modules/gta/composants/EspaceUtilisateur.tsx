@@ -23,13 +23,17 @@ const CYCLES: Record<string, string> = { "35H": "35H", "39H": "39H", FORFAIT_JOU
 const JJMMAAAA = { day: "2-digit", month: "2-digit", year: "numeric" } as const;
 const periodeCourte = (p: { debut: string; fin: string }) => `${formaterDate(p.debut, JJMMAAAA)} au ${formaterDate(p.fin, JJMMAAAA)}`;
 
-/** Données imprimées sur le relevé GTA : identité, cycle et compteurs calculés comme les jauges. */
+/**
+ * Données imprimées sur le relevé GTA : identité, cycle et compteurs calculés comme les jauges.
+ * `recuperation` à false (forfait jours) : pas de ligne Récupération, comme à l'écran.
+ */
 function donneesReleve(
   id: IdentiteReleve,
   s: Soldes,
   repos: EtatRepos,
   demandes: Demande[],
   jours: readonly JourFerme[],
+  recuperation: boolean,
 ): DonneesReleve {
   const f = versFermetures(jours);
   const pCp = periodeEnCours(false);
@@ -57,13 +61,14 @@ function donneesReleve(
     });
   if (s.cet > 0 || s.enAttente.cet > 0)
     compteurs.push({ libelle: "Compte épargne-temps (CET)", unite: "j", solde: s.cet, attente: s.enAttente.cet, disponible: s.cet - s.enAttente.cet });
-  compteurs.push({
-    libelle: "Récupération",
-    unite: "h",
-    solde: s.recupHeures,
-    attente: s.enAttente.heuresSup,
-    disponible: s.recupHeures,
-  });
+  if (recuperation)
+    compteurs.push({
+      libelle: "Récupération",
+      unite: "h",
+      solde: s.recupHeures,
+      attente: s.enAttente.heuresSup,
+      disponible: s.recupHeures,
+    });
 
   return {
     matricule: id.id,
@@ -97,7 +102,9 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
     lireIdentiteReleve(idCollaborateur),
   ]);
   if (!soldes || !profil || !identite) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
-  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures);
+  // Forfait jours : ni heures supplémentaires ni repos compensateur en heures, le compteur Récupération est masqué.
+  const recuperation = !profil.forfaitJours;
+  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
 
@@ -136,7 +143,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
             />
           </div>
         </div>
-        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} />
+        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} />
       </section>
 
       <section aria-labelledby="titre-historique">

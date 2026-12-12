@@ -103,18 +103,21 @@ function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
  * Jauges en dégradé signature : CP, RTT / JDR (masquée en temps plein 35h) et récupération. CP et RTT / JDR :
  * la barre entière est le solde acquis, la partie pleine ce qui reste disponible, la partie hachurée ce qui est
  * déjà demandé. Récupération : la partie pleine est le solde acquis, la partie hachurée les heures supplémentaires
- * déclarées en attente de validation.
+ * déclarées en attente de validation. `recuperation` à false (forfait jours, sans heures supplémentaires ni
+ * repos compensateur en heures) : la jauge Récupération n'est pas affichée.
  */
 export function Jauges({
   soldes: s,
   repos,
   demandes,
   fermetures,
+  recuperation,
 }: {
   soldes: Soldes;
   repos: EtatRepos;
   demandes: Demande[];
   fermetures: readonly JourFerme[];
+  recuperation: boolean;
 }) {
   const f = versFermetures(fermetures);
   const rttJdr = jaugeRepos(s, repos);
@@ -131,15 +134,19 @@ export function Jauges({
       consommation: consommation(demandes, "CP", s.cp, periodeEnCours(false), f),
     },
     ...(rttJdr ? [rttJdr] : []),
-    {
-      titre: "Récupération",
-      unite: "h",
-      valeur: s.recupHeures,
-      attente: s.enAttente.heuresSup,
-      total: s.recupHeures + s.enAttente.heuresSup,
-      legende: "acquises",
-      detailAttente: "d'heures sup à valider",
-    },
+    ...(recuperation
+      ? [
+          {
+            titre: "Récupération",
+            unite: "h",
+            valeur: s.recupHeures,
+            attente: s.enAttente.heuresSup,
+            total: s.recupHeures + s.enAttente.heuresSup,
+            legende: "acquises",
+            detailAttente: "d'heures sup à valider",
+          } satisfies Jauge,
+        ]
+      : []),
   ];
 
   return (

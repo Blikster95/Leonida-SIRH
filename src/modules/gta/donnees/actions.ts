@@ -77,7 +77,7 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
       lireProfilEligibilite(u.id, client),
     ]);
     if (!soldes || !profil) throw new Error("Salarié introuvable dans la table centrale");
-    // Éligibilité relue en base (contrat, ancienneté, solde CET) : un motif masqué ou grisé dans la modale est refusé.
+    // Éligibilité relue en base (contrat, ancienneté, solde CET, forfait jours sans heures sup) : un motif masqué ou grisé dans la modale est refusé.
     const refus = erreurEligibilite(eligibilite(d.type, profil, aujourdhuiParis()), LIBELLES_TYPE[d.type]);
     if (refus) {
       await client.query("rollback");

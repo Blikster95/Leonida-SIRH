@@ -1532,3 +1532,35 @@ Validation : Vérifie uniquement `npx tsc --noEmit` et ESLint sans lancer de nav
 
 **Résumé :** commit local des graphiques RH, puis installation de `jspdf` et `jspdf-autotable` (`package.json`, `package-lock.json`) ; mise en page commune `composants/pdf/miseEnPage.ts` (bandeau, date d'édition, auteur, pieds de page numérotés), `expert/ExportPdf.tsx` à côté de l'export CSV (synthèse + tableau, HS 25 % / 50 % ventilées par semaine).
 `ReleveGta.tsx` et `donnees/lecture.ts` (`lireIdentiteReleve`) : relevé individuel (identité, service, cycle, compteurs et tranches RTT / JDR, historique) ; `Variables.tsx`, `ExportCsv.tsx` (champs `autres`, `hs25`, `hs50`), `Jauges.tsx` et `EspaceUtilisateur.tsx` adaptés.
+
+## 60. 2026-12-12 — GTA : forfait jours sans heures supplémentaires et nettoyage des données de démo
+
+````text
+Annule la modification précédente et applique une vraie règle métier droit social à la place :
+
+1. **Rollback complet :**
+   - Remets Pierre Blanc (matricule 1044) sur son cycle d'origine (« Forfait jours (Forfait 218 jours) ») dans `collaborateurs` et `adp_periodes_contrat`, supprime la migration `0026_gta_demo_pierre_blanc.sql` et annule l'entrée n° 60 dans `HISTORIQUE_PROMPTS.md`.
+   - Supprime uniquement sa demande d'heures supplémentaires du 8 déc. 2026 (incompatible avec son forfait jours) et nettoie juste le commentaire de test (« test : poser des jours alors que le 25 est un jour férié ») sur sa demande de CP du 21 au 25 déc. 2026 via une migration propre dédiée au nettoyage des données de démo.
+
+2. **Règle métier GTA (Forfait jours = pas d'heures supplémentaires) :**
+   - Dans le module GTA (`src/modules/gta/`), ajoute un contrôle d'éligibilité (UI dans le formulaire « Nouvelle demande » + validation côté serveur) qui masque ou bloque le motif « Heures supplémentaires » dès que le cycle de travail du collaborateur connecté est de type « Forfait jours » (avec un message explicatif clair : *« Les salariés en forfait jours ne sont pas soumis au régime des heures supplémentaires »*).
+
+Validation : Lance uniquement `npx tsc --noEmit` et ESLint sans ouvrir de navigateur et sans push.
+````
+
+**Résumé :** rollback de la migration 0026 précédente (Pierre Blanc remis en `FORFAIT_JOURS`) ; nouvelle migration `0026_gta_nettoyage_demo.sql` (suppression de sa demande HS du 08/12/2026, commentaire de test vidé sur ses CP du 21 au 25/12/2026).
+`donnees/eligibilite.ts` (`forfaitJours`, `RAISON_FORFAIT_JOURS`) et `donnees/lecture.ts` (`est_forfait_jours` du cycle) : motif « Heures supplémentaires » grisé avec l'explication dans la modale et refusé par `creerDemande`.
+
+**Complément (même jour) — compteur « Récupération » masqué en forfait jours :**
+
+````text
+Dans le module GTA (`src/modules/gta/`), adapte l'affichage du compteur « Récupération » selon le cycle de travail du collaborateur :
+1. Sur l'interface « Mes compteurs » (Espace Utilisateur) et dans l'export PDF « Relevé individuel GTA », masque complètement la carte et la ligne « Récupération » dès que le collaborateur est en cycle `FORFAIT_JOURS` (puisqu'il n'est pas soumis aux heures supplémentaires ni au repos compensateur en heures).
+2. Conserve l'affichage normal du compteur « Récupération » pour tous les autres cycles de travail (cycles horaires), et garde la carte « Heures supplémentaires » grisée avec son message explicatif dans la modale « Nouvelle demande ».
+3. Mets à jour l'entrée n° 60 dans `HISTORIQUE_PROMPTS.md`.
+
+Validation : Lance uniquement `npx tsc --noEmit` et ESLint sans ouvrir de navigateur et sans push.
+````
+
+**Résumé :** `composants/Jauges.tsx` (prop `recuperation`) et `composants/EspaceUtilisateur.tsx` (`donneesReleve`) : carte et ligne PDF « Récupération » masquées si le cycle est un forfait jours (`profil.forfaitJours`).
+Affichage inchangé pour les cycles horaires ; la carte « Heures supplémentaires » reste grisée avec son message dans la modale.

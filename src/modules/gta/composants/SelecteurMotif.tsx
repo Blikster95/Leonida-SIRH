@@ -153,7 +153,7 @@ export function ChoixPresence({
   ...favoris
 }: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris & PropsEligibilite) {
   const id = useId();
-  // Heures supplémentaires masquées pour un stagiaire.
+  // Heures supplémentaires masquées pour un stagiaire, grisées avec leur explication en forfait jours.
   const cartes = PRESENCE.filter(({ type }) => eligibilites[type].etat !== "MASQUE");
   return (
     <fieldset>
