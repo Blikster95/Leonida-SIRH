@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { supprimerDemande } from "../donnees/actions";
 
+const AnnuleesVisibles = createContext(false);
+
+/** État de l'interrupteur « Afficher les demandes annulées », lu par la liste filtrable. */
+export const useAnnuleesVisibles = () => useContext(AnnuleesVisibles);
+
 /**
  * Titre « Mes demandes » et interrupteur « Afficher les demandes annulées (N) ». Les demandes annulées restent
- * dans la page (piste d'audit) : la liste les masque par CSS tant que l'interrupteur est éteint
- * (`data-masquer-annulees` sur le conteneur, `in-data-masquer-annulees:hidden` sur chaque ligne annulée).
+ * dans la page (piste d'audit) : la liste filtrable (`RechercheHistorique`) les masque tant que l'interrupteur
+ * est éteint, d'après `useAnnuleesVisibles`.
  */
 export function FiltreAnnulees({ nombre, children }: { nombre: number; children: React.ReactNode }) {
   const [afficher, setAfficher] = useState(false);
   return (
-    <div data-masquer-annulees={afficher ? undefined : ""}>
+    <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id="titre-historique" className="font-titre text-xl font-semibold">
           Mes demandes
@@ -42,7 +47,7 @@ export function FiltreAnnulees({ nombre, children }: { nombre: number; children:
           </button>
         )}
       </div>
-      {children}
+      <AnnuleesVisibles.Provider value={afficher}>{children}</AnnuleesVisibles.Provider>
     </div>
   );
 }

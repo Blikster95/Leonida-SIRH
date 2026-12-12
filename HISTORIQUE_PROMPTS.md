@@ -1484,3 +1484,20 @@ push
 
 **Résumé :** mise à jour depuis `origin/main` (2 commits ADP), renumérotation des migrations Recrutement (0023 à 0025) et des entrées d'historique (53 à 55) pour éviter les doublons.
 Commit du module `src/modules/recrutement/` et des migrations, puis push sur `origin/main`.
+
+## 57. 2026-12-12 — GTA : recherche et filtres rapides dans « Mes demandes »
+
+````text
+Périmètre : Travaille uniquement dans `src/modules/gta/` (interdiction de toucher aux autres dossiers) en respectant le thème existant.
+Besoin (Lot 1 — Historique « Mes demandes ») : Ajoute une barre compacte de recherche et filtrage rapide au-dessus de la liste des demandes :
+
+1. Recherche instantanée par motif ou commentaire.
+2. Pilules de statut cliquables (`Toutes`, `En attente`, `Validées`, `Refusées`) avec compteur dynamique (en gardant la section dépliable séparée pour les annulées).
+3. Filtre par mois (liste déroulante des mois disponibles + option Tous les mois).
+4. Bouton « Réinitialiser » affiché uniquement lorsqu'au moins un filtre est actif.
+
+Validation : Vérifie uniquement la compilation TypeScript (`npx tsc --noEmit`) sans lancer de navigateur, sans capture d'écran et sans push (je teste moi-même sur `localhost:3000`).
+````
+
+**Résumé :** nouveau composant client `composants/RechercheHistorique.tsx` (recherche sans casse ni accents sur le motif, le commentaire et le motif de refus, pilules de statut avec compteurs, filtre par mois couvert par la période, « Réinitialiser »).
+`Historique.tsx` fournit les lignes rendues côté serveur à cette liste ; `FiltreHistorique.tsx` partage l'état de l'interrupteur des annulées par un contexte (au lieu du masquage CSS).
