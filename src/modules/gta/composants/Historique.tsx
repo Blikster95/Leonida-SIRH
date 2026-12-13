@@ -37,17 +37,14 @@ const DEPOSE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day:
 /**
  * Historique personnel, le plus récent d'abord, avec recherche et filtres rapides (`RechercheHistorique`).
  * Les demandes annulées sont masquées par défaut (interrupteur de `FiltreAnnulees`) et peuvent être supprimées
- * définitivement.
+ * définitivement. `aide` : phrase de l'état vide, adaptée aux motifs ouverts au profil (voir `EspaceUtilisateur`).
  */
-export function Historique({ demandes }: { demandes: Demande[] }) {
+export function Historique({ demandes, aide }: { demandes: Demande[]; aide: string }) {
   const annulees = demandes.filter((d) => d.statut === "ANNULEE").length;
   if (demandes.length === 0)
     return (
       <FiltreAnnulees nombre={0}>
-        <CarteVerre className="p-6 text-sm text-texte-2">
-          Aucune demande pour l’instant. Utilisez « Nouvelle demande » pour poser une absence, du télétravail ou des heures
-          supplémentaires.
-        </CarteVerre>
+        <CarteVerre className="p-6 text-sm text-texte-2">{aide}</CarteVerre>
       </FiltreAnnulees>
     );
 

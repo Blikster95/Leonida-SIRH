@@ -20,7 +20,6 @@ import {
   MAX_COMMENTAIRE,
   MAX_HEURES,
   formaterNombre,
-  MOTIF_PAR_DEFAUT,
   justificatifPour,
   natureDe,
   volumeDebite,
@@ -28,7 +27,7 @@ import {
   type Nature,
   type TypeDemande,
 } from "../donnees/types";
-import { estActif, type Eligibilites } from "../donnees/eligibilite";
+import { estActif, motifsInitiaux, type Eligibilites } from "../donnees/eligibilite";
 import { basculerFavori } from "../donnees/favoris";
 import { DepotJustificatif } from "./DepotJustificatif";
 import { BarreFavoris, ChoixNature, ChoixPresence, SelecteurMotif, type PropsFavoris } from "./SelecteurMotif";
@@ -110,10 +109,19 @@ function Formulaire({
   const id = useId();
   const fermetures = useMemo(() => versFermetures(joursFermes), [joursFermes]);
   const [etat, soumettre, enCours] = useActionState<EtatSoumission, FormData>(creerDemande, null);
-  // Absence par défaut ; chaque nature retient le dernier motif choisi.
-  const [nature, setNature] = useState<Nature>("ABSENCE");
-  const [dernier, setDernier] = useState<Record<Nature, TypeDemande>>(MOTIF_PAR_DEFAUT);
-  const type = dernier[nature];
+  // État initial dérivé des éligibilités à chaque rendu (jamais figé au montage) : onglet « Absence » sur CP,
+  // ou, si CP est bloqué (freelance, stagiaire), onglet « Présence & Activité » sur Télétravail. Seuls les choix
+  // explicites de l'utilisateur sont gardés en état ; chaque nature retient le dernier motif choisi.
+  const initial = useMemo(() => motifsInitiaux(eligibilites), [eligibilites]);
+  const [natureChoisie, setNature] = useState<Nature | null>(null);
+  const [dernier, setDernier] = useState<Partial<Record<Nature, TypeDemande>>>({});
+  const nature = natureChoisie ?? initial.nature;
+  /** Motif affiché pour une nature : le dernier choisi s'il est toujours autorisé, sinon le motif initial. */
+  const motifDe = (n: Nature) => {
+    const t = dernier[n];
+    return t && estActif(eligibilites, t) ? t : initial.parNature[n];
+  };
+  const type = motifDe(nature);
   const [dateDebut, setDateDebut] = useState(() => jourParDefaut(fermetures));
   const [dateFin, setDateFin] = useState(() => jourParDefaut(fermetures));
   const [debutApresMidi, setDebutApresMidi] = useState(false);
@@ -160,7 +168,7 @@ function Formulaire({
   };
   const choisirNature = (n: Nature) => {
     setNature(n);
-    if (justificatifPour(dernier[n]) === "AUCUN") setJustificatif(null);
+    if (justificatifPour(motifDe(n)) === "AUCUN") setJustificatif(null);
   };
 
   // Formulaire envoyé sans la remise à zéro de React 19 (voir soumission.ts), avec le fichier gardé en mémoire.

@@ -10,8 +10,8 @@ import { StylesGraphiques } from "./StylesGraphiques";
 export type Consommation = { consommes: number; restants: number; debut: string; fin: string };
 
 /**
- * Période en cours : CP et RTT sur la période de référence (1er juin N → 31 mai N+1) ;
- * Jours de repos (forfait jours) sur l'année civile.
+ * Période en cours : CP sur la période de référence (1er juin N → 31 mai N+1) ;
+ * RTT et Jours de repos (forfait jours) sur l'année civile (1er janvier → 31 décembre).
  */
 export function periodeEnCours(civile: boolean): { debut: string; fin: string } {
   const jour = aujourdhuiParis();
@@ -81,7 +81,9 @@ function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
   if (avecRtt) {
     const acquis = rtt.filter((t) => !t.enCours);
     const premiere = acquis.find((t) => t.solde > 0) ?? acquis[0];
-    details.push({ libelle: "RTT Acquis (N-1)", valeur: somme(acquis), note: premiere ? jusquau(premiere.expireLe) : undefined });
+    // Année civile : une tranche close expire avec l'année ; la ligne N-1 ne reste que pour un reliquat encore valide.
+    if (acquis.length > 0)
+      details.push({ libelle: "RTT Acquis (N-1)", valeur: somme(acquis), note: premiere ? jusquau(premiere.expireLe) : undefined });
     const enCours = rtt.filter((t) => t.enCours);
     details.push({ libelle: "RTT En cours (N)", valeur: somme(enCours), note: enCours[0] ? jusquau(enCours[0].expireLe) : undefined });
   }
@@ -104,7 +106,9 @@ function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
  * la barre entière est le solde acquis, la partie pleine ce qui reste disponible, la partie hachurée ce qui est
  * déjà demandé. Récupération : la partie pleine est le solde acquis, la partie hachurée les heures supplémentaires
  * déclarées en attente de validation. `recuperation` à false (forfait jours, sans heures supplémentaires ni
- * repos compensateur en heures) : la jauge Récupération n'est pas affichée.
+ * repos compensateur en heures) : la jauge Récupération n'est pas affichée. `cpRtt` à false (stagiaires et
+ * freelances, sans congés payés légaux ni RTT) : les jauges Congés payés et RTT / JDR ne sont pas affichées ;
+ * sans aucune jauge (Récupération également masquée), seul le message sur le suivi déclaratif s'affiche.
  */
 export function Jauges({
   soldes: s,
@@ -112,27 +116,33 @@ export function Jauges({
   demandes,
   fermetures,
   recuperation,
+  cpRtt,
 }: {
   soldes: Soldes;
   repos: EtatRepos;
   demandes: Demande[];
   fermetures: readonly JourFerme[];
   recuperation: boolean;
+  cpRtt: boolean;
 }) {
   const f = versFermetures(fermetures);
-  const rttJdr = jaugeRepos(s, repos);
-  if (rttJdr) rttJdr.consommation = consommation(demandes, "RTT", s.rtt, periodeEnCours(repos.cycle === "JDR"), f);
+  const rttJdr = cpRtt ? jaugeRepos(s, repos) : null;
+  if (rttJdr) rttJdr.consommation = consommation(demandes, "RTT", s.rtt, periodeEnCours(true), f);
   const jauges: Jauge[] = [
-    {
-      titre: "Congés payés",
-      unite: "j",
-      valeur: s.cp - s.enAttente.cp,
-      attente: s.enAttente.cp,
-      total: s.cp,
-      legende: `disponibles sur ${formaterNombre(s.cp)} j acquis`,
-      detailAttente: "demandés",
-      consommation: consommation(demandes, "CP", s.cp, periodeEnCours(false), f),
-    },
+    ...(cpRtt
+      ? [
+          {
+            titre: "Congés payés",
+            unite: "j",
+            valeur: s.cp - s.enAttente.cp,
+            attente: s.enAttente.cp,
+            total: s.cp,
+            legende: `disponibles sur ${formaterNombre(s.cp)} j acquis`,
+            detailAttente: "demandés",
+            consommation: consommation(demandes, "CP", s.cp, periodeEnCours(false), f),
+          } satisfies Jauge,
+        ]
+      : []),
     ...(rttJdr ? [rttJdr] : []),
     ...(recuperation
       ? [
@@ -148,6 +158,14 @@ export function Jauges({
         ]
       : []),
   ];
+
+  if (jauges.length === 0)
+    return (
+      <CarteVerre className="p-5 text-sm text-texte-2">
+        Suivi uniquement déclaratif : votre statut n&apos;ouvre droit à aucun compteur (congés payés, RTT ou
+        récupération). Vos déclarations sont suivies dans « Mes demandes ».
+      </CarteVerre>
+    );
 
   return (
     <div className={`grid gap-4 ${jauges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
@@ -187,14 +205,17 @@ function CarteJauge({ j }: { j: Jauge }) {
           }}
         />
       </div>
-      <p className="mt-3 text-xs text-texte-2">
-        <Hourglass size={14} aria-hidden="true" className="mr-1.5 inline align-[-3px] text-alerte" />
-        En attente :{" "}
-        <span className="font-medium text-texte">
-          {formaterNombre(j.attente)} {j.unite}
-        </span>{" "}
-        {j.detailAttente}
-      </p>
+      {/* Ligne affichée seulement s'il y a au moins une demande en attente. */}
+      {j.attente > 0 && (
+        <p className="mt-3 text-xs text-texte-2">
+          <Hourglass size={14} aria-hidden="true" className="mr-1.5 inline align-[-3px] text-alerte" />
+          En attente :{" "}
+          <span className="font-medium text-texte">
+            {formaterNombre(j.attente)} {j.unite}
+          </span>{" "}
+          {j.detailAttente}
+        </p>
+      )}
       {j.consommation && <IndicateurConsommation c={j.consommation} />}
       {j.details && j.details.length > 0 && (
         <dl className="mt-3 space-y-1 border-t border-bord pt-3 text-xs text-texte-2">

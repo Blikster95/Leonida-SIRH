@@ -2,6 +2,7 @@ import { History } from "lucide-react";
 import { nomPropre, PROFILS, SERVICES } from "@/core/auth/identite";
 import { utilisateurCourant } from "@/core/auth/session";
 import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "../../donnees/calendrier";
+import { estFreelance } from "../../donnees/eligibilite";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
 import { formaterNombre, LIBELLES_COMPTEUR, type TypeDemande } from "../../donnees/types";
@@ -54,12 +55,15 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
   const auteur = moi ? `${moi.prenom} ${nomPropre(moi.nom)} (${PROFILS[moi.role] ?? moi.role})` : "Utilisateur inconnu";
   const perimetre = `${idManager === null ? "Toute l'entreprise" : "Mon équipe (subordonnés directs)"} · ${
     filtres.service ? `Service : ${LIBELLES_SERVICES[filtres.service] ?? filtres.service}` : "Tous les services"
-  }`;
+  } · Salariés actifs éligibles (hors contrats terminés et freelances)`;
   const fermetures = versFermetures(jours);
   const { debut, fin } = bornesMois(filtres.mois);
+  // Périmètre des variables de paie (écran, PDF, CSV) : salariés actifs éligibles, hors contrats terminés avant le
+  // mois affiché et hors freelances (indépendants, hors salariat). Les demandes des exclus sont ignorées.
+  const eligibles = equipe.filter((s) => !estFreelance(s) && (s.finContrat === null || s.finContrat >= debut));
 
   const lignes = new Map<number, LigneRecap>(
-    equipe.map((s) => [
+    eligibles.map((s) => [
       s.id,
       {
         id: s.id,
@@ -133,6 +137,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
             <h2 id="titre-recap" className="font-titre text-xl font-semibold">
               Récapitulatif mensuel des variables
             </h2>
+            <p className="text-sm text-texte-2">Salariés actifs éligibles (hors contrats terminés et freelances).</p>
             <p className="text-sm text-texte-2">
               Demandes validées uniquement, en jours ouvrés comptés dans le mois. {avecVariables} salarié
               {avecVariables > 1 ? "s" : ""} sur {recap.length} avec des variables.

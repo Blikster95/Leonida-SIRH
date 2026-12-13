@@ -318,6 +318,9 @@ export type SalarieEquipe = {
   recup: number;
   /** Compteur RTT / JDR ouvert (false en temps plein 35h sans reliquat). */
   repos: boolean;
+  /** Table centrale, en lecture seule : type de contrat (« CDI », « Freelance »…) et date de fin de contrat. */
+  typeContrat: string;
+  finContrat: string | null;
 };
 
 /** Demande d'un salarié sur le mois (planning : EN_ATTENTE et VALIDEE ; récapitulatif : VALIDEE). */

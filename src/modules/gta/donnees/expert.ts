@@ -87,8 +87,11 @@ export async function lireEquipe(service: string | null, idManager: number | nul
     rtt: string;
     recup: string;
     repos: boolean;
+    typeContrat: string | null;
+    finContrat: string | null;
   }>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as "codeService",
+            c.type_contrat as "typeContrat", c.date_fin_contrat::text as "finContrat",
             c.solde_cp as cp, c.solde_rtt as rtt, coalesce(r.solde_heures_recup, 0) as recup,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle (false en 35h).
             (coalesce(g.rtt_annuels, 0) > 0
@@ -102,7 +105,7 @@ export async function lireEquipe(service: string | null, idManager: number | nul
       order by c.nom, c.prenom`,
     [service, idManager],
   );
-  return rows.map((r) => ({ ...r, cp: Number(r.cp), rtt: Number(r.rtt), recup: Number(r.recup) }));
+  return rows.map((r) => ({ ...r, typeContrat: r.typeContrat ?? "", cp: Number(r.cp), rtt: Number(r.rtt), recup: Number(r.recup) }));
 }
 
 /** Demandes des salariés présents du périmètre qui touchent le mois, aux statuts demandés. */

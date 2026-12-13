@@ -156,7 +156,8 @@ function Contenu({ rubrique, recherche }: { rubrique: Rubrique; recherche: strin
 export function InfosUtiles() {
   const idRecherche = useId();
   const [recherche, setRecherche] = useState("");
-  const [ouvertes, setOuvertes] = useState<Set<CleRubrique>>(() => new Set(["duree"]));
+  // Toutes les rubriques repliées à l'ouverture de l'onglet (sommaire et « Tout déplier » pour les ouvrir).
+  const [ouvertes, setOuvertes] = useState<Set<CleRubrique>>(() => new Set());
 
   const actif = recherche.trim().length > 0;
   const visibles = actif ? RUBRIQUES.filter((r) => correspond(texteRubrique(r), recherche)) : RUBRIQUES;

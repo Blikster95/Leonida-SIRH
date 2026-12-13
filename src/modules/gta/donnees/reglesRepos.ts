@@ -5,9 +5,11 @@
  *
  *   - RTT : acquisition mensuelle, créditée le 1er jour du mois suivant, au prorata des jours calendaires du mois
  *     passés sous un cycle à RTT (base 30, convention 30/360 : un mois entier compte 30 jours, le 31 est ignoré).
- *     Période de référence alignée sur les CP : 1er juin N → 31 mai N+1. Pendant la période : « En cours (N) » ;
- *     au 1er juin N+1 : bascule en « Acquis (N-1) » avec arrondi au demi-jour supérieur. Validité : 31 décembre N+1
- *     (19 mois) ; le reliquat est perdu au 1er janvier N+2.
+ *     Période de référence : l'année civile (1er janvier → 31 décembre), comme les JDR. Les RTT acquis sont
+ *     utilisables jusqu'au 31 décembre de l'année en cours ; sauf placement sur le CET, le reliquat est perdu
+ *     au 1er janvier suivant. Une période close est arrondie au demi-jour supérieur.
+ *     Transition (migration 0027) : la tranche reprise à la mise en service (1er juin 2025 → 31 mai 2026) garde
+ *     ses bornes et expire au 31/12/2026 ; la tranche ouverte au 1er juin 2026 devient l'année civile 2026.
  *   - JDR : attribution annuelle au 1er janvier (ou à la date d'effet d'un passage au forfait en cours d'année),
  *     au prorata des jours de l'année civile passés au forfait (base 365), arrondie au demi-jour supérieur.
  *     Utilisables jusqu'au 31 décembre de l'année ; le reliquat est perdu au 1er janvier suivant.
@@ -49,14 +51,11 @@ const max = (a: string, b: string) => (a > b ? a : b);
 export const arrondiDemiJourSup = (n: number) => Math.ceil(n * 2 - 1e-9) / 2;
 const centiemes = (n: number) => Math.round(n * 100) / 100;
 
-/** Année de la période de référence RTT (1er juin N → 31 mai N+1) qui contient la date. */
-export const anneeReferenceRtt = (d: string) => (Number(d.slice(5, 7)) >= 6 ? Number(d.slice(0, 4)) : Number(d.slice(0, 4)) - 1);
+/** Année de la période de référence RTT (année civile) qui contient la date. */
+export const anneeReferenceRtt = (d: string) => Number(d.slice(0, 4));
 
-export const bornesRtt = (annee: number) => ({
-  periodeDebut: iso(annee, 6, 1),
-  periodeFin: iso(annee + 1, 5, 31),
-  expireLe: iso(annee + 1, 12, 31),
-});
+/** RTT : année civile, utilisables jusqu'au 31/12 de l'année en cours (hors transfert sur le CET). */
+export const bornesRtt = (annee: number) => ({ periodeDebut: iso(annee, 1, 1), periodeFin: iso(annee, 12, 31), expireLe: iso(annee, 12, 31) });
 export const bornesJdr = (annee: number) => ({ periodeDebut: iso(annee, 1, 1), periodeFin: iso(annee, 12, 31), expireLe: iso(annee, 12, 31) });
 
 /** Bornes de la tranche en cours à la date `aujourdhui` pour un compteur. */
@@ -140,19 +139,19 @@ export function calculerDroits(
   let m = Number(premier.slice(5, 7));
   const moisCourant = aujourdhui.slice(0, 7);
   while (iso(a, m, 1).slice(0, 7) < moisCourant) {
-    const ref = m >= 6 ? a : a - 1;
-    parAnnee.set(ref, (parAnnee.get(ref) ?? 0) + rttDuMois(a, m, triees, cycles));
+    parAnnee.set(a, (parAnnee.get(a) ?? 0) + rttDuMois(a, m, triees, cycles));
     if (++m > 12) {
       m = 1;
       a++;
     }
   }
   const refCourante = anneeReferenceRtt(aujourdhui);
-  if (cycleDuJour === "RTT" && !parAnnee.has(refCourante) && bornesRtt(refCourante).periodeDebut >= demarrage.rtt) parAnnee.set(refCourante, 0);
+  // Tranche de l'année en cours ouverte dès que l'année couvre la mise en service.
+  if (cycleDuJour === "RTT" && !parAnnee.has(refCourante) && bornesRtt(refCourante).periodeFin >= demarrage.rtt) parAnnee.set(refCourante, 0);
   for (const [annee, brut] of parAnnee) {
     const b = bornesRtt(annee);
     if (b.expireLe < aujourdhui) continue;
-    // Bascule au 1er juin N+1 : la période close est arrondie au demi-jour supérieur.
+    // Année civile close : arrondie au demi-jour supérieur.
     const acquis = aujourdhui > b.periodeFin ? arrondiDemiJourSup(centiemes(brut)) : centiemes(brut);
     if (acquis > 0 || (annee === refCourante && cycleDuJour === "RTT")) tranches.push({ compteur: "RTT", ...b, acquis });
   }

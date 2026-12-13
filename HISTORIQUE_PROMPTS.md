@@ -1564,3 +1564,84 @@ Validation : Lance uniquement `npx tsc --noEmit` et ESLint sans ouvrir de naviga
 
 **Résumé :** `composants/Jauges.tsx` (prop `recuperation`) et `composants/EspaceUtilisateur.tsx` (`donneesReleve`) : carte et ligne PDF « Récupération » masquées si le cycle est un forfait jours (`profil.forfaitJours`).
 Affichage inchangé pour les cycles horaires ; la carte « Heures supplémentaires » reste grisée avec son message dans la modale.
+
+## 61. 2026-12-13 — GTA : RTT sur l'année civile, régimes particuliers et périmètre des variables de paie
+
+````text
+IMPORTANT — PÉRIMÈTRE STRICT : Ne modifie UNIQUEMENT que les fichiers appartenant au module GTA (ex. `src/components/gta/...` ou équivalent). Ne touche à aucun fichier des modules Administration du personnel (ADP / Annuaire) ni Recrutement : utilise uniquement en lecture seule les données collaborateurs déjà chargées dans le module GTA.
+
+Applique ces 3 ajustements juridiques et d'affichage dans le module GTA :
+
+1. **Alignement des RTT sur l'année civile (dans le module GTA) :**
+   - Dans la logique des compteurs GTA (`Jauges.tsx` / calcul de période), aligne la période de référence des RTT sur l'année civile (`1er janv. au 31 déc.`), comme pour les JDR, avec expiration au `31/12` de l'année en cours (hors transfert CET).
+   - Dans l'onglet `Infos utiles -> Acquisition et prise des compteurs`, remplace la carte `Date limite d'utilisation des RTT (19 mois, jusqu'au 31/12 N+1)` par la règle de l'année civile (`Année civile, jusqu'au 31/12` : les RTT sont acquis et utilisables du 1er janvier au 31 décembre de l'année en cours ; sauf placement sur le CET, les jours non posés au 31 décembre sont perdus).
+
+2. **Mise à jour des régimes particuliers et motifs d'absence dans `Infos utiles` (module GTA) :**
+   - **Carte `Stagiaires` :** précise que la gratification est obligatoire au-delà de **2 mois de présence (soit > 44 jours ou > 308 heures sur l'année d'enseignement)**, et qu'ils n'acquièrent pas de congés payés légaux (autorisations d'absence selon convention de stage).
+   - **Nouvelle carte `Prestataires / Freelances` :** ajoute une 5e carte sous *Régimes particuliers selon le statut* précisant que les freelances sont des travailleurs indépendants hors salariat (pas d'acquisition de CP, RTT ni d'heures supplémentaires ; suivi uniquement déclaratif).
+   - **Tableau `Guide récapitulatif des absences` :** corrige la ligne `Congé pathologique (1 an d'ancienneté requis)` -> retire la condition d'ancienneté (`Congé pathologique` : aucune ancienneté requise, sur prescription médicale).
+
+3. **Filtrage d'affichage dans l'interface GTA (lecture seule des statuts/dates) :**
+   - Pour les profils `Freelance` (et `Stage`), masque les compteurs `Congés payés` et `RTT` dans l'Espace Utilisateur GTA et désactive les motifs `CP` et `RTT` dans `SelecteurMotif.tsx`.
+   - Dans `Espace Expert -> Variables & soldes` et les exports `PDF / CSV` du GTA, exclut les contrats terminés (`date_fin_contrat` antérieure au mois affiché) ainsi que les `Freelances` du périmètre des variables de paie, et précise dans le sous-titre : `Salariés actifs éligibles (hors contrats terminés et freelances)`.
+````
+
+**Résumé :** `donnees/reglesRepos.ts`, `donnees/repos.ts`, `composants/Jauges.tsx`, `composants/EspaceUtilisateur.tsx` + migration `0027_gta_rtt_annee_civile.sql` : RTT acquis et périmés sur l'année civile (expiration au 31/12) ; `donnees/infosUtiles.ts` : carte RTT, Stagiaires, nouvelle carte Prestataires / Freelances, ligne « Congé pathologique » sans ancienneté.
+`donnees/eligibilite.ts` (`estFreelance`, `sansCompteursCpRtt`) : jauges et relevé CP / RTT masqués, motifs CP et RTT grisés pour Stage et Freelance ; `donnees/expert.ts` et `composants/expert/Variables.tsx` : variables, PDF et CSV limités aux salariés actifs éligibles.
+
+## 62. 2026-12-13 — GTA : profils Freelance et Stage en suivi uniquement déclaratif
+
+````text
+IMPORTANT — PÉRIMÈTRE STRICT : Ne modifie UNIQUEMENT que les fichiers du module GTA (aucune touche aux modules ADP / Annuaire ni Recrutement).
+
+Affine l'affichage et l'éligibilité des profils `Freelance` et `Stage` dans le module GTA pour que tout soit 100 % cohérent avec la règle « suivi uniquement déclaratif » d'Infos utiles :
+
+1. **En-tête et jauges de `EspaceUtilisateur.tsx` (`Jauges.tsx`) :**
+   - Pour un `Freelance`, remplace le sous-titre `Temps de travail : ... · Cycle : ...` par `Statut : Prestataire indépendant (Freelance)` et masque également la jauge `Récupération` (un freelance n'a ni CP, ni RTT, ni récupération d'heures supplémentaires), en affichant uniquement le message informatif sur le suivi déclaratif.
+   - Pour un `Stage`, remplace le sous-titre par `Statut : Stagiaire` et masque aussi la jauge `Récupération` (pas d'heures supplémentaires légales pour les stagiaires).
+
+2. **Motifs autorisés dans `eligibilite.ts` et `NouvelleDemande` :**
+   - Pour les `Freelances`, désactive également `Récupération`, `Repos compensateur`, `RCE`, les congés salariés (événements familiaux, arrêt de travail salarié, congé sans solde/sabbatique) ainsi que la déclaration d'heures supplémentaires, avec le badge `Non applicable aux freelances`, et initialise le motif par défaut de la modale sur le premier motif autorisé (ex. `Télétravail`) au lieu de `Congés Payés (CP)`.
+   - Pour les `Stagiaires`, désactive également `Récupération`, `Repos compensateur`, `RCE` et les heures supplémentaires (`Non ouvert aux stagiaires`).
+````
+
+**Résumé :** `donnees/eligibilite.ts` (`GRISES_FREELANCE`, `GRISES_STAGIAIRE`, `motifsInitiaux`) et `composants/NouvelleDemande.tsx` : motifs salariés grisés (« Non applicable aux freelances » / « Non ouvert aux stagiaires »), modale ouverte sur le premier motif autorisé (Télétravail).
+`composants/EspaceUtilisateur.tsx` et `composants/Jauges.tsx` : en-tête « Statut : … », jauge et ligne PDF Récupération masquées, message de suivi déclaratif seul pour Freelance et Stage.
+
+## 63. 2026-12-13 — GTA : état initial de la modale « Nouvelle demande » et Infos utiles repliées
+
+````text
+IMPORTANT — PÉRIMÈTRE STRICT : Ne modifie UNIQUEMENT que les fichiers du module GTA (aucune touche aux modules ADP / Annuaire ni Recrutement).
+
+Applique ces 2 ajustements d'état initial dans l'interface GTA :
+
+1. **Modale « Nouvelle demande » (`NouvelleDemande.tsx` / `EspaceUtilisateur.tsx`) :**
+   - Sur un profil `Freelance` (`Manon Leroy`) ou `Stage` où `Congés Payés (CP)` est bloqué, la modale s'ouvre encore visuellement sur l'onglet « Absence » et « Congés Payés (CP) ».
+   - Inspecte tous les `useState`, `useEffect`, fonctions de `reset` à l'ouverture de la modale ou valeurs par défaut passées depuis le parent, et force explicitement l'état initial affiché à l'écran sur l'onglet **`Présence & Activité`** (`nature = "PRESENCE"`) avec le motif **`Télétravail`** sélectionné dès qu'on ouvre la modale (y compris si `eligibilites` est résolu juste après le montage).
+
+2. **Onglet « Infos utiles » (`InfosUtiles.tsx`) :**
+   - À l'ouverture de l'onglet `Infos utiles`, démarre avec **toutes les sections repliées par défaut** (ne déplie pas automatiquement la première section « Durée du travail et plafonds légaux »), tout en conservant le sommaire cliquable à gauche et les boutons « Tout déplier » / « Tout replier ».
+````
+
+**Résumé :** `composants/NouvelleDemande.tsx` : onglet et motif initiaux dérivés des éligibilités à chaque rendu (`motifsInitiaux`), seuls les choix explicites sont mémorisés et un motif devenu non autorisé retombe sur le motif initial (Présence & Activité / Télétravail si CP est bloqué).
+`composants/InfosUtiles.tsx` : toutes les rubriques repliées à l'ouverture ; sommaire, « Tout déplier » et « Tout replier » inchangés.
+
+## 64. 2026-12-13 — GTA : message vide de « Mes demandes » selon le profil et jauges allégées
+
+````text
+IMPORTANT — PÉRIMÈTRE STRICT : Ne modifie UNIQUEMENT que les fichiers du module GTA (aucune touche aux modules ADP / Annuaire ni Recrutement).
+
+Applique ces 2 dernières finitions UX dans le module GTA :
+
+1. **Phrase d'état vide dans « Mes demandes » (`EspaceUtilisateur.tsx`) :**
+   - Adapte dynamiquement le message d'aide selon les droits du profil connecté :
+     - Si `Freelance` : `Aucune demande pour l'instant. Utilisez « Nouvelle demande » pour déclarer votre télétravail ou votre activité.`
+     - Si `Forfait jours` ou `Stage` (heures supplémentaires non autorisées) : `Aucune demande pour l'instant. Utilisez « Nouvelle demande » pour poser une absence ou déclarer du télétravail.`
+     - Sinon (cycles horaires avec heures supplémentaires) : `Aucune demande pour l'instant. Utilisez « Nouvelle demande » pour poser une absence, du télétravail ou des heures supplémentaires.`
+
+2. **Allègement des cartes de compteurs (`Jauges.tsx`) :**
+   - Masque la ligne `En attente : 0 j demandés` (et `0 h d'heures sup à valider`) lorsque le compteur en attente est égal à `0` — ne l'affiche que lorsqu'il y a au moins une demande en attente (`> 0`).
+````
+
+**Résumé :** `composants/EspaceUtilisateur.tsx` et `composants/Historique.tsx` (prop `aide`) : phrase de l'état vide selon le profil (freelance, heures sup non autorisées d'après l'éligibilité, ou cycle horaire).
+`composants/Jauges.tsx` : ligne « En attente » affichée uniquement si le volume en attente est supérieur à 0.

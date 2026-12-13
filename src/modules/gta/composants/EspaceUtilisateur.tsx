@@ -1,6 +1,6 @@
 import { nomPropre, service } from "@/core/auth/identite";
 import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
-import { eligibilites } from "../donnees/eligibilite";
+import { eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
 import {
   disponible,
   lireDemandes,
@@ -26,6 +26,7 @@ const periodeCourte = (p: { debut: string; fin: string }) => `${formaterDate(p.d
 /**
  * Données imprimées sur le relevé GTA : identité, cycle et compteurs calculés comme les jauges.
  * `recuperation` à false (forfait jours) : pas de ligne Récupération, comme à l'écran.
+ * `cpRtt` à false (stagiaires et freelances) : ni ligne Congés payés, ni RTT / JDR, ni détail des tranches.
  */
 function donneesReleve(
   id: IdentiteReleve,
@@ -34,12 +35,15 @@ function donneesReleve(
   demandes: Demande[],
   jours: readonly JourFerme[],
   recuperation: boolean,
+  cpRtt: boolean,
 ): DonneesReleve {
   const f = versFermetures(jours);
   const pCp = periodeEnCours(false);
-  const pRepos = periodeEnCours(repos.cycle === "JDR");
-  const compteurs: CompteurReleve[] = [
-    {
+  // RTT et JDR : année civile.
+  const pRepos = periodeEnCours(true);
+  const compteurs: CompteurReleve[] = [];
+  if (cpRtt)
+    compteurs.push({
       libelle: "Congés payés",
       unite: "j",
       solde: s.cp,
@@ -47,9 +51,8 @@ function donneesReleve(
       disponible: s.cp - s.enAttente.cp,
       consommes: consommation(demandes, "CP", s.cp, pCp, f).consommes,
       periode: periodeCourte(pCp),
-    },
-  ];
-  if (repos.droits)
+    });
+  if (cpRtt && repos.droits)
     compteurs.push({
       libelle: repos.cycle === "JDR" ? "Jours de repos (JDR)" : "RTT",
       unite: "j",
@@ -78,11 +81,11 @@ function donneesReleve(
     tempsTravail: `${formaterNombre(s.tauxTempsTravail * 100)} %`,
     dateEntree: id.dateEntree,
     compteurs,
-    tranches: repos.tranches.map((t) => ({
+    tranches: (cpRtt ? repos.tranches : []).map((t) => ({
       libelle:
         t.compteur === "JDR"
           ? `JDR ${t.periodeDebut.slice(0, 4)}`
-          : `RTT ${t.enCours ? "En cours (N)" : "Acquis (N-1)"}, période ${t.periodeDebut.slice(0, 4)}-${t.periodeFin.slice(0, 4)}`,
+          : `RTT ${t.enCours ? "En cours (N)" : "Acquis (N-1)"}, période ${[...new Set([t.periodeDebut.slice(0, 4), t.periodeFin.slice(0, 4)])].join("-")}`,
       solde: t.solde,
       validite: `jusqu'au ${formaterDate(t.expireLe, JJMMAAAA)}`,
     })),
@@ -102,11 +105,26 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
     lireIdentiteReleve(idCollaborateur),
   ]);
   if (!soldes || !profil || !identite) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
-  // Forfait jours : ni heures supplémentaires ni repos compensateur en heures, le compteur Récupération est masqué.
-  const recuperation = !profil.forfaitJours;
-  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation);
+  // Stagiaires et freelances : suivi uniquement déclaratif, sans CP, RTT ni récupération (compteurs masqués).
+  const cpRtt = !sansCompteursCpRtt(profil);
+  // Forfait jours, stagiaires et freelances : ni heures supplémentaires ni repos compensateur en heures,
+  // le compteur Récupération est masqué.
+  const recuperation = cpRtt && !profil.forfaitJours;
+  // En-tête : statut à la place du temps de travail et du cycle pour un freelance ou un stagiaire.
+  const statut = estFreelance(profil) ? "Prestataire indépendant (Freelance)" : estStagiaire(profil) ? "Stagiaire" : null;
+  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation, cpRtt);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
+  const motifs = eligibilites(profil);
+  // État vide de « Mes demandes » : freelance (télétravail ou activité), heures sup non autorisées (forfait jours,
+  // stagiaire), ou cycle horaire avec heures supplémentaires.
+  const aide = `Aucune demande pour l’instant. Utilisez « Nouvelle demande » pour ${
+    estFreelance(profil)
+      ? "déclarer votre télétravail ou votre activité"
+      : motifs.HEURES_SUP.etat !== "ACTIF"
+        ? "poser une absence ou déclarer du télétravail"
+        : "poser une absence, du télétravail ou des heures supplémentaires"
+  }.`;
 
   const actives = demandes
     .filter((d) => d.statut === "EN_ATTENTE" || d.statut === "VALIDEE")
@@ -128,8 +146,14 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
               Mes compteurs
             </h2>
             <p className="text-sm text-texte-2">
-              Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
-              {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
+              {statut ? (
+                <>Statut : {statut}</>
+              ) : (
+                <>
+                  Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
+                  {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -139,16 +163,16 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
               existantes={actives}
               fermetures={fermetures}
               favoris={favoris}
-              eligibilites={eligibilites(profil)}
+              eligibilites={motifs}
             />
           </div>
         </div>
-        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} />
+        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} cpRtt={cpRtt} />
       </section>
 
       <section aria-labelledby="titre-historique">
         {/* Titre « Mes demandes » et interrupteur des demandes annulées : voir FiltreHistorique. */}
-        <Historique demandes={demandes} />
+        <Historique demandes={demandes} aide={aide} />
       </section>
 
       <PlanningUtilisateur idCollaborateur={idCollaborateur} params={params} />

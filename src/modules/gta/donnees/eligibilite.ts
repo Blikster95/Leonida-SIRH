@@ -3,7 +3,7 @@
  * et compteur CET). Fonctions pures, partagées par la page (modale « Nouvelle demande »), les favoris et
  * la Server Action `creerDemande`, qui recontrôle tout côté serveur.
  */
-import { TYPES_DEMANDE, type TypeDemande } from "./types";
+import { CATEGORIES, MOTIF_PAR_DEFAUT, natureDe, TYPES_DEMANDE, type Nature, type TypeDemande } from "./types";
 
 /**
  * Données de la table centrale utiles au filtrage : `type_contrat`, `date_anciennete` (date d'ancienneté ADP), solde CET réel
@@ -30,10 +30,51 @@ const normaliser = (s: string) =>
     .toLowerCase();
 
 export const estAlternant = (p: ProfilEligibilite) => /alternance|apprentissage|professionnalisation/.test(normaliser(p.typeContrat));
-export const estStagiaire = (p: ProfilEligibilite) => /stage|stagiaire/.test(normaliser(p.typeContrat));
+export const estStagiaire = (p: Pick<ProfilEligibilite, "typeContrat">) => /stage|stagiaire/.test(normaliser(p.typeContrat));
+/** Prestataire indépendant (hors salariat) : « Freelance », « Prestataire », « Indépendant ». */
+export const estFreelance = (p: Pick<ProfilEligibilite, "typeContrat">) =>
+  /freelance|prestataire|independant/.test(normaliser(p.typeContrat));
+/**
+ * Stagiaires et freelances : suivi uniquement déclaratif, sans congés payés légaux, RTT ni récupération
+ * d'heures supplémentaires (jauges masquées, motifs correspondants grisés).
+ */
+export const sansCompteursCpRtt = (p: Pick<ProfilEligibilite, "typeContrat">) =>
+  estFreelance(p) || estStagiaire(p);
+export const RAISON_FREELANCE = "Non applicable aux freelances";
+export const RAISON_STAGIAIRE = "Non ouvert aux stagiaires";
 
-/** Motifs incompatibles avec le statut de stagiaire (pas de RTT, de CET, de bilan ni d'heures supplémentaires). */
-const INTERDITS_STAGIAIRE: readonly TypeDemande[] = ["RTT", "CET", "BILAN_COMPETENCES", "HEURES_SUP"];
+/**
+ * Freelances (indépendants, hors salariat) : compteurs et congés propres aux salariés (CP, RTT, CET, récupération,
+ * repos compensateurs, événements familiaux, arrêt de travail, absences rémunérées ou non, formation et bilan,
+ * congé sabbatique) et heures supplémentaires. Restent ouverts : télétravail et engagements civiques.
+ */
+const GRISES_FREELANCE: readonly TypeDemande[] = [
+  "CP",
+  "RTT",
+  "CET",
+  "RECUPERATION",
+  "REPOS_COMPENSATEUR",
+  "RCE",
+  "MARIAGE_SALARIE",
+  "MARIAGE_FAMILLE",
+  "DECES_FAMILLE",
+  "ENFANT_MALADE",
+  "PROCHE_AIDANT",
+  "ACCORD_HANDICAP",
+  "FORMATION_PAYEE",
+  "BILAN_COMPETENCES",
+  "MALADIE",
+  "ABSENCE_REMUNEREE",
+  "ABSENCE_NON_REMUNEREE",
+  "CONGE_SABBATIQUE",
+  "HEURES_SUP",
+];
+
+/** Stagiaires : ni congés payés légaux, ni RTT, ni récupération ou repos compensateur, ni heures supplémentaires. */
+const GRISES_STAGIAIRE: readonly TypeDemande[] = ["CP", "RTT", "RECUPERATION", "REPOS_COMPENSATEUR", "RCE", "HEURES_SUP"];
+
+/** Motifs incompatibles avec le statut de stagiaire, non proposés (pas de CET ni de bilan de compétences). */
+const INTERDITS_STAGIAIRE: readonly TypeDemande[] = ["CET", "BILAN_COMPETENCES"];
 
 /** Motifs soumis à 12 mois d'ancienneté (date d'ancienneté ADP). */
 const ANCIENNETE_REQUISE: readonly TypeDemande[] = ["BILAN_COMPETENCES", "PROCHE_AIDANT", "CONGE_SABBATIQUE"];
@@ -56,11 +97,15 @@ export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boo
 export const aujourdhuiParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 /**
- * Règles par ordre de priorité : cycle sans RTT / JDR (masqué), contrat (masqué), heures supplémentaires en forfait jours (grisé),
+ * Règles par ordre de priorité : motifs salariés des freelances et compteurs des stagiaires (grisés),
+ * cycle sans RTT / JDR (masqué), contrat (masqué), heures supplémentaires en forfait jours (grisé),
  * ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé).
  */
 export function eligibilite(t: TypeDemande, p: ProfilEligibilite, aujourdhui: string): Eligibilite {
   const stagiaire = estStagiaire(p);
+  // Freelances (hors salariat) et stagiaires (convention de stage) : motifs grisés, avec la raison.
+  if (estFreelance(p) && GRISES_FREELANCE.includes(t)) return { etat: "DESACTIVE", raison: RAISON_FREELANCE };
+  if (stagiaire && GRISES_STAGIAIRE.includes(t)) return { etat: "DESACTIVE", raison: RAISON_STAGIAIRE };
   // Temps plein 35h : ni RTT ni JDR, le motif n'est pas proposé.
   if (t === "RTT" && !p.droitsRepos) return { etat: "MASQUE" };
   if (t === "CONTRAT_ECOLE" && !estAlternant(p)) return { etat: "MASQUE" };
@@ -78,6 +123,21 @@ export function eligibilites(p: ProfilEligibilite, aujourdhui = aujourdhuiParis(
 }
 
 export const estActif = (e: Eligibilites, t: TypeDemande) => e[t].etat === "ACTIF";
+
+/**
+ * Ouverture de la modale « Nouvelle demande » : le motif par défaut de chaque nature s'il est actif, sinon le premier
+ * motif actif de cette nature ; nature de départ « Absence » (CP), ou celle du premier motif actif si CP ne l'est
+ * pas (ex. Télétravail pour un freelance ou un stagiaire).
+ */
+export function motifsInitiaux(e: Eligibilites): { nature: Nature; parNature: Record<Nature, TypeDemande> } {
+  const ordre = CATEGORIES.flatMap((c) => c.types);
+  const premierActif = (n?: Nature) => ordre.find((t) => estActif(e, t) && (!n || natureDe(t) === n));
+  const choisir = (n: Nature) => (estActif(e, MOTIF_PAR_DEFAUT[n]) ? MOTIF_PAR_DEFAUT[n] : (premierActif(n) ?? MOTIF_PAR_DEFAUT[n]));
+  const parNature = { PRESENCE: choisir("PRESENCE"), ABSENCE: choisir("ABSENCE") };
+  const premier = premierActif();
+  const nature = estActif(e, MOTIF_PAR_DEFAUT.ABSENCE) || !premier ? "ABSENCE" : natureDe(premier);
+  return { nature, parNature };
+}
 
 /** Message d'erreur serveur pour un motif non éligible (null s'il l'est). */
 export function erreurEligibilite(e: Eligibilite, libelle: string): string | null {

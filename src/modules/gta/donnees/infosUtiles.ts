@@ -76,8 +76,9 @@ export const RUBRIQUES: Rubrique[] = [
   {
     cle: "regimes",
     titre: "Régimes particuliers selon le statut",
-    resume: "Forfaits, alternants, stagiaires et cadres dirigeants.",
-    motsCles: "forfait jours heures cadre alternance apprentissage stage stagiaire statut déconnexion L3111-2",
+    resume: "Forfaits, alternants, stagiaires, cadres dirigeants et prestataires.",
+    motsCles:
+      "forfait jours heures cadre alternance apprentissage stage stagiaire gratification convention statut déconnexion L3111-2 freelance prestataire indépendant",
     points: [
       {
         libelle: "Forfait heures et forfait jours",
@@ -95,13 +96,19 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Stagiaires",
         valeur: "Gratification > 2 mois",
         detail:
-          "Soumis aux durées maximales et aux règles de repos des salariés, sans heures supplémentaires. Gratification obligatoire au-delà de 2 mois de présence.",
+          "Soumis aux durées maximales et aux règles de repos des salariés, sans heures supplémentaires. Gratification obligatoire au-delà de 2 mois de présence (soit plus de 44 jours ou plus de 308 heures sur l'année d'enseignement). Les stagiaires n'acquièrent pas de congés payés légaux : leurs autorisations d'absence sont prévues par la convention de stage.",
       },
       {
         libelle: "Cadres dirigeants",
         valeur: "Art. L3111-2",
         detail:
           "Exclus de la réglementation sur la durée du travail, les heures supplémentaires et les repos obligatoires (article L3111-2 du Code du travail).",
+      },
+      {
+        libelle: "Prestataires / Freelances",
+        valeur: "Hors salariat",
+        detail:
+          "Travailleurs indépendants, hors salariat : ils n'acquièrent ni congés payés, ni RTT, ni heures supplémentaires. Leur suivi dans la GTA est uniquement déclaratif.",
       },
     ],
   },
@@ -126,9 +133,9 @@ export const RUBRIQUES: Rubrique[] = [
       },
       {
         libelle: "Date limite d'utilisation des RTT",
-        valeur: "19 mois, jusqu'au 31/12 N+1",
+        valeur: "Année civile, jusqu'au 31/12",
         detail:
-          "Les RTT acquis au cours de l'année N restent utilisables pendant 19 mois, jusqu'au 31 décembre de l'année N+1. Les jours non posés à cette date sont définitivement perdus.",
+          "Les RTT sont acquis et utilisables du 1er janvier au 31 décembre de l'année en cours. Sauf placement sur le CET, les jours non posés au 31 décembre sont perdus.",
       },
       {
         libelle: "Jours de repos (JDR, forfait jours)",
@@ -179,6 +186,12 @@ export const RUBRIQUES: Rubrique[] = [
       { famille: "Formation & Alternance", motif: "Formation payée", types: ["FORMATION_PAYEE"], duree: "Durée de l'action de formation" },
       { famille: "Formation & Alternance", motif: "Bilan de compétences", types: ["BILAN_COMPETENCES"], duree: "24 heures maximum" },
       { famille: "Arrêts & Divers", motif: "Arrêt de travail", types: ["MALADIE"], duree: "Durée prescrite sur l'avis d'arrêt" },
+      {
+        famille: "Arrêts & Divers",
+        motif: "Congé pathologique",
+        types: ["MALADIE"],
+        duree: "Aucune ancienneté requise, sur prescription médicale",
+      },
       {
         famille: "Arrêts & Divers",
         motif: "Congé sabbatique (1 an d'ancienneté requis)",

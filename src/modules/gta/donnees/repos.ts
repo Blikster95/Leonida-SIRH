@@ -41,7 +41,7 @@ export type Perimetre = { ids?: number[]; idManager?: number | null };
 
 /**
  * Recalcule les tranches des salariés du périmètre, à la date du jour (Paris), dans la transaction `c` :
- * acquisitions RTT des mois révolus, attribution des JDR, bascule et arrondi au 1er juin, péremption au 31/12,
+ * acquisitions RTT des mois révolus, attribution des JDR, arrondi des années closes, péremption au 31/12,
  * puis `collaborateurs.solde_rtt`. Idempotent : sans changement de période ou de date, rien n'est réécrit.
  */
 export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}): Promise<void> {
@@ -65,8 +65,9 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
         order by p.date_debut, p.id`,
       [ids, idManager],
     ),
-    c.query<{ id: number; compteur: CompteurRepos; debut: string }>(
-      `select r.id_collaborateur as id, r.compteur, r.periode_debut::text as debut
+    c.query<{ id: number; compteur: CompteurRepos; debut: string; fin: string; expire: string }>(
+      `select r.id_collaborateur as id, r.compteur, r.periode_debut::text as debut,
+              r.periode_fin::text as fin, r.expire_le::text as expire
          from public.gta_compteurs_repos r
          join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
         where r.perdu is null and not r.reprise
@@ -97,9 +98,9 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
   // Tranche existante qui n'a plus de droits (ex. avenant rétroactif) : ramenée à 0, ajustements et prises conservés.
   for (const e of existantes) {
     if (cles.has(`${e.id}|${e.compteur}|${e.debut}`)) continue;
-    const b = trancheCourante(e.compteur, e.debut);
-    if (b.expireLe < aujourdhui) continue; // Tranche à périmer ci-dessous, acquis inchangé.
-    lignes.push({ id: e.id, compteur: e.compteur, ...b, acquis: 0 });
+    // Bornes de la ligne elle-même : une tranche d'un ancien découpage (RTT au 1er juin) ne doit pas viser une autre clé.
+    if (e.expire < aujourdhui) continue; // Tranche à périmer ci-dessous, acquis inchangé.
+    lignes.push({ id: e.id, compteur: e.compteur, periodeDebut: e.debut, periodeFin: e.fin, expireLe: e.expire, acquis: 0 });
   }
 
   if (lignes.length > 0)
