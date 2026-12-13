@@ -20,6 +20,8 @@ const COLONNES = [
   { cle: "rtt", libelle: "RTT", unite: "j" },
   { cle: "maladie", libelle: "Maladie", unite: "j" },
   { cle: "anr", libelle: "Abs. non rém.", unite: "j" },
+  // Synthèse : tous les motifs d'absence validés (y compris ceux sans colonne), hors télétravail et heures sup.
+  { cle: "totalAbsences", libelle: "Total absences", unite: "j" },
   { cle: "teletravail", libelle: "Télétravail", unite: "j" },
   { cle: "heuresSup", libelle: "Heures sup", unite: "h" },
 ] as const;
@@ -77,6 +79,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
         teletravail: 0,
         heuresSup: 0,
         autres: 0,
+        totalAbsences: 0,
         hs25: 0,
         hs50: 0,
       },
@@ -108,6 +111,8 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
     l.hs25 += Math.min(heures, 8);
     l.hs50 += Math.max(0, heures - 8);
   }
+  // Total des absences du mois : CP, RTT, maladie, absence non rémunérée et autres motifs d'absence (hors télétravail).
+  for (const l of lignes.values()) l.totalAbsences = l.cp + l.rtt + l.maladie + l.anr + l.autres;
   const recap = [...lignes.values()];
   const totaux = Object.fromEntries(COLONNES.map((c) => [c.cle, recap.reduce((t, l) => t + l[c.cle], 0)])) as Record<
     (typeof COLONNES)[number]["cle"],
@@ -175,7 +180,10 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
                     <span className="ml-2 text-xs text-texte-2">{l.service}</span>
                   </th>
                   {COLONNES.map((c) => (
-                    <td key={c.cle} className="border-b border-bord px-3 py-2 text-right tabular-nums">
+                    <td
+                      key={c.cle}
+                      className={`border-b border-bord px-3 py-2 text-right tabular-nums ${c.cle === "totalAbsences" ? "bg-surface-2/40 font-semibold" : ""}`}
+                    >
                       {l[c.cle] > 0 ? formaterNombre(l[c.cle]) : <span className="text-texte-2">—</span>}
                     </td>
                   ))}

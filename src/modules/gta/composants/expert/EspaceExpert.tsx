@@ -5,6 +5,7 @@ import { lireFileAttente, lireServices } from "../../donnees/expert";
 import { synchroniserReposSeul } from "../../donnees/repos";
 import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
+import { SyntheseEquipe } from "./SyntheseEquipe";
 import { Variables } from "./Variables";
 import { lienExpert, VUES, type Filtres, type Vue } from "./liens";
 
@@ -28,6 +29,8 @@ export async function EspaceExpert({ params, idManager }: { params: ParamsExpert
 
   return (
     <div className="space-y-6">
+      {/* Tableau de bord du manager, visible sur toutes les rubriques : absents de la semaine et soldes moyens. */}
+      <SyntheseEquipe idManager={idManager} />
       <nav aria-label="Rubriques de l'Espace Expert">
         <ul className="flex flex-wrap gap-2">
           {VUES.map(({ cle, libelle }) => {

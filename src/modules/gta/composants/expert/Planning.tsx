@@ -15,8 +15,8 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { weekday: "narrow", timeZone: "UT
 const JOUR_LONG = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const date = (n: number) => new Date(n * 86_400_000);
 
-/** Fond d'une demi-case : plein si validée, hachuré si en attente. */
-const fond = (d: DemandePlanning) => {
+/** Fond d'une demi-case : plein si validée, hachuré si en attente (repris par l'encart « Cette semaine »). */
+export const fond = (d: Pick<DemandeEquipe, "type" | "statut">) => {
   const c = couleurDemande(d.type);
   return d.statut === "VALIDEE"
     ? { backgroundColor: c }

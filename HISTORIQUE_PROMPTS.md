@@ -1645,3 +1645,60 @@ Applique ces 2 dernières finitions UX dans le module GTA :
 
 **Résumé :** `composants/EspaceUtilisateur.tsx` et `composants/Historique.tsx` (prop `aide`) : phrase de l'état vide selon le profil (freelance, heures sup non autorisées d'après l'éligibilité, ou cycle horaire).
 `composants/Jauges.tsx` : ligne « En attente » affichée uniquement si le volume en attente est supérieur à 0.
+
+## 65. 2026-12-13 — Audit de conformité du socle GTA (5.1 à 5.5), en lecture seule
+
+````text
+Fais un audit strictement en LECTURE SEULE (ne modifie aucun fichier, n'exécute aucune migration) de notre projet SIRH pour vérifier notre conformité exacte avec la grille d'évaluation du socle GTA (sections 5.1 à 5.5 du cahier des charges, noté sur 6 points).
+
+Inspecte le code source (routes/API serveur, middleware d'authentification, module Annuaire ADP, module GTA, Espace Expert Manager/RH et README.md) et rends-moi un bilan structuré point par point avec le statut (✅ OK / ⚠️ Partiel / ❌ Manquant) et les preuves dans le code (fichiers + lignes) :
+
+1. **5.1 Authentification & contrôles d'accès côté serveur (POINT DE VIGILANCE) :**
+   - Vérifie que les rôles `RH_ADMIN`, `MANAGER` et `COLLABORATEUR` sont bien contrôlés côté serveur (API / Server Actions / routes), et pas uniquement via du masquage UI.
+   - Donne-moi l'URL exacte d'une fiche collaborateur (ex. celle de Maxime Durand ou d'un collègue) que je pourrai coller dans la barre d'adresse en étant connecté en tant que `COLLABORATEUR` (Thomas Dubois `1023`) pendant la soutenance pour démontrer que l'accès est bloqué côté serveur (étape 5 du scénario de recette).
+
+2. **5.2 Liste & fiche collaborateur (Annuaire ADP) :**
+   - Vérifie la présence de : pagination, filtres (`service`, `type de contrat`, `rôle`), barre de recherche nom/prénom, calcul de l'âge et de l'ancienneté, et affichage du manager direct (`id_manager`) avec lien cliquable vers sa fiche.
+
+3. **5.3 Gestion des absences & congés (Module GTA) :**
+   - Vérifie les motifs (CP, RTT, Maladie, Absence non rémunérée, Autre), demi-journées, calcul en jours ouvrés hors week-ends et jours fériés français, déduction du solde uniquement à la validation, motif obligatoire en cas de refus, statuts (`Brouillon` / `En attente` / `Validée` / `Refusée` / `Annulée`), historique 12 mois, alerte solde insuffisant et blocage des chevauchements.
+   - Vérifie si le `README.md` mentionne explicitement la « simplification assumée » du décompte des CP en jours ouvrés (vs 2,5 jours ouvrables de l'art. L3141-3 du Code du travail).
+
+4. **5.4 Tableau de bord Manager (Espace Expert sur Nicolas Lacroix `1024`) :**
+   - Vérifie précisément la présence des 4 éléments obligatoires :
+     a) Vue hebdomadaire des absences de l'équipe (« qui est absent cette semaine ? »)
+     b) Indicateur du nombre de jours d'absence par collaborateur sur le mois en cours
+     c) Liste des demandes en attente avec boutons Valider / Refuser
+     d) Solde moyen de l'équipe (CP et RTT)
+
+5. **5.5 Scénario de recette minimal (5 étapes) :**
+   - Vérifie que les 5 étapes (import CSV avec rapport, pose de 3j CP par collaborateur, visibilité manager, validation + déduction du solde, blocage URL d'une fiche collègue) fonctionnent de bout en bout sans accroc.
+
+Termine par une liste courte et priorisée des seuls éventuels ajustements indispensables s'il manque un critère évalué (en précisant bien si c'est dans notre périmètre GTA ou dans celui de l'Annuaire ADP).
+````
+
+**Résumé :** aucun fichier modifié (audit en lecture seule, entrée journalisée après coup). Manques relevés : solde moyen et vue hebdomadaire dans l'Espace Expert, total d'absences par mois, mention README (GTA) ; filtre rôle, âge et import CSV avec rapport (Annuaire ADP).
+
+## 66. 2026-12-13 — GTA : tableau de bord Manager (absents de la semaine, soldes moyens, total absences) et README
+
+````text
+Oui, vas-y et implémente ces 3 ajouts indispensables strictement dans le périmètre `src/modules/gta/` et `README.md` (ne touche absolument pas à `administration-personnel/` ni à l'authentification) :
+
+1. **Tableau de bord Manager (`EspaceExpert.tsx` / `src/modules/gta/`) — Solde moyen CP et RTT de l'équipe (5.4 d) :**
+   - Calcule et affiche de manière claire et lisible le **solde moyen de CP** et le **solde moyen de RTT** des membres de l'équipe visibles par le manager (et de l'effectif salarié actif éligible en vue RH Admin).
+
+2. **Tableau de bord Manager (`EspaceExpert.tsx` / `src/modules/gta/`) — Vue hebdomadaire « Qui est absent cette semaine ? » (5.4 a) :**
+   - Ajoute un encart compact en haut de l'Espace Expert affichant les absences et télétravaux validés ou en attente sur la **semaine en cours (du lundi au vendredi)** pour l'équipe du manager (avec nom du collaborateur, motif et jours/demi-journées concernés, ou un état vide propre « Aucun absent cette semaine » si tout le monde est présent).
+
+3. **Total jours d'absence dans `Variables` (5.4 b) & `README.md` (5.3) :**
+   - Dans l'onglet `Variables` de l'Espace Expert, ajoute une colonne synthétique **`Total absences (j)`** par collaborateur sur le mois sélectionné (somme des jours d'absence validés hors télétravail, incluant les autres motifs d'absence).
+   - Dans `README.md`, ajoute une section claire sur le module GTA précisant explicitement la **simplification assumée** : décompte des congés payés en **jours ouvrés** (hors week-ends et jours fériés français) par rapport à l'acquisition légale de **2,5 jours ouvrables par mois** (art. L3141-3 du Code du travail).
+
+Une fois terminé :
+- Lance `npm run build` et `npm run test:securite` pour vérifier qu'il n'y a aucune erreur TypeScript/ESLint ni régression de sécurité.
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Ne fais pas encore de `git push`, rends-moi juste un résumé clair des modifications effectuées.
+````
+
+**Résumé :** `composants/expert/SyntheseEquipe.tsx` (nouveau, en tête d'`EspaceExpert.tsx`) : « Qui est absent cette semaine ? » (lun.–ven., demi-journées, validées ou en attente) et soldes moyens CP / RTT du périmètre ; `donnees/expert.ts` : `lireDemandesPeriode` ; `Planning.tsx` : `fond` exporté.
+`composants/expert/Variables.tsx` et `ExportCsv.tsx` (type) : colonne « Total absences (j) » ; `README.md` : section GTA avec la simplification assumée (jours ouvrés vs 2,5 j ouvrables, art. L3141-3).

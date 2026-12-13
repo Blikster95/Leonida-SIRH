@@ -116,6 +116,17 @@ export async function lireDemandesDuMois(
   idManager: number | null,
 ): Promise<DemandeEquipe[]> {
   const { debut, fin } = bornesMois(mois);
+  return lireDemandesPeriode(debut, fin, statuts, service, idManager);
+}
+
+/** Demandes des salariés présents du périmètre qui touchent la période [debut, fin] (« AAAA-MM-JJ »), aux statuts demandés. */
+export async function lireDemandesPeriode(
+  debut: string,
+  fin: string,
+  statuts: Statut[],
+  service: string | null,
+  idManager: number | null,
+): Promise<DemandeEquipe[]> {
   const { rows } = await db().query<Omit<DemandeEquipe, "nbHeures"> & { nbHeures: string | null }>(
     `select d.id, d.id_collaborateur as "idCollaborateur", d.type_demande as type, d.statut,
             d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",

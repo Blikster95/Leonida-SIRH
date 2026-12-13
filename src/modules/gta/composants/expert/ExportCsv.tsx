@@ -15,6 +15,8 @@ export type LigneRecap = {
   heuresSup: number;
   /** Autres motifs d'absence (événements familiaux, formation, CET…), repris dans l'export PDF. */
   autres: number;
+  /** Total des jours d'absence du mois (CP, RTT, maladie, non rémunérée et autres motifs), hors télétravail. */
+  totalAbsences: number;
   /** Heures sup ventilées par semaine : 8 premières heures à 25 %, au-delà à 50 %. */
   hs25: number;
   hs50: number;
