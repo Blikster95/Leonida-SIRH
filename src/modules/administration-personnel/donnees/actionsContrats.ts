@@ -52,7 +52,7 @@ async function transaction(
 type Ligne = (string | number | boolean | null)[];
 
 /** Contrôle complet des valeurs saisies ; renvoie les colonnes à écrire ou un message d'erreur. */
-async function valider(client: PoolClient, v: ValeursPeriode): Promise<{ erreur: string } | { valeurs: Ligne }> {
+async function valider(client: PoolClient, idc: number, v: ValeursPeriode): Promise<{ erreur: string } | { valeurs: Ligne }> {
   if (!v || typeof v !== "object") return { erreur: "Formulaire invalide." };
   if (!TYPES_CONTRAT.includes(v.type_contrat)) return { erreur: "Type de contrat invalide." };
   if (!estDate(v.date_debut)) return { erreur: "La date de début de contrat est obligatoire." };
@@ -87,6 +87,26 @@ async function valider(client: PoolClient, v: ValeursPeriode): Promise<{ erreur:
   const lieu = String(v.lieu_travail ?? "").trim();
   if (lieu.length > 120) return { erreur: "Le lieu de travail ne peut pas dépasser 120 caractères." };
 
+  // Rattachements : « » = aucun ; sinon un salarié existant, jamais le salarié lui-même.
+  const rattachement = async (brut: unknown, libelle: string, serviceRh: boolean): Promise<{ erreur: string } | { id: number | null }> => {
+    const texte = String(brut ?? "").trim();
+    if (texte === "") return { id: null };
+    const id = /^[1-9]\d{0,8}$/.test(texte) ? Number(texte) : null;
+    if (id === null) return { erreur: `${libelle} invalide.` };
+    if (id === idc) return { erreur: `Le salarié ne peut pas être son propre ${libelle.toLowerCase()}.` };
+    const { rowCount } = await client.query(
+      `select 1 from public.collaborateurs where id_collaborateur = $1 ${serviceRh ? "and code_service = 'RH'" : ""}`,
+      [id],
+    );
+    return rowCount ? { id } : { erreur: `${libelle} introuvable${serviceRh ? " dans le service RH" : ""}.` };
+  };
+  const manager = await rattachement(v.manager_id, "Manager", false);
+  if ("erreur" in manager) return manager;
+  const rh = await rattachement(v.rh_referent_id, "RH référent", true);
+  if ("erreur" in rh) return rh;
+  const rrh = await rattachement(v.rrh_referent_id, "RRH référent", true);
+  if ("erreur" in rrh) return rrh;
+
   return {
     valeurs: [
       v.type_contrat,
@@ -106,12 +126,16 @@ async function valider(client: PoolClient, v: ValeursPeriode): Promise<{ erreur:
       Boolean(v.essai_renouvelable),
       v.anciennete_manuelle || null,
       lieu || null,
+      manager.id,
+      rh.id,
+      rrh.id,
     ],
   };
 }
 
 const COLONNES = `type_contrat, date_debut, date_fin, code_service, intitule_poste, categorie, statut_cadre, cycle_travail,
-                  etp, salaire_brut, essai_fin_prevue, essai_conserve, essai_fin_manuelle, essai_renouvelable, anciennete_manuelle, lieu_travail`;
+                  etp, salaire_brut, essai_fin_prevue, essai_conserve, essai_fin_manuelle, essai_renouvelable, anciennete_manuelle, lieu_travail,
+                  manager_id, rh_referent_id, rrh_referent_id`;
 
 /**
  * « Enregistrer » : écrase la période affichée (sans en créer de nouvelle) ; une période nouvelle (id null),
@@ -122,12 +146,13 @@ export async function enregistrerPeriode(idCollaborateur: number, idPeriode: num
   const idc = entier(idCollaborateur);
   if (!idc) return { ok: false, erreur: "Salarié introuvable." };
   return transaction(idc, async (client) => {
-    const r = await valider(client, v);
+    const r = await valider(client, idc, v);
     if ("erreur" in r) return r;
     if (idPeriode === null) {
       const { rows } = await client.query<{ id: number }>(
         `insert into public.adp_periodes_contrat (id_collaborateur, ${COLONNES})
-         select $1::int, $2::text, $3::date, $4::date, $5::text, $6::text, $7::text, $8::text, $9::text, $10::numeric, $11::numeric, $12::date, $13::boolean, $14::date, $15::boolean, $16::date, $17::text
+         select $1::int, $2::text, $3::date, $4::date, $5::text, $6::text, $7::text, $8::text, $9::text, $10::numeric, $11::numeric, $12::date, $13::boolean, $14::date, $15::boolean, $16::date, $17::text,
+                $18::int, $19::int, $20::int
           where exists (select 1 from public.collaborateurs where id_collaborateur = $1::int)
          returning id::int`,
         [idc, ...r.valeurs],
@@ -136,7 +161,8 @@ export async function enregistrerPeriode(idCollaborateur: number, idPeriode: num
     }
     const { rowCount } = await client.query(
       `update public.adp_periodes_contrat
-          set (${COLONNES}) = ($3::text, $4::date, $5::date, $6::text, $7::text, $8::text, $9::text, $10::text, $11::numeric, $12::numeric, $13::date, $14::boolean, $15::date, $16::boolean, $17::date, $18::text),
+          set (${COLONNES}) = ($3::text, $4::date, $5::date, $6::text, $7::text, $8::text, $9::text, $10::text, $11::numeric, $12::numeric, $13::date, $14::boolean, $15::date, $16::boolean, $17::date, $18::text,
+                               $19::int, $20::int, $21::int),
               modifie_le = now()
         where id = $1 and id_collaborateur = $2`,
       [entier(idPeriode), idc, ...r.valeurs],

@@ -28,3 +28,17 @@ export async function chercherSalaries(saisie: string): Promise<Personne[]> {
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr", { sensitivity: "base" }))
     .slice(0, MAX_SUGGESTIONS);
 }
+
+/**
+ * Destinataire pré-rempli d'un nouveau message (`/mes-echanges?nouveau=1&a=<matricule>`, ex. organigramme de l'ADP) :
+ * salarié présent uniquement, jamais soi-même ; null sinon (le champ « À » reste vide).
+ */
+export async function lireDestinataire(brut: string | undefined): Promise<Personne | null> {
+  const u = await exigerUtilisateur();
+  if (!brut || !/^[1-9]\d{0,8}$/.test(brut) || Number(brut) === u.id) return null;
+  const { rows } = await db().query<{ id: number; prenom: string; nom: string }>(
+    `select c.id_collaborateur as id, c.prenom, c.nom from public.collaborateurs c where c.id_collaborateur = $1 and ${PRESENT}`,
+    [Number(brut)],
+  );
+  return rows[0] ? { id: rows[0].id, nom: `${rows[0].prenom} ${nomPropre(rows[0].nom)}` } : null;
+}

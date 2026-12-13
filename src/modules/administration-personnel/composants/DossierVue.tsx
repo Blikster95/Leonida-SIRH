@@ -7,8 +7,10 @@ import { CycleTravail } from "./CycleTravail";
 import { Remuneration } from "./Remuneration";
 import { ANNUAIRE } from "../donnees/chemins";
 import { formaterDate, formaterJours } from "../donnees/formats";
-import { ancienneteDecimale, aujourdhuiParis } from "../donnees/reglesContrat";
+import { ancienneteDecimale, aujourdhuiParis, libelleAge } from "../donnees/reglesContrat";
+import type { Equipe } from "../donnees/reglesEquipe";
 import type { Dossier } from "../donnees/types";
+import { ModaleEquipe } from "./ModaleEquipe";
 
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
@@ -43,15 +45,20 @@ function Alerte({ children }: { children: React.ReactNode }) {
 /**
  * `lienContrat` : lien vers la gestion contractuelle, fourni seulement aux profils autorisés (service RH, RH_ADMIN).
  * `protection` : récapitulatif des couvertures actives, fourni par « Mon dossier » (undefined = non affiché).
+ * `equipe` : organigramme ouvert par le bouton `libelleEquipe` (« Mon équipe » ou « Équipe »), si fourni.
  */
 export function DossierVue({
   d,
   lienContrat,
   protection,
+  equipe,
+  libelleEquipe = "Équipe",
 }: {
   d: Dossier;
   lienContrat?: string;
   protection?: { mutuelle: string; prevoyance: string } | null;
+  equipe?: Equipe | null;
+  libelleEquipe?: string;
 }) {
   const taux = Math.round(d.taux_temps_travail * 100);
   const aujourdhui = aujourdhuiParis();
@@ -71,13 +78,18 @@ export function DossierVue({
             <BadgeService code={d.code_service} />
             <BadgeContrat type={d.type_contrat} />
           </div>
-          {lienContrat && (
-            <Link
-              href={lienContrat}
-              className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg border border-accent/60 px-3 text-sm font-medium text-accent hover:bg-accent/10"
-            >
-              <FileSignature size={16} aria-hidden="true" /> Accéder au dossier contrat du salarié
-            </Link>
+          {(lienContrat || equipe) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {lienContrat && (
+                <Link
+                  href={lienContrat}
+                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-accent/60 px-3 text-sm font-medium text-accent hover:bg-accent/10"
+                >
+                  <FileSignature size={16} aria-hidden="true" /> Accéder au dossier contrat du salarié
+                </Link>
+              )}
+              {equipe && <ModaleEquipe equipe={equipe} libelle={libelleEquipe} />}
+            </div>
           )}
         </div>
       </header>
@@ -86,7 +98,9 @@ export function DossierVue({
         <Champs>
           <Champ libelle="Nom">{d.nom}</Champ>
           <Champ libelle="Prénom">{d.prenom}</Champ>
-          <Champ libelle="Date de naissance">{formaterDate(d.date_naissance)}</Champ>
+          <Champ libelle="Date de naissance">
+            {formaterDate(d.date_naissance)} <span className="text-texte-2">{libelleAge(d.date_naissance, aujourdhui)}</span>
+          </Champ>
           <Champ libelle="Matricule">{d.id_collaborateur}</Champ>
           <Champ libelle="Adresse e-mail">
             <a href={`mailto:${d.email}`} className="text-accent hover:underline">{d.email}</a>

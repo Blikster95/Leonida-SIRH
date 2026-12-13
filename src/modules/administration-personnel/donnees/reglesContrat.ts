@@ -34,6 +34,10 @@ export type Periode = {
   lieu_travail: string | null;
   /** Motif de l'avenant qui a ouvert la période (null sinon). */
   avenant_motif: MotifAvenant | null;
+  /** Rattachements (matricules) : manager, RH référent, RRH référent. */
+  manager_id: number | null;
+  rh_referent_id: number | null;
+  rrh_referent_id: number | null;
 };
 
 /** Valeurs du formulaire (texte, comme les champs) ; sert aussi au copier / coller. */
@@ -55,7 +59,13 @@ export type ValeursPeriode = {
   essai_renouvelable: boolean;
   anciennete_manuelle: string;
   lieu_travail: string;
+  /** Matricules en texte (« » = aucun), comme les menus déroulants. */
+  manager_id: string;
+  rh_referent_id: string;
+  rrh_referent_id: string;
 };
+
+const texteId = (id: number | null | undefined) => (id ? String(id) : "");
 
 export const versValeurs = (p: Periode): ValeursPeriode => ({
   type_contrat: p.type_contrat,
@@ -75,10 +85,25 @@ export const versValeurs = (p: Periode): ValeursPeriode => ({
   essai_renouvelable: p.essai_renouvelable,
   anciennete_manuelle: p.anciennete_manuelle ?? "",
   lieu_travail: p.lieu_travail ?? "",
+  manager_id: texteId(p.manager_id),
+  rh_referent_id: texteId(p.rh_referent_id),
+  rrh_referent_id: texteId(p.rrh_referent_id),
 });
 
-/** Période vierge (« Nouvelle période ») ; le service, le poste et le cycle reprennent ceux du salarié. */
-export const valeursVierges = (base: { code_service: string; intitule_poste: string; cycle_travail: string; lieu_travail?: string | null }): ValeursPeriode => ({
+/**
+ * Période vierge (« Nouvelle période ») ; le service, le poste, le cycle et les rattachements (manager, RH et RRH
+ * référents) reprennent ceux de la période affichée ou, sans période, ceux du salarié.
+ */
+export const valeursVierges = (base: {
+  code_service: string;
+  intitule_poste: string;
+  cycle_travail: string;
+  lieu_travail?: string | null;
+  manager_id?: number | null;
+  id_manager?: number | null;
+  rh_referent_id?: number | null;
+  rrh_referent_id?: number | null;
+}): ValeursPeriode => ({
   type_contrat: "CDI",
   date_debut: "",
   date_fin: "",
@@ -96,7 +121,43 @@ export const valeursVierges = (base: { code_service: string; intitule_poste: str
   essai_renouvelable: false,
   anciennete_manuelle: "",
   lieu_travail: base.lieu_travail ?? "",
+  manager_id: texteId(base.manager_id ?? base.id_manager),
+  rh_referent_id: texteId(base.rh_referent_id),
+  rrh_referent_id: texteId(base.rrh_referent_id),
 });
+
+/** Salarié proposable dans les menus Manager, RH référent et RRH référent. */
+export type Rattachable = { id: number; nom: string; prenom: string; intitule_poste: string; code_service: string };
+
+/** Listes des menus de rattachement, préparées côté serveur (salariés présents uniquement). */
+export type Rattachables = {
+  /** Encadrants : profil manager, poste de responsable / directeur / chef, ou au moins un subordonné présent. */
+  managers: Rattachable[];
+  /** Service RH, poste « Gestionnaire administration du personnel ». */
+  rh: Rattachable[];
+  /** Service RH, poste « Responsable administration du personnel » (à défaut Responsable RH / RRH). */
+  rrh: Rattachable[];
+  /** Salariés déjà rattachés aux périodes, même hors listes (sortis, autre service) : libellés de leurs valeurs. */
+  references: Rattachable[];
+};
+
+/** Postes ouvrant droit aux menus RH référent / RRH référent (comparaison en minuscules). */
+export const POSTE_RH_REFERENT = "gestionnaire administration du personnel";
+export const POSTES_RRH = ["responsable administration du personnel", "responsable rh", "rrh"];
+
+/** Âge révolu à une date (AAAA-MM-JJ) ; null si la date de naissance est absente ou invalide. */
+export function ageRevolu(naissance: string | null | undefined, aujourdhui: string): number | null {
+  if (!estDate(naissance) || !estDate(aujourdhui) || naissance > aujourdhui) return null;
+  const [a, m, j] = naissance.split("-").map(Number);
+  const [ra, rm, rj] = aujourdhui.split("-").map(Number);
+  return ra - a - (rm < m || (rm === m && rj < j) ? 1 : 0);
+}
+
+/** « (34 ans) » à placer après une date de naissance ; vide si l'âge n'est pas calculable. */
+export const libelleAge = (naissance: string | null | undefined, aujourdhui: string) => {
+  const n = ageRevolu(naissance, aujourdhui);
+  return n === null ? "" : `(${n} an${n >= 2 ? "s" : ""})`;
+};
 
 export const estDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 

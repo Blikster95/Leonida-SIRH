@@ -21,7 +21,9 @@ import { nomPropre, SERVICES, service } from "@/core/auth/identite";
 import { effectuerAvenant, embaucherCdi, enregistrerPeriode, renouvelerCdd, supprimerPeriode } from "../donnees/actionsContrats";
 import { CONTRATS } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
+import type { Equipe } from "../donnees/reglesEquipe";
 import { ModaleAvenant } from "./ModaleAvenant";
+import { ModaleEquipe } from "./ModaleEquipe";
 import {
   CATEGORIES,
   CATEGORIES_COURTES,
@@ -38,6 +40,8 @@ import {
   type Categorie,
   type CycleContrat,
   type Periode,
+  type Rattachable,
+  type Rattachables,
   type ResultatContrat,
   type Statut,
   type TypeContrat,
@@ -54,6 +58,7 @@ type Salarie = {
   cycle_travail: string;
   date_embauche: string;
   lieu_travail: string | null;
+  id_manager: number | null;
 };
 
 /** Période affichée : enregistrée (id) ou nouvelle, pas encore en base. */
@@ -71,6 +76,15 @@ type Modale =
 const CLE_COPIE = "adp-contrat-periode-copiee";
 const MESSAGE_SORTIE = "Vous n'avez pas enregistré vos informations, voulez-vous enregistrer vos informations avant de quitter ?";
 
+const libelleRattache = (r: Rattachable) => `${r.prenom} ${nomPropre(r.nom)} · ${r.intitule_poste}`;
+
+/** Valeur enregistrée absente des menus (salarié sorti, poste ou service changé) : conservée, signalée « hors liste ». */
+function OptionHorsListe({ id, references }: { id: string | null; references: Rattachable[] }) {
+  if (!id) return null;
+  const r = references.find((x) => String(x.id) === id);
+  return <option value={id}>{r ? libelleRattache(r) : `Matricule ${id}`} (hors liste)</option>;
+}
+
 const champ =
   "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte disabled:cursor-not-allowed disabled:opacity-50";
 const bouton =
@@ -82,6 +96,8 @@ export function GestionContrat({
   postes,
   cycles,
   lieux,
+  rattachables,
+  equipe,
   aujourdhui,
   periodeInitiale,
 }: {
@@ -91,6 +107,10 @@ export function GestionContrat({
   cycles: CycleContrat[];
   /** Lieux de travail déjà saisis (suggestions). */
   lieux: string[];
+  /** Menus Manager, RH référent et RRH référent. */
+  rattachables: Rattachables;
+  /** Organigramme du bouton « Équipe » (null : non disponible). */
+  equipe: Equipe | null;
   /** Date du jour (AAAA-MM-JJ, Paris), fournie par le serveur. */
   aujourdhui: string;
   /** N° de période à afficher à l'ouverture (choisi dans la modale de recherche) ; par défaut, la dernière. */
@@ -246,7 +266,14 @@ export function GestionContrat({
       setSelection("nouvelle");
       setReference(null);
     }
-    setValeurs({ ...copie });
+    // Collée chez un autre salarié : jamais de rattachement à soi-même (manager, RH ou RRH référent).
+    const soi = String(salarie.id_collaborateur);
+    setValeurs({
+      ...copie,
+      manager_id: copie.manager_id === soi ? "" : copie.manager_id ?? "",
+      rh_referent_id: copie.rh_referent_id === soi ? "" : copie.rh_referent_id ?? "",
+      rrh_referent_id: copie.rrh_referent_id === soi ? "" : copie.rrh_referent_id ?? "",
+    });
     setInfo("Valeurs collées : vérifiez-les puis cliquez sur « Enregistrer ».");
   };
 
@@ -256,6 +283,16 @@ export function GestionContrat({
   const listePostes = valeurs && valeurs.intitule_poste && !postesDuService.includes(valeurs.intitule_poste)
     ? [valeurs.intitule_poste, ...postesDuService]
     : postesDuService;
+
+  // Rattachements : managers du service de la période (Direction à part) ; jamais le salarié lui-même.
+  // Une valeur enregistrée absente des listes (salarié sorti, autre service) reste proposée pour ne pas l'effacer.
+  const autres = (liste: Rattachable[]) => liste.filter((r) => r.id !== salarie.id_collaborateur);
+  const managersService = valeurs ? autres(rattachables.managers.filter((m) => m.code_service === valeurs.code_service)) : [];
+  const managersDirection = valeurs && valeurs.code_service !== "DIR" ? autres(rattachables.managers.filter((m) => m.code_service === "DIR")) : [];
+  const horsListe = (id: string, listes: Rattachable[][]) =>
+    id && !listes.some((l) => l.some((r) => String(r.id) === id)) ? id : null;
+  const optionsRh = autres(rattachables.rh);
+  const optionsRrh = autres(rattachables.rrh);
 
   const prevue = valeurs ? finEssaiPrevue(valeurs) : null;
   const renouvelee = valeurs ? finEssaiRenouvelee(valeurs) : null;
@@ -269,9 +306,12 @@ export function GestionContrat({
         <Link href={CONTRATS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
         </Link>
-        <h1 className="mt-2 font-titre text-2xl font-semibold">
-          Contrat · {salarie.prenom} {nomPropre(salarie.nom)}
-        </h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-titre text-2xl font-semibold">
+            Contrat · {salarie.prenom} {nomPropre(salarie.nom)}
+          </h1>
+          {equipe && <ModaleEquipe equipe={equipe} libelle="Équipe" />}
+        </div>
         <p className="mt-1 text-sm font-medium text-texte" aria-live="polite">
           Ancienneté : {ancienneteDecimale(ancienneteFaitFoi, aujourdhui)}
         </p>
@@ -498,6 +538,44 @@ export function GestionContrat({
                   <option key={l} value={l} />
                 ))}
               </datalist>
+            </Champ>
+            <Champ libelle="Manager">
+              <select className={champ} value={valeurs.manager_id} onChange={(e) => maj("manager_id", e.target.value)}>
+                <option value="">Aucun manager (direction, top-manager)</option>
+                <OptionHorsListe id={horsListe(valeurs.manager_id, [managersService, managersDirection])} references={rattachables.references} />
+                {managersService.length > 0 && (
+                  <optgroup label={`Managers · ${service(valeurs.code_service).libelle}`}>
+                    {managersService.map((m) => (
+                      <option key={m.id} value={m.id}>{libelleRattache(m)}</option>
+                    ))}
+                  </optgroup>
+                )}
+                {managersDirection.length > 0 && (
+                  <optgroup label="Direction">
+                    {managersDirection.map((m) => (
+                      <option key={m.id} value={m.id}>{libelleRattache(m)}</option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </Champ>
+            <Champ libelle="RH référent">
+              <select className={champ} value={valeurs.rh_referent_id} onChange={(e) => maj("rh_referent_id", e.target.value)}>
+                <option value="">Non renseigné</option>
+                <OptionHorsListe id={horsListe(valeurs.rh_referent_id, [optionsRh])} references={rattachables.references} />
+                {optionsRh.map((m) => (
+                  <option key={m.id} value={m.id}>{libelleRattache(m)}</option>
+                ))}
+              </select>
+            </Champ>
+            <Champ libelle="RRH référent">
+              <select className={champ} value={valeurs.rrh_referent_id} onChange={(e) => maj("rrh_referent_id", e.target.value)}>
+                <option value="">Non renseigné</option>
+                <OptionHorsListe id={horsListe(valeurs.rrh_referent_id, [optionsRrh])} references={rattachables.references} />
+                {optionsRrh.map((m) => (
+                  <option key={m.id} value={m.id}>{libelleRattache(m)}</option>
+                ))}
+              </select>
             </Champ>
           </Bloc>
 

@@ -3,7 +3,16 @@ import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
 import { GestionContrat } from "../composants/GestionContrat";
 import { analyserId } from "../donnees/collaborateurs";
-import { exigerAccesContrats, lireCyclesContrat, lireLieux, lirePeriodes, lirePostes, lireSalarieContrat } from "../donnees/contrats";
+import {
+  exigerAccesContrats,
+  lireCyclesContrat,
+  lireLieux,
+  lirePeriodes,
+  lirePostes,
+  lireRattachables,
+  lireSalarieContrat,
+} from "../donnees/contrats";
+import { lireEquipe } from "../donnees/equipe";
 import { aujourdhuiParis } from "../donnees/reglesContrat";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[] }> };
@@ -26,11 +35,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ContratPage({ params, searchParams }: Props) {
   const salarie = await charger(params);
   if (!salarie) notFound();
-  const [periodes, postes, cycles, lieux, { periode }] = await Promise.all([
-    lirePeriodes(salarie.id_collaborateur),
+  const periodes = await lirePeriodes(salarie.id_collaborateur);
+  const [postes, cycles, lieux, rattachables, equipe, { periode }] = await Promise.all([
     lirePostes(),
     lireCyclesContrat(),
     lireLieux(),
+    lireRattachables(periodes),
+    lireEquipe(salarie.id_collaborateur),
     searchParams,
   ]);
   const numero = typeof periode === "string" && /^[1-9]\d{0,2}$/.test(periode) ? Number(periode) : undefined;
@@ -42,6 +53,8 @@ export default async function ContratPage({ params, searchParams }: Props) {
       postes={postes}
       cycles={cycles}
       lieux={lieux}
+      rattachables={rattachables}
+      equipe={equipe}
       aujourdhui={aujourdhuiParis()}
       periodeInitiale={numero}
     />

@@ -9,6 +9,7 @@ import { EtoileFavori } from "./EtoileFavori";
 import { lireFavoris } from "./favoris";
 import { GestionFavoris } from "./GestionFavoris";
 import { PiecesJointesLecture } from "./PiecesJointesLecture";
+import { lireDestinataire } from "./recherche";
 import { Redaction } from "./Redaction";
 import {
   BADGES_MODULE,
@@ -29,7 +30,8 @@ import {
 export const metadata: Metadata = { title: "Mes échanges" };
 
 type Vue = "reception" | "envoyes" | "corbeille" | "favoris";
-type Params = { vue?: string; id?: string; repondre?: string; page?: string; nouveau?: string };
+/** `a` : matricule du destinataire pré-rempli dans « À » d'un nouveau message. */
+type Params = { vue?: string; id?: string; repondre?: string; page?: string; nouveau?: string; a?: string };
 
 const PAR_PAGE = 10;
 
@@ -49,12 +51,13 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
   const id = Number(p.id);
   const idValide = Number.isSafeInteger(id) && id > 0;
   const nouveau = p.nouveau === "1" && vue !== "favoris";
-  const [reception, corbeille, envoyes, favoris, message] = await Promise.all([
+  const [reception, corbeille, envoyes, favoris, message, destinataire] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
     lireEnvoyes(u.id),
     lireFavoris(),
     !nouveau && vue !== "favoris" && idValide ? (vue === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)) : null,
+    nouveau ? lireDestinataire(p.a) : null,
   ]);
   const liste: { id: number }[] = vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : vue === "favoris" ? [] : reception;
   // Page demandée ; à défaut, celle qui contient le message ouvert (ex. clic depuis la bulle des pastilles).
@@ -134,7 +137,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
             <Link href={retourListe} className="mb-2 inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte lg:hidden">
               <ArrowLeft size={16} aria-hidden="true" /> Retour
             </Link>
-            <Redaction titre="Nouveau message" objet="" initial={{ a: [], cc: [] }} annuler={retourListe} favoris={favoris} cadre />
+            <Redaction titre="Nouveau message" objet="" initial={{ a: destinataire ? [destinataire] : [], cc: [] }} annuler={retourListe} favoris={favoris} cadre />
           </div>
         ) : message ? (
           <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={u.id} favoris={favoris} />

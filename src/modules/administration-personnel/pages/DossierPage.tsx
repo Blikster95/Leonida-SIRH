@@ -6,6 +6,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { CONTRATS } from "../donnees/chemins";
 import { accesContrats } from "../donnees/contrats";
+import { lireEquipe } from "../donnees/equipe";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -24,5 +25,7 @@ export default async function DossierPage({ params }: Props) {
   if (!d) notFound();
   // Raccourci vers le dossier contrat : visible uniquement pour qui a accès à l'onglet « Contrat ».
   const lienContrat = accesContrats(await exigerUtilisateur()) ? `${CONTRATS}/${d.id_collaborateur}` : undefined;
-  return <DossierVue d={d} lienContrat={lienContrat} />;
+  // Organigramme : mêmes droits que la fiche (RH, manager direct) ; null masque le bouton « Équipe ».
+  const equipe = await lireEquipe(d.id_collaborateur);
+  return <DossierVue d={d} lienContrat={lienContrat} equipe={equipe} libelleEquipe="Équipe" />;
 }

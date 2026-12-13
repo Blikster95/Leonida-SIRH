@@ -1702,3 +1702,64 @@ Une fois terminé :
 
 **Résumé :** `composants/expert/SyntheseEquipe.tsx` (nouveau, en tête d'`EspaceExpert.tsx`) : « Qui est absent cette semaine ? » (lun.–ven., demi-journées, validées ou en attente) et soldes moyens CP / RTT du périmètre ; `donnees/expert.ts` : `lireDemandesPeriode` ; `Planning.tsx` : `fond` exporté.
 `composants/expert/Variables.tsx` et `ExportCsv.tsx` (type) : colonne « Total absences (j) » ; `README.md` : section GTA avec la simplification assumée (jours ouvrés vs 2,5 j ouvrables, art. L3141-3).
+
+
+## 67. 2026-12-13 — ADP : rattachements Manager / RH / RRH référents, organigramme « Mon équipe » et âge
+
+````text
+Ajoute dans mon module Administration du personnel (`src/modules/administration-personnel/`) la gestion complète de l'organigramme d'équipe, l'affectation des managers / RH référents / RRH référents dans les contrats, ainsi que l'affichage systématique de l'âge calculé à côté des dates de naissance :
+1. Gestion des rattachements dans l'onglet « Contrat » (`Poste, service, catégorie et temps de travail`) :
+
+* Dans la section `Poste, service, catégorie et temps de travail` de l'onglet « Contrat », ajoute 3 champs sous forme de menus déroulants :
+   1. `Manager` : liste déroulante filtrée dynamiquement selon le service du salarié, proposant uniquement les collaborateurs ayant un poste/rôle de manager dans ce service (laisser vide si le salarié n'a pas de manager, ex. direction ou top-manager).
+   2. `RH référent` : liste déroulante proposant uniquement les collaborateurs du service RH ayant le poste/rôle `Gestionnaire Administration du personnel`.
+   3. `RRH référent` : liste déroulante proposant uniquement les collaborateurs du service RH ayant le poste/rôle `Responsable Administration du personnel` (ou RRH).
+* Initialisation en base de données (migration SQL) :
+   * Crée les colonnes nécessaires sur la période de contrat (`manager_id`, `rh_referent_id`, `rrh_referent_id`) dans `supabase/migrations/` (vérifie le dernier numéro de migration existant).
+   * Manager : pré-remplis automatiquement le champ `Manager` pour tous les salariés qui ont déjà un manager rattaché dans leur service en base, et laisse vide pour ceux qui n'en ont pas.
+   * RH référent : répartis et assigne aléatoirement l'ensemble des salariés entre les collaborateurs RH ayant le poste `Gestionnaire Administration du personnel` (actuellement les 2 gestionnaires en base).
+   * RRH référent : assigne à l'ensemble des salariés l'unique collaborateur RH ayant le poste `Responsable Administration du personnel` (RRH) en base.
+* Ajoute également en haut de la fiche « Contrat » un bouton `Équipe` qui ouvre la modale d'organigramme décrite au point 2.
+
+2. Bouton « Mon équipe » dans « Mon dossier » et « Équipe » dans l'Annuaire (Organigramme interactif) :
+
+* Dans « Mon dossier » (vue salarié) : Ajoute un bouton `Mon équipe` dans l'espace personnel de chaque salarié.
+* Dans l'Annuaire : Sur la fiche d'un salarié, juste à côté du bouton `Accéder au dossier contrat du salarié`, ajoute un bouton `Équipe` (visible pour les profils autorisés) qui ouvre exactement la même vue d'organigramme centrée sur ce salarié.
+* Contenu et disposition de la vue / modale « Mon équipe » :
+   * Colonne de gauche (Référents RH) : Affiche 2 cartes dédiées :
+      * `RH référent` (Nom, Prénom, Poste, Service).
+      * `RRH référent` (Nom, Prénom, Poste, Service).
+   * Zone principale (Organigramme hiérarchique de l'équipe) :
+      * En haut (niveau N+1) : le Manager du salarié (s'il en a un), relié visuellement par des traits/connecteurs hiérarchiques vers tous les membres de son équipe en dessous.
+      * En dessous (niveau N) : le salarié concerné (mis en évidence) et tous les membres de son équipe (les collaborateurs rattachés au même manager / service), tous reliés au manager au-dessus d'eux.
+   * Interaction « Envoyer un mail » : Cliquer sur n'importe quelle carte de l'organigramme (un collègue de l'équipe, le manager, le RH référent ou le RRH référent) ouvre une action / option `Envoyer un mail` qui redirige vers la messagerie interne (`Mes échanges`) avec le destinataire pré-rempli dans le champ `À`.
+
+3. Affichage automatique de l'âge à côté de chaque date de naissance :
+
+* Partout où la date de naissance d'un salarié est affichée dans le module ADP (« Mon dossier », « Dossier personnel », « Contrat », « Événement », « Protection sociale », « Annuaire », etc.), affiche automatiquement son âge calculé en temps réel juste à côté (ex. `14/05/1992 (34 ans)`), sur le même principe visuel que le calcul d'ancienneté.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`
+````
+
+**Résumé :** migration `0028_adp_rattachements_contrat.sql` (manager_id, rh_referent_id, rrh_referent_id sur la période, initialisation : manager existant, RH référents répartis au hasard, RRH unique) ; onglet Contrat : 3 menus filtrés, manager recopié dans `collaborateurs.id_manager`.
+`ModaleEquipe.tsx` + `donnees/equipe.ts` : organigramme (référents RH, N+1, équipe, N-1, « Envoyer un mail ») depuis Contrat, Annuaire et « Mon dossier » ; âge `(34 ans)` après la date de naissance (Mon dossier, Annuaire, Dossier personnel).
+
+
+## 68. 2026-12-13 — Messagerie : destinataire pré-rempli depuis l'organigramme d'équipe
+
+````text
+Problème identifié : Dans la modale d'organigramme d'équipe (« Mon équipe » depuis Mon dossier, ou « Équipe » depuis Contrat et Annuaire), cliquer sur l'option « Envoyer un mail » sur la carte d'un collaborateur (collègue, manager, RH référent ou RRH référent) redirige bien vers la messagerie interne (`Mes échanges`), mais le champ destinataire `À` reste vide au lieu d'être automatiquement pré-rempli avec la personne sélectionnée.
+Correction à apporter dans `src/modules/administration-personnel/` :
+
+* Lors du clic sur « Envoyer un mail » depuis une carte de l'organigramme d'équipe, transmets correctement l'identifiant / l'adresse mail et le nom du salarié sélectionné vers la vue de rédaction de la messagerie interne (`Mes échanges`) afin que le destinataire soit automatiquement ajouté et sélectionné sous forme de badge/destinataire dans le champ `À` à l'ouverture de la fenêtre de nouveau message.
+* Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+Réponse à la question posée ensuite (modification hors du dossier ADP impossible) :
+
+````text
+Modifier le core
+````
+
+**Résumé :** `src/core/alertes/PageMesEchanges.tsx` lit `?a=<matricule>` d'un nouveau message et pré-remplit le badge « À » ; `recherche.ts` : `lireDestinataire`.
+Seul un salarié présent est accepté (jamais soi-même) ; sinon le champ reste vide. Modification du core faite avec l'accord explicite de l'utilisateur.

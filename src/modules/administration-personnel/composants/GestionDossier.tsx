@@ -24,6 +24,7 @@ import {
   type ValeursDossier,
 } from "../donnees/reglesDossier";
 import type { SalarieDossier } from "../donnees/dossiers";
+import { libelleAge } from "../donnees/reglesContrat";
 import { useGardeSortie, type SuiteSortie } from "./gardeSortie";
 
 type Erreurs = Partial<Record<keyof ValeursDossier, string>>;
@@ -210,7 +211,15 @@ export function GestionDossier({
             <input id="numero_secu" inputMode="numeric" autoComplete="off" maxLength={21} {...props("numero_secu")} />
           </Champ>
           <Champ id="date_naissance" libelle="Date de naissance *" erreur={erreurs.date_naissance}>
-            <input id="date_naissance" type="date" max={aujourdhui} {...props("date_naissance")} />
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <input id="date_naissance" type="date" max={aujourdhui} {...props("date_naissance")} />
+              </div>
+              {/* Âge recalculé à chaque saisie, comme l'ancienneté. */}
+              <span className="shrink-0 text-sm text-texte-2 tabular-nums" aria-live="polite">
+                {libelleAge(valeurs.date_naissance, aujourdhui)}
+              </span>
+            </div>
           </Champ>
           <Champ id="departement_naissance" libelle="Département de naissance" erreur={erreurs.departement_naissance}>
             <input id="departement_naissance" autoComplete="off" {...props("departement_naissance")} />

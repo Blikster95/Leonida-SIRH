@@ -5,7 +5,15 @@ import { db } from "@/core/db";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { libelleCycle } from "./libellesCycles";
 import type { CollaborateurResume } from "./types";
-import { aujourdhuiParis, type CycleContrat, type Periode } from "./reglesContrat";
+import {
+  aujourdhuiParis,
+  POSTE_RH_REFERENT,
+  POSTES_RRH,
+  type CycleContrat,
+  type Periode,
+  type Rattachable,
+  type Rattachables,
+} from "./reglesContrat";
 
 /** Gestion des contrats : salariés du service RH et profils RH_ADMIN uniquement. */
 export const accesContrats = (u: Pick<Utilisateur, "role" | "code_service">) => u.role === "RH_ADMIN" || u.code_service === "RH";
@@ -51,12 +59,14 @@ export type SalarieContrat = {
   cycle_travail: string;
   date_embauche: string;
   lieu_travail: string | null;
+  id_manager: number | null;
 };
 
 export async function lireSalarieContrat(id: number): Promise<SalarieContrat | null> {
   await exigerAccesContrats();
   const { rows } = await db().query<SalarieContrat>(
-    `select id_collaborateur, nom, prenom, code_service, intitule_poste, type_contrat, cycle_travail, date_embauche::text, lieu_travail
+    `select id_collaborateur, nom, prenom, code_service, intitule_poste, type_contrat, cycle_travail, date_embauche::text, lieu_travail,
+            id_manager
        from public.collaborateurs where id_collaborateur = $1`,
     [id],
   );
@@ -66,7 +76,8 @@ export async function lireSalarieContrat(id: number): Promise<SalarieContrat | n
 export const SELECT_PERIODES = `
   select id::int, type_contrat, date_debut::text, date_fin::text, code_service, intitule_poste, categorie, statut_cadre,
          cycle_travail, etp::float8, salaire_brut::float8, essai_fin_prevue::text, essai_conserve,
-         essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif
+         essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif,
+         manager_id, rh_referent_id, rrh_referent_id
     from public.adp_periodes_contrat where id_collaborateur = $1
    order by date_debut, id`;
 
@@ -100,10 +111,48 @@ export async function lireCyclesContrat(): Promise<CycleContrat[]> {
   }));
 }
 
+/** Salariés présents à la date du jour (Paris) : condition SQL sur l'alias donné. */
+const present = (alias: string) =>
+  `(${alias}.date_fin_contrat is null or ${alias}.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)`;
+
+/**
+ * Listes des menus Manager, RH référent et RRH référent (salariés présents). Le formulaire filtre les managers
+ * par service ; la Direction (DIR) reste proposée à part, car les responsables de service lui sont rattachés.
+ */
+export async function lireRattachables(periodes: Periode[] = []): Promise<Rattachables> {
+  await exigerAccesContrats();
+  // Salariés déjà rattachés aux périodes (y compris sortis) : libellés des valeurs absentes des menus.
+  const ids = [...new Set(periodes.flatMap((p) => [p.manager_id, p.rh_referent_id, p.rrh_referent_id]).filter((i): i is number => i !== null))];
+  const { rows: references } = await db().query<Rattachable>(
+    `select id_collaborateur as id, nom, prenom, intitule_poste, code_service
+       from public.collaborateurs where id_collaborateur = any($1::int[])`,
+    [ids],
+  );
+  const { rows } = await db().query<Rattachable & { manager: boolean; rh: boolean; rrh: boolean }>(
+    `select c.id_collaborateur as id, c.nom, c.prenom, c.intitule_poste, c.code_service,
+            (c.profil_acces = 'MANAGER'
+              or c.intitule_poste ~* '^(responsable|directeur|directrice|chef|dsi)'
+              or exists (select 1 from public.collaborateurs s
+                          where s.id_manager = c.id_collaborateur and s.id_collaborateur <> c.id_collaborateur and ${present("s")})) as manager,
+            (c.code_service = 'RH' and lower(c.intitule_poste) = $1) as rh,
+            (c.code_service = 'RH' and lower(c.intitule_poste) = any($2::text[])) as rrh
+       from public.collaborateurs c
+      where ${present("c")}
+      order by c.nom, c.prenom`,
+    [POSTE_RH_REFERENT, POSTES_RRH],
+  );
+  const liste = (cle: "manager" | "rh" | "rrh") =>
+    rows.filter((r) => r[cle]).map(({ id, nom, prenom, intitule_poste, code_service }) => ({ id, nom, prenom, intitule_poste, code_service }));
+  // RRH : le poste « Responsable administration du personnel » prime sur « Responsable RH ».
+  const rrh = liste("rrh");
+  const rrhAdp = rrh.filter((r) => r.intitule_poste.toLowerCase() === POSTES_RRH[0]);
+  return { managers: liste("manager"), rh: liste("rh"), rrh: rrhAdp.length ? rrhAdp : rrh, references };
+}
+
 /**
  * Recopie la période en vigueur aujourd'hui (la plus récente déjà commencée ; à défaut, la première à venir)
- * dans la table centrale des salariés : poste, service, type de contrat, cycle de travail, statut cadre, lieu de travail
- * et date d'ancienneté qui fait foi (manuelle si renseignée, sinon date d'embauche). Un avenant à effet futur
+ * dans la table centrale des salariés : poste, service, type de contrat, cycle de travail, statut cadre, lieu de travail,
+ * manager et date d'ancienneté qui fait foi (manuelle si renseignée, sinon date d'embauche). Un avenant à effet futur
  * n'est donc pas reporté dans le dossier avant sa date d'effet. Sans période, le dossier n'est pas modifié.
  */
 export async function synchroniserSalarie(client: PoolClient, id: number) {
@@ -111,6 +160,7 @@ export async function synchroniserSalarie(client: PoolClient, id: number) {
     `update public.collaborateurs c
         set intitule_poste = p.intitule_poste, code_service = p.code_service, type_contrat = p.type_contrat,
             cycle_travail = p.cycle_travail, statut_cadre = p.statut_cadre, lieu_travail = p.lieu_travail,
+            id_manager = p.manager_id,
             date_anciennete = coalesce(p.anciennete_manuelle, c.date_embauche), updated_at = now()
        from (select * from public.adp_periodes_contrat, (select (now() at time zone 'Europe/Paris')::date as jour) j
               where id_collaborateur = $1
