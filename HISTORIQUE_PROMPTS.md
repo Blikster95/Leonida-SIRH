@@ -1763,3 +1763,81 @@ Modifier le core
 
 **Résumé :** `src/core/alertes/PageMesEchanges.tsx` lit `?a=<matricule>` d'un nouveau message et pré-remplit le badge « À » ; `recherche.ts` : `lireDestinataire`.
 Seul un salarié présent est accepté (jamais soi-même) ; sinon le champ reste vide. Modification du core faite avec l'accord explicite de l'utilisateur.
+
+
+## 69. 2026-12-13 — ADP : espace administratif salarié (documents justificatifs)
+
+````text
+Ajoute la fonctionnalité d'espace administratif salarié permettant le dépôt et la consultation de documents justificatifs entre l'espace collaborateur « Mon dossier » et l'onglet RH « Dossier personnel » dans mon module Administration du personnel (`src/modules/administration-personnel/`), selon les spécifications exactes ci-dessous :
+1. Espace de dépôt et consultation dans « Mon dossier » (côté salarié) :
+
+* En bas de la page « Mon dossier » de chaque salarié, ajoute une section dédiée intitulée `Mes documents administratifs`.
+* Formulaire / Modale de dépôt (`+ Déposer un document`) :
+   * Catégorie de document (menu déroulant obligatoire) :
+      1. `Pièce d'identité`
+      2. `RIB`
+      3. `Attestation de Sécurité sociale`
+      4. `Justificatif de domicile`
+      5. `Justificatif de transport`
+      6. `Autre justificatif` (si sélectionné, affiche un champ texte `Précision / Libellé`).
+   * Fichier joint (`PDF`, `JPG`, `PNG`) : contrôle strict côté front et back avec une limite maximale de 10 Mo par pièce jointe (affiche un message d'erreur explicite si le fichier dépasse 10 Mo ou si le format n'est pas autorisé).
+   * Message libre du salarié : ajoute un champ texte libre (`Commentaire / Message pour le service RH`, optionnel) permettant au salarié d'accompagner son dépôt d'une note explicative.
+* Liste des documents déposés (côté salarié) :
+   * Affiche un tableau / liste claire des documents du salarié avec :
+      * Catégorie (et précision éventuelle), nom du fichier.
+      * Date de dépôt (date et heure).
+      * Statut sous forme de badge visuel : `En attente de vérification`, `Validé` ou `Refusé`.
+      * Date de traitement : affiche la date de validation si validé, ou la date de refus + le motif du refus saisi par le RH si refusé.
+      * Message laissé par le salarié lors du dépôt.
+      * Actions : Consulter / Télécharger le fichier, et Supprimer (uniquement tant que le document n'est pas au statut `Validé`).
+
+2. Consultation, dépôt et validation dans « Dossier personnel » (côté RH / `RH_ADMIN`) :
+
+* En bas de l'onglet « Dossier personnel » (réservé au service RH et `RH_ADMIN`), ajoute une section `Documents administratifs du salarié` affichant l'ensemble des pièces du collaborateur sélectionné (et permettant également au RH de déposer directement un document pour le salarié, passé automatiquement en statut `Validé` à la date du jour).
+* Pour chaque document déposé par le salarié, affiche :
+   * La catégorie, le nom du fichier, la date de dépôt, et le message libre écrit par le salarié.
+   * Un bouton `Consulter / Télécharger` pour ouvrir ou télécharger la pièce jointe.
+   * Le statut actuel et les dates associées (date de dépôt, date de validation ou date de refus).
+* Actions de traitement RH :
+   * Bouton `Valider` : passe le document au statut `Validé` et enregistre automatiquement la date de validation.
+   * Bouton `Refuser` : ouvre dynamiquement un champ texte libre obligatoire (`Motif du refus`) à remplir par le gestionnaire RH ; à la confirmation, passe le document au statut `Refusé`, enregistre automatiquement la date de refus et sauvegarde le motif pour que le salarié puisse le lire dans Mon dossier.
+
+3. Stockage, base de données (`supabase/`) et cloisonnement :
+
+* Crée la migration SQL nécessaire dans `supabase/migrations/` (vérifie le dernier numéro de migration existant) et configure le stockage des pièces jointes (Supabase Storage / bucket dédié aux documents salariés avec limite 10 Mo) pour enregistrer les métadonnées (`matricule`, `categorie`, `libelle_autre`, `nom_fichier`, `url_fichier`, `taille_octets`, `message_salarie`, `statut`, `motif_refus`, `date_depot`, `date_validation`, `date_refus`).
+* Intègre la suppression de ces documents dans la règle de purge automatique 3 ans après la sortie du salarié du Dossier personnel.
+* Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/`. Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** migration `0029_adp_documents_administratifs.sql` (`adp_documents` + fichiers en base par morceaux de 512 Kio, 10 Mo max, purge à 3 ans étendue) ; `reglesDocuments.ts`, `documents.ts`, `actionsDocuments.ts` (format, taille et signature contrôlés côté serveur).
+`DocumentsAdministratifs.tsx` : « Mes documents administratifs » (dépôt, suivi, suppression hors Validé) dans Mon dossier, et « Documents administratifs du salarié » (Valider, Refuser avec motif, dépôt RH validé) dans Dossier personnel.
+
+
+## 70. 2026-12-13 — ADP : file « Documents salariés » par référent et notifications
+
+````text
+Ajoute dans mon module Administration du personnel (`src/modules/administration-personnel/`) une file centralisée de validation des documents salariés filtrée par référent RH/RRH ainsi que les notifications associées dans le système d'alertes du SIRH :
+1. Nouvel onglet RH « Documents salariés » (ou « Demandes de documents ») dans le menu Administration du personnel :
+
+* Accès et visibilité :
+   * Ajoute l'entrée dans le menu latéral du module Administration du personnel (réservé au service RH et `RH_ADMIN` — tu peux modifier `src/core/navigation/menu.ts` uniquement pour ajouter cette entrée de menu).
+   * Filtrage strict par référent : Lorsqu'un utilisateur RH ouvre cet onglet, n'affiche que les demandes des salariés pour lesquels il est renseigné comme `RH référent` ou `RRH référent` sur leur contrat actif (ainsi, un salarié qui dépose un document n'apparaît que chez son RH référent et son RRH référent ; un profil `RH_ADMIN` global garde un filtre optionnel « Tous / Mes salariés » si pertinent, mais par défaut le tri affiche ses salariés rattachés).
+* Structure par onglets et liste paginée (style Annuaire) :
+   * Onglet 1 : `En attente` (actif par défaut à l'ouverture de la page) :
+      * Affiche sous forme de tableau/lignes avec pagination classique identique à l'Annuaire toutes les pièces justificatives au statut `En attente de vérification` des salariés dont le gestionnaire est le RH référent ou le RRH référent.
+      * Chaque ligne affiche : Matricule, Nom & Prénom du salarié, Service, Catégorie du document (et précision éventuelle), Nom du fichier, Date de dépôt, Message libre du salarié, et les actions directes : `Consulter / Télécharger`, `Valider`, et `Refuser` (qui ouvre le champ texte libre obligatoire `Motif du refus`).
+   * Onglet 2 : `Validé` :
+      * Affiche sous la même forme de liste paginée l'historique des demandes au statut `Validé` (avec la Date de dépôt, la Date de validation et l'action `Consulter / Télécharger`).
+
+2. Circuit de notifications colorées (Orange / Verte / Rouge) :
+
+* Connecte le workflow de dépôt et de validation des documents au système d'alertes/notifications existant du SIRH (`src/core/alertes/`) :
+   * Au dépôt d'un document par le salarié (dans « Mon dossier ») : Envoie automatiquement une notification de couleur orange (niveau avertissement / action requise) au `RH référent` ET au `RRH référent` du salarié (ex. : « Nouveau justificatif déposé par [Prénom Nom] ([Catégorie]) en attente de validation »), avec lien direct vers l'onglet de validation.
+   * À l'acceptation par le RH / RRH (`Valider`) : Envoie automatiquement une notification de couleur verte (niveau succès / validation) au salarié (ex. : « Votre document [Catégorie] déposé le [Date] a été validé par le service RH »).
+   * Au refus par le RH / RRH (`Refuser` avec motif) : Envoie automatiquement une notification de couleur rouge (niveau erreur / refus) au salarié (ex. : « Votre document [Catégorie] déposé le [Date] a été refusé. Motif : [Motif du refus] »).
+
+Règle de cloisonnement : Travaille dans `src/modules/administration-personnel/` (avec autorisation explicite de toucher uniquement à `src/core/navigation/menu.ts` pour l'entrée de menu et à `src/core/alertes/` si nécessaire pour déclencher les notifications orange/verte/rouge). Ne modifie aucun fichier interne de `src/modules/gta/` ni `src/modules/recrutement/`.
+````
+
+**Résumé :** onglet « Documents salariés » (`/administration/documents-salaries`, entrée ajoutée dans `menu.ts`) : `DocumentsSalariesPage.tsx` + `FileDocumentsSalaries.tsx`, onglets En attente / Validé paginés côté serveur, filtrés par RH/RRH référent de la période en vigueur (RH_ADMIN : « Mes salariés » / « Tous »).
+`actionsDocuments.ts` : alertes ADP orange (dépôt → RH et RRH référents), verte (validation) et rouge (refus + motif) au salarié via `creerAlerte` ; `src/core/alertes/` non modifié ; `fichierDocument.ts` partagé pour Consulter / Télécharger.

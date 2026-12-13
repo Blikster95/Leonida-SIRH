@@ -13,3 +13,4 @@ export { default as EvenementsRecherchePage, metadata as metadataEvenements } fr
 export { default as EvenementsPage, generateMetadata as generateMetadataEvenements } from "./pages/EvenementsPage";
 export { default as ProtectionSocialeRecherchePage, metadata as metadataProtectionSociale } from "./pages/ProtectionSocialeRecherchePage";
 export { default as ProtectionSocialePage, generateMetadata as generateMetadataProtectionSociale } from "./pages/ProtectionSocialePage";
+export { default as DocumentsSalariesPage, metadata as metadataDocumentsSalaries } from "./pages/DocumentsSalariesPage";

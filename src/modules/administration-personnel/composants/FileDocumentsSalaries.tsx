@@ -1,0 +1,224 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { AlertTriangle, Check, Download, Eye, LoaderCircle, X } from "lucide-react";
+import { nomPropre } from "@/core/auth/identite";
+import { traiterDocument } from "../donnees/actionsDocuments";
+import { FILE_DOCUMENTS, LONGUEUR_MESSAGE, formaterHorodatage, libelleCategorie, type LigneFileDocuments } from "../donnees/reglesDocuments";
+import { BadgeService } from "./Badges";
+import { Pagination } from "./Pagination";
+import { ouvrirDocument } from "./fichierDocument";
+
+type Onglet = "EN_ATTENTE" | "VALIDE";
+type File = { lignes: LigneFileDocuments[]; total: number; page: number; compteurs: Record<Onglet, number> };
+
+const bouton =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
+const colonnes =
+  "xl:grid xl:grid-cols-[4.5rem_minmax(0,1.1fr)_10rem_minmax(0,1.2fr)_8.5rem_minmax(0,1fr)_14rem] xl:items-start xl:gap-3";
+
+/** Adresse de la file pour un onglet, une page et un périmètre donnés. */
+const adresse = (onglet: Onglet, page: number, tous: boolean) => {
+  const q = new URLSearchParams();
+  if (onglet === "VALIDE") q.set("onglet", "valide");
+  if (page > 1) q.set("page", String(page));
+  if (tous) q.set("perimetre", "tous");
+  const s = q.toString();
+  return s ? `${FILE_DOCUMENTS}?${s}` : FILE_DOCUMENTS;
+};
+
+/** File de validation paginée (10 lignes, comme l'Annuaire) : onglets « En attente » et « Validé ». */
+export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }: { file: File; onglet: Onglet; tous: boolean; admin: boolean; idConnecte: number }) {
+  const router = useRouter();
+  const [refus, setRefus] = useState<{ id: number; motif: string } | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [chargement, setChargement] = useState<number | null>(null);
+  const [enCours, demarrer] = useTransition();
+
+  const traiter = (d: LigneFileDocuments, decision: "VALIDE" | "REFUSE", motif = "") =>
+    demarrer(async () => {
+      const r = await traiterDocument(d.id, decision, motif).catch(() => ({ ok: false as const, erreur: "Le serveur n'a pas répondu. Réessayez." }));
+      if (!r.ok) return setErreur(r.erreur);
+      setErreur(null);
+      setRefus(null);
+      setInfo(`${libelleCategorie(d)} de ${d.prenom} ${nomPropre(d.nom)} : ${decision === "VALIDE" ? "validé" : "refusé"}, le salarié est notifié.`);
+      router.refresh();
+    });
+
+  const ouvrir = async (d: LigneFileDocuments, telecharger: boolean) => {
+    setErreur(null);
+    setChargement(d.id);
+    try {
+      await ouvrirDocument(d, telecharger);
+    } catch (e) {
+      setErreur((e as Error).message);
+    } finally {
+      setChargement(null);
+    }
+  };
+
+  const ongletLien = (o: Onglet, libelle: string) => (
+    <Link
+      href={adresse(o, 1, tous)}
+      role="tab"
+      aria-selected={onglet === o}
+      className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm ${
+        onglet === o ? "border-accent font-medium text-accent" : "border-transparent text-texte-2 hover:text-texte"
+      }`}
+    >
+      {libelle}
+      <span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${onglet === o ? "bg-accent/15" : "bg-surface-2"}`}>{file.compteurs[o]}</span>
+    </Link>
+  );
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
+        <div role="tablist" aria-label="Statut des documents" className="flex">
+          {ongletLien("EN_ATTENTE", "En attente")}
+          {ongletLien("VALIDE", "Validé")}
+        </div>
+        {admin && (
+          <div role="group" aria-label="Périmètre" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
+            {[
+              { valeur: false, libelle: "Mes salariés" },
+              { valeur: true, libelle: "Tous" },
+            ].map((o) => (
+              <Link
+                key={o.libelle}
+                href={adresse(onglet, 1, o.valeur)}
+                aria-pressed={tous === o.valeur}
+                className={`rounded-lg px-3 py-1.5 ${tous === o.valeur ? "degrade-action font-medium text-white" : "text-texte-2 hover:text-texte"}`}
+              >
+                {o.libelle}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {erreur && (
+        <p role="alert" className="mb-3 flex items-start gap-2 rounded-xl border border-erreur/50 bg-erreur/10 p-3 text-sm">
+          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" /> {erreur}
+        </p>
+      )}
+      {info && !erreur && (
+        <p role="status" className="mb-3 rounded-xl border border-bord bg-surface-2 p-3 text-sm">{info}</p>
+      )}
+
+      {file.lignes.length === 0 ? (
+        <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
+          <p className="font-titre text-base font-medium">{onglet === "EN_ATTENTE" ? "Aucun document en attente" : "Aucun document validé"}</p>
+          <p className="mt-1 text-sm text-texte-2">
+            {tous ? "Aucun document dans toute l'entreprise." : "Seuls les salariés dont vous êtes RH référent ou RRH référent apparaissent ici."}
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-bord bg-surface">
+          <div aria-hidden="true" className={`hidden border-b border-bord px-4 py-3 text-xs font-medium text-texte-2 ${colonnes}`}>
+            <span>Matricule</span>
+            <span>Salarié</span>
+            <span>Service</span>
+            <span>Document</span>
+            <span>{onglet === "EN_ATTENTE" ? "Date de dépôt" : "Dépôt / validation"}</span>
+            <span>Message du salarié</span>
+            <span>Actions</span>
+          </div>
+          <ul className="divide-y divide-bord">
+            {file.lignes.map((d) => {
+              const soi = d.matricule === idConnecte;
+              return (
+                <li key={d.id} className="px-4 py-3 text-sm">
+                  <div className={colonnes}>
+                    <span className="block text-xs text-texte-2 tabular-nums xl:text-sm xl:text-texte">
+                      <span className="xl:hidden">Matricule </span>{d.matricule}
+                    </span>
+                    <span className="block font-medium">{d.prenom} {nomPropre(d.nom)}</span>
+                    <span className="mt-1 inline-block xl:mt-0"><BadgeService code={d.code_service} /></span>
+                    <span className="mt-2 block min-w-0 xl:mt-0">
+                      <span className="block">{libelleCategorie(d)}</span>
+                      <span className="block text-xs break-all text-texte-2">{d.nom_fichier}</span>
+                    </span>
+                    <span className="mt-1 block text-xs text-texte-2 tabular-nums xl:mt-0">
+                      <span className="block"><span className="xl:hidden">Déposé le </span>{formaterHorodatage(d.date_depot)}</span>
+                      {onglet === "VALIDE" && d.date_validation && (
+                        <span className="block text-emerald-500">Validé le {formaterHorodatage(d.date_validation)}</span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-xs whitespace-pre-line xl:mt-0">
+                      {d.message_salarie ?? <span className="text-texte-2">—</span>}
+                    </span>
+                    <span className="mt-2 flex flex-wrap gap-1.5 xl:mt-0">
+                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, false)} aria-label={`Consulter ${d.nom_fichier}`}>
+                        {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                        Consulter
+                      </button>
+                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, true)} aria-label={`Télécharger ${d.nom_fichier}`}>
+                        <Download size={14} aria-hidden="true" /> Télécharger
+                      </button>
+                      {onglet === "EN_ATTENTE" && (
+                        <>
+                          <button
+                            type="button"
+                            className={`${bouton} border-emerald-500/60 text-emerald-500 hover:bg-emerald-500/10`}
+                            disabled={enCours || soi}
+                            title={soi ? "Un document vous concernant doit être traité par un autre gestionnaire" : undefined}
+                            onClick={() => traiter(d, "VALIDE")}
+                          >
+                            <Check size={14} aria-hidden="true" /> Valider
+                          </button>
+                          <button
+                            type="button"
+                            className={`${bouton} border-erreur/60 text-erreur hover:bg-erreur/10`}
+                            disabled={enCours || soi}
+                            aria-expanded={refus?.id === d.id}
+                            onClick={() => setRefus(refus?.id === d.id ? null : { id: d.id, motif: "" })}
+                          >
+                            <X size={14} aria-hidden="true" /> Refuser
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  {refus?.id === d.id && (
+                    <div className="mt-3 space-y-2 rounded-xl border border-erreur/40 p-3">
+                      <label className="block text-xs">
+                        <span className="mb-1 block text-texte-2">Motif du refus *</span>
+                        <textarea
+                          autoFocus
+                          rows={3}
+                          maxLength={LONGUEUR_MESSAGE}
+                          value={refus.motif}
+                          onChange={(e) => setRefus({ id: d.id, motif: e.target.value })}
+                          placeholder="Ex. : document illisible, pièce expirée…"
+                          className="w-full rounded-xl border border-bord-champ bg-fond p-2 text-sm"
+                        />
+                      </label>
+                      <div className="flex justify-end gap-2">
+                        <button type="button" className={bouton} onClick={() => setRefus(null)}>Annuler</button>
+                        <button
+                          type="button"
+                          className={`${bouton} border-erreur bg-erreur text-white hover:bg-erreur/90`}
+                          disabled={enCours || !refus.motif.trim()}
+                          onClick={() => traiter(d, "REFUSE", refus.motif)}
+                        >
+                          Confirmer le refus
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {file.total > 0 && (
+        <Pagination page={file.page} total={file.total} unite="document" onChange={(p) => router.push(adresse(onglet, p, tous))} />
+      )}
+    </>
+  );
+}

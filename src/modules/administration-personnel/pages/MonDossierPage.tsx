@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DocumentsAdministratifs } from "../composants/DocumentsAdministratifs";
 import { DossierVue } from "../composants/DossierVue";
+import { lireDocuments } from "../donnees/documents";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { lireDossier } from "../donnees/collaborateurs";
 import { lireEquipe } from "../donnees/equipe";
@@ -12,7 +14,12 @@ export const metadata: Metadata = { title: "Mon dossier" };
 export default async function MonDossierPage() {
   const u = await exigerUtilisateur();
   // Lecture limitée au salarié connecté : sa propre couverture, en lecture seule.
-  const [d, couverture, equipe] = await Promise.all([lireDossier(u.id), lireCouvertureActive(u.id), lireEquipe(u.id)]);
+  const [d, couverture, equipe, documents] = await Promise.all([
+    lireDossier(u.id),
+    lireCouvertureActive(u.id),
+    lireEquipe(u.id),
+    lireDocuments(u.id),
+  ]);
   if (!d) notFound();
   return (
     <div className="max-w-3xl">
@@ -23,6 +30,10 @@ export default async function MonDossierPage() {
         libelleEquipe="Mon équipe"
         protection={couverture ? { mutuelle: resumeMutuelle(couverture), prevoyance: resumePrevoyance(couverture) } : null}
       />
+      {/* Espace administratif : dépôt et suivi de ses propres justificatifs. */}
+      <div className="px-4 pb-6 sm:px-6">
+        <DocumentsAdministratifs matricule={u.id} idConnecte={u.id} espace="SALARIE" documentsInitiaux={documents} />
+      </div>
     </div>
   );
 }
