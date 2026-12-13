@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Check, Download, Eye, FilePlus2, LoaderCircle, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Eye, EyeOff, FilePlus2, LoaderCircle, Trash2, X } from "lucide-react";
+import { ApercuDocument } from "./ApercuDocument";
 import {
   abandonnerDocument,
   ajouterMorceauDocument,
@@ -63,6 +64,7 @@ export function DocumentsAdministratifs({
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [chargement, setChargement] = useState<number | null>(null);
+  const [apercu, setApercu] = useState<number | null>(null);
   const [enCours, demarrer] = useTransition();
   const rh = espace === "RH";
 
@@ -181,12 +183,18 @@ export function DocumentsAdministratifs({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, false)}>
-                    {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                  <button
+                    type="button"
+                    className={`${bouton} ${apercu === d.id ? "border-accent/60 text-accent" : ""}`}
+                    aria-expanded={apercu === d.id}
+                    onClick={() => setApercu(apercu === d.id ? null : d.id)}
+                  >
+                    {apercu === d.id ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                     Consulter
                   </button>
                   <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, true)}>
-                    <Download size={14} aria-hidden="true" /> Télécharger
+                    {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+                    Télécharger
                   </button>
                   {!rh && d.statut !== "VALIDE" && (
                     <button type="button" className={`${bouton} hover:text-erreur`} disabled={enCours} onClick={() => setSuppression(d)}>
@@ -245,6 +253,8 @@ export function DocumentsAdministratifs({
                     </div>
                   </div>
                 )}
+                {/* Aperçu intégré, déplié sous la ligne et sa zone de validation. */}
+                {apercu === d.id && <ApercuDocument key={d.id} document={d} fermer={() => setApercu(null)} />}
               </li>
             );
           })}

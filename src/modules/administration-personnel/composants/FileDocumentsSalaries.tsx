@@ -3,36 +3,48 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, Check, Download, Eye, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { traiterDocument } from "../donnees/actionsDocuments";
-import { FILE_DOCUMENTS, LONGUEUR_MESSAGE, formaterHorodatage, libelleCategorie, type LigneFileDocuments } from "../donnees/reglesDocuments";
+import {
+  FILE_DOCUMENTS,
+  LONGUEUR_MESSAGE,
+  STATUTS_DOCUMENT,
+  formaterHorodatage,
+  libelleCategorie,
+  type LigneFileDocuments,
+  type OngletFile,
+} from "../donnees/reglesDocuments";
+import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { Pagination } from "./Pagination";
 import { ouvrirDocument } from "./fichierDocument";
 
-type Onglet = "EN_ATTENTE" | "VALIDE";
-type File = { lignes: LigneFileDocuments[]; total: number; page: number; compteurs: Record<Onglet, number> };
+type File = { lignes: LigneFileDocuments[]; total: number; page: number; compteurs: Record<OngletFile, number> };
 
 const bouton =
   "inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
 const colonnes =
-  "xl:grid xl:grid-cols-[4.5rem_minmax(0,1.1fr)_10rem_minmax(0,1.2fr)_8.5rem_minmax(0,1fr)_14rem] xl:items-start xl:gap-3";
+  "xl:grid xl:grid-cols-[4.5rem_minmax(0,1.1fr)_10rem_minmax(0,1.2fr)_9.5rem_minmax(0,1fr)_14rem] xl:items-start xl:gap-3";
 
 /** Adresse de la file pour un onglet, une page et un périmètre donnés. */
-const adresse = (onglet: Onglet, page: number, tous: boolean) => {
+const adresse = (onglet: OngletFile, page: number, tous: boolean) => {
   const q = new URLSearchParams();
-  if (onglet === "VALIDE") q.set("onglet", "valide");
+  if (onglet === "TERMINE") q.set("onglet", "termine");
   if (page > 1) q.set("page", String(page));
   if (tous) q.set("perimetre", "tous");
   const s = q.toString();
   return s ? `${FILE_DOCUMENTS}?${s}` : FILE_DOCUMENTS;
 };
 
-/** File de validation paginée (10 lignes, comme l'Annuaire) : onglets « En attente » et « Validé ». */
-export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }: { file: File; onglet: Onglet; tous: boolean; admin: boolean; idConnecte: number }) {
+/**
+ * File de validation paginée (10 lignes, comme l'Annuaire) : « En attente » (à traiter) et « Terminé » (validés et
+ * refusés). « Consulter » déplie l'aperçu intégré sous la ligne.
+ */
+export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }: { file: File; onglet: OngletFile; tous: boolean; admin: boolean; idConnecte: number }) {
   const router = useRouter();
   const [refus, setRefus] = useState<{ id: number; motif: string } | null>(null);
+  const [apercu, setApercu] = useState<number | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [chargement, setChargement] = useState<number | null>(null);
@@ -44,15 +56,16 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
       if (!r.ok) return setErreur(r.erreur);
       setErreur(null);
       setRefus(null);
+      setApercu(null);
       setInfo(`${libelleCategorie(d)} de ${d.prenom} ${nomPropre(d.nom)} : ${decision === "VALIDE" ? "validé" : "refusé"}, le salarié est notifié.`);
       router.refresh();
     });
 
-  const ouvrir = async (d: LigneFileDocuments, telecharger: boolean) => {
+  const telecharger = async (d: LigneFileDocuments) => {
     setErreur(null);
     setChargement(d.id);
     try {
-      await ouvrirDocument(d, telecharger);
+      await ouvrirDocument(d, true);
     } catch (e) {
       setErreur((e as Error).message);
     } finally {
@@ -60,7 +73,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
     }
   };
 
-  const ongletLien = (o: Onglet, libelle: string) => (
+  const ongletLien = (o: OngletFile, libelle: string) => (
     <Link
       href={adresse(o, 1, tous)}
       role="tab"
@@ -79,7 +92,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
         <div role="tablist" aria-label="Statut des documents" className="flex">
           {ongletLien("EN_ATTENTE", "En attente")}
-          {ongletLien("VALIDE", "Validé")}
+          {ongletLien("TERMINE", "Terminé")}
         </div>
         {admin && (
           <div role="group" aria-label="Périmètre" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
@@ -111,7 +124,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
 
       {file.lignes.length === 0 ? (
         <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
-          <p className="font-titre text-base font-medium">{onglet === "EN_ATTENTE" ? "Aucun document en attente" : "Aucun document validé"}</p>
+          <p className="font-titre text-base font-medium">{onglet === "EN_ATTENTE" ? "Aucun document en attente" : "Aucun document traité"}</p>
           <p className="mt-1 text-sm text-texte-2">
             {tous ? "Aucun document dans toute l'entreprise." : "Seuls les salariés dont vous êtes RH référent ou RRH référent apparaissent ici."}
           </p>
@@ -123,13 +136,14 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
             <span>Salarié</span>
             <span>Service</span>
             <span>Document</span>
-            <span>{onglet === "EN_ATTENTE" ? "Date de dépôt" : "Dépôt / validation"}</span>
+            <span>{onglet === "EN_ATTENTE" ? "Date de dépôt" : "Statut et dates"}</span>
             <span>Message du salarié</span>
             <span>Actions</span>
           </div>
           <ul className="divide-y divide-bord">
             {file.lignes.map((d) => {
               const soi = d.matricule === idConnecte;
+              const ouvert = apercu === d.id;
               return (
                 <li key={d.id} className="px-4 py-3 text-sm">
                   <div className={colonnes}>
@@ -143,23 +157,39 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
                       <span className="block text-xs break-all text-texte-2">{d.nom_fichier}</span>
                     </span>
                     <span className="mt-1 block text-xs text-texte-2 tabular-nums xl:mt-0">
-                      <span className="block"><span className="xl:hidden">Déposé le </span>{formaterHorodatage(d.date_depot)}</span>
-                      {onglet === "VALIDE" && d.date_validation && (
+                      {d.statut !== "EN_ATTENTE" && (
+                        <span
+                          className={`mb-1 inline-block rounded-full px-2 py-0.5 font-medium ${
+                            d.statut === "VALIDE" ? "bg-emerald-500/15 text-emerald-500" : "bg-erreur/15 text-erreur"
+                          }`}
+                        >
+                          {STATUTS_DOCUMENT[d.statut]}
+                        </span>
+                      )}
+                      <span className="block">Déposé le {formaterHorodatage(d.date_depot)}</span>
+                      {d.statut === "VALIDE" && d.date_validation && (
                         <span className="block text-emerald-500">Validé le {formaterHorodatage(d.date_validation)}</span>
                       )}
+                      {d.statut === "REFUSE" && d.date_refus && <span className="block text-erreur">Refusé le {formaterHorodatage(d.date_refus)}</span>}
                     </span>
                     <span className="mt-1 block text-xs whitespace-pre-line xl:mt-0">
                       {d.message_salarie ?? <span className="text-texte-2">—</span>}
                     </span>
                     <span className="mt-2 flex flex-wrap gap-1.5 xl:mt-0">
-                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, false)} aria-label={`Consulter ${d.nom_fichier}`}>
-                        {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
-                        Consulter
+                      <button
+                        type="button"
+                        className={`${bouton} ${ouvert ? "border-accent/60 text-accent" : ""}`}
+                        aria-expanded={ouvert}
+                        onClick={() => setApercu(ouvert ? null : d.id)}
+                        aria-label={`${ouvert ? "Fermer l'aperçu de" : "Consulter"} ${d.nom_fichier}`}
+                      >
+                        {ouvert ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />} Consulter
                       </button>
-                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, true)} aria-label={`Télécharger ${d.nom_fichier}`}>
-                        <Download size={14} aria-hidden="true" /> Télécharger
+                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => telecharger(d)} aria-label={`Télécharger ${d.nom_fichier}`}>
+                        {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+                        Télécharger
                       </button>
-                      {onglet === "EN_ATTENTE" && (
+                      {d.statut === "EN_ATTENTE" && (
                         <>
                           <button
                             type="button"
@@ -183,6 +213,12 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
                       )}
                     </span>
                   </div>
+                  {d.statut === "REFUSE" && d.motif_refus && (
+                    <p className="mt-2 rounded-lg border border-erreur/40 bg-erreur/5 p-2 text-xs">
+                      <span className="font-medium text-erreur">Motif du refus : </span>
+                      <span className="whitespace-pre-line">{d.motif_refus}</span>
+                    </p>
+                  )}
                   {refus?.id === d.id && (
                     <div className="mt-3 space-y-2 rounded-xl border border-erreur/40 p-3">
                       <label className="block text-xs">
@@ -210,6 +246,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
                       </div>
                     </div>
                   )}
+                  {ouvert && <ApercuDocument key={d.id} document={d} fermer={() => setApercu(null)} />}
                 </li>
               );
             })}

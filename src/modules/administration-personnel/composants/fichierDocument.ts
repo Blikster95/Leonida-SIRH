@@ -1,10 +1,10 @@
 import { lireMorceauDocument } from "../donnees/actionsDocuments";
 import type { DocumentAdministratif } from "../donnees/reglesDocuments";
 
-type Fichier = Pick<DocumentAdministratif, "id" | "morceaux" | "type_mime" | "nom_fichier">;
+export type Fichier = Pick<DocumentAdministratif, "id" | "morceaux" | "type_mime" | "nom_fichier">;
 
 /** Recompose le fichier à partir de ses morceaux (accès revérifié côté serveur pour chacun). */
-async function chargerFichier(d: Fichier): Promise<Blob> {
+export async function chargerFichier(d: Fichier): Promise<Blob> {
   const parties: Uint8Array<ArrayBuffer>[] = [];
   for (let rang = 0; rang < d.morceaux; rang++) {
     const r = await lireMorceauDocument(d.id, rang);

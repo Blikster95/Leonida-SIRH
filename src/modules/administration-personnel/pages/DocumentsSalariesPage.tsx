@@ -14,7 +14,7 @@ type Props = { searchParams: Promise<{ onglet?: string; page?: string; perimetre
 export default async function DocumentsSalariesPage({ searchParams }: Props) {
   const u = await exigerAccesContrats();
   const p = await searchParams;
-  const onglet = p.onglet === "valide" ? "VALIDE" : "EN_ATTENTE";
+  const onglet = p.onglet === "termine" ? "TERMINE" : "EN_ATTENTE";
   const tous = u.role === "RH_ADMIN" && p.perimetre === "tous";
   const page = Number.parseInt(p.page ?? "1", 10);
   const file = await lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous);

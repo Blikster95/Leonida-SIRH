@@ -4,7 +4,7 @@ import { db } from "@/core/db";
 import type { Utilisateur } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
 import { TAILLE_PAGE } from "./pagination";
-import type { DocumentAdministratif, LigneFileDocuments, StatutDocument } from "./reglesDocuments";
+import type { DocumentAdministratif, LigneFileDocuments, OngletFile, StatutDocument } from "./reglesDocuments";
 
 /** Le salarié pour ses propres documents ; le service RH et RH_ADMIN pour tous. */
 export const accesDocuments = (u: Utilisateur, matricule: number) => u.id === matricule || accesContrats(u);
@@ -59,34 +59,34 @@ export type FileDocuments = {
   total: number;
   page: number;
   /** Nombre de documents par onglet, dans le périmètre affiché. */
-  compteurs: Record<"EN_ATTENTE" | "VALIDE", number>;
+  compteurs: Record<OngletFile, number>;
 };
 
 /**
- * File de validation : documents « En attente » (les plus anciens d'abord) ou « Validé » (les plus récemment validés
- * d'abord) des salariés dont l'utilisateur est RH référent ou RRH référent sur la période en vigueur ;
+ * File de validation : documents « En attente » (les plus anciens d'abord) ou « Terminé » (validés et refusés, les plus
+ * récemment traités d'abord) des salariés dont l'utilisateur est RH référent ou RRH référent sur la période en vigueur ;
  * `tous` (RH_ADMIN uniquement) lève ce filtre. Pagination côté serveur, 10 lignes par page.
  */
-export async function lireFileDocuments(u: Utilisateur, statut: "EN_ATTENTE" | "VALIDE", pageVoulue: number, tous: boolean): Promise<FileDocuments> {
+export async function lireFileDocuments(u: Utilisateur, onglet: OngletFile, pageVoulue: number, tous: boolean): Promise<FileDocuments> {
   const global = tous && u.role === "RH_ADMIN";
   const perimetre = `from public.adp_documents d
        join public.collaborateurs c on c.id_collaborateur = d.matricule
        ${PERIODE_EN_VIGUEUR("c")}
       where ($1::boolean or p.rh_referent_id = $2::int or p.rrh_referent_id = $2::int)`;
   const { rows: n } = await db().query<{ statut: StatutDocument; n: number }>(
-    `select d.statut, count(*)::int n ${perimetre} and d.statut in ('EN_ATTENTE', 'VALIDE') group by d.statut`,
+    `select d.statut, count(*)::int n ${perimetre} and d.statut in ('EN_ATTENTE', 'VALIDE', 'REFUSE') group by d.statut`,
     [global, u.id],
   );
-  const compteurs = { EN_ATTENTE: 0, VALIDE: 0 };
-  for (const r of n) if (r.statut === "EN_ATTENTE" || r.statut === "VALIDE") compteurs[r.statut] = r.n;
-  const total = compteurs[statut];
+  const compteurs = { EN_ATTENTE: 0, TERMINE: 0 };
+  for (const r of n) compteurs[r.statut === "EN_ATTENTE" ? "EN_ATTENTE" : "TERMINE"] += r.n;
+  const total = compteurs[onglet];
   const page = Math.min(Math.max(1, pageVoulue), Math.max(1, Math.ceil(total / TAILLE_PAGE)));
   const { rows } = await db().query<LigneFileDocuments>(
     `select ${CHAMPS}, c.id_collaborateur as matricule, c.nom, c.prenom, c.code_service
-       ${perimetre} and d.statut = $3
-      order by ${statut === "EN_ATTENTE" ? "d.date_depot asc" : "d.date_validation desc"}, d.id
+       ${perimetre} and d.statut = any ($3::text[])
+      order by ${onglet === "EN_ATTENTE" ? "d.date_depot asc" : "coalesce(d.date_validation, d.date_refus) desc"}, d.id
       limit ${TAILLE_PAGE} offset $4`,
-    [global, u.id, statut, (page - 1) * TAILLE_PAGE],
+    [global, u.id, onglet === "EN_ATTENTE" ? ["EN_ATTENTE"] : ["VALIDE", "REFUSE"], (page - 1) * TAILLE_PAGE],
   );
   return { lignes: rows.map(iso), total, page, compteurs };
 }

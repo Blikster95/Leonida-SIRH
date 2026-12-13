@@ -70,6 +70,9 @@ export type DocumentAdministratif = {
 /** Ligne de la file « Documents salariés » : le document et son salarié. */
 export type LigneFileDocuments = DocumentAdministratif & { matricule: number; nom: string; prenom: string; code_service: string };
 
+/** Onglets de la file : à traiter (« En attente ») ou traités (« Terminé » : validés et refusés). */
+export type OngletFile = "EN_ATTENTE" | "TERMINE";
+
 /** Chemin de l'onglet « Documents salariés » (file de validation RH). */
 export const FILE_DOCUMENTS = "/administration/documents-salaries";
 

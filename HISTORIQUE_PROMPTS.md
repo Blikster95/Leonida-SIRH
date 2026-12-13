@@ -1841,3 +1841,32 @@ Règle de cloisonnement : Travaille dans `src/modules/administration-personnel/`
 
 **Résumé :** onglet « Documents salariés » (`/administration/documents-salaries`, entrée ajoutée dans `menu.ts`) : `DocumentsSalariesPage.tsx` + `FileDocumentsSalaries.tsx`, onglets En attente / Validé paginés côté serveur, filtrés par RH/RRH référent de la période en vigueur (RH_ADMIN : « Mes salariés » / « Tous »).
 `actionsDocuments.ts` : alertes ADP orange (dépôt → RH et RRH référents), verte (validation) et rouge (refus + motif) au salarié via `creerAlerte` ; `src/core/alertes/` non modifié ; `fichierDocument.ts` partagé pour Consulter / Télécharger.
+
+
+## 71. 2026-12-13 — ADP : aperçu intégré des documents et onglet « Terminé »
+
+````text
+Problèmes identifiés :
+
+1. Dans l'onglet de gestion des documents salariés (et dans « Dossier personnel »), le bouton « Consulter » ouvre le fichier en dehors de l'interface au lieu d'afficher une prévisualisation intégrée directement sous la ligne / zone de validation.
+2. Le second onglet s'intitule actuellement « Validé » et ne recense que les demandes acceptées, alors qu'il doit regrouper l'ensemble des demandes traitées (validées et refusées) sous l'intitulé « Terminé ».
+
+Ajustements à apporter dans `src/modules/administration-personnel/` :
+1. Prévisualisation intégrée sous la zone de validation au clic sur « Consulter » :
+
+* Dans l'onglet RH des documents salariés (ainsi que dans la section documents de « Dossier personnel »), cliquer sur `Consulter` déplie directement en dessous de la ligne / zone de validation un encart de prévisualisation intégré (avec un bouton `Fermer l'aperçu` et un bouton `Télécharger`) :
+   * Dimensionnement et défilement : L'encart a une hauteur fixe confortable (ex. `450px` à `550px`) avec une barre de défilement verticale (`overflow-y: auto`) permettant de parcourir le document entier (PDF via `<iframe>` / `<embed>` ou image `JPG`/`PNG`) sans allonger démesurément la page.
+
+2. Renommage de l'onglet « Validé » en « Terminé » (validations + refus) :
+
+* Renomme le deuxième onglet de la file de traitement RH `Validé` en `Terminé`.
+* Affiche dans cet onglet `Terminé` (toujours sous forme de liste paginée style Annuaire) l'ensemble des demandes déjà traitées, c'est-à-dire à la fois les documents au statut `Validé` et ceux au statut `Refusé`, en précisant pour chaque ligne :
+   * Le badge de statut (`Validé` ou `Refusé`).
+   * La date de dépôt, la date de traitement (date de validation ou date de refus) et, en cas de refus, le motif du refus saisi par le RH.
+   * L'action `Consulter` (qui ouvre également la prévisualisation défilante en dessous de la ligne).
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/`. Ne modifie aucun fichier interne de `src/modules/gta/`, `src/modules/recrutement/` ni `src/core/`.
+````
+
+**Résumé :** `ApercuDocument.tsx` : encart intégré sous la ligne (500 px, défilement vertical, PDF en `<iframe>`, image JPG/PNG, « Télécharger » et « Fermer l'aperçu »), utilisé par `FileDocumentsSalaries.tsx` et `DocumentsAdministratifs.tsx`.
+Onglet « Validé » renommé « Terminé » (`?onglet=termine`, `lireFileDocuments`) : documents validés et refusés, badge de statut, dates de dépôt et de traitement, motif du refus.
