@@ -4,12 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PoolClient } from "pg";
 import { SERVICES } from "@/core/auth/identite";
-import { analyseEnCours } from "./compatibilite";
 import { exigerProduction, type AccesRecrutement } from "./droits";
 import { tracer } from "./historique";
 import { lienProduction } from "./liens";
 import { alerterOffreManager } from "./notificationsPilotage";
-import { lireParametresPilotage } from "./parametresPilotage";
 import { echec, lireId, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import { LIBELLES_STATUT_OFFRE, TYPES_CONTRAT, type EtatAction, type StatutOffre } from "./types";
 import { LIBELLES_EXPERIENCE, PLATEFORMES_DIFFUSION, type NiveauExperience } from "./typesPilotage";
@@ -67,7 +65,6 @@ export async function creerOffre(_p: EtatAction, f: FormData): Promise<EtatActio
   const motif = texte(f, "exceptionMotif");
   const intituleLibre = texte(f, "intitule");
   if (!idDemande) {
-    if (a.role !== "RESPONSABLE") return echec("Sans demande validée, seule une exception autorisée par un responsable RH permet de créer une offre.");
     if (!motif || motif.length > 500) return echec("Motivez l’exception (500 caractères au maximum) : elle est tracée.");
     if (intituleLibre.length < 3 || intituleLibre.length > 150) return echec("Indiquez l’intitulé de l’offre (3 à 150 caractères).");
   }
@@ -187,7 +184,6 @@ export async function changerCycleOffre(_p: EtatAction, f: FormData): Promise<Et
   if (!id || !(statut in TRANSITIONS)) return echec("Statut invalide.");
   if ((statut === "SUSPENDUE" || statut === "CLOTUREE") && !commentaire) return echec("Indiquez la raison (tracée dans l’historique).");
   if (commentaire.length > 2000) return echec("Commentaire limité à 2 000 caractères.");
-  const { compatibiliteSuspendPublication } = await lireParametresPilotage();
 
   let notifier: (() => Promise<void>) | null = null;
   const r = await transaction(async (c) => {
@@ -198,8 +194,6 @@ export async function changerCycleOffre(_p: EtatAction, f: FormData): Promise<Et
       if (!(o.idDemande && o.statutDemande === "VALIDEE") && !o.exception)
         throw new RefusMetier("Publication impossible : l’offre doit être liée à une demande validée ou couverte par une exception autorisée.");
       if (!o.missions.trim()) throw new RefusMetier("Complétez les missions avant de publier.");
-      if (compatibiliteSuspendPublication && (await analyseEnCours(c, o.idDemande)))
-        throw new RefusMetier("Une analyse de compatibilité interne est en cours : la publication attend son résultat (paramètre).");
     }
     await c.query(
       `update public.recrutement_offres set statut = $2,

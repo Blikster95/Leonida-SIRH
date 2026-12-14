@@ -9,10 +9,11 @@ import { estManager } from "./perimetre";
 /*
  * Droits du module Recrutement (EB § 3), relus en base à chaque requête :
  *   - tout salarié connecté : écran salarié (Cooptation) ;
- *   - profil recrutement : + écran production et bascule. Profil recrutement = profil RH_ADMIN,
- *     ou salarié listé dans `recrutement_equipe` ;
- *   - rôle dans l'équipe : RESPONSABLE (vision consolidée) ou CHARGE (portefeuille si `perimetre_charge`
- *     vaut PORTEFEUILLE). Un RH_ADMIN absent de `recrutement_equipe` est traité comme RESPONSABLE ;
+ *   - profil recrutement : espace de gestion (Cooptation, Pilotage recrutement). Réservé aux salariés PRÉSENTS
+ *     listés dans `recrutement_equipe` (recette Lot 2 : matricules 1012 et 1004) ; le profil RH_ADMIN seul
+ *     ne suffit pas ;
+ *   - rôle dans l'équipe : RESPONSABLE ou CHARGE. Les deux ont les mêmes droits de suivi et d'édition ; seul le
+ *     paramètre `perimetre_charge` = PORTEFEUILLE limite un chargé à son portefeuille ;
  *   - Lot 2 : manager (collaborateurs rattachés) : onglets Besoin et Mon équipe, sur son périmètre hiérarchique.
  */
 
@@ -31,13 +32,14 @@ export type AccesRecrutement = {
 export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
   const u = await exigerUtilisateur();
   const { rows } = await db().query<{ role: "RESPONSABLE" | "CHARGE" | null; managerPoste: boolean }>(
-    `select (select role from public.recrutement_equipe where id_collaborateur = $1) as role,
+    `select (select e.role from public.recrutement_equipe e join public.collaborateurs c using (id_collaborateur)
+              where e.id_collaborateur = $1 and ${PRESENT}) as role,
             exists (select 1 from public.recrutement_offres where id_manager = $1) as "managerPoste"`,
     [u.id],
   );
   const managerPoste = rows[0]?.managerPoste ?? false;
   const manager = await estManager(u.id, u.role);
-  const role = rows[0]?.role ?? (u.role === "RH_ADMIN" ? "RESPONSABLE" : null);
+  const role = rows[0]?.role ?? null;
   if (!role) return { utilisateur: u, production: false, role: null, idPortefeuille: null, managerPoste, manager };
   const { perimetreCharge } = await lireParametres();
   return {
@@ -50,19 +52,19 @@ export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
   };
 });
 
-/** Écran production : sinon retour à l'écran salarié (la bascule n'existe pas pour ce profil). */
+/** Actions et écrans de gestion : réservés à l'équipe recrutement (sinon retour à l'accueil du module). */
 export async function exigerProduction(): Promise<AccesRecrutement> {
   const a = await lireAcces();
   return a.production ? a : redirect("/recrutement");
 }
 
-/** Membres présents de l'équipe recrutement (destinataires des alertes « nouvelle cooptation »). */
+/** Membres présents de l'équipe recrutement (destinataires des alertes RH du module). */
 export async function lireEquipe(): Promise<{ id: number; prenom: string; nom: string; role: "RESPONSABLE" | "CHARGE" }[]> {
   const { rows } = await db().query<{ id: number; prenom: string; nom: string; role: "RESPONSABLE" | "CHARGE" }>(
-    `select c.id_collaborateur as id, c.prenom, c.nom, coalesce(e.role, 'RESPONSABLE') as role
-       from public.collaborateurs c
-       left join public.recrutement_equipe e using (id_collaborateur)
-      where (c.profil_acces = 'RH_ADMIN' or e.id_collaborateur is not null) and ${PRESENT}
+    `select c.id_collaborateur as id, c.prenom, c.nom, e.role
+       from public.recrutement_equipe e
+       join public.collaborateurs c using (id_collaborateur)
+      where ${PRESENT}
       order by c.nom, c.prenom`,
   );
   return rows;

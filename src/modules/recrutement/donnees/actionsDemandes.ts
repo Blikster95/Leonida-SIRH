@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { SERVICES } from "@/core/auth/identite";
-import { moteurParDefaut } from "./compatibilite";
 import { exigerProduction, lireAcces, lireEquipe } from "./droits";
+import { lienSalarie } from "./liens";
 import { tracer } from "./historique";
 import { alerterAffectation, alerterDecision, alerterPropositionValidation, alerterSoumission } from "./notificationsPilotage";
 import { lireParametresPilotage } from "./parametresPilotage";
 import { lireEquipesDemande } from "./perimetre";
+import { lirePiecesJointes } from "./fichier";
+import { compterPiecesJointes, insererPiecesJointes } from "./piecesJointes";
 import { verifierDemande } from "./reglesPilotage";
 import { echec, lireId, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import type { EtatAction } from "./types";
@@ -83,14 +86,18 @@ export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData)
   const erreursChamps = verifierDemande(s, envoi);
   if (Object.keys(erreursChamps).length) return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps };
   if (reponse.length > 2000) return echec("Réponse limitée à 2 000 caractères.");
+  const pj = await lireParametresPilotage();
+  const { pieces, erreur: erreurPieces } = await lirePiecesJointes(f, { tailleMaxKo: pj.pjTailleMaxKo, formats: pj.pjFormats, maxFichiers: pj.pjMaxParObjet });
+  if (erreurPieces) return echec(erreurPieces);
 
-  // Équipe et service : seulement dans le périmètre (tous les managers pour le profil recrutement).
+  // Équipe : seulement dans le périmètre (tous les managers pour le profil recrutement). Le service est toujours
+  // celui de l'équipe choisie, jamais une valeur libre du navigateur (recette P-36).
   const equipes = await lireEquipesDemande(a.utilisateur.id, a.production);
   const idEquipe = s.idManagerEquipe ? lireId(s.idManagerEquipe) : a.manager ? a.utilisateur.id : null;
   if (s.idManagerEquipe && !equipes.some((e) => e.id === idEquipe))
     return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps: { idManagerEquipe: "Cette équipe n’est pas dans votre périmètre." } };
   if (!idEquipe) return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps: { idManagerEquipe: "Choisissez l’équipe concernée." } };
-  const service = s.codeService || equipes.find((e) => e.id === idEquipe)?.codeService || a.utilisateur.code_service;
+  const service = equipes.find((e) => e.id === idEquipe)?.codeService ?? "";
   if (!SERVICES[service]) return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps: { codeService: "Service inconnu." } };
 
   const competences = s.competences;
@@ -153,6 +160,13 @@ export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData)
       await tracer({ objet: "DEMANDE", idObjet: idDemande, action: "CREATION", auteur: a.utilisateur.id, nouvelle: "Brouillon" }, c);
     }
 
+    if (pieces.length) {
+      if ((await compterPiecesJointes(c, "DEMANDE", idDemande)) + pieces.length > pj.pjMaxParObjet)
+        throw new RefusMetier(`${pj.pjMaxParObjet} pièces jointes au maximum par demande.`);
+      await insererPiecesJointes(c, "DEMANDE", idDemande, pieces, a.utilisateur.id);
+      await tracer({ objet: "DEMANDE", idObjet: idDemande, action: "PIECE_JOINTE_AJOUT", auteur: a.utilisateur.id, nouvelle: pieces.map((x) => x.nom).join(", ") }, c);
+    }
+
     if (envoi) {
       // Une demande renvoyée reprend là où elle était : chez son chargé (analyse RH) s'il y en a un.
       const nouveau: StatutDemande = renvoi && idCharge ? "ANALYSE_RH" : "SOUMISE";
@@ -191,7 +205,10 @@ export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData)
   return r;
 }
 
-/** L2-B03 : supprime un brouillon (auteur seulement). */
+/**
+ * L2-B03 : supprime un brouillon (auteur seulement), puis revient à la liste « Mes demandes » avec une confirmation
+ * (recette P-17 : rester sur l'adresse du brouillon supprimé affichait « Demande introuvable »).
+ */
 export async function supprimerBrouillon(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
   const id = lireId(texte(f, "id"));
@@ -204,8 +221,9 @@ export async function supprimerBrouillon(_p: EtatAction, f: FormData): Promise<E
     await tracer({ objet: "DEMANDE", idObjet: id, action: "SUPPRESSION", auteur: a.utilisateur.id, ancienne: `${d.reference} · ${d.intitule}` }, c);
     return { ok: true as const, message: `Brouillon ${d.reference} supprimé.` };
   });
+  if (!r.ok) return r;
   revalidatePath(CHEMIN);
-  return r;
+  redirect(lienSalarie({ onglet: "besoin", retour: "supprime" }));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -286,7 +304,7 @@ export async function deciderDemande(_p: EtatAction, f: FormData): Promise<EtatA
     return {
       ok: true as const,
       message: {
-        VALIDER: "Demande validée : vous pouvez lancer l’analyse de compatibilité interne puis créer l’offre.",
+        VALIDER: "Demande validée : vous pouvez créer l’offre préremplie.",
         REFUSER: "Demande refusée : le manager voit votre motif et peut répondre.",
         COMPLEMENT: "Complément demandé au manager.",
         PROPOSER: "Demande proposée à la validation du responsable RH.",
@@ -298,13 +316,12 @@ export async function deciderDemande(_p: EtatAction, f: FormData): Promise<EtatA
   return r;
 }
 
-/** L2-D03 : affecte un chargé de recrutement (responsable : tout membre ; chargé : lui-même). */
+/** L2-D03 : affecte un chargé de recrutement (tout membre de l'équipe, sans restriction entre eux). */
 export async function affecterDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
   const id = lireId(texte(f, "id"));
   const idCharge = lireId(texte(f, "idCharge"));
   if (!id || !idCharge) return echec("Choisissez un chargé de recrutement.");
-  if (a.role !== "RESPONSABLE" && idCharge !== a.utilisateur.id) return echec("Un chargé ne peut affecter une demande qu’à lui-même.");
   const equipe = await lireEquipe();
   if (!equipe.some((m) => m.id === idCharge)) return echec("Cette personne ne fait pas partie de l’équipe recrutement.");
   const apres: Notif[] = [];
@@ -322,26 +339,6 @@ export async function affecterDemande(_p: EtatAction, f: FormData): Promise<Etat
     return { ok: true as const, message: "Chargé de recrutement affecté." };
   });
   for (const n of apres) await n();
-  revalidatePath(CHEMIN);
-  return r;
-}
-
-/** L2-N04 / Lot 3 : lance l'analyse de compatibilité interne depuis une demande validée ou en analyse RH. */
-export async function lancerAnalyseCompatibilite(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
-  if (!id) return echec("Demande invalide.");
-  const r = await transaction(async (c) => {
-    const d = await verrouiller(c, id);
-    verifierPortefeuille(d, a.idPortefeuille);
-    if (d.statut !== "VALIDEE" && d.statut !== "ANALYSE_RH") throw new RefusMetier("L’analyse se lance depuis une demande validée ou en cours d’analyse RH.");
-    const enCours = await c.query("select 1 from public.recrutement_analyses_compatibilite where id_demande = $1 and statut in ('DEMANDEE', 'EN_COURS')", [id]);
-    if (enCours.rowCount) throw new RefusMetier("Une analyse est déjà en cours pour cette demande.");
-    const idAnalyse = await moteurParDefaut.lancer(c, id, a.utilisateur.id);
-    await c.query("update public.recrutement_demandes set derniere_action_le = now() where id = $1", [id]);
-    await tracer({ objet: "DEMANDE", idObjet: id, action: "ANALYSE_COMPATIBILITE", auteur: a.utilisateur.id, nouvelle: `Analyse n° ${idAnalyse}` }, c);
-    return { ok: true as const, message: "Analyse de compatibilité interne demandée. Les résultats s’afficheront ici avec le Lot 3." };
-  });
   revalidatePath(CHEMIN);
   return r;
 }

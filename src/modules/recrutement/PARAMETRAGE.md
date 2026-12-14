@@ -25,15 +25,21 @@ update public.recrutement_parametres set valeur = 'false', updated_at = now() wh
 
 ## Profil recrutement
 
-Ont accès à l'écran production et à la bascule :
+Depuis la recette du Lot 2 (migration `0031_recrutement_recette_lot2.sql`), seuls les salariés présents inscrits dans
+`recrutement_equipe` ont accès aux espaces Cooptation et Pilotage recrutement, et reçoivent les alertes de l'équipe RH.
+Le profil `RH_ADMIN` ne donne plus cet accès à lui seul (recette P-89 : les RH_ADMIN de la DSI recevaient les alertes).
 
-- les salariés au profil `RH_ADMIN` ;
-- les salariés inscrits dans `recrutement_equipe`.
+| Matricule | Nom | Rôle |
+| --- | --- | --- |
+| 1012 | Maxime DURAND | `RESPONSABLE` |
+| 1004 | Christophe FONTAINE | `CHARGE` |
 
-Un `RH_ADMIN` absent de `recrutement_equipe` est traité comme `RESPONSABLE`.
+Les deux rôles ont les mêmes droits de suivi et d'édition. Seul le circuit `RESPONSABLE_RH` (paramètre
+`circuit_validation`, désactivé par défaut) réserve la validation finale au responsable.
 
 ```sql
 insert into public.recrutement_equipe (id_collaborateur, role) values (1011, 'CHARGE');
+delete from public.recrutement_equipe where id_collaborateur = 1011;
 ```
 
 ## Statuts et archives (recette C-09, C-10, C-35 à C-38)
@@ -87,7 +93,9 @@ par défaut sûre de `donnees/parametresPilotage.ts`.
 | `avis_manager_entretien` | `false` | n° 3 (rôle du manager dans les entretiens, L2-M05) | `true` : le manager intervenant saisit son avis et son évaluation dans l'outil. |
 | `seuil_demande_jours` | `5` | L2-D05 | Demande envoyée non décidée depuis N jours : « En retard ». |
 | `seuil_processus_jours` | `10` | L2-D05 | Processus ou candidature sans action depuis N jours : « Bloqué ». |
-| `compatibilite_suspend_publication` | `false` | n° 8 (suite du Lot 3) | `true` : une analyse de compatibilité interne en cours bloque la publication de l'offre. |
+| `pj_taille_max_ko` | `900` | Recette Lot 2 | Taille cumulée des pièces jointes envoyées en une fois (plafond technique 950 Ko, limite d'envoi des actions serveur à 1 Mo). |
+| `pj_max_par_objet` | `10` | Recette Lot 2 | Nombre maximal de pièces jointes par demande, offre ou candidature. |
+| `pj_formats` | PDF, DOCX, XLSX, PNG, JPG | Recette Lot 2 | Formats acceptés, vérifiés sur le contenu réel du fichier. |
 | `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures clôturées sans contact depuis N mois : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, appelée à l'ouverture de l'écran production, planifiable avec pg_cron). |
 | `information_candidat` | texte | n° 5 | Mention d'information, à attester à la saisie manuelle d'une candidature. |
 | `motifs_refus_candidature` | 8 motifs | L2-C06 | Liste normalisée des motifs de refus ; « Autre » exige une précision. |
@@ -96,7 +104,7 @@ par défaut sûre de `donnees/parametresPilotage.ts`.
 
 - **Périmètre manager.** Le manager et tous les salariés rattachés directement ou non via `collaborateurs.id_manager`, calculé en base à chaque requête (`donnees/perimetre.ts`). Est manager toute personne ayant un collaborateur présent rattaché ou le profil `MANAGER`. Brouillons visibles de leur seul auteur.
 - **Statuts des demandes.** Brouillon → Soumise → (En cours d'analyse RH) → (En attente de validation) → Validée ou Refusée ; « En attente de complément » et « Refusée » reviennent au manager, qui répond (obligatoire) et renvoie. Refus et complément exigent un commentaire visible du manager.
-- **Offres.** Brouillon → Publiée ⇄ Suspendue → Clôturée (un brouillon peut être clôturé pour abandon). Création préremplie depuis une demande validée ; sans demande, exception réservée au responsable RH, motivée et tracée. Les offres antérieures au Lot 2 sont marquées « exception de reprise ». Suspendre ou clôturer retire automatiquement l'offre de la cooptation (déclencheur du Lot 1).
+- **Offres.** Brouillon → Publiée ⇄ Suspendue → Clôturée (un brouillon peut être clôturé pour abandon). Création préremplie depuis une demande validée ; sans demande, exception ouverte à toute l'équipe recrutement, motivée et tracée. Les offres antérieures au Lot 2 sont marquées « exception de reprise ». Suspendre ou clôturer retire automatiquement l'offre de la cooptation (déclencheur du Lot 1).
 - **Candidatures.** Étapes : Candidature reçue → Présélection RH → Entretien RH → Entretien manager → Entretien complémentaire (facultatif) → Décision finale → Proposition d'embauche → Recrutement finalisé ou Candidature refusée. Tout changement est historisé ; un retour en arrière exige un commentaire. Les anciens codes du Lot 1 ont été repris (Nouvelle → Reçue, En cours → Présélection, Recrutée → Finalisée ; Directe → Site carrière, Jobboard → Plateforme, Autre → Saisie manuelle).
 - **Doublons.** Même e-mail ou mêmes prénom et nom : alerte non bloquante à la création, repérage dans la liste, fusion qui transfère documents, commentaires, entretiens et lien de cooptation sans rien supprimer.
 - **Notifications** (`donnees/notificationsPilotage.ts`, via `creerAlerte`) : accusé de réception et nouvelle demande, décision et complément, affectation, proposition au responsable, offre publiée ou recrutement clôturé (manager du poste), nouvelle candidature ou doublon (chargé, sinon équipe RH), étape qui attend le manager, entretien programmé (intervenants). Jamais de donnée personnelle de candidat dans une alerte manager.
@@ -104,7 +112,34 @@ par défaut sûre de `donnees/parametresPilotage.ts`.
 
 ## Points d'extension
 
-- **Lot 3.** `donnees/compatibilite.ts` définit `MoteurCompatibilite` ; le Lot 2 enregistre les demandes d'analyse (`recrutement_analyses_compatibilite`) depuis une demande validée ou en analyse RH. Le Lot 3 remplit `statut` et `resultat`, affichés dans le détail de la demande.
+- **Lot 3.** L'analyse de compatibilité interne n'est plus lancée depuis le traitement d'une demande (recette Lot 2) : elle sera un outil à part. La table `recrutement_analyses_compatibilite` est conservée (historique), plus rien ne l'alimente.
 - **Site carrière et plateformes.** Aucun connecteur : l'offre porte l'intention de diffusion (`diffusion_site_carriere`, `diffusion_plateformes`) et les candidatures leur origine (`source`, `plateforme`). Un futur connecteur insérera des candidatures `SITE_CARRIERE` ou `PLATEFORME`.
 - **Recherche globale.** `rechercherRecrutement` (exporté par `index.ts`) renvoie demandes, offres et candidatures selon les droits ; en attendant une recherche globale du socle, le module affiche sa propre zone de recherche.
 - **Hors périmètre.** Gestion financière de la prime, contrats, paie, intégration du salarié recruté.
+
+# Recette du Lot 2 : corrections et évolutions
+
+Migration `supabase/migrations/0031_recrutement_recette_lot2.sql` (rejouable).
+
+## Navigation de l'équipe recrutement
+
+Plus de bascule « Écran salarié / Écran production ». Une seule page, deux onglets principaux :
+
+| Onglet | Sous-onglets |
+| --- | --- |
+| Cooptation | Cooptations reçues · Offres à coopter · Mes cooptations (· Suivi de mon équipe si manager de poste) |
+| Pilotage recrutement | Vue d'ensemble (actions rapides, 5 KPI, demandes à traiter, processus en retard) · Demandes · Offres · Candidatures · Indicateurs (· Mon équipe si manager) |
+
+Les adresses existantes (`?vue=production&onglet=…`, `?onglet=…`) restent valables : liens des alertes et favoris
+ouvrent le bon onglet (`lireVue` dans `composants/EspaceRecruteur.tsx`). Managers et collaborateurs gardent leur écran.
+
+## Pièces jointes
+
+| Objet | Ajout | Consultation | Suppression |
+| --- | --- | --- | --- |
+| Demande | Équipe recrutement ; auteur de la demande tant qu'elle est modifiable (brouillon, complément, refusée) | Manager du périmètre et équipe recrutement | Équipe recrutement ; auteur du fichier tant que la demande est modifiable |
+| Offre | Équipe recrutement | Équipe recrutement | Équipe recrutement |
+| Candidature | Équipe recrutement | Équipe recrutement ; manager du périmètre (CV et lettre seulement) | Équipe recrutement |
+
+Fichiers stockés en base (`recrutement_pieces_jointes`, `recrutement_documents` pour les candidatures), jamais exposés
+par une adresse publique ; droits recalculés à chaque appel ; ajouts, suppressions et consultations tracés.

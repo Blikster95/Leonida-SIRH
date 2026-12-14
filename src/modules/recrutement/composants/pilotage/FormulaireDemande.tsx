@@ -2,9 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Save, Send, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Paperclip, Save, Send, X } from "lucide-react";
 import { enregistrerDemande } from "../../donnees/actionsDemandes";
-import { lienSalarie } from "../../donnees/liens";
+import { lienProduction, lienSalarie } from "../../donnees/liens";
 import { CHAMPS_DEMANDE, MAX_COMPETENCES, verifierChampDemande } from "../../donnees/reglesPilotage";
 import { TYPES_CONTRAT } from "../../donnees/types";
 import {
@@ -14,6 +14,8 @@ import {
   MOTIFS_DEMANDE,
   NIVEAUX_EXPERIENCE,
   PRIORITES,
+  EXTENSIONS_PIECE_JOINTE,
+  type FormatPieceJointe,
   type ChampDemande,
   type EtatFormulaireDemande,
   type SaisieDemande,
@@ -33,6 +35,8 @@ export function FormulaireDemande({
   competences,
   renvoi,
   commentaireRh,
+  piecesJointes,
+  versProduction = false,
 }: {
   initial: SaisieDemande;
   id: number | null;
@@ -42,6 +46,10 @@ export function FormulaireDemande({
   /** Demande refusée ou à compléter : renvoi avec réponse obligatoire, pas de brouillon. */
   renvoi: boolean;
   commentaireRh: string | null;
+  /** Pièces jointes envoyées avec la demande (fiche de poste…) : formats et taille cumulée par envoi. */
+  piecesJointes: { formats: FormatPieceJointe[]; tailleMaxKo: number; max: number };
+  /** Équipe recrutement : après l'envoi, retour au détail de la demande dans « Pilotage recrutement ». */
+  versProduction?: boolean;
 }) {
   const uid = useId();
   const router = useRouter();
@@ -52,6 +60,19 @@ export function FormulaireDemande({
   const [filtre, setFiltre] = useState("");
   const [etat, envoyer, enCours] = useActionState<EtatFormulaireDemande, FormData>(enregistrerDemande, null);
   const resume = useRef<HTMLDivElement>(null);
+  const champPieces = useRef<HTMLInputElement>(null);
+  const [alertePieces, setAlertePieces] = useState("");
+  const verifierPieces = () => {
+    const fichiers = [...(champPieces.current?.files ?? [])];
+    const total = fichiers.reduce((n, f) => n + f.size, 0);
+    setAlertePieces(
+      fichiers.length > piecesJointes.max
+        ? `${piecesJointes.max} pièces jointes au maximum.`
+        : total > piecesJointes.tailleMaxKo * 1024
+          ? `Pièces jointes limitées à ${piecesJointes.tailleMaxKo} Ko au total par envoi : joignez les autres depuis la demande enregistrée.`
+          : "",
+    );
+  };
 
   const erreur = (c: ChampDemande) => (touches[c] || envoiTente ? verifierChampDemande(c, s, true) : null);
   const serveur = etat && !etat.ok ? etat.erreursChamps ?? {} : {};
@@ -60,9 +81,13 @@ export function FormulaireDemande({
 
   useEffect(() => {
     if (etat?.ok) {
-      router.push(lienSalarie({ onglet: "besoin", demande: etat.idDemande, retour: etat.envoyee ? "envoyee" : "brouillon" }));
+      router.push(
+        versProduction && etat.envoyee
+          ? lienProduction({ onglet: "demandes", demande: etat.idDemande, retour: "envoyee" })
+          : lienSalarie({ onglet: "besoin", demande: etat.idDemande, retour: etat.envoyee ? "envoyee" : "brouillon" }),
+      );
     } else if (etat && !etat.ok) resume.current?.focus();
-  }, [etat, router]);
+  }, [etat, router, versProduction]);
 
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,6 +99,10 @@ export function FormulaireDemande({
         document.getElementById(`${uid}-${premier ?? "reponse"}`)?.focus();
         return;
       }
+    }
+    if (alertePieces) {
+      champPieces.current?.focus();
+      return;
     }
     const f = new FormData(e.currentTarget);
     f.set("operation", operation);
@@ -155,24 +184,29 @@ export function FormulaireDemande({
             <option value="">Choisir…</option>
             {equipes.map((e) => (
               <option key={e.id} value={e.id}>
-                Équipe de {e.nom} ({e.codeService})
+                Équipe de {e.nom} ({services.find((x) => x.code === e.codeService)?.libelle ?? e.codeService})
               </option>
             ))}
           </select>,
           "Votre équipe ou celle d’un manager de votre périmètre.",
         )}
+        {/* Recette P-36 : le service découle de l'équipe choisie ; il n'est plus librement modifiable. */}
         {champ(
           "codeService",
           "Service",
-          true,
-          <select {...attributs("codeService")} value={s.codeService} onChange={(e) => maj("codeService", e.target.value)} className={`${CHAMP} w-full`}>
-            <option value="">Choisir…</option>
-            {services.map((x) => (
-              <option key={x.code} value={x.code}>
-                {x.libelle}
-              </option>
-            ))}
-          </select>,
+          false,
+          <>
+            <input
+              id={`${uid}-codeService`}
+              readOnly
+              value={services.find((x) => x.code === s.codeService)?.libelle ?? ""}
+              placeholder="Déduit de l’équipe choisie"
+              aria-describedby={`${uid}-codeService-aide`}
+              className={`${CHAMP} w-full cursor-default bg-surface-2 text-texte-2`}
+            />
+            <input type="hidden" name="codeService" value={s.codeService} />
+          </>,
+          "Service de l’équipe choisie.",
         )}
         {champ("lieu", "Lieu de travail", true, <input {...attributs("lieu")} value={s.lieu} onChange={(e) => maj("lieu", e.target.value)} maxLength={80} className={`${CHAMP} w-full`} />)}
         {champ(
@@ -314,6 +348,37 @@ export function FormulaireDemande({
         </div>
         {champ("qualifications", "Qualifications attendues (diplômes, certifications…)", false, <textarea {...attributs("qualifications", false)} rows={2} maxLength={2000} value={s.qualifications} onChange={(e) => maj("qualifications", e.target.value)} className={`${CHAMP} h-auto w-full py-2`} />)}
         {champ("informations", "Informations complémentaires", false, <textarea {...attributs("informations", false)} rows={2} maxLength={2000} value={s.informations} onChange={(e) => maj("informations", e.target.value)} className={`${CHAMP} h-auto w-full py-2`} />)}
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 flex items-center gap-2 font-titre text-base font-semibold">
+          <Paperclip size={16} aria-hidden="true" />
+          Pièces jointes (facultatif)
+        </legend>
+        <label htmlFor={`${uid}-pieces`} className="mb-1 block text-sm">
+          Fiche de poste ou tout document utile
+        </label>
+        <p id={`${uid}-pieces-aide`} className="mb-1 text-xs text-texte-2">
+          {piecesJointes.formats.join(", ")} · {piecesJointes.tailleMaxKo} Ko au total par envoi. {id ? "Les pièces déjà jointes sont listées sous le formulaire." : "Vous pourrez en ajouter d’autres après l’enregistrement."}
+        </p>
+        <input
+          ref={champPieces}
+          id={`${uid}-pieces`}
+          name="pieces"
+          type="file"
+          multiple
+          accept={piecesJointes.formats.map((f) => EXTENSIONS_PIECE_JOINTE[f]).join(",")}
+          onChange={verifierPieces}
+          aria-invalid={alertePieces ? true : undefined}
+          aria-describedby={[`${uid}-pieces-aide`, alertePieces ? `${uid}-pieces-erreur` : ""].filter(Boolean).join(" ")}
+          className="w-full text-sm file:mr-3 file:h-10 file:rounded-xl file:border file:border-bord-champ file:bg-surface-2 file:px-3 file:text-sm file:text-texte"
+        />
+        {alertePieces && (
+          <p id={`${uid}-pieces-erreur`} className="mt-1 flex items-center gap-1 text-xs text-erreur">
+            <AlertCircle size={14} aria-hidden="true" />
+            {alertePieces}
+          </p>
+        )}
       </fieldset>
 
       {renvoi && (

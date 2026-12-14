@@ -9,10 +9,10 @@ import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormA
 
 const ZONE = `${CHAMP} h-auto w-full py-2`;
 
-/** Création d'une offre : depuis une demande validée (préremplie) ou par exception tracée (responsable RH). */
-export function CreerOffre({ demandes, idDemande, responsable }: { demandes: { id: number; reference: string; intitule: string }[]; idDemande: number | null; responsable: boolean }) {
+/** Création d'une offre : depuis une demande validée (préremplie) ou par exception motivée et tracée. */
+export function CreerOffre({ demandes, idDemande }: { demandes: { id: number; reference: string; intitule: string }[]; idDemande: number | null }) {
   const uid = useId();
-  const [mode, setMode] = useState<"demande" | "exception">(demandes.length || !responsable ? "demande" : "exception");
+  const [mode, setMode] = useState<"demande" | "exception">(demandes.length ? "demande" : "exception");
   return (
     <FormAction action={creerOffre} className="space-y-3">
       {(enCours) => (
@@ -23,12 +23,10 @@ export function CreerOffre({ demandes, idDemande, responsable }: { demandes: { i
               <input type="radio" name="mode" checked={mode === "demande"} onChange={() => setMode("demande")} className="size-4" />
               Demande validée (préremplie)
             </label>
-            {responsable && (
-              <label className="inline-flex min-h-10 items-center gap-2">
-                <input type="radio" name="mode" checked={mode === "exception"} onChange={() => setMode("exception")} className="size-4" />
-                Exception sans demande (responsable RH)
-              </label>
-            )}
+            <label className="inline-flex min-h-10 items-center gap-2">
+              <input type="radio" name="mode" checked={mode === "exception"} onChange={() => setMode("exception")} className="size-4" />
+              Exception sans demande (motivée et tracée)
+            </label>
           </fieldset>
           {mode === "demande" ? (
             demandes.length ? (

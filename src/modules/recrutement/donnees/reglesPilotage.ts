@@ -48,7 +48,7 @@ export function verifierChampDemande(c: ChampDemande, s: SaisieDemande, envoi: b
     case "idManagerEquipe":
       return requis(s.idManagerEquipe, "Choisissez l’équipe concernée.");
     case "codeService":
-      return requis(s.codeService, "Choisissez le service.");
+      return requis(s.codeService, "Choisissez d’abord l’équipe : le service en découle.");
     case "lieu":
       return requis(s.lieu, "Indiquez le lieu de travail.") ?? (s.lieu.length > 80 ? "Lieu limité à 80 caractères." : null);
     case "typeContrat":

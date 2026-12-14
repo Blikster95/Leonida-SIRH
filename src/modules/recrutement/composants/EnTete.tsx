@@ -1,46 +1,16 @@
 import Link from "next/link";
-import { Briefcase, UserRound, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 /**
- * En-tête du module : titre et bascule « Écran salarié ⇄ Écran production » (L1-G01).
- * La bascule n'est rendue que pour le profil recrutement ; les autres profils n'en voient aucune trace.
- * Les deux liens portent le contexte (offre ou cooptation consultée), calculé côté serveur.
+ * En-tête du module. La bascule « Écran salarié / Écran production » a été supprimée (recette Lot 2,
+ * évolution C) : l'équipe recrutement dispose d'un espace unique à deux onglets (Cooptation, Pilotage recrutement).
  */
-export function EnTete({
-  production,
-  bascule,
-}: {
-  production: boolean;
-  bascule: { salarie: string; production: string } | null;
-}) {
+export function EnTete({ sousTitre }: { sousTitre: string }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-titre text-2xl font-semibold">Recrutement</h1>
-        <p className="text-sm text-texte-2">{production ? "Écran production : pilotage des demandes, offres, candidatures et cooptations" : "Besoins de recrutement, suivi de votre équipe et cooptation"}</p>
-      </div>
-      {bascule && (
-        <nav aria-label="Changer d’écran" className="flex rounded-xl border border-bord bg-surface p-1">
-          <LienBascule href={bascule.salarie} actif={!production} icone={UserRound} libelle="Écran salarié" />
-          <LienBascule href={bascule.production} actif={production} icone={Briefcase} libelle="Écran production" />
-        </nav>
-      )}
+    <header className="mb-5">
+      <h1 className="font-titre text-2xl font-semibold">Recrutement</h1>
+      <p className="text-sm text-texte-2">{sousTitre}</p>
     </header>
-  );
-}
-
-function LienBascule({ href, actif, icone: Icone, libelle }: { href: string; actif: boolean; icone: LucideIcon; libelle: string }) {
-  return (
-    <Link
-      href={href}
-      aria-current={actif ? "page" : undefined}
-      className={`inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap ${
-        actif ? "degrade-action font-medium text-white" : "text-texte-2 hover:bg-surface-2 hover:text-texte"
-      }`}
-    >
-      <Icone size={16} aria-hidden="true" />
-      {libelle}
-    </Link>
   );
 }
 

@@ -5,12 +5,14 @@ import { lireDemande, lireMesDemandes } from "../../donnees/demandes";
 import type { AccesRecrutement } from "../../donnees/droits";
 import { lienSalarie, type ParamsRecrutement } from "../../donnees/liens";
 import { lireReferentielCompetences } from "../../donnees/offres";
+import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { lireEquipesDemande } from "../../donnees/perimetre";
 import { STATUTS_DEMANDE_MODIFIABLES, type DemandeDetail, type SaisieDemande } from "../../donnees/typesPilotage";
 import { BOUTON_PRINCIPAL } from "../production/FormAction";
 import { SupprimerBrouillon } from "./ActionsDemande";
 import { DetailDemande } from "./DetailDemande";
 import { FormulaireDemande } from "./FormulaireDemande";
+import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeActionAttendue, BadgeDemande, BadgePriorite, dateFr, Vide } from "./Statuts";
 
 const lireId = (v?: string) => {
@@ -83,7 +85,7 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
     const auteur = !d || d.idDemandeur === acces.utilisateur.id;
     const editable = auteur && (!d || STATUTS_DEMANDE_MODIFIABLES.includes(d.statut));
     if (nouvelle || (d && editable && (modifier || d.statut === "BROUILLON"))) {
-      const [equipes, competences] = await Promise.all([lireEquipesDemande(acces.utilisateur.id, acces.production), lireReferentielCompetences()]);
+      const [equipes, competences, pj] = await Promise.all([lireEquipesDemande(acces.utilisateur.id, acces.production), lireReferentielCompetences(), lireParametresPilotage()]);
       const services = Object.keys(SERVICES).map((code) => ({ code, libelle: service(code).libelle }));
       const moi = equipes.find((e) => e.id === acces.utilisateur.id);
       return (
@@ -107,8 +109,15 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
               competences={competences}
               renvoi={!!d && d.statut !== "BROUILLON"}
               commentaireRh={d?.commentaireRh ?? null}
+              piecesJointes={{ formats: pj.pjFormats, tailleMaxKo: pj.pjTailleMaxKo, max: pj.pjMaxParObjet }}
+              versProduction={acces.production}
             />
           </div>
+          {d && (
+            <div className="mt-6">
+              <PiecesJointesObjet objet="DEMANDE" id={d.id} acces={acces} />
+            </div>
+          )}
         </section>
       );
     }
@@ -129,6 +138,7 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
         <DetailDemande
           d={d!}
           rh={false}
+          pieces={<PiecesJointesObjet objet="DEMANDE" id={d!.id} acces={acces} />}
           actions={
             editable && d!.statut !== "BROUILLON" ? (
               <div className="rounded-2xl border border-alerte/70 bg-surface p-5">
@@ -158,6 +168,12 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
           Créer une demande de recrutement
         </Link>
       </div>
+      {params.retour === "supprime" && (
+        <p role="status" className="flex items-start gap-2 rounded-xl border border-[#2EC48F]/70 p-3 text-sm">
+          <CheckCircle2 size={18} aria-hidden="true" className="shrink-0 text-[#7be0b9] [[data-theme=clair]_&]:text-[#146c4c]" />
+          Le brouillon a été supprimé.
+        </p>
+      )}
       <p role="status" className="text-sm text-texte-2">
         {demandes.length === 0
           ? "Aucune demande pour le moment."

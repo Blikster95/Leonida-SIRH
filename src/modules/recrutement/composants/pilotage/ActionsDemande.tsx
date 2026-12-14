@@ -1,15 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CheckCircle2, FileQuestion, Hand, Radar, Send, Trash2, UserCog, XCircle } from "lucide-react";
-import { affecterDemande, deciderDemande, lancerAnalyseCompatibilite, prendreEnCharge, supprimerBrouillon } from "../../donnees/actionsDemandes";
+import { CheckCircle2, FileQuestion, Hand, Send, Trash2, UserCog, XCircle } from "lucide-react";
+import { affecterDemande, deciderDemande, prendreEnCharge, supprimerBrouillon } from "../../donnees/actionsDemandes";
 import type { StatutDemande } from "../../donnees/typesPilotage";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormAction";
 
 /**
  * Traitement RH d'une demande (L2-D03) : prise en charge, complément, validation, refus motivé, proposition
- * au responsable RH (circuit paramétré), affectation, analyse de compatibilité interne (Lot 3).
- * Les boutons non autorisés ne sont pas proposés ; le serveur revérifie tout.
+ * au responsable RH (circuit paramétré), affectation à un membre de l'équipe. L'analyse de compatibilité
+ * interne relève du Lot 3, outil à part : elle n'est plus proposée ici. Les boutons non autorisés ne sont pas proposés ; le serveur revérifie tout.
  */
 export function ActionsDemande({
   id,
@@ -17,11 +17,8 @@ export function ActionsDemande({
   propre,
   idCharge,
   equipe,
-  peutAffecterTous,
-  idUtilisateur,
   circuitResponsable,
   estResponsable,
-  analyseOuverte,
 }: {
   id: number;
   statut: StatutDemande;
@@ -29,11 +26,8 @@ export function ActionsDemande({
   propre: boolean;
   idCharge: number | null;
   equipe: { id: number; nom: string }[];
-  peutAffecterTous: boolean;
-  idUtilisateur: number;
   circuitResponsable: boolean;
   estResponsable: boolean;
-  analyseOuverte: boolean;
 }) {
   const uid = useId();
   const [decision, setDecision] = useState<"VALIDER" | "REFUSER" | "COMPLEMENT" | "PROPOSER">("COMPLEMENT");
@@ -112,34 +106,17 @@ export function ActionsDemande({
                 </label>
                 <select id={`${uid}-charge`} name="idCharge" defaultValue={idCharge ?? ""} className={CHAMP}>
                   <option value="">Choisir…</option>
-                  {equipe
-                    .filter((m) => peutAffecterTous || m.id === idUtilisateur)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.nom}
-                      </option>
-                    ))}
+                  {equipe.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
+                    </option>
+                  ))}
                 </select>
               </div>
               <button type="submit" disabled={enCours} className={BOUTON}>
                 <UserCog size={16} aria-hidden="true" />
                 Affecter
               </button>
-            </>
-          )}
-        </FormAction>
-      )}
-
-      {(statut === "VALIDEE" || statut === "ANALYSE_RH") && (
-        <FormAction action={lancerAnalyseCompatibilite}>
-          {(enCours) => (
-            <>
-              <input type="hidden" name="id" value={id} />
-              <button type="submit" disabled={enCours || analyseOuverte} className={BOUTON}>
-                <Radar size={16} aria-hidden="true" />
-                {analyseOuverte ? "Analyse de compatibilité en cours" : "Lancer l’analyse de compatibilité interne"}
-              </button>
-              <p className="mt-1 text-xs text-texte-2">Recherche de profils internes compatibles (Lot 3) avant de publier l’offre.</p>
             </>
           )}
         </FormAction>

@@ -11,7 +11,6 @@ import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { ETAPES_EN_COURS, LIBELLES_STATUT_CANDIDATURE, STATUTS_CANDIDATURE, type StatutCandidature } from "../../donnees/types";
 import {
   LIBELLES_AVIS,
-  LIBELLES_DOCUMENT,
   LIBELLES_ENTRETIEN,
   LIBELLES_MODALITE,
   LIBELLES_SOURCE,
@@ -19,8 +18,9 @@ import {
   type CandidatureListe,
 } from "../../donnees/typesPilotage";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
-import { AjouterDocument, AjouterNote, BoutonDocument, ChangerEtape, CompteRenduEntretien, Fusionner, NouvelleCandidature, ProgrammerEntretien, SaisirAvis } from "./ActionsCandidature";
+import { AjouterNote, ChangerEtape, CompteRenduEntretien, Fusionner, NouvelleCandidature, ProgrammerEntretien, SaisirAvis } from "./ActionsCandidature";
 import { ExportCsv } from "./ExportCsv";
+import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeDoublon, BadgeEtape, BadgeRetard, Carte, dateFr, dateHeureFr, ICONES_ETAPE, Info, Vide } from "./Statuts";
 
 const lireId = (v?: string) => {
@@ -382,20 +382,7 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
                 </span>
               </Info>
             </dl>
-            <div>
-              <h3 className="mb-2 text-sm font-medium">Documents</h3>
-              <div className="flex flex-wrap gap-2">
-                {k.documents.map((d) => (
-                  <BoutonDocument key={d.id} id={d.id} libelle={`${LIBELLES_DOCUMENT[d.type]} (${d.nom})`} />
-                ))}
-                {k.documents.length === 0 && <p className="text-sm text-texte-2">Aucun document.</p>}
-              </div>
-              {actif && (
-                <div className="mt-3">
-                  <AjouterDocument id={k.id} />
-                </div>
-              )}
-            </div>
+            <PiecesJointesObjet objet="CANDIDATURE" id={k.id} acces={acces} titre="Documents de la candidature" />
           </article>
 
           <Carte titre="Entretiens et évaluations" id="titre-entretiens">

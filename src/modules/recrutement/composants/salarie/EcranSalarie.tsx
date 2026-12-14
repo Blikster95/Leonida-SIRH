@@ -38,7 +38,18 @@ const dateFr = (iso: string) =>
  * Écran salarié (tous les profils) : catalogue, fiche de l'offre, formulaire, « Mes cooptations » et suivi du manager
  * du poste (Lot 1) ; pour les managers, accueil, Besoin et Mon équipe (Lot 2, mobile d'abord).
  */
-export async function EcranSalarie({ acces, params, parametres }: { acces: AccesRecrutement; params: ParamsRecrutement; parametres: Parametres }) {
+export async function EcranSalarie({
+  acces,
+  params,
+  parametres,
+  integre = false,
+}: {
+  acces: AccesRecrutement;
+  params: ParamsRecrutement;
+  parametres: Parametres;
+  /** Rendu dans l'espace recruteur : ses onglets remplacent ceux de l'écran. */
+  integre?: boolean;
+}) {
   const idUtilisateur = acces.utilisateur.id;
   const managerPoste = acces.managerPoste;
   // Lot 2 : un manager arrive sur l'accueil du module ; Besoin et Mon équipe lui sont réservés.
@@ -60,6 +71,7 @@ export async function EcranSalarie({ acces, params, parametres }: { acces: Acces
 
   return (
     <>
+      {!integre && (
       <Onglets
         label="Cooptation"
         onglets={[
@@ -79,12 +91,13 @@ export async function EcranSalarie({ acces, params, parametres }: { acces: Acces
             : []),
         ]}
       />
-      {manager && onglet !== "besoin" && (
+      )}
+      {manager && !integre && onglet !== "besoin" && (
         <div className="flex justify-end pt-4">
           <BoutonCreerDemande />
         </div>
       )}
-      <div className="pt-6">
+      <div className={integre ? "" : "pt-6"}>
         {onglet === "accueil" ? (
           <AccueilManager acces={acces} />
         ) : onglet === "besoin" ? (

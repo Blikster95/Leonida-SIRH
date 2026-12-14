@@ -2165,3 +2165,78 @@ Commitez les modifications de l’arbre de travail avec un message pertinent.
 
 **Résumé :** commit local du Lot 2 Pilotage du recrutement (migration 0026, couche données, écrans manager et RH, documentation) ; aucun push.
 Aucun fichier du code modifié par cette demande.
+
+## 64. 2026-12-14 — Recrutement : remise en route locale et préparation de la recette du Lot 2
+
+**Auteur :** Antoine
+
+````text
+quelques jours, tu avais généré les modifications du Lot 2 (Pilotage du recrutement) pour le SIRH Leonida dans le projet, mais je n'ai rien fait depuis et ce matin je n'arrive plus à ouvrir la version en local.
+
+1. Diagnostic et remise en route de l'environnement local Vérifie l'état actuel du dépôt et de l'espace de travail (branche courante, fichiers modifiés ou non commités, dépendances, variables d'environnement ou fichiers de configuration nécessaires, ports et commandes de démarrage). Identifie la cause qui empêche l'ouverture en local (par exemple : serveur arrêté, port déjà utilisé, erreur de build/TypeScript/lint, dépendance manquante ou fichier incomplet dans le Lot 2), corrige ce qui bloque sans perdre les modifications du Lot 2, et indique-moi les commandes exactes à lancer dans mon terminal pour démarrer l'application en local et accéder à l'URL.
+2. Vérification rapide du Lot 2 avant recette Contrôle que les ajouts du Lot 2 sont bien en place et fonctionnels sur l'application locale (navigation et onglets Besoin, Mon équipe, Demandes et processus, Tableau de bord, Offres, Candidatures, liens avec le Lot 1 Cooptation et préparation du Lot 3, design system sombre de Leonida, accessibilité, notifications et règles de droits/périmètre). Si un point incomplet ou une erreur empêche de tester l'un de ces parcours, corrige-le immédiatement.
+3. Préparation de la recette en local Donne-moi :
+
+* La procédure exacte pour lancer le serveur local et vérifier que l'application répond bien.
+* Les comptes, profils ou jeux de données de test à utiliser (collaborateur, manager, chargé de recrutement / responsable RH) pour recetter les parcours clés du Lot 2 et les liens avec le Lot 1.
+* Une check-list de recette courte et pratique couvrant les écrans, statuts, droits d'accès et points À VALIDER à observer pendant mes tests.
+
+Commence par inspecter l'état du projet et de l'environnement local, répare ce qui empêche le lancement, puis donne-moi les étapes claires pour ouvrir la version locale et démarrer la recette.
+````
+
+**Résumé :** cause trouvée hors code : le Wi-Fi `universite-paris1` bloque le port 6543 (pooler Supabase), la base expirait à chaque page ; `.env.local` (non versionné) passé au port 5432 du même pooler.
+Lot 2 vérifié sans correction de code (onglets des 3 profils, droits, fiche manager, Lot 3, tsc et lint propres) ; procédure de lancement, comptes de test et check-list de recette fournis.
+
+## 65. 2026-12-14 — Recrutement : corrections de recette du Lot 2 et refonte de l'espace recruteur
+
+**Auteur :** Antoine
+
+Réponse à la question posée : « Mettre juste le matricule 1004 et 1012 du coup. Pas d'autres personne. »
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\Recette_Lot2_Pilotage_recrutement.xlsx"
+
+Tu agis en tant qu'architecte logiciel full-stack, expert SIRH et UI/UX designer senior sur le projet Leonida-SIRH.
+Je te transmets ci-dessous mon cahier de recette complété (avec les points KO constatés) ainsi que mes recommandations d'ajustement pour le module Recrutement. Ta mission est de :
+
+1. Analyser l'ensemble des KO et retours de recette, identifier les causes exactes et les corriger proprement.
+2. Appliquer les évolutions fonctionnelles et ergonomiques détaillées ci-dessous.
+3. Me donner un retour clair sur ce qui a été corrigé/modifié, les fichiers impactés et comment retester les points KO et les nouvelles fonctionnalités.
+4. Mes recommandations et évolutions à appliquer
+
+A. Pièces jointes (formulaires Manager et RH)
+
+* Ajoute la possibilité d'insérer des pièces jointes (fiche de poste ou tout autre document utile au suivi) dans les formulaires côté Manager (notamment la demande de recrutement) et côté RH (demandes, offres, suivi/candidatures selon le contexte).
+* Gère proprement l'ajout, l'affichage de la liste des fichiers joints, le téléchargement/consultation et la suppression, avec contrôle du format, de la taille et des droits d'accès (et en respectant la confidentialité envers les profils non autorisés).
+
+B. Périmètre d'accès par matricule RH et droits équivalents
+
+* Restreins l'accès aux écrans/espaces dédiés de gestion Cooptation, Pilotage recrutement et Analyse aux matricules RH chargés du recrutement concernés, à savoir les matricules 1004 (Recruteur), 1012 (Responsable RH) et le 3e matricule prévu (vérifie la liste exacte des matricules RH concernés dans le référentiel et mes notes).
+* Ces 3 profils chargés du recrutement doivent disposer de l'ensemble des fonctionnalités de suivi et d'édition sur leur périmètre de recrutement, sans blocage artificiel entre eux.
+
+C. Simplification de la navigation et refonte ergonomique (fin de la séparation Écran salarié / Écran production pour ces profils)
+
+* Pour ces 3 matricules, supprime la bascule entre deux écrans distincts (« Écran salarié » et « Écran production »). Remplace cela par une seule page structurée autour de deux onglets principaux :
+   1. Cooptation
+   2. Pilotage recrutement
+* À l'intérieur de ces deux onglets principaux, organise des sous-parties ou sous-onglets clairs et limités au strict nécessaire selon ce qui est réellement possible pour le profil.
+* Corrige la sensation de dispersion actuelle (trop d'écrans et d'onglets où l'on s'y perd) : repense la mise en page dans le respect du design system sombre de Leonida et de l'accessibilité afin qu'un recruteur puisse en un coup d'œil :
+   * repérer les urgences et retards / actions à traiter en priorité ;
+   * consulter les KPIs clés ;
+   * traiter les processus (demandes, offres, candidatures, cooptations) de manière fluide, intuitive et compréhensible en peu de clics.
+
+D. Retrait de l'analyse de compatibilité lors du traitement d'une demande
+
+* Lorsque le RH traite une demande de recrutement, retire l'option permettant de lancer une analyse de compatibilité depuis cet écran.
+* Cette fonctionnalité appartient au Lot 3 et sera traitée comme un outil à part.
+
+2. Cahier de recette complété et points KO [Colle ici ton cahier de recette complété, tes lignes KO et tes remarques]
+3. Méthode attendue
+
+* Commence par un résumé structuré des KO identifiés et de ta proposition d'architecture/navigation simplifiée pour les 3 matricules RH.
+* Applique les corrections et les évolutions dans le code de manière propre et typée.
+* Termine par la liste des fichiers modifiés, les points KO désormais résolus et les étapes rapides pour que je puisse re-tester en local.
+````
+
+**Résumé :** KO P-17 (suppression de brouillon), P-36 (service imposé par l'équipe), P-48 et P-89 (équipe recrutement limitée à 1004 et 1012) corrigés ; analyse de compatibilité retirée (migration 0031).
+Pièces jointes sur demandes, offres et candidatures (`piecesJointes.ts`, `PiecesJointes.tsx`) ; espace unique Cooptation / Pilotage recrutement sans bascule (`EspaceRecruteur.tsx`).

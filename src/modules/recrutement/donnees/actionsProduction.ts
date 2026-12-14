@@ -178,11 +178,10 @@ export async function retirerCooptation(_p: EtatAction, f: FormData): Promise<Et
 
 /**
  * Responsables et nature du poste : chargé de recrutement (portefeuille), manager du poste (il suit les
- * cooptations de l'offre, recette C-35) et poste de manager (prime majorée). Réservé au responsable RH.
+ * cooptations de l'offre, recette C-35) et poste de manager (prime majorée). Toute l'équipe recrutement.
  */
 export async function mettreAJourOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  if (a.role !== "RESPONSABLE") return echec("Seul le responsable RH peut modifier ces informations.");
   const id = lireId(texte(f, "idOffre"));
   const idCharge = texte(f, "idCharge") ? lireId(texte(f, "idCharge")) : null;
   const idManager = texte(f, "idManager") ? lireId(texte(f, "idManager")) : null;

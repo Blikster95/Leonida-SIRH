@@ -126,7 +126,7 @@ export async function lireDemande(id: number, a: AccesRecrutement, rh: boolean):
   const perimetre = rh ? [] : a.manager ? await lirePerimetre(a.utilisateur.id) : [a.utilisateur.id];
   const { seuilDemandeJours } = await lireParametresPilotage();
   const { rows } = await db().query<
-    Ligne & Omit<DemandeDetail, keyof DemandeResume | "decideur" | "offres" | "analyse"> & { prenomDecideur: string | null; nomDecideur: string | null }
+    Ligne & Omit<DemandeDetail, keyof DemandeResume | "decideur" | "offres"> & { prenomDecideur: string | null; nomDecideur: string | null }
   >(
     `select ${COLONNES}, d.lieu, d.motif, d.motif_precision as "motifPrecision", d.date_prise_poste::text as "datePrisePoste",
             d.missions, d.competences, d.qualifications, d.niveau_experience as "niveauExperience", d.justification, d.informations,
@@ -142,20 +142,11 @@ export async function lireDemande(id: number, a: AccesRecrutement, rh: boolean):
   );
   const l = rows[0];
   if (!l) return null;
-  const [offres, analyse] = await Promise.all([
-    db().query<{ id: number; reference: string; statut: DemandeDetail["offres"][number]["statut"] }>(
-      "select id::int as id, reference, statut from public.recrutement_offres where id_demande = $1 order by id",
-      [id],
-    ),
-    db().query<{ id: number; statut: NonNullable<DemandeDetail["analyse"]>["statut"]; demandeeLe: string; prenom: string | null; nom: string | null; resultat: unknown }>(
-      `select a.id::int as id, a.statut, a.demandee_le::text as "demandeeLe", c.prenom, c.nom, a.resultat
-         from public.recrutement_analyses_compatibilite a left join public.collaborateurs c on c.id_collaborateur = a.demandee_par
-        where a.id_demande = $1 order by a.demandee_le desc limit 1`,
-      [id],
-    ),
-  ]);
+  const offres = await db().query<{ id: number; reference: string; statut: DemandeDetail["offres"][number]["statut"] }>(
+    "select id::int as id, reference, statut from public.recrutement_offres where id_demande = $1 order by id",
+    [id],
+  );
   const { prenomDecideur, nomDecideur, ...reste } = l;
-  const an = analyse.rows[0];
   return {
     ...versResume(reste as Ligne, seuilDemandeJours),
     ...(reste as unknown as DemandeDetail),
@@ -165,7 +156,6 @@ export async function lireDemande(id: number, a: AccesRecrutement, rh: boolean):
     enRetard: versResume(reste as Ligne, seuilDemandeJours).enRetard,
     decideur: nom(prenomDecideur, nomDecideur),
     offres: offres.rows,
-    analyse: an ? { id: an.id, statut: an.statut, demandeeLe: an.demandeeLe, demandeePar: nom(an.prenom, an.nom), resultat: an.resultat } : null,
   };
 }
 

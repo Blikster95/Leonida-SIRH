@@ -10,6 +10,7 @@ import { Etiquette } from "../BadgeStatut";
 import { ActionsOffre } from "../production/ActionsOffre";
 import { BOUTON_PRINCIPAL } from "../production/FormAction";
 import { CreerOffre, CycleOffre, FicheOffre } from "./ActionsOffreRh";
+import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeOffre, Carte, dateFr, dateHeureFr, Vide } from "./Statuts";
 
 const lireId = (v?: string) => {
@@ -97,7 +98,7 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
       <section aria-label="Détail de l’offre" className="space-y-5">
         {nouvelle ? (
           <Carte titre="Créer une offre" id="titre-creer-offre">
-            <CreerOffre demandes={demandesSansOffre} idDemande={lireId(params.demande)} responsable={acces.role === "RESPONSABLE"} />
+            <CreerOffre demandes={demandesSansOffre} idDemande={lireId(params.demande)} />
           </Carte>
         ) : o ? (
           <DetailOffre acces={acces} o={o} />
@@ -182,9 +183,11 @@ async function DetailOffre({ acces, o }: { acces: AccesRecrutement; o: NonNullab
           posteManager={o.posteManager}
           managers={managers}
           equipe={equipe.map((m) => ({ id: m.id, nom: `${m.prenom} ${m.nom}` }))}
-          peutAffecter={acces.role === "RESPONSABLE"}
+          peutAffecter
         />
       </Carte>
+
+      <PiecesJointesObjet objet="OFFRE" id={o.id} acces={acces} titre="Pièces jointes de l’offre" />
 
       <Carte titre="Fiche de l’offre et diffusion" id="titre-fiche-offre">
         <FicheOffre key={`${o.id}-fiche`} o={o} services={services} competences={competences} />

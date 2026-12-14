@@ -113,11 +113,8 @@ export type DemandeDetail = DemandeResume & {
   decideeLe: string | null;
   decideur: string | null;
   offres: { id: number; reference: string; statut: StatutOffre }[];
-  analyse: AnalyseCompatibilite | null;
 };
 
-// ------------------------------------------------------------------------------------------------
-// Lot 3 (socle) : analyse de compatibilité interne.
 // ------------------------------------------------------------------------------------------------
 
 export const STATUTS_ANALYSE = ["DEMANDEE", "EN_COURS", "TERMINEE", "ANNULEE"] as const;
@@ -354,9 +351,26 @@ export type ParametresPilotage = {
   seuilProcessusJours: number;
   retentionCandidaturesMois: number;
   informationCandidat: string;
-  compatibiliteSuspendPublication: boolean;
   motifsRefus: string[];
+  /** Pièces jointes (demandes, offres, candidatures) : taille maximale, nombre par objet, formats. */
+  pjTailleMaxKo: number;
+  pjMaxParObjet: number;
+  pjFormats: FormatPieceJointe[];
 };
+
+/** Pièces jointes : formats reconnus sur le contenu réel du fichier. */
+export const FORMATS_PIECE_JOINTE = ["PDF", "DOCX", "XLSX", "PNG", "JPG"] as const;
+export type FormatPieceJointe = (typeof FORMATS_PIECE_JOINTE)[number];
+export const MIME_PIECE_JOINTE: Record<FormatPieceJointe, string> = {
+  PDF: "application/pdf",
+  DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  PNG: "image/png",
+  JPG: "image/jpeg",
+};
+export const EXTENSIONS_PIECE_JOINTE: Record<FormatPieceJointe, string> = { PDF: ".pdf", DOCX: ".docx", XLSX: ".xlsx", PNG: ".png", JPG: ".jpg,.jpeg" };
+/** Pièce jointe listée (sans son contenu). */
+export type PieceJointe = { id: number; nom: string; type: string; taille: number; auteur: string | null; idAuteur: number | null; ajouteLe: string };
 
 /** Résultat de la recherche (L2-N05), selon les droits. */
 export type ResultatRecherche = { type: "DEMANDE" | "OFFRE" | "CANDIDATURE"; id: number; libelle: string; detail: string; href: string };

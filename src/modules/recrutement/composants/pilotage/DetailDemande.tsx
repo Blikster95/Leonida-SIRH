@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { ArrowRight, History, MessageSquareReply, MessageSquareWarning, Radar } from "lucide-react";
+import { ArrowRight, History, MessageSquareReply, MessageSquareWarning } from "lucide-react";
 import { service } from "@/core/auth/identite";
 import { LIBELLES_ACTION, lireHistorique } from "../../donnees/historique";
 import { lienProduction, lienSalarie } from "../../donnees/liens";
-import { LIBELLES_EXPERIENCE, LIBELLES_MOTIF, LIBELLES_STATUT_ANALYSE, type DemandeDetail } from "../../donnees/typesPilotage";
-import { Etiquette } from "../BadgeStatut";
+import { LIBELLES_EXPERIENCE, LIBELLES_MOTIF, type DemandeDetail } from "../../donnees/typesPilotage";
 import { BadgeDemande, BadgeOffre, BadgePriorite, BadgeRetard, Carte, dateFr, dateHeureFr, Info } from "./Statuts";
 
 /**
  * Détail d'une demande (L2-B05, L2-D02), commun au manager et au profil recrutement : fiche, commentaire RH
- * et réponse, offres liées, analyse de compatibilité (Lot 3) et historique complet (auteur, date, ancienne et
+ * et réponse, offres liées, pièces jointes et historique complet (auteur, date, ancienne et
  * nouvelle valeur, commentaire). `rh` : liens vers l'écran production.
  */
-export async function DetailDemande({ d, rh, actions }: { d: DemandeDetail; rh: boolean; actions?: React.ReactNode }) {
+export async function DetailDemande({ d, rh, actions, pieces }: { d: DemandeDetail; rh: boolean; actions?: React.ReactNode; pieces?: React.ReactNode }) {
   const historique = await lireHistorique("DEMANDE", d.id);
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -118,21 +117,11 @@ export async function DetailDemande({ d, rh, actions }: { d: DemandeDetail; rh: 
             </ul>
           </div>
         )}
-        {d.analyse && (
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <Etiquette icone={Radar} ton="accent">
-              {LIBELLES_STATUT_ANALYSE[d.analyse.statut]}
-            </Etiquette>
-            <span className="text-texte-2">
-              le {dateFr(d.analyse.demandeeLe)}
-              {d.analyse.demandeePar && ` par ${d.analyse.demandeePar}`} · résultats fournis par le Lot 3 (analyse de compatibilité interne)
-            </span>
-          </p>
-        )}
       </article>
 
       <div className="space-y-6">
         {actions}
+        {pieces}
         <Carte titre="Historique" id="titre-historique-demande">
           <ol className="space-y-3 text-sm">
             {historique.map((h) => (

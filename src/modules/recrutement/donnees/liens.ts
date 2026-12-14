@@ -104,6 +104,7 @@ export const lienProduction = (
     etape?: string | null;
     affichage?: string | null;
     q?: string | null;
+    retour?: string | null;
   } = {},
 ) =>
   construire({
@@ -127,4 +128,5 @@ export const lienProduction = (
     etape: p.etape,
     affichage: p.affichage,
     q: p.q,
+    retour: p.retour,
   });

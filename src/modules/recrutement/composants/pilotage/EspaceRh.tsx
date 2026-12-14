@@ -10,6 +10,8 @@ import {
   Hourglass,
   Inbox,
   Megaphone,
+  Plus,
+  UserPlus,
   Timer,
   Trophy,
   UsersRound,
@@ -21,14 +23,15 @@ import { lireCandidaturesRh, lireFiltresCandidatures } from "../../donnees/candi
 import { lireDemande, lireDemandesRh, lireFiltresDemandes, lireManagersDemandes, lireProcessus } from "../../donnees/demandes";
 import { lireEquipe, type AccesRecrutement } from "../../donnees/droits";
 import { tracerConsultation } from "../../donnees/historique";
-import { lienProduction, type ParamsRecrutement } from "../../donnees/liens";
+import { lienProduction, lienSalarie, type ParamsRecrutement } from "../../donnees/liens";
 import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { lireFiltresTableau, lireIndicateursPilotage } from "../../donnees/tableauBord";
 import { LIBELLES_STATUT_CANDIDATURE, LIBELLES_STATUT_OFFRE, STATUTS_OFFRE, type Parametres } from "../../donnees/types";
 import { LIBELLES_PRIORITE, LIBELLES_SOURCE, LIBELLES_STATUT_DEMANDE, PRIORITES, STATUTS_DEMANDE } from "../../donnees/typesPilotage";
-import { BOUTON, CHAMP } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
 import { ActionsDemande } from "./ActionsDemande";
 import { DetailDemande } from "./DetailDemande";
+import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { ExportCsv } from "./ExportCsv";
 import { BadgeDemande, BadgeOffre, BadgePriorite, BadgeRetard, Carte, dateFr, Vide } from "./Statuts";
 
@@ -71,6 +74,21 @@ export async function AccueilRh({ acces, indicateursCooptation }: { acces: Acces
 
   return (
     <div className="space-y-6">
+      {/* Recette Lot 2 (évolution C) : actions prioritaires en un clic depuis la vue d'ensemble. */}
+      <nav aria-label="Actions rapides" className="flex flex-wrap gap-2">
+        <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} className={BOUTON_PRINCIPAL}>
+          <Plus size={16} aria-hidden="true" />
+          Créer une demande
+        </Link>
+        <Link href={lienProduction({ onglet: "offres", nouvelle: true })} className={BOUTON}>
+          <Briefcase size={16} aria-hidden="true" />
+          Créer une offre
+        </Link>
+        <Link href={lienProduction({ onglet: "candidatures", nouvelle: true })} className={BOUTON}>
+          <UserPlus size={16} aria-hidden="true" />
+          Saisir une candidature
+        </Link>
+      </nav>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi libelle="Demandes à traiter" valeur={aTraiter.length} icone={ClipboardList} href={lienProduction({ onglet: "demandes" })} />
         <Kpi libelle="Processus bloqués ou en retard" valeur={bloques.length} icone={AlertTriangle} href={lienProduction({ onglet: "demandes", filtre: "retard" })} />
@@ -156,9 +174,16 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
     return (
       <div>
         {retour}
+        {params.retour === "envoyee" && (
+          <p role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-[#2EC48F]/70 p-3 text-sm">
+            <CheckCircle2 size={18} aria-hidden="true" className="shrink-0 text-[#7be0b9] [[data-theme=clair]_&]:text-[#146c4c]" />
+            Demande {d.reference} enregistrée et envoyée : vous pouvez la traiter ci-dessous.
+          </p>
+        )}
         <DetailDemande
           d={d}
           rh
+          pieces={<PiecesJointesObjet objet="DEMANDE" id={d.id} acces={acces} />}
           actions={
             <Carte titre="Traitement" id="titre-traitement-demande">
               <ActionsDemande
@@ -168,11 +193,8 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
                 propre={d.idDemandeur === acces.utilisateur.id}
                 idCharge={d.idCharge}
                 equipe={equipe.map((m) => ({ id: m.id, nom: nomMembre(m) }))}
-                peutAffecterTous={acces.role === "RESPONSABLE"}
-                idUtilisateur={acces.utilisateur.id}
                 circuitResponsable={p.circuitValidation === "RESPONSABLE_RH"}
                 estResponsable={acces.role === "RESPONSABLE"}
-                analyseOuverte={!!d.analyse && (d.analyse.statut === "DEMANDEE" || d.analyse.statut === "EN_COURS")}
               />
               {d.statut === "VALIDEE" && d.offres.length === 0 && (
                 <Link href={lienProduction({ onglet: "offres", demande: d.id, nouvelle: true })} className="mt-4 inline-flex text-sm text-accent underline underline-offset-2">
@@ -224,6 +246,10 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
         >
           <AlertTriangle size={16} aria-hidden="true" />
           Bloqués ou en retard seulement
+        </Link>
+        <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} className={`${BOUTON_PRINCIPAL} ml-auto`}>
+          <Plus size={16} aria-hidden="true" />
+          Créer une demande
         </Link>
       </nav>
       <p className="text-xs text-texte-2">

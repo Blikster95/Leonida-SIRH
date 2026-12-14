@@ -57,7 +57,18 @@ const lireId = (v?: string) => {
  * Écran production (profil recrutement, pensé d'abord pour le poste de travail) : accueil, demandes et processus,
  * tableau de bord, offres, candidatures (Lot 2) et cooptations reçues (Lot 1).
  */
-export async function EcranProduction({ acces, params, parametres }: { acces: AccesRecrutement; params: ParamsRecrutement; parametres: Parametres }) {
+export async function EcranProduction({
+  acces,
+  params,
+  parametres,
+  integre = false,
+}: {
+  acces: AccesRecrutement;
+  params: ParamsRecrutement;
+  parametres: Parametres;
+  /** Rendu dans l'espace recruteur : ses onglets remplacent ceux de l'écran. */
+  integre?: boolean;
+}) {
   // RGPD : anonymisation des cooptations dont la durée de conservation est dépassée.
   await appliquerConservation();
   // RGPD (Lot 2) : anonymisation des candidatures au-delà de la durée de conservation paramétrée.
@@ -74,6 +85,7 @@ export async function EcranProduction({ acces, params, parametres }: { acces: Ac
           Vous voyez votre portefeuille d’offres uniquement.
         </p>
       )}
+      {!integre && (
       <Onglets
         label="Écran production"
         onglets={[
@@ -85,7 +97,8 @@ export async function EcranProduction({ acces, params, parametres }: { acces: Ac
           { href: lienProduction(), libelle: "Cooptations reçues", icone: UsersRound, actif: onglet === "cooptations", compteur: indicateurs.aTraiter },
         ]}
       />
-      <div className="pt-6">
+      )}
+      <div className={integre ? "" : "pt-6"}>
         {onglet === "accueil" ? (
           <AccueilRh acces={acces} indicateursCooptation={indicateurs} />
         ) : onglet === "demandes" ? (

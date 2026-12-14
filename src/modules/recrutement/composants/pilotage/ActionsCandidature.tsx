@@ -2,9 +2,8 @@
 
 import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { AlertCircle, AlertTriangle, CalendarPlus, CheckCircle2, Download, FilePlus2, GitMerge, MessageSquarePlus, Save, UserPlus } from "lucide-react";
+import { AlertCircle, AlertTriangle, CalendarPlus, CheckCircle2, Download, GitMerge, MessageSquarePlus, Save, UserPlus } from "lucide-react";
 import {
-  ajouterDocument,
   ajouterNote,
   changerEtape,
   creerCandidature,
@@ -20,11 +19,9 @@ import { LIBELLES_STATUT_CANDIDATURE, STATUTS_CANDIDATURE, type StatutCandidatur
 import {
   AVIS,
   LIBELLES_AVIS,
-  LIBELLES_DOCUMENT,
   LIBELLES_ENTRETIEN,
   LIBELLES_MODALITE,
   MODALITES,
-  TYPES_DOCUMENT,
   TYPES_ENTRETIEN,
   type Avis,
 } from "../../donnees/typesPilotage";
@@ -157,41 +154,6 @@ export function AjouterNote({ id }: { id: number }) {
           <button type="submit" disabled={enCours} className={BOUTON}>
             <MessageSquarePlus size={16} aria-hidden="true" />
             Ajouter
-          </button>
-        </>
-      )}
-    </FormAction>
-  );
-}
-
-export function AjouterDocument({ id }: { id: number }) {
-  const uid = useId();
-  return (
-    <FormAction action={ajouterDocument} className="flex flex-wrap items-end gap-3">
-      {(enCours) => (
-        <>
-          <input type="hidden" name="id" value={id} />
-          <div>
-            <label htmlFor={`${uid}-type`} className="mb-1 block text-xs text-texte-2">
-              Type
-            </label>
-            <select id={`${uid}-type`} name="type" className={CHAMP}>
-              {TYPES_DOCUMENT.map((t) => (
-                <option key={t} value={t}>
-                  {LIBELLES_DOCUMENT[t]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor={`${uid}-fichier`} className="mb-1 block text-xs text-texte-2">
-              Fichier (PDF ou DOCX)
-            </label>
-            <input id={`${uid}-fichier`} name="fichier" type="file" required accept=".pdf,.docx" className="text-sm" />
-          </div>
-          <button type="submit" disabled={enCours} className={BOUTON}>
-            <FilePlus2 size={16} aria-hidden="true" />
-            Ajouter le document
           </button>
         </>
       )}
