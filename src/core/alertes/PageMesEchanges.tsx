@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bell, Eye, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ouvrirMessage, ouvrirNotification, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
@@ -44,7 +44,7 @@ const url = (vue: Vue, p: Record<string, string> = {}) => {
 
 /**
  * Boîte mail intranet : réception (mails de collègues), notifications automatiques des modules (onglet à part,
- * clic = redirection vers la page concernée), envoyés et corbeille, avec panneau de lecture, rédaction de nouveaux
+ * lues dans le panneau, avec un bouton vers la demande concernée), envoyés et corbeille, avec panneau de lecture, rédaction de nouveaux
  * messages et de réponses, pièces jointes.
  */
 export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
@@ -72,7 +72,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
   const vue: Vue = vueDemandee === "reception" && message && !estMail(message) && !message.dansCorbeille ? "notifications" : vueDemandee;
   const liste: { id: number }[] =
     vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : vue === "favoris" ? [] : vue === "notifications" ? notifications : reception;
-  // Page demandée ; à défaut, celle qui contient le message ouvert (ex. clic depuis la bulle des pastilles).
+  // Page demandée ; à défaut, celle qui contient le message ouvert (ex. ancien lien « ?id= » sans numéro de page).
   const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
   const demandee = Number(p.page);
   const indexOuvert = message ? liste.findIndex((a) => a.id === message.id) : -1;
@@ -240,8 +240,8 @@ function Liste({ alertes, vue, page, idOuvert, vide }: { alertes: Alerte[]; vue:
 
 /**
  * Onglet « Notification » : notifications automatiques des modules, avec leur pastille de niveau.
- * Clic sur la ligne : marquée lue et redirection vers la page concernée (ticket, document…) ;
- * l'œil ouvre le détail dans le panneau de lecture.
+ * Clic sur la ligne : ouverte dans le panneau de lecture et marquée lue, sans redirection ;
+ * seul le bouton du panneau (« Accéder à la demande »…) mène à la page concernée.
  */
 function ListeNotifications({ notifications, page, idOuvert }: { notifications: Alerte[]; page: number; idOuvert?: number }) {
   if (notifications.length === 0) return <p className="rounded-2xl border border-bord bg-surface p-6 text-sm text-texte-2">Aucune notification.</p>;
@@ -249,40 +249,20 @@ function ListeNotifications({ notifications, page, idOuvert }: { notifications: 
     <ul className="divide-y divide-bord overflow-hidden rounded-2xl border border-bord bg-surface">
       {notifications.map((a) => {
         const ouvert = a.id === idOuvert;
-        const cible = aUnLienCible(a.lien);
         return (
           <li key={a.id} className={classeLigne(ouvert, !a.lu)}>
             {ouvert && <BarreOuvert />}
             <Marqueur alerte={a} />
-            <form action={cible ? ouvrirNotification : ouvrirMessage} className="min-w-0 flex-1">
+            <form action={ouvrirMessage} className="min-w-0 flex-1">
               <input type="hidden" name="id" value={a.id} />
               <input type="hidden" name="vue" value="notifications" />
-              <button type="submit" title={cible ? libelleAction(a.lien) : "Lire la notification"} className="block w-full min-w-0 text-left">
+              <button type="submit" aria-current={ouvert ? "true" : undefined} className="block w-full min-w-0 text-left">
                 <span className="flex items-center gap-2 text-xs text-texte-2">
                   <span className="truncate">{EXPEDITEUR_AUTO}{a.module ? ` · ${BADGES_MODULE[a.module]}` : ""}</span>
                   {!a.lu && <span className="shrink-0 rounded-full bg-accent px-1.5 font-medium text-fond">Non lu</span>}
                 </span>
                 <span className={`block truncate text-sm ${a.lu ? "text-texte-2" : "font-semibold text-texte"}`}>{a.intitule}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-texte-2">
-                  {a.genereLe}
-                  {cible && (
-                    <span className="inline-flex items-center gap-0.5 text-accent">
-                      {libelleAction(a.lien)} <ArrowRight size={12} aria-hidden="true" />
-                    </span>
-                  )}
-                </span>
-              </button>
-            </form>
-            <form action={ouvrirMessage}>
-              <input type="hidden" name="id" value={a.id} />
-              <input type="hidden" name="vue" value="notifications" />
-              <button
-                type="submit"
-                aria-label={`Lire le détail de « ${a.intitule} »`}
-                title="Lire le détail"
-                className="flex size-9 items-center justify-center rounded-lg text-texte-2 hover:bg-fond hover:text-texte"
-              >
-                <Eye size={18} aria-hidden="true" />
+                <span className="mt-0.5 block text-xs text-texte-2">{a.genereLe}</span>
               </button>
             </form>
             <BoutonCorbeille alerte={a} page={page} vue="notifications" />

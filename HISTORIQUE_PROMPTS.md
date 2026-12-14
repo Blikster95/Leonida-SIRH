@@ -2406,3 +2406,31 @@ Oui, prépare-la
 
 **Résumé :** migration `0033_alertes_liens_exemples.sql` : les liens des notifications d'exemple (0004, 0005, 0007) vers des pages inexistantes (`/gta/plannings`, `/recrutement/offres`, `/administration/paie`…) pointent vers la page existante la plus proche (`/gta`, `/recrutement?onglet=offres`, `Mon dossier`…).
 Les notifications « Contrat CDD arrivant à échéance » reçues par des salariés hors RH renvoient vers leur « Mon dossier » (la page Contrat leur est interdite) ; les notifications réelles des modules ne sont pas modifiées.
+
+
+## 91. 2026-12-14 — Alertes : redirection depuis la bulle, lecture dans l'onglet « Notification »
+
+````text
+Problèmes identifiés :
+
+1. Au clic sur une notification dans le panneau de l'icône des alertes (pastilles rouge / orange / verte en haut de l'interface), l'utilisateur est redirigé vers la messagerie (Mes échanges) au lieu d'aller directement sur la demande concernée (ticket ou document), et la notification n'est pas marquée comme lue.
+2. Dans l'onglet `Notification` de `Mes échanges`, cliquer sur une ligne redirige immédiatement vers la page cible au lieu d'ouvrir et lire le contenu de la notification dans la messagerie (rôle actuellement assuré par une icône « œil » superflue).
+
+Ajustements à apporter dans `src/core/alertes/` (et `src/modules/administration-personnel/` si nécessaire) :
+1. Clic depuis l'icône des notifications (panneau des alertes rouge / orange / verte) :
+
+* Lorsqu'un utilisateur clique sur une notification dans le menu déroulant de l'icône d'alertes (pastille rouge, orange ou verte) :
+   1. Marque automatiquement cette notification comme lue en base de données (afin qu'elle apparaisse comme lue dans l'onglet `Notification` de Mes échanges et mette à jour le compteur de non-lus).
+   2. Redirige directement l'utilisateur vers la page de la demande concernée (via son URL cible : le ticket RH concerné ou la page de gestion/consultation du document salarié), sans passer par Mes échanges.
+
+2. Comportement dans l'onglet « Notification » de « Mes échanges » :
+
+* Clic sur la ligne d'une notification : Ouvre simplement le panneau/aperçu de lecture de la notification dans Mes échanges (et la marque comme lue), sans déclencher de redirection automatique.
+* Suppression de l'icône « œil » : Retire le bouton/icône en forme d'œil sur les lignes de l'onglet `Notification` puisqu'il devient inutile avec l'ouverture directe au clic sur la ligne.
+* Conservation du bouton « Accéder à la demande » : À l'intérieur de la vue de lecture de la notification (dans Mes échanges), conserve le bouton/lien `Accéder à la demande` comme seul déclencheur de redirection vers le ticket ou le document depuis la messagerie.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/core/alertes/` et `src/modules/administration-personnel/`. Ne modifie aucun fichier interne de `src/modules/gta/` ni `src/modules/recrutement/`.
+````
+
+**Résumé :** `PastillesAlertes.tsx` : clic dans la bulle = notification marquée lue puis redirection directe vers son lien (`ouvrirNotification`).
+`PageMesEchanges.tsx` : clic sur une ligne de l'onglet « Notification » = lecture dans le panneau (marquée lue), icône œil retirée ; le bouton du panneau reste le seul déclencheur de redirection.

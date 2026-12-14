@@ -24,8 +24,7 @@ const marquerLu = (id: number, idDestinataire: number) =>
 
 /**
  * Ouvre le message dans le panneau de lecture de « Mes échanges » (réception, notifications ou corbeille) et le marque lu.
- * Utilisée aussi au clic sur une notification de la bulle : elle s'affiche dans l'onglet « Notification »,
- * sur la page de la liste où elle se trouve.
+ * Clic sur une ligne de l'onglet « Notification » : lecture dans le panneau, sans redirection vers la demande.
  */
 export async function ouvrirMessage(donnees: FormData) {
   const u = await exigerUtilisateur();
@@ -38,7 +37,8 @@ export async function ouvrirMessage(donnees: FormData) {
 }
 
 /**
- * Clic sur une notification de l'onglet « Notification » (ou sur son bouton « Voir le ticket », « Voir le document »…) :
+ * Clic sur une notification de la bulle des pastilles, ou sur le bouton « Accéder à la demande » / « Voir le ticket » /
+ * « Voir le document » du panneau de lecture de « Mes échanges » :
  * la marque lue et redirige vers la page concernée (`lien`, chemin interne enregistré à la création).
  * Sans lien exploitable, la notification s'ouvre simplement dans le panneau de lecture.
  */

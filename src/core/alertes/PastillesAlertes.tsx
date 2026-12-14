@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ouvrirMessage } from "./actions";
+import { ouvrirNotification } from "./actions";
 import { COULEURS_NIVEAU, LIBELLES_NIVEAU, NIVEAUX, decouperIntitule, type Alerte, type Niveau } from "./types";
 
 /** Trois pastilles (rouge, orange, verte) et leur bulle déroulante : notifications de modules uniquement, jamais les mails. */
@@ -73,9 +73,9 @@ export function PastillesAlertes({ alertes }: { alertes: Alerte[] }) {
 function CarteAlerte({ alerte: a }: { alerte: Alerte }) {
   const [l1, l2] = decouperIntitule(a.intitule);
   return (
-    <form action={ouvrirMessage}>
+    // Clic : marquée lue en base, puis redirection directe vers la demande concernée (ticket, document…).
+    <form action={ouvrirNotification}>
       <input type="hidden" name="id" value={a.id} />
-      <input type="hidden" name="vue" value="notifications" />
       <button
         type="submit"
         title={a.intitule}
