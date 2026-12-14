@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, Download, LoaderCircle, X } from "lucide-react";
-import { chargerFichier, type Fichier } from "./fichierDocument";
+import { chargerFichier, type Fichier, type LireMorceau } from "./fichierDocument";
 
 type Etat = { id: number; url: string } | { id: number; erreur: string };
 
@@ -11,7 +11,7 @@ type Etat = { id: number; url: string } | { id: number; erreur: string };
  * verticalement, PDF dans un cadre ou image JPG / PNG, avec « Télécharger » et « Fermer l'aperçu ».
  * À monter avec `key={document.id}` : un autre document recrée l'aperçu.
  */
-export function ApercuDocument({ document: d, fermer }: { document: Fichier; fermer: () => void }) {
+export function ApercuDocument({ document: d, fermer, lire }: { document: Fichier; fermer: () => void; lire?: LireMorceau }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   // Dépendances primitives : un rafraîchissement de la liste (nouvel objet) ne recharge pas le fichier.
   const { id, morceaux, type_mime, nom_fichier } = d;
@@ -19,7 +19,7 @@ export function ApercuDocument({ document: d, fermer }: { document: Fichier; fer
   useEffect(() => {
     let actif = true;
     let url: string | null = null;
-    chargerFichier({ id, morceaux, type_mime, nom_fichier })
+    chargerFichier({ id, morceaux, type_mime, nom_fichier }, lire)
       .then((blob) => {
         url = URL.createObjectURL(blob);
         if (actif) setEtat({ id, url });
@@ -32,7 +32,7 @@ export function ApercuDocument({ document: d, fermer }: { document: Fichier; fer
       actif = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id, morceaux, type_mime, nom_fichier]);
+  }, [id, morceaux, type_mime, nom_fichier, lire]);
 
   const courant = etat?.id === d.id ? etat : null;
   const telecharger = () => {

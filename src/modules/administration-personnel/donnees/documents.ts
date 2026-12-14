@@ -6,6 +6,14 @@ import { accesContrats } from "./contrats";
 import { TAILLE_PAGE } from "./pagination";
 import type { DocumentAdministratif, LigneFileDocuments, OngletFile, StatutDocument } from "./reglesDocuments";
 
+/** Signature réelle du fichier (premiers octets) : PDF, JPEG ou PNG, cohérente avec l'extension. */
+export function signatureValide(debut: Buffer, type: string) {
+  if (type === "application/pdf") return debut.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (type === "image/jpeg") return debut[0] === 0xff && debut[1] === 0xd8 && debut[2] === 0xff;
+  if (type === "image/png") return debut.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  return false;
+}
+
 /** Le salarié pour ses propres documents ; le service RH et RH_ADMIN pour tous. */
 export const accesDocuments = (u: Utilisateur, matricule: number) => u.id === matricule || accesContrats(u);
 

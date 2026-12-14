@@ -2310,3 +2310,50 @@ Ensuite, fais un audit strictement en LECTURE SEULE (sans modifier de code appli
 
 **Résumé :** seeds d'offres de `0023` et `0024` passés en `INSERT ... SELECT ... WHERE NOT EXISTS` (la contrainte CHECK `recrutement_offres_demande_ck` de 0026 bloquait la relance) ; `npm run db:migrate` passe de 0001 à 0031.
 Audit en lecture seule (aucun code applicatif modifié) : aucune conversion candidat → `collaborateurs` n'existe (hors périmètre, futur workflow `src/workflows/`).
+
+
+## 72. 2026-12-14 — ADP Lot 5 : tickets RH et notifications croisées
+
+````text
+Ajoute le module Lot 5 : Tickets RH & Notifications croisées dans mon module Administration du personnel (`src/modules/administration-personnel/`) selon les spécifications exactes ci-dessous :
+1. Nouvel onglet dédié « Ticket » dans le menu Administration du personnel :
+
+* Entrée de menu : Ajoute un onglet à part intitulé `Ticket` dans le menu latéral du module Administration du personnel (tu peux modifier `src/core/navigation/menu.ts` uniquement pour déclarer cette entrée de menu accessible aux salariés et aux profils RH / `RH_ADMIN`).
+* Séparation des vues selon le rôle de l'utilisateur connecté :
+   * Vue Salarié (collaborateur non-RH ou en mode espace personnel) : Affiche uniquement les tickets créés par le salarié connecté, avec un bouton `+ Nouveau ticket`.
+   * Vue RH référent / RRH référent (service RH / `RH_ADMIN`) : Affiche uniquement les tickets ouverts par les salariés pour lesquels l'utilisateur connecté est renseigné comme `RH référent` ou `RRH référent` sur leur contrat actif (filtrage strict par référent identique à l'onglet Documents salariés).
+
+2. Structure en deux sous-onglets (« Ouverts » et « Clôturés ») & liste paginée :
+
+* Sur le même modèle visuel et ergonomique que Documents salariés et l'Annuaire (liste en lignes avec pagination classique), l'onglet `Ticket` est divisé en deux sous-onglets :
+   1. `Ouverts` (actif par défaut à l'ouverture de la page) :
+      * Répertorie tous les tickets actifs (statuts : `Ouvert`, `En cours`, `En attente de réponse`) du salarié (côté collaborateur) ou des salariés rattachés (côté RH référent / RRH).
+      * Chaque ligne affiche : Numéro de ticket, Matricule & Nom/Prénom du salarié, Service, Catégorie, Objet, Statut (badge), Date d'ouverture, Date de dernière mise à jour.
+   2. `Clôturés` :
+      * Répertorie l'ensemble des tickets clôturés du salarié (côté collaborateur) ou des salariés rattachés (côté RH référent / RRH), avec la date d'ouverture, la date de clôture et l'accès en lecture seule à l'historique complet des échanges.
+
+3. Création d'un ticket, fil de discussion et clôture :
+
+* Création (`+ Nouveau ticket` côté salarié) :
+   * Catégorie (menu déroulant obligatoire) : `Paie & Rémunération`, `Contrat & Avenant`, `Mutuelle & Prévoyance`, `Congés & Absences`, `Attestation / Document administratif`, `Autre demande`.
+   * Objet (texte obligatoire), Message détaillé (texte obligatoire) et Pièce jointe optionnelle (`PDF`, `JPG`, `PNG` — 10 Mo max).
+* Détail d'un ticket et fil de discussion :
+   * Cliquer sur un ticket ouvre son fil de conversation chronologique complet (messages du salarié et réponses du RH référent / RRH, avec horodatage, auteur et prévisualisation/téléchargement des pièces jointes éventuelles).
+   * Tant que le ticket est dans l'onglet `Ouverts`, le salarié comme le RH référent / RRH peuvent ajouter une réponse (avec pièce jointe optionnelle).
+   * Bouton `Clôturer le ticket` (disponible côté RH référent / RRH et côté salarié demandeur) : passe le ticket au statut `Clôturé`, enregistre la date de clôture et le déplace automatiquement vers le sous-onglet `Clôturés`.
+
+4. Circuit de notifications croisées (Orange / Verte) :
+
+* Connecte le workflow des tickets au système d'alertes existant du SIRH (`src/core/alertes/`) :
+   * À l'ouverture d'un ticket par le salarié : Envoie automatiquement une notification de couleur orange au `RH référent` ET au `RRH référent` du salarié (ex. : « Nouveau ticket RH ouvert par [Prénom Nom] : [Objet] »).
+   * À chaque réponse apportée par le RH référent ou le RRH : Envoie automatiquement une notification de couleur verte au salarié demandeur (ex. : « Nouvelle réponse de votre service RH sur le ticket : [Objet] »).
+   * À chaque réponse apportée par le salarié demandeur : Envoie automatiquement une notification de couleur verte au `RH référent` ET au `RRH référent` du salarié (ex. : « Nouvelle réponse de [Prénom Nom] sur le ticket : [Objet] »).
+
+5. Base de données (`supabase/`) et cloisonnement :
+
+* Crée la migration SQL nécessaire dans `supabase/migrations/` (vérifie le dernier numéro de migration existant, après `0031`) pour stocker les tickets (`id`, `numero_ticket`, `matricule_salarie`, `rh_referent_id`, `rrh_referent_id`, `categorie`, `objet`, `statut`, `date_creation`, `date_maj`, `date_cloture`) et leurs messages/pièces jointes.
+* Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `supabase/` (avec autorisation explicite de modifier uniquement `src/core/navigation/menu.ts` pour l'entrée de menu et `src/core/alertes/` si nécessaire pour déclencher les notifications orange/verte). Ne modifie aucun fichier interne de `src/modules/gta/` ni `src/modules/recrutement/`.
+````
+
+**Résumé :** migration `0032_adp_tickets.sql` (tickets `TK-000001`, messages, pièces jointes par morceaux, 10 Mo) ; `tickets.ts`, `actionsTickets.ts`, `reglesTickets.ts` ; onglet « Ticket » (`menu.ts`, `/administration/tickets` et `/administration/tickets/[id]`) : vues Mes tickets / Tickets de mes salariés (référents, RH_ADMIN Tous), sous-onglets Ouverts / Clôturés paginés.
+`ListeTickets.tsx` (+ Nouveau ticket), `FilTicket.tsx` (fil chronologique, aperçu intégré des pièces jointes, réponse, clôture) ; alertes ADP orange (ouverture) et vertes (réponses croisées) via `creerAlerte`, `src/core/alertes/` non modifié.

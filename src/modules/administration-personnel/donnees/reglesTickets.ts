@@ -1,0 +1,85 @@
+/** Tickets RH (Lot 5) : règles partagées serveur / navigateur. */
+
+export const CATEGORIES_TICKET = {
+  PAIE: "Paie & Rémunération",
+  CONTRAT: "Contrat & Avenant",
+  PROTECTION: "Mutuelle & Prévoyance",
+  CONGES: "Congés & Absences",
+  ATTESTATION: "Attestation / Document administratif",
+  AUTRE: "Autre demande",
+} as const;
+export type CategorieTicket = keyof typeof CATEGORIES_TICKET;
+
+export const STATUTS_TICKET = {
+  OUVERT: "Ouvert",
+  EN_COURS: "En cours",
+  EN_ATTENTE_REPONSE: "En attente de réponse",
+  CLOTURE: "Clôturé",
+} as const;
+export type StatutTicket = keyof typeof STATUTS_TICKET;
+
+export const BADGES_TICKET: Record<StatutTicket, string> = {
+  OUVERT: "bg-accent/15 text-accent",
+  EN_COURS: "bg-alerte/15 text-alerte",
+  EN_ATTENTE_REPONSE: "bg-sky-500/15 text-sky-500",
+  CLOTURE: "bg-surface-2 text-texte-2",
+};
+
+export const LONGUEUR_OBJET = 150;
+export const LONGUEUR_CORPS = 5000;
+
+/** Chemin de l'onglet « Ticket ». */
+export const TICKETS = "/administration/tickets";
+
+/** Sous-onglets : tickets actifs (« Ouverts ») ou clôturés. */
+export type OngletTickets = "OUVERTS" | "CLOTURES";
+/** Vue : tickets de l'utilisateur (« Mes tickets ») ou de ses salariés rattachés (service RH). */
+export type EspaceTickets = "PERSO" | "RH";
+
+export type LigneTicket = {
+  id: number;
+  numero_ticket: string;
+  matricule: number;
+  nom: string;
+  prenom: string;
+  code_service: string;
+  categorie: CategorieTicket;
+  objet: string;
+  statut: StatutTicket;
+  /** Horodatages ISO (UTC), affichés à l'heure de Paris. */
+  date_creation: string;
+  date_maj: string;
+  date_cloture: string | null;
+};
+
+export type PieceTicket = { id: number; nom_fichier: string; type_mime: string; taille_octets: number; morceaux: number };
+
+export type MessageTicket = {
+  id: number;
+  auteur: number | null;
+  auteur_nom: string;
+  /** Message du salarié demandeur (sinon réponse du service RH). */
+  du_salarie: boolean;
+  corps: string;
+  date_envoi: string;
+  piece: PieceTicket | null;
+};
+
+export type DetailTicket = LigneTicket & {
+  messages: MessageTicket[];
+  /** Rôle de l'utilisateur sur ce ticket : demandeur ou service RH (référent, ou RH_ADMIN). */
+  role: "SALARIE" | "RH";
+};
+
+export type ResultatTicket = { ok: true; id?: number; message?: string } | { ok: false; erreur: string };
+
+/** Adresse de la liste pour un sous-onglet, une page, une vue et un périmètre donnés. */
+export function adresseTickets(onglet: OngletTickets, page: number, espace: EspaceTickets, tous: boolean) {
+  const q = new URLSearchParams();
+  if (espace === "PERSO") q.set("espace", "perso");
+  if (onglet === "CLOTURES") q.set("onglet", "clotures");
+  if (page > 1) q.set("page", String(page));
+  if (tous) q.set("perimetre", "tous");
+  const s = q.toString();
+  return s ? `${TICKETS}?${s}` : TICKETS;
+}
