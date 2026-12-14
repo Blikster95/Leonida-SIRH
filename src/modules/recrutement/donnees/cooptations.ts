@@ -6,7 +6,6 @@ import {
   LIBELLES_STATUT,
   STATUTS_ARCHIVE,
   STATUTS_COOPTATION,
-  type CandidatureResume,
   type CooptationEquipe,
   type CooptationProduction,
   type LigneExport,
@@ -221,26 +220,5 @@ export async function lireExport(f: FiltresCooptations, portefeuille: number | n
     offreEligiblePrime: r.offreEligiblePrime,
     primeMontant: r.primeMontant,
     datePrisePoste: r.datePrisePoste,
-  }));
-}
-
-/** Socle Lot 2 : candidatures du périmètre, avec le salarié à l'origine pour celles issues d'une cooptation. */
-export async function lireCandidatures(portefeuille: number | null): Promise<CandidatureResume[]> {
-  const { rows } = await db().query<CandidatureResume & { prenomCoopteur: string | null; nomCoopteur: string | null; prenom: string; nom: string }>(
-    `select d.id::int as id, o.reference as "referenceOffre", o.intitule as "intituleOffre", d.prenom, d.nom, d.source,
-            c.prenom as "prenomCoopteur", c.nom as "nomCoopteur", d.id_cooptation::int as "idCooptation",
-            d.statut, d.created_at::text as "creeLe"
-       from public.recrutement_candidatures d
-       join public.recrutement_offres o on o.id = d.id_offre
-       left join public.collaborateurs c on c.id_collaborateur = d.id_coopteur
-      where ($1::int is null or o.id_charge_recrutement = $1)
-      order by d.created_at desc
-      limit 500`,
-    [portefeuille],
-  );
-  return rows.map(({ prenomCoopteur, nomCoopteur, prenom, nom, ...r }) => ({
-    ...r,
-    candidat: `${prenom} ${nom}`,
-    coopteur: prenomCoopteur && nomCoopteur ? nomComplet(prenomCoopteur, nomCoopteur) : null,
   }));
 }

@@ -11,14 +11,14 @@ function formatReel(b: Buffer, nom: string): FormatCv | null {
   return null;
 }
 
-/** Lit le champ `cv` : `null` si absent. Contrôles : taille, format réel autorisé, nom nettoyé. */
-export async function lireCv(f: FormData, tailleMaxKo: number, formats: FormatCv[]): Promise<{ cv: CvLu | null; erreur?: string }> {
-  const brut = f.get("cv");
+/** Lit le champ `champ` (`cv` par défaut) : `null` si absent. Contrôles : taille, format réel autorisé, nom nettoyé. */
+export async function lireCv(f: FormData, tailleMaxKo: number, formats: FormatCv[], champ = "cv", libelle = "Le CV"): Promise<{ cv: CvLu | null; erreur?: string }> {
+  const brut = f.get(champ);
   if (!(brut instanceof File) || brut.size === 0) return { cv: null };
-  if (brut.size > tailleMaxKo * 1024) return { cv: null, erreur: `Le CV ne peut pas dépasser ${tailleMaxKo} Ko.` };
+  if (brut.size > tailleMaxKo * 1024) return { cv: null, erreur: `${libelle} ne peut pas dépasser ${tailleMaxKo} Ko.` };
   const contenu = Buffer.from(await brut.arrayBuffer());
   const format = formatReel(contenu, brut.name);
-  if (!format || !formats.includes(format)) return { cv: null, erreur: `Formats de CV acceptés : ${formats.join(", ")}.` };
+  if (!format || !formats.includes(format)) return { cv: null, erreur: `${libelle} : formats acceptés ${formats.join(", ")}.` };
   const nom = (brut.name.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200) || "cv";
   return { cv: { nom, type: MIME_CV[format], contenu } };
 }

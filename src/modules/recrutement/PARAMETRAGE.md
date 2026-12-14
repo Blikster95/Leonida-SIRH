@@ -70,5 +70,41 @@ insert into public.recrutement_equipe (id_collaborateur, role) values (1011, 'CH
 - **Tables partagées.** Les tables `recrutement_offres` et `recrutement_candidatures` sont un socle minimal. Le Lot 2 les enrichit sans les remplacer.
 - **Champs de prime.** Le montant affiché vient de `prime_montants` ; `prime_eligible`, `prime_montant_prevu` et `prime_note` restent des champs d'information hérités. Aucun versement n'est déclenché par l'application.
 - **Lien vers le salarié à l'origine.** Une candidature issue d'une cooptation garde `id_cooptation` et `id_coopteur`.
-- **Indicateurs.** `lireIndicateurs` (`donnees/cooptations.ts`) fournit les indicateurs repris par le tableau de bord du Lot 2 (L2-T01).
+- **Indicateurs.** Le tableau de bord du Lot 2 (`donnees/tableauBord.ts`) compte les cooptations et les recrutements issus de la cooptation (L2-T01).
 - **Hors périmètre.** La conversion d'un candidat recruté en salarié de `public.collaborateurs` relève d'un futur workflow dans `src/workflows/`.
+
+# Lot 2 – Pilotage du recrutement (EB v0.4) : paramétrage et points « À VALIDER »
+
+Migration `supabase/migrations/0026_recrutement_pilotage.sql` (rejouable). Les paramètres sont dans
+`public.recrutement_parametres` et se modifient en SQL ; une valeur absente ou mal formée retombe sur la valeur
+par défaut sûre de `donnees/parametresPilotage.ts`.
+
+| Clé | Défaut | À VALIDER | Effet |
+| --- | --- | --- | --- |
+| `circuit_validation` | `"RH"` | n° 1 (circuit, cas du DG) | `RH` : tout membre de l'équipe recrutement valide. `RESPONSABLE_RH` : le chargé propose (« En attente de validation »), seul le responsable RH valide. Personne ne décide de sa propre demande (cas du directeur général : sa demande est traitée par l'équipe RH comme les autres). |
+| `perimetre_charge` (Lot 1) | `"GLOBAL"` | n° 2 (vision globale ou portefeuille) | `PORTEFEUILLE` : un chargé voit les demandes, offres et candidatures qui lui sont affectées ou non affectées ; tableau de bord forcé sur son portefeuille. |
+| `acces_manager_candidatures` | `"LIMITE"` | n° 7 (accès du manager, nombre de clics) | `LIMITE` : identité, coordonnées, CV et lettre des candidatures de son périmètre, sans commentaire interne, évaluation ni motif de refus. `AUCUN` : état du recrutement seulement. |
+| `avis_manager_entretien` | `false` | n° 3 (rôle du manager dans les entretiens, L2-M05) | `true` : le manager intervenant saisit son avis et son évaluation dans l'outil. |
+| `seuil_demande_jours` | `5` | L2-D05 | Demande envoyée non décidée depuis N jours : « En retard ». |
+| `seuil_processus_jours` | `10` | L2-D05 | Processus ou candidature sans action depuis N jours : « Bloqué ». |
+| `compatibilite_suspend_publication` | `false` | n° 8 (suite du Lot 3) | `true` : une analyse de compatibilité interne en cours bloque la publication de l'offre. |
+| `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures clôturées sans contact depuis N mois : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, appelée à l'ouverture de l'écran production, planifiable avec pg_cron). |
+| `information_candidat` | texte | n° 5 | Mention d'information, à attester à la saisie manuelle d'une candidature. |
+| `motifs_refus_candidature` | 8 motifs | L2-C06 | Liste normalisée des motifs de refus ; « Autre » exige une précision. |
+
+## Règles appliquées
+
+- **Périmètre manager.** Le manager et tous les salariés rattachés directement ou non via `collaborateurs.id_manager`, calculé en base à chaque requête (`donnees/perimetre.ts`). Est manager toute personne ayant un collaborateur présent rattaché ou le profil `MANAGER`. Brouillons visibles de leur seul auteur.
+- **Statuts des demandes.** Brouillon → Soumise → (En cours d'analyse RH) → (En attente de validation) → Validée ou Refusée ; « En attente de complément » et « Refusée » reviennent au manager, qui répond (obligatoire) et renvoie. Refus et complément exigent un commentaire visible du manager.
+- **Offres.** Brouillon → Publiée ⇄ Suspendue → Clôturée (un brouillon peut être clôturé pour abandon). Création préremplie depuis une demande validée ; sans demande, exception réservée au responsable RH, motivée et tracée. Les offres antérieures au Lot 2 sont marquées « exception de reprise ». Suspendre ou clôturer retire automatiquement l'offre de la cooptation (déclencheur du Lot 1).
+- **Candidatures.** Étapes : Candidature reçue → Présélection RH → Entretien RH → Entretien manager → Entretien complémentaire (facultatif) → Décision finale → Proposition d'embauche → Recrutement finalisé ou Candidature refusée. Tout changement est historisé ; un retour en arrière exige un commentaire. Les anciens codes du Lot 1 ont été repris (Nouvelle → Reçue, En cours → Présélection, Recrutée → Finalisée ; Directe → Site carrière, Jobboard → Plateforme, Autre → Saisie manuelle).
+- **Doublons.** Même e-mail ou mêmes prénom et nom : alerte non bloquante à la création, repérage dans la liste, fusion qui transfère documents, commentaires, entretiens et lien de cooptation sans rien supprimer.
+- **Notifications** (`donnees/notificationsPilotage.ts`, via `creerAlerte`) : accusé de réception et nouvelle demande, décision et complément, affectation, proposition au responsable, offre publiée ou recrutement clôturé (manager du poste), nouvelle candidature ou doublon (chargé, sinon équipe RH), étape qui attend le manager, entretien programmé (intervenants). Jamais de donnée personnelle de candidat dans une alerte manager.
+- **Traçabilité.** `recrutement_historique` (objets DEMANDE, OFFRE, CANDIDATURE, EXPORT) : auteur, date, ancienne et nouvelle valeur, commentaire ; consultations de fiche (demande, candidature, y compris par un manager) et de document tracées ; contenu des commentaires internes et évaluations jamais recopié.
+
+## Points d'extension
+
+- **Lot 3.** `donnees/compatibilite.ts` définit `MoteurCompatibilite` ; le Lot 2 enregistre les demandes d'analyse (`recrutement_analyses_compatibilite`) depuis une demande validée ou en analyse RH. Le Lot 3 remplit `statut` et `resultat`, affichés dans le détail de la demande.
+- **Site carrière et plateformes.** Aucun connecteur : l'offre porte l'intention de diffusion (`diffusion_site_carriere`, `diffusion_plateformes`) et les candidatures leur origine (`source`, `plateforme`). Un futur connecteur insérera des candidatures `SITE_CARRIERE` ou `PLATEFORME`.
+- **Recherche globale.** `rechercherRecrutement` (exporté par `index.ts`) renvoie demandes, offres et candidatures selon les droits ; en attendant une recherche globale du socle, le module affiche sa propre zone de recherche.
+- **Hors périmètre.** Gestion financière de la prime, contrats, paie, intégration du salarié recruté.

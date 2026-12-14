@@ -4,8 +4,9 @@ import { db } from "@/core/db";
 import { EcranProduction } from "../composants/production/EcranProduction";
 import { EcranSalarie } from "../composants/salarie/EcranSalarie";
 import { EnTete } from "../composants/EnTete";
+import { Recherche } from "../composants/pilotage/Recherche";
 import { lireAcces } from "../donnees/droits";
-import { lienProduction, lienSalarie, type ParamsRecrutement } from "../donnees/liens";
+import { BASE, lienProduction, lienSalarie, type ParamsRecrutement } from "../donnees/liens";
 import { lireParametres } from "../donnees/parametres";
 
 export const metadata: Metadata = { title: "Recrutement" };
@@ -25,10 +26,13 @@ export default async function AccueilRecrutement({ searchParams }: { searchParam
   return (
     <div className="max-w-7xl">
       <EnTete production={production} bascule={acces.production ? await liensBascule(params, production) : null} />
+      {(production || acces.manager) && (
+        <Recherche acces={acces} q={params.q} cache={production ? { vue: "production", onglet: params.onglet } : { onglet: params.onglet }} />
+      )}
       {production ? (
         <EcranProduction acces={acces} params={params} parametres={parametres} />
       ) : (
-        <EcranSalarie idUtilisateur={acces.utilisateur.id} managerPoste={acces.managerPoste} params={params} parametres={parametres} />
+        <EcranSalarie acces={acces} params={params} parametres={parametres} />
       )}
     </div>
   );
@@ -45,9 +49,9 @@ async function liensBascule(p: ParamsRecrutement, production: boolean): Promise<
   const cooptation = lireId(p.cooptation);
   if (!production)
     return {
-      salarie: lienSalarie(),
+      salarie: BASE,
       // Fiche d'offre consultée -> même offre dans l'onglet Offres de l'écran production.
-      production: offre ? lienProduction({ onglet: "offres", offre }) : lienProduction(),
+      production: offre ? lienProduction({ onglet: "offres", offre }) : lienProduction({ onglet: "accueil" }),
     };
   // Cooptation consultée -> fiche de son offre côté salarié ; offre consultée -> même fiche.
   let idOffre = p.onglet === "offres" ? offre : null;
@@ -55,5 +59,5 @@ async function liensBascule(p: ParamsRecrutement, production: boolean): Promise<
     const { rows } = await db().query<{ id: number }>("select id_offre::int as id from public.recrutement_cooptations where id = $1", [cooptation]);
     idOffre = rows[0]?.id ?? null;
   }
-  return { salarie: idOffre ? lienSalarie({ offre: idOffre }) : lienSalarie(), production: lienProduction() };
+  return { salarie: idOffre ? lienSalarie({ offre: idOffre }) : BASE, production: lienProduction({ onglet: "accueil" }) };
 }

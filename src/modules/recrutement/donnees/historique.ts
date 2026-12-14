@@ -5,7 +5,7 @@ import { nomPropre } from "@/core/auth/identite";
 import type { EvenementHistorique } from "./types";
 
 export type Trace = {
-  objet: "OFFRE" | "COOPTATION" | "CANDIDATURE" | "EXPORT";
+  objet: "OFFRE" | "COOPTATION" | "CANDIDATURE" | "EXPORT" | "DEMANDE";
   idObjet: number | null;
   action: string;
   /** `null` = action du système (retrait automatique, anonymisation). */
@@ -28,14 +28,14 @@ export async function tracer(t: Trace, client?: PoolClient) {
  * Consultation sensible d'une cooptation (EB § 7). Une seule trace par personne et par fiche sur 10 minutes :
  * le nouvel affichage qui suit chaque action ne doit pas noyer l'historique.
  */
-export async function tracerConsultation(idCooptation: number, auteur: number) {
+export async function tracerConsultation(idObjet: number, auteur: number, objet: "COOPTATION" | "CANDIDATURE" | "DEMANDE" = "COOPTATION") {
   await db().query(
     `insert into public.recrutement_historique (objet, id_objet, action, id_auteur)
-     select 'COOPTATION', $1, 'CONSULTATION', $2
+     select $3, $1, 'CONSULTATION', $2
       where not exists (select 1 from public.recrutement_historique
-                         where objet = 'COOPTATION' and id_objet = $1 and action = 'CONSULTATION' and id_auteur = $2
+                         where objet = $3 and id_objet = $1 and action = 'CONSULTATION' and id_auteur = $2
                            and cree_le > now() - interval '10 minutes')`,
-    [idCooptation, auteur],
+    [idObjet, auteur, objet],
   );
 }
 
@@ -72,5 +72,32 @@ export const LIBELLES_ACTION: Record<string, string> = {
   STATUT_OFFRE: "Statut de l’offre modifié",
   CHARGE: "Chargé de recrutement modifié",
   ANONYMISATION_RGPD: "Anonymisation (RGPD)",
-  EXPORT: "Export des cooptations",
+  EXPORT: "Export",
+  // Lot 2.
+  CREATION: "Création",
+  MODIFICATION: "Modification",
+  SOUMISSION: "Demande envoyée aux RH",
+  PRISE_EN_CHARGE: "Prise en charge (analyse RH)",
+  PROPOSITION_VALIDATION: "Proposée à la validation",
+  VALIDATION: "Demande validée",
+  REFUS: "Demande refusée",
+  DEMANDE_COMPLEMENT: "Complément demandé",
+  REPONSE_COMPLEMENT: "Réponse du manager",
+  AFFECTATION: "Chargé de recrutement affecté",
+  SUPPRESSION: "Brouillon supprimé",
+  ANALYSE_COMPATIBILITE: "Analyse de compatibilité interne lancée (Lot 3)",
+  CREATION_OFFRE: "Offre créée",
+  EXCEPTION_SANS_DEMANDE: "Exception : offre sans demande validée",
+  ETAPE: "Changement d’étape",
+  REFUS_CANDIDATURE: "Candidature refusée",
+  DOUBLON: "Doublon détecté",
+  FUSION: "Fusion de candidatures",
+  COMMENTAIRE: "Commentaire interne",
+  ECHANGE: "Échange avec le candidat",
+  DOCUMENT: "Document ajouté",
+  CONSULTATION_DOCUMENT: "Document consulté",
+  ENTRETIEN: "Entretien programmé",
+  ENTRETIEN_MAJ: "Entretien mis à jour",
+  AVIS: "Avis d’intervenant",
+  CONSULTATION_MANAGER: "Consultation par le manager",
 };

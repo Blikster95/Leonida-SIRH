@@ -17,7 +17,7 @@ export function EnTete({
     <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="font-titre text-2xl font-semibold">Recrutement</h1>
-        <p className="text-sm text-texte-2">{production ? "Écran production : gestion et suivi de la cooptation" : "Cooptation : recommandez une personne de votre réseau"}</p>
+        <p className="text-sm text-texte-2">{production ? "Écran production : pilotage des demandes, offres, candidatures et cooptations" : "Besoins de recrutement, suivi de votre équipe et cooptation"}</p>
       </div>
       {bascule && (
         <nav aria-label="Changer d’écran" className="flex rounded-xl border border-bord bg-surface p-1">

@@ -47,14 +47,36 @@ export const montantPrime = (o: { typeContrat: TypeContrat; posteManager: boolea
 export const formaterEuros = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 
-export const STATUTS_CANDIDATURE = ["NOUVELLE", "EN_COURS", "RECRUTEE", "REFUSEE"] as const;
+/**
+ * Parcours d'une candidature (Lot 2, L2-C04), dans l'ordre. Entretien complémentaire facultatif ;
+ * FINALISEE et REFUSEE clôturent le processus. Codes figés par la migration 0026.
+ */
+export const STATUTS_CANDIDATURE = [
+  "RECUE",
+  "PRESELECTION",
+  "ENTRETIEN_RH",
+  "ENTRETIEN_MANAGER",
+  "ENTRETIEN_COMPLEMENTAIRE",
+  "DECISION",
+  "PROPOSITION",
+  "FINALISEE",
+  "REFUSEE",
+] as const;
 export type StatutCandidature = (typeof STATUTS_CANDIDATURE)[number];
 export const LIBELLES_STATUT_CANDIDATURE: Record<StatutCandidature, string> = {
-  NOUVELLE: "Nouvelle",
-  EN_COURS: "En cours",
-  RECRUTEE: "Recrutée",
-  REFUSEE: "Refusée",
+  RECUE: "Candidature reçue",
+  PRESELECTION: "Présélection RH",
+  ENTRETIEN_RH: "Entretien RH",
+  ENTRETIEN_MANAGER: "Entretien manager",
+  ENTRETIEN_COMPLEMENTAIRE: "Entretien complémentaire",
+  DECISION: "Décision finale",
+  PROPOSITION: "Proposition d’embauche",
+  FINALISEE: "Recrutement finalisé",
+  REFUSEE: "Candidature refusée",
 };
+/** Étapes en cours (colonnes du parcours) et étapes de clôture. */
+export const ETAPES_EN_COURS = STATUTS_CANDIDATURE.filter((s) => s !== "FINALISEE" && s !== "REFUSEE");
+export const estCloturee = (s: StatutCandidature) => s === "FINALISEE" || s === "REFUSEE";
 
 export const FORMATS_CV = ["PDF", "DOCX"] as const;
 export type FormatCv = (typeof FORMATS_CV)[number];
@@ -180,8 +202,8 @@ export type EvenementHistorique = {
 
 export type CandidatureResume = {
   id: number;
-  referenceOffre: string;
-  intituleOffre: string;
+  referenceOffre: string | null;
+  intituleOffre: string | null;
   candidat: string;
   source: string;
   coopteur: string | null;

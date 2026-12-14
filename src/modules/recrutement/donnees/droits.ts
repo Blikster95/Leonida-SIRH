@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
 import { lireParametres } from "./parametres";
+import { estManager } from "./perimetre";
 
 /*
  * Droits du module Recrutement (EB § 3), relus en base à chaque requête :
@@ -11,7 +12,8 @@ import { lireParametres } from "./parametres";
  *   - profil recrutement : + écran production et bascule. Profil recrutement = profil RH_ADMIN,
  *     ou salarié listé dans `recrutement_equipe` ;
  *   - rôle dans l'équipe : RESPONSABLE (vision consolidée) ou CHARGE (portefeuille si `perimetre_charge`
- *     vaut PORTEFEUILLE). Un RH_ADMIN absent de `recrutement_equipe` est traité comme RESPONSABLE.
+ *     vaut PORTEFEUILLE). Un RH_ADMIN absent de `recrutement_equipe` est traité comme RESPONSABLE ;
+ *   - Lot 2 : manager (collaborateurs rattachés) : onglets Besoin et Mon équipe, sur son périmètre hiérarchique.
  */
 
 export type AccesRecrutement = {
@@ -22,6 +24,8 @@ export type AccesRecrutement = {
   idPortefeuille: number | null;
   /** Recette C-35 : manager d'au moins une offre (`id_manager`) ; il suit les cooptations de ses postes. */
   managerPoste: boolean;
+  /** Lot 2 : manager (au moins un collaborateur rattaché ou profil MANAGER) : onglets Besoin et Mon équipe. */
+  manager: boolean;
 };
 
 export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
@@ -32,8 +36,9 @@ export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
     [u.id],
   );
   const managerPoste = rows[0]?.managerPoste ?? false;
+  const manager = await estManager(u.id, u.role);
   const role = rows[0]?.role ?? (u.role === "RH_ADMIN" ? "RESPONSABLE" : null);
-  if (!role) return { utilisateur: u, production: false, role: null, idPortefeuille: null, managerPoste };
+  if (!role) return { utilisateur: u, production: false, role: null, idPortefeuille: null, managerPoste, manager };
   const { perimetreCharge } = await lireParametres();
   return {
     utilisateur: u,
@@ -41,6 +46,7 @@ export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
     role,
     idPortefeuille: role === "CHARGE" && perimetreCharge === "PORTEFEUILLE" ? u.id : null,
     managerPoste,
+    manager,
   };
 });
 

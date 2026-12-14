@@ -2,7 +2,8 @@ import "server-only";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { lireParametres } from "./parametres";
-import { montantPrime, TYPES_CONTRAT, type OffreProduction, type OffreSalarie, type TypeContrat } from "./types";
+import { montantPrime, TYPES_CONTRAT, type OffreProduction, type OffreSalarie, type StatutOffre, type TypeContrat } from "./types";
+import type { OffreFiche } from "./typesPilotage";
 
 /*
  * Lecture des offres (socle Lot 2). Une offre est visible dans l'écran salarié seulement si elle est
@@ -113,17 +114,6 @@ export async function lireOffresProduction(idPortefeuille: number | null): Promi
   return avecPrime(rows.map(versProduction));
 }
 
-export async function lireOffreProduction(id: number, idPortefeuille: number | null): Promise<OffreProduction | null> {
-  const { rows } = await db().query<LigneProduction>(
-    `select ${COLONNES_PRODUCTION}
-       from public.recrutement_offres o
-       ${JOINTURES}
-      where o.id = $1 and ($2::int is null or o.id_charge_recrutement = $2)`,
-    [id, idPortefeuille],
-  );
-  return (await avecPrime(rows.map(versProduction)))[0] ?? null;
-}
-
 /** Managers présents (profil MANAGER), proposés comme manager du poste d'une offre. */
 export async function lireManagers(): Promise<{ id: number; nom: string; codeService: string }[]> {
   const { rows } = await db().query<{ id: number; prenom: string; nom: string; codeService: string }>(
@@ -134,4 +124,79 @@ export async function lireManagers(): Promise<{ id: number; nom: string; codeSer
       order by c.code_service, c.nom, c.prenom`,
   );
   return rows.map((r) => ({ id: r.id, nom: `${r.prenom} ${nomPropre(r.nom)}`, codeService: r.codeService }));
+}
+
+// ------------------------------------------------------------------------------------------------
+// Lot 2 : fiche offre complète (L2-O01), demande liée ou exception (L2-O02), diffusion (L2-O03).
+// ------------------------------------------------------------------------------------------------
+
+const COLONNES_FICHE = `o.id::int as id, o.reference, o.intitule, o.code_service as "codeService", o.lieu, o.type_contrat as "typeContrat",
+  o.missions, o.competences, o.description_entreprise as "descriptionEntreprise", o.description_service as "descriptionService",
+  o.profil_recherche as "profilRecherche", o.remuneration, o.date_publication::text as "datePublication", o.date_cloture::text as "dateCloture",
+  o.statut, o.id_charge_recrutement as "idCharge", ch.prenom as "prenomCharge", ch.nom as "nomChargeBrut",
+  o.id_manager as "idManager", ma.prenom as "prenomManager", ma.nom as "nomManagerBrut", o.poste_manager as "posteManager",
+  o.id_demande::int as "idDemande", d.reference as "referenceDemande", o.exception_sans_demande as "exceptionSansDemande",
+  o.exception_motif as "exceptionMotif", ex.prenom as "prenomException", ex.nom as "nomException",
+  o.diffusion_salaries as "diffusionSalaries", o.diffusion_site_carriere as "diffusionSiteCarriere", o.diffusion_plateformes as "diffusionPlateformes",
+  o.ouverte_cooptation as "ouverteCooptation", o.cooptation_debut::text as "cooptationDebut", o.cooptation_fin::text as "cooptationFin",
+  (select count(*)::int from public.recrutement_candidatures k where k.id_offre = o.id and k.fusionnee_dans is null) as "nbCandidatures",
+  (select count(*)::int from public.recrutement_cooptations k where k.id_offre = o.id) as "nbCooptations"`;
+
+const JOINTURES_FICHE = `${JOINTURES}
+       left join public.recrutement_demandes d on d.id = o.id_demande
+       left join public.collaborateurs ex on ex.id_collaborateur = o.exception_par`;
+
+type LigneFiche = Omit<OffreFiche, "charge" | "manager" | "exceptionPar"> & {
+  prenomCharge: string | null;
+  nomChargeBrut: string | null;
+  prenomManager: string | null;
+  nomManagerBrut: string | null;
+  prenomException: string | null;
+  nomException: string | null;
+};
+const versFiche = ({ prenomCharge, nomChargeBrut, prenomManager, nomManagerBrut, prenomException, nomException, ...o }: LigneFiche): OffreFiche => ({
+  ...o,
+  charge: nom(prenomCharge, nomChargeBrut),
+  manager: nom(prenomManager, nomManagerBrut),
+  exceptionPar: nom(prenomException, nomException),
+});
+
+/** Offres du périmètre (portefeuille : offres du chargé et non affectées), filtrées par statut. */
+export async function lireOffresFiches(idPortefeuille: number | null, statut: StatutOffre | null): Promise<OffreFiche[]> {
+  const { rows } = await db().query<LigneFiche>(
+    `select ${COLONNES_FICHE} from public.recrutement_offres o ${JOINTURES_FICHE}
+      where ($1::int is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null) and ($2::text is null or o.statut = $2)
+      order by case o.statut when 'PUBLIEE' then 0 when 'BROUILLON' then 1 when 'SUSPENDUE' then 2 else 3 end, o.reference desc`,
+    [idPortefeuille, statut],
+  );
+  return rows.map(versFiche);
+}
+
+export async function lireOffreFiche(id: number, idPortefeuille: number | null): Promise<OffreFiche | null> {
+  const { rows } = await db().query<LigneFiche>(
+    `select ${COLONNES_FICHE} from public.recrutement_offres o ${JOINTURES_FICHE}
+      where o.id = $1 and ($2::int is null or o.id_charge_recrutement = $2 or o.id_charge_recrutement is null)`,
+    [id, idPortefeuille],
+  );
+  return rows[0] ? versFiche(rows[0]) : null;
+}
+
+/** Demandes validées sans offre : point de départ d'une offre préremplie (L2-O02). */
+export async function lireDemandesSansOffre(): Promise<{ id: number; reference: string; intitule: string }[]> {
+  const { rows } = await db().query<{ id: number; reference: string; intitule: string }>(
+    `select d.id::int as id, d.reference, d.intitule from public.recrutement_demandes d
+      where d.statut = 'VALIDEE' and not exists (select 1 from public.recrutement_offres o where o.id_demande = d.id and o.statut <> 'CLOTUREE')
+      order by d.decidee_le desc nulls last`,
+  );
+  return rows;
+}
+
+/** Offres proposées dans les listes (filtre, saisie d'une candidature). */
+export async function lireOffresChoix(idPortefeuille: number | null): Promise<{ id: number; libelle: string; statut: StatutOffre }[]> {
+  const { rows } = await db().query<{ id: number; reference: string; intitule: string; statut: StatutOffre }>(
+    `select id::int as id, reference, intitule, statut from public.recrutement_offres
+      where ($1::int is null or id_charge_recrutement = $1 or id_charge_recrutement is null) order by reference desc`,
+    [idPortefeuille],
+  );
+  return rows.map((r) => ({ id: r.id, libelle: `${r.reference} · ${r.intitule}`, statut: r.statut }));
 }

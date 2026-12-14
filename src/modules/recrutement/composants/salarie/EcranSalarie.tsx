@@ -12,7 +12,12 @@ import {
   SearchX,
   UserPlus,
   UsersRound,
+  Home,
+  ClipboardList,
 } from "lucide-react";
+import type { AccesRecrutement } from "../../donnees/droits";
+import { AccueilManager, BoutonCreerDemande, OngletMonEquipe } from "../pilotage/EspaceManager";
+import { OngletBesoin } from "../pilotage/OngletBesoin";
 import { service, SERVICES } from "@/core/auth/identite";
 import { lireCooptationsEquipe, lireMesCooptations } from "../../donnees/cooptations";
 import { lienSalarie, type ParamsRecrutement } from "../../donnees/liens";
@@ -29,20 +34,25 @@ import { PartageOffre } from "./PartageOffre";
 const dateFr = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(iso));
 
-/** Écran salarié (tous les profils) : catalogue, fiche de l'offre, formulaire, « Mes cooptations » et suivi du manager du poste. */
-export async function EcranSalarie({
-  idUtilisateur,
-  managerPoste,
-  params,
-  parametres,
-}: {
-  idUtilisateur: number;
-  managerPoste: boolean;
-  params: ParamsRecrutement;
-  parametres: Parametres;
-}) {
+/**
+ * Écran salarié (tous les profils) : catalogue, fiche de l'offre, formulaire, « Mes cooptations » et suivi du manager
+ * du poste (Lot 1) ; pour les managers, accueil, Besoin et Mon équipe (Lot 2, mobile d'abord).
+ */
+export async function EcranSalarie({ acces, params, parametres }: { acces: AccesRecrutement; params: ParamsRecrutement; parametres: Parametres }) {
+  const idUtilisateur = acces.utilisateur.id;
+  const managerPoste = acces.managerPoste;
+  // Lot 2 : un manager arrive sur l'accueil du module ; Besoin et Mon équipe lui sont réservés.
+  const manager = acces.manager;
   const onglet =
-    params.onglet === "mes-cooptations" ? "mes-cooptations" : params.onglet === "suivi-equipe" && managerPoste ? "suivi-equipe" : "offres";
+    params.onglet === "mes-cooptations"
+      ? "mes-cooptations"
+      : params.onglet === "suivi-equipe" && managerPoste
+        ? "suivi-equipe"
+        : (params.onglet === "besoin" && (manager || acces.production)) || (params.onglet === "mon-equipe" && manager)
+          ? params.onglet
+          : manager && (params.onglet === "accueil" || (!params.onglet && !params.offre))
+            ? "accueil"
+            : "offres";
   const archive = params.archive === "1";
   const [mes, equipe] = await Promise.all([lireMesCooptations(idUtilisateur), managerPoste ? lireCooptationsEquipe(idUtilisateur) : []]);
   const mesEnCours = mes.filter((c) => !c.archivee).length;
@@ -53,6 +63,15 @@ export async function EcranSalarie({
       <Onglets
         label="Cooptation"
         onglets={[
+          ...(manager
+            ? [
+                { href: lienSalarie({ onglet: "accueil" }), libelle: "Accueil", icone: Home, actif: onglet === "accueil" },
+                { href: lienSalarie({ onglet: "besoin" }), libelle: "Besoin", icone: ClipboardList, actif: onglet === "besoin" },
+                { href: lienSalarie({ onglet: "mon-equipe" }), libelle: "Mon équipe", icone: UsersRound, actif: onglet === "mon-equipe" },
+              ]
+            : acces.production
+              ? [{ href: lienSalarie({ onglet: "besoin" }), libelle: "Besoin", icone: ClipboardList, actif: onglet === "besoin" }]
+              : []),
           { href: lienSalarie(), libelle: "Offres à coopter", icone: Briefcase, actif: onglet === "offres" },
           { href: lienSalarie({ onglet: "mes-cooptations" }), libelle: `Mes cooptations (${mesEnCours})`, icone: ListChecks, actif: onglet === "mes-cooptations" },
           ...(managerPoste
@@ -60,8 +79,19 @@ export async function EcranSalarie({
             : []),
         ]}
       />
+      {manager && onglet !== "besoin" && (
+        <div className="flex justify-end pt-4">
+          <BoutonCreerDemande />
+        </div>
+      )}
       <div className="pt-6">
-        {onglet === "mes-cooptations" ? (
+        {onglet === "accueil" ? (
+          <AccueilManager acces={acces} />
+        ) : onglet === "besoin" ? (
+          <OngletBesoin acces={acces} params={params} />
+        ) : onglet === "mon-equipe" ? (
+          <OngletMonEquipe acces={acces} params={params} />
+        ) : onglet === "mes-cooptations" ? (
           <MesCooptations lignes={mes} archive={archive} />
         ) : onglet === "suivi-equipe" ? (
           <SuiviEquipe lignes={equipe} archive={archive} parametres={parametres} />

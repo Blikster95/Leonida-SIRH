@@ -2,11 +2,11 @@
 
 import { useId } from "react";
 import { DoorClosed, DoorOpen, UserCog } from "lucide-react";
-import { changerStatutOffre, mettreAJourOffre, ouvrirCooptation, retirerCooptation } from "../../donnees/actionsProduction";
-import { LIBELLES_STATUT_OFFRE, STATUTS_OFFRE, type StatutOffre } from "../../donnees/types";
+import { mettreAJourOffre, ouvrirCooptation, retirerCooptation } from "../../donnees/actionsProduction";
+import type { StatutOffre } from "../../donnees/types";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "./FormAction";
 
-/** Actions d'une offre : ouvrir / retirer de la cooptation (L1-G02, L1-G03), statut Lot 2 (L1-G04), responsables. */
+/** Actions d'une offre : ouvrir / retirer de la cooptation (L1-G02, L1-G03), responsables. Le statut se pilote dans le cycle de vie du Lot 2 (CycleOffre). */
 export function ActionsOffre({
   idOffre,
   statut,
@@ -89,33 +89,6 @@ export function ActionsOffre({
             )}
           </FormAction>
         )}
-      </section>
-
-      <section aria-labelledby={`${id}-statut`}>
-        <h3 id={`${id}-statut`} className="mb-1 text-sm font-medium">
-          Statut de l’offre <span className="font-normal text-texte-2">(onglet Offres du Lot 2)</span>
-        </h3>
-        <p className="mb-2 text-xs text-texte-2">Suspendre ou clôturer l’offre la retire automatiquement de la cooptation.</p>
-        <FormAction action={changerStatutOffre} className="flex flex-wrap items-end gap-3">
-          {(enCours) => (
-            <>
-              <input type="hidden" name="idOffre" value={idOffre} />
-              <label htmlFor={`${id}-st`} className="sr-only">
-                Nouveau statut
-              </label>
-              <select id={`${id}-st`} name="statut" defaultValue={statut} className={CHAMP}>
-                {STATUTS_OFFRE.map((s) => (
-                  <option key={s} value={s}>
-                    {LIBELLES_STATUT_OFFRE[s]}
-                  </option>
-                ))}
-              </select>
-              <button type="submit" disabled={enCours} className={BOUTON}>
-                Appliquer
-              </button>
-            </>
-          )}
-        </FormAction>
       </section>
 
       {peutAffecter && (

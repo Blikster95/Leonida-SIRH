@@ -5,44 +5,44 @@ import {
   ArrowLeft,
   Briefcase,
   ExternalLink,
-  Eye,
-  EyeOff,
   FileText,
   Gift,
   History,
   Inbox,
   ListTodo,
   ShieldCheck,
+  Home,
+  ClipboardList,
+  BarChart3,
   Trophy,
   UsersRound,
 } from "lucide-react";
+import { db } from "@/core/db";
 import { nomPropre, service } from "@/core/auth/identite";
 import { appliquerConservation } from "../../donnees/conservation";
 import {
-  lireCandidatures,
   lireCooptationProduction,
   lireCooptationsProduction,
   lireFiltresCooptations,
   lireIndicateurs,
 } from "../../donnees/cooptations";
-import { lireEquipe, type AccesRecrutement } from "../../donnees/droits";
+import type { AccesRecrutement } from "../../donnees/droits";
 import { LIBELLES_ACTION, lireHistorique, tracerConsultation } from "../../donnees/historique";
-import { lienProduction, lienSalarie, type ParamsRecrutement } from "../../donnees/liens";
-import { lireManagers, lireOffreProduction, lireOffresProduction } from "../../donnees/offres";
+import { lienProduction, type ParamsRecrutement } from "../../donnees/liens";
+import { lireOffresProduction } from "../../donnees/offres";
 import {
   formaterEuros,
-  LIBELLES_STATUT_CANDIDATURE,
-  LIBELLES_STATUT_OFFRE,
   type CooptationProduction,
-  type OffreProduction,
   type Parametres,
 } from "../../donnees/types";
 import { BadgeStatut, Etiquette } from "../BadgeStatut";
 import { Onglets } from "../EnTete";
 import { InfoBulle } from "../Prime";
 import { ActionsCooptation, BoutonCv } from "./ActionsCooptation";
-import { ActionsOffre } from "./ActionsOffre";
 import { ExportCooptations, FiltresCooptations } from "./OutilsListe";
+import { AccueilRh, OngletDemandes, OngletTableau } from "../pilotage/EspaceRh";
+import { OngletCandidaturesRh } from "../pilotage/OngletCandidaturesRh";
+import { OngletOffresRh } from "../pilotage/OngletOffresRh";
 
 const dateFr = (iso: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" }).format(new Date(iso));
 const dateHeureFr = (iso: string) =>
@@ -53,11 +53,17 @@ const lireId = (v?: string) => {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 };
 
-/** Écran production (profil recrutement, pensé poste de travail) : cooptations, offres, candidatures. */
+/**
+ * Écran production (profil recrutement, pensé d'abord pour le poste de travail) : accueil, demandes et processus,
+ * tableau de bord, offres, candidatures (Lot 2) et cooptations reçues (Lot 1).
+ */
 export async function EcranProduction({ acces, params, parametres }: { acces: AccesRecrutement; params: ParamsRecrutement; parametres: Parametres }) {
   // RGPD : anonymisation des cooptations dont la durée de conservation est dépassée.
   await appliquerConservation();
-  const onglet = params.onglet === "offres" || params.onglet === "candidatures" ? params.onglet : "cooptations";
+  // RGPD (Lot 2) : anonymisation des candidatures au-delà de la durée de conservation paramétrée.
+  await db().query("select public.recrutement_anonymiser_candidatures()");
+  const onglets = ["demandes", "tableau", "offres", "candidatures", "cooptations"] as const;
+  const onglet = (onglets as readonly string[]).includes(params.onglet ?? "") ? (params.onglet as (typeof onglets)[number]) : params.cooptation ? "cooptations" : "accueil";
   const indicateurs = await lireIndicateurs(acces.idPortefeuille);
 
   return (
@@ -71,16 +77,25 @@ export async function EcranProduction({ acces, params, parametres }: { acces: Ac
       <Onglets
         label="Écran production"
         onglets={[
-          { href: lienProduction(), libelle: "Cooptations reçues", icone: UsersRound, actif: onglet === "cooptations", compteur: indicateurs.aTraiter },
+          { href: lienProduction({ onglet: "accueil" }), libelle: "Accueil", icone: Home, actif: onglet === "accueil" },
+          { href: lienProduction({ onglet: "demandes" }), libelle: "Demandes et processus", icone: ClipboardList, actif: onglet === "demandes" },
+          { href: lienProduction({ onglet: "tableau" }), libelle: "Tableau de bord", icone: BarChart3, actif: onglet === "tableau" },
           { href: lienProduction({ onglet: "offres" }), libelle: "Offres", icone: Briefcase, actif: onglet === "offres" },
           { href: lienProduction({ onglet: "candidatures" }), libelle: "Candidatures", icone: FileText, actif: onglet === "candidatures" },
+          { href: lienProduction(), libelle: "Cooptations reçues", icone: UsersRound, actif: onglet === "cooptations", compteur: indicateurs.aTraiter },
         ]}
       />
       <div className="pt-6">
-        {onglet === "offres" ? (
-          <OngletOffres acces={acces} idOffre={lireId(params.offre)} parametres={parametres} />
+        {onglet === "accueil" ? (
+          <AccueilRh acces={acces} indicateursCooptation={indicateurs} />
+        ) : onglet === "demandes" ? (
+          <OngletDemandes acces={acces} params={params} />
+        ) : onglet === "tableau" ? (
+          <OngletTableau acces={acces} params={params} parametres={parametres} />
+        ) : onglet === "offres" ? (
+          <OngletOffresRh acces={acces} params={params} />
         ) : onglet === "candidatures" ? (
-          <OngletCandidatures acces={acces} />
+          <OngletCandidaturesRh acces={acces} params={params} />
         ) : lireId(params.cooptation) ? (
           <DetailCooptation acces={acces} id={lireId(params.cooptation)!} parametres={parametres} params={params} />
         ) : (
@@ -380,155 +395,5 @@ function Info({ terme, large = false, children }: { terme: string; large?: boole
       <dt className="text-xs text-texte-2">{terme}</dt>
       <dd className="mt-0.5">{children}</dd>
     </div>
-  );
-}
-
-/** Socle de l'onglet Offres (Lot 2) : ouverture / retrait de la cooptation et statut, depuis l'offre. */
-async function OngletOffres({ acces, idOffre, parametres }: { acces: AccesRecrutement; idOffre: number | null; parametres: Parametres }) {
-  const [offres, equipe, managers] = await Promise.all([lireOffresProduction(acces.idPortefeuille), lireEquipe(), lireManagers()]);
-  const choisie = idOffre ? await lireOffreProduction(idOffre, acces.idPortefeuille) : null;
-
-  return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section aria-labelledby="titre-offres">
-        <h2 id="titre-offres" className="mb-3 text-sm font-medium">
-          Offres ({offres.length})
-        </h2>
-        <ul className="space-y-2">
-          {offres.map((o) => (
-            <li key={o.id}>
-              <Link
-                href={lienProduction({ onglet: "offres", offre: o.id })}
-                aria-current={o.id === idOffre ? "true" : undefined}
-                className={`block rounded-2xl border p-4 hover:bg-surface-2 ${o.id === idOffre ? "border-accent bg-surface-2" : "border-bord bg-surface"}`}
-              >
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{o.intitule}</span>
-                  <span className="text-xs text-texte-2">{o.reference}</span>
-                </span>
-                <span className="mt-2 flex flex-wrap gap-1.5">
-                  <EtiquettesOffre o={o} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section aria-label="Détail de l’offre" className="xl:sticky xl:top-16 xl:self-start">
-        {choisie ? (
-          <div className="space-y-5 rounded-2xl border border-bord bg-surface p-5">
-            <div>
-              <p className="text-xs text-texte-2">
-                {choisie.reference} · {service(choisie.codeService).libelle} · {choisie.lieu} · {choisie.typeContrat}
-              </p>
-              <h2 className="font-titre text-xl font-semibold">{choisie.intitule}</h2>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <EtiquettesOffre o={choisie} />
-              </div>
-              <p className="mt-3 text-sm text-texte-2">
-                Chargé de recrutement : {choisie.nomCharge ?? "non affectée"} · Manager du poste : {choisie.nomManager ?? "aucun"}
-                {choisie.posteManager && " · Poste de manager"} · Prime de cooptation :{" "}
-                {choisie.primeMontant ? `${formaterEuros(choisie.primeMontant)} pour le salarié et ${formaterEuros(choisie.primeMontant)} pour la personne cooptée` : "non éligible"}
-                {choisie.primeMontant && <InfoBulle texte={parametres.primeMention} className="ml-1 align-middle" />}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                {/* L2-N04 : depuis une offre, lien vers ses cooptations. */}
-                <Link href={lienProduction({ offre: choisie.id })} className="text-accent underline underline-offset-2">
-                  Voir ses {choisie.nbCooptations} cooptation(s)
-                </Link>
-                {choisie.visibleSalaries && (
-                  <Link href={lienSalarie({ offre: choisie.id })} className="text-accent underline underline-offset-2">
-                    Voir dans l’écran salarié
-                  </Link>
-                )}
-              </div>
-            </div>
-            <ActionsOffre
-              key={choisie.id}
-              idOffre={choisie.id}
-              statut={choisie.statut}
-              ouverte={choisie.ouverteCooptation}
-              debut={choisie.cooptationDebut}
-              fin={choisie.cooptationFin}
-              idCharge={choisie.idCharge}
-              idManager={choisie.idManager}
-              posteManager={choisie.posteManager}
-              managers={managers}
-              equipe={equipe.map((m) => ({ id: m.id, nom: nom(m) }))}
-              peutAffecter={acces.role === "RESPONSABLE"}
-            />
-          </div>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-bord p-8 text-center text-sm text-texte-2">
-            Choisissez une offre pour l’ouvrir ou la retirer de la cooptation.
-          </p>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function EtiquettesOffre({ o }: { o: OffreProduction }) {
-  return (
-    <>
-      <Etiquette ton="neutre">{LIBELLES_STATUT_OFFRE[o.statut]}</Etiquette>
-      {o.visibleSalaries ? (
-        <Etiquette icone={Eye} ton="succes">Ouverte à la cooptation</Etiquette>
-      ) : o.ouverteCooptation ? (
-        <Etiquette icone={EyeOff} ton="alerte">Ouverte, hors période</Etiquette>
-      ) : (
-        <Etiquette icone={EyeOff}>Non ouverte</Etiquette>
-      )}
-      {o.nbATraiter > 0 && <Etiquette icone={Inbox} ton="accent">{o.nbATraiter} à traiter</Etiquette>}
-    </>
-  );
-}
-
-/** Socle de l'onglet Candidatures (Lot 2) : le lien vers la cooptation et le salarié à l'origine est conservé. */
-async function OngletCandidatures({ acces }: { acces: AccesRecrutement }) {
-  const lignes = await lireCandidatures(acces.idPortefeuille);
-  return (
-    <section aria-labelledby="titre-candidatures">
-      <h2 id="titre-candidatures" className="mb-1 text-sm font-medium">
-        Candidatures ({lignes.length})
-      </h2>
-      <p className="mb-4 text-xs text-texte-2">Socle minimal en attendant l’onglet Candidatures du Lot 2.</p>
-      <div className="overflow-x-auto rounded-2xl border border-bord">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-surface text-xs text-texte-2">
-            <tr>
-              <th scope="col" className="px-3 py-2.5 font-medium">N°</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Candidat</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Offre</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Source</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Statut</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Créée le</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lignes.map((d) => (
-              <tr key={d.id} className="border-t border-bord">
-                <td className="px-3 py-3 text-texte-2">{d.id}</td>
-                <th scope="row" className="px-3 py-3 font-medium">{d.candidat}</th>
-                <td className="px-3 py-3">
-                  {d.intituleOffre} <span className="text-xs text-texte-2">({d.referenceOffre})</span>
-                </td>
-                <td className="px-3 py-3">
-                  {d.idCooptation ? (
-                    <Link href={lienProduction({ cooptation: d.idCooptation })} className="text-accent underline underline-offset-2">
-                      Cooptation de {d.coopteur}
-                    </Link>
-                  ) : (
-                    <span className="text-texte-2">{d.source === "DIRECTE" ? "Candidature directe" : d.source}</span>
-                  )}
-                </td>
-                <td className="px-3 py-3">{LIBELLES_STATUT_CANDIDATURE[d.statut]}</td>
-                <td className="px-3 py-3 text-texte-2">{dateFr(d.creeLe)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }

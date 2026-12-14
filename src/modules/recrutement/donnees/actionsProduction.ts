@@ -12,7 +12,6 @@ import {
   LIBELLES_STATUT,
   LIBELLES_STATUT_OFFRE,
   STATUTS_COOPTATION,
-  STATUTS_OFFRE,
   type EtatAction,
   type LigneExport,
   type StatutCooptation,
@@ -178,33 +177,6 @@ export async function retirerCooptation(_p: EtatAction, f: FormData): Promise<Et
 }
 
 /**
- * Socle Lot 2 : change le statut d'une offre. Suspendre ou clôturer la retire automatiquement de la
- * cooptation (L1-G04) : c'est le déclencheur SQL `recrutement_offres_retrait_auto` qui s'en charge.
- */
-export async function changerStatutOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
-  const statut = texte(f, "statut") as StatutOffre;
-  if (!id || !STATUTS_OFFRE.includes(statut)) return echec("Statut d’offre invalide.");
-  const r = await transaction(async (c) => {
-    const o = await verrouillerOffre(c, id, a);
-    if (o.statut === statut) throw new RefusMetier("L’offre a déjà ce statut.");
-    await c.query("update public.recrutement_offres set statut = $2 where id = $1", [id, statut]);
-    await tracer(
-      { objet: "OFFRE", idObjet: id, action: "STATUT_OFFRE", auteur: a.utilisateur.id, ancienne: LIBELLES_STATUT_OFFRE[o.statut], nouvelle: LIBELLES_STATUT_OFFRE[statut] },
-      c,
-    );
-    const retrait = o.ouverte && (statut === "SUSPENDUE" || statut === "CLOTUREE");
-    return {
-      ok: true as const,
-      message: `Offre ${LIBELLES_STATUT_OFFRE[statut].toLowerCase()}${retrait ? " : elle est automatiquement retirée de la cooptation et n’apparaît plus côté salarié." : "."}`,
-    };
-  });
-  revalidatePath(CHEMIN);
-  return r;
-}
-
-/**
  * Responsables et nature du poste : chargé de recrutement (portefeuille), manager du poste (il suit les
  * cooptations de l'offre, recette C-35) et poste de manager (prime majorée). Réservé au responsable RH.
  */
@@ -257,7 +229,7 @@ export async function mettreAJourOffre(_p: EtatAction, f: FormData): Promise<Eta
 type Notif = { idCoopteur: number; offre: string; candidat: { prenom: string; nom: string }; message: string };
 
 const RANG: Record<StatutCooptation, number> = { RECUE: 0, ETUDIEE: 1, RETENUE: 2, NON_RETENUE: 2 };
-const STATUT_CANDIDATURE: Record<StatutCooptation, string | null> = { RECUE: null, ETUDIEE: "EN_COURS", RETENUE: "RECRUTEE", NON_RETENUE: "REFUSEE" };
+const STATUT_CANDIDATURE: Record<StatutCooptation, string | null> = { RECUE: null, ETUDIEE: "PRESELECTION", RETENUE: "FINALISEE", NON_RETENUE: "REFUSEE" };
 
 /**
  * L1-G06 : un seul enregistrement pour le statut et l'évaluation confidentielle (Reçue, Étudiée, Retenue, Non retenue).
@@ -309,8 +281,11 @@ export async function traiterCooptation(_p: EtatAction, f: FormData): Promise<Et
       const statutCandidature = STATUT_CANDIDATURE[statut];
       if (k.idCandidature && statutCandidature)
         await c.query(
-          `update public.recrutement_candidatures set statut = $2, date_prise_poste = case when $2 = 'RECRUTEE' then $3::date else null end,
-                  motif_refus = case when $2 = 'REFUSEE' then $4 else null end where id = $1`,
+          `update public.recrutement_candidatures set statut = $2, date_prise_poste = case when $2 = 'FINALISEE' then $3::date else null end,
+                  motif_refus = case when $2 = 'REFUSEE' then $4 else null end,
+                  motif_refus_code = case when $2 = 'REFUSEE' then coalesce(motif_refus_code, 'Autre') else null end,
+                  etape_changee_le = case when statut = $2 then etape_changee_le else now() end,
+                  dernier_contact_le = now(), updated_at = now() where id = $1`,
           [k.idCandidature, statutCandidature, datePrisePoste, motif || null],
         );
       const detail = statut === "RETENUE" && datePrisePoste ? ` (prise de poste le ${datePrisePoste})` : "";
@@ -349,8 +324,8 @@ export async function transformerEnCandidature(_p: EtatAction, f: FormData): Pro
     if (estArchivee(k.statut)) throw new RefusMetier("Cette cooptation est archivée.");
     const ins = await c.query<{ id: string }>(
       `insert into public.recrutement_candidatures
-         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, id_cooptation, id_coopteur, statut, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, 'COOPTATION', $8, $9, 'NOUVELLE', $10) returning id`,
+         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, id_cooptation, id_coopteur, statut, information_attestee, created_by)
+       values ($1, $2, $3, $4, $5, $6, $7, 'COOPTATION', $8, $9, 'RECUE', true, $10) returning id`,
       [k.idOffre, k.nom, k.prenom, k.email, k.cleNom, k.telephone, k.linkedin, k.id, k.idCoopteur, a.utilisateur.id],
     );
     const idCandidature = Number(ins.rows[0].id);

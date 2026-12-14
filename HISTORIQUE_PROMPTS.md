@@ -1410,6 +1410,8 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 ## 53. 2026-12-07 — Recrutement : Lot 1 Cooptation (écran salarié, écran production, socle Lot 2)
 
+**Auteur :** Antoine
+
 ````text
 @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB\EB_Lot1_Cooptation.docx"
 
@@ -1456,6 +1458,8 @@ Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migration
 
 ## 54. 2026-12-08 — Recrutement : corrections de la recette Lot 1 Cooptation et prime de cooptation
 
+**Auteur :** Antoine
+
 ````text
 @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB\Recette_Lot1_Cooptation.xlsx" Corrige les anomalies avec ce fichier de recette. Et ajoute cette évolution : Dans les offres de cooptation, affiche le montant pour le coopté et le cooptant (500€ stage, alternance et CDD, 1000€ pour un CDI et 1500€ pour un manager). Mettre une mention/point d'attention sur le fait que tant que la période d'essai n'est pas validée, l'argent n'est pas distribué. et comme d'hab : ne touche *JAMAIS* aux fichiers dans src/core/ (sidebar, header, layout, auth, alertes…) ni aux dossiers adp/ et gta/. Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migrations SQL propres côté Supabase).
 ````
@@ -1464,6 +1468,8 @@ Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migration
 Prime affichée sur les cartes, la fiche et l'écran production (montant salarié + coopté, mention période d'essai) ; `actionsProduction.ts` (statut unique, `mettreAJourOffre`), composants salarié / production, `PARAMETRAGE.md` mis à jour.
 
 ## 55. 2026-12-08 — Recrutement : rappel visuel de la prime, enregistrement unique et clôture avec message
+
+**Auteur :** Antoine
 
 ````text
 Ok toute la recette est bonne. Mais voici des évolutions à intégrer : 
@@ -1477,6 +1483,8 @@ Je veux également que les montants soient plus visuels. En principe les salari�
 Migration `0025_recrutement_cloture_message.sql` : suppression du statut `CLOTUREE`, message de décision obligatoire à la clôture envoyé au salarié (« Recrutement clôturé » dans « Mes échanges » et ses archives) ; migrations Recrutement renumérotées 0023 à 0025 après `0022_adp_protection_sociale.sql`.
 
 ## 56. 2026-12-08 — Recrutement : push
+
+**Auteur :** Antoine
 
 ````text
 push
@@ -1998,3 +2006,162 @@ Exécute maintenant l'**ÉTAPE 4 finale** :
 
 **Résumé :** Tests locaux validés ; 0030 appliquée seule (le rejeu de `db:migrate` s'arrête sur 0023 Recrutement). Remise à zéro en base : transfert et alerte de test de Maxime Durand supprimés, JDR 2026 et `solde_rtt` à 8 j, CET à 0 j.
 Thomas Dubois déjà vierge (aucun transfert ni alerte en base, RTT 4,8 + 5 = 9,8 j, CET 0 j) ; commit `feat(gta)` du module GTA, de la migration 0030, du README et de l'historique, poussé sur `main`.
+
+## 77. 2026-12-08 — Recrutement : commit, pull et push
+
+**Auteur :** Antoine
+
+````text
+Fais un commit en local de mes modifications, fais un git pull, puis pousse mon travail sur GitHub.
+````
+
+**Résumé :** travail déjà commité et poussé (`79a07eb`, entrée 56) ; `git pull` à jour, `main` identique à `origin/main`, aucun nouveau commit nécessaire.
+Signalement d'un doublon non suivi `supabase/migrations/0024_recrutement_cloture_message.sql`, identique à `0025_recrutement_cloture_message.sql`.
+
+## 78. 2026-12-08 — Recrutement : suppression de la migration en double
+
+**Auteur :** Antoine
+
+````text
+Oui, supprime-le
+````
+
+**Résumé :** suppression du fichier non suivi `supabase/migrations/0024_recrutement_cloture_message.sql` (reste de l'ancienne numérotation).
+Dépôt local propre, identique à `origin/main`.
+
+## 79. 2026-12-08 — Recrutement : bilan de la session et journal
+
+**Auteur :** Antoine
+
+````text
+Résume-moi sous forme de liste numérotée tous les prompts exacts que je t'ai envoyés durant cette session, avec pour chacun : l'objectif, le résultat obtenu ; les bugs éventuels rencontrés. et les apprentissages qu'on en retient. A partir de ça, met à jour le journal de prompt sélectionnant Antoine comme nom
+````
+
+**Résumé :** bilan numéroté de la session Recrutement (prompts, objectifs, résultats, bugs, apprentissages) donné en réponse ; auteur « Antoine » ajouté aux entrées 53 à 59 et entrées 57 à 59 créées.
+Prompts de mise en route de la session, non journalisés à l'époque : clonage du dépôt, `npm install` et serveur local, périmètre « Module 2 — Recrutement (ATS) », `pull` et `git pull`.
+
+**Apprentissages de la session (Antoine) :**
+
+1. Cloisonnement : tout le travail tient dans `src/modules/recrutement/` et ses migrations ; quand `src/core/` limite un besoin (expéditeur d'une alerte non réglable), on contourne dans le module et on le signale, sans modifier le socle.
+2. Migrations : faire un `git pull` avant de numéroter une migration, car les autres modules en ajoutent (collision 0022 avec l'ADP, renumérotation en 0023 à 0025) ; écrire des migrations rejouables et supprimer les copies laissées par une renumérotation.
+3. Recette : un fichier de recette par cas (C-09, C-17, C-18, C-35 à C-38) donne des corrections précises ; un cas non reproductible (offre qui ne disparaît pas) se traite par un garde-fou (rafraîchissement 15 s et au focus) et une revérification.
+4. Confidentialité : décider tôt qui voit quoi (statut visible du RH et du manager du poste, salarié limité à « En cours » / « Recrutement clôturé ») évite de reprendre les écrans et les notifications.
+5. Ergonomie : un seul bouton « Enregistrer » par formulaire, des montants en simple rappel visuel, et les mentions secondaires en info-bulle accessible (survol, focus, Échap).
+6. Next.js 16 / React 19 : attention aux écarts d'hydratation (`useSyncExternalStore`), aux composants remontés qui perdent leur état, et aux traces en double lors des re-rendus.
+7. Outillage Windows : pas de Python, chemins relatifs sensibles au dossier courant (`.env.local`), alias PowerShell à éviter (`R`), apostrophes typographiques (’) qui font échouer les remplacements de texte.
+
+## 80. 2026-12-09 — Recrutement : journal de prompts L3 (Excel) au nom d'Antoine
+
+**Auteur :** Antoine
+
+````text
+@"C:\Users\ntnpe\Downloads\Journal_de_Prompts_Leonida_L3-v3.xlsx"
+En reprenant tous les prompts que je t'ai envoyé, mets à jours de documents excel, en partant du principe que je Antoine.
+````
+
+**Résumé :** livrable L3 hors dépôt mis à jour : entrées JP-37 à JP-42 (Antoine, phase « S6–S7 — Module B Recrutement ») insérées à leur date dans « Journal Complet », prompts recopiés mot pour mot depuis les transcriptions.
+Tableau de bord recalculé (42 entrées : Maxime 16, Naoufel 17, Antoine 9), statut de la phase Recrutement et note de volume mis à jour ; aucun fichier du code modifié.
+
+## 81. 2026-12-09 — Recrutement : git pull
+
+**Auteur :** Antoine
+
+````text
+Nickel merci. Maintenant gitpull
+````
+
+**Résumé :** `git pull` : déjà à jour, aucun nouveau commit sur `origin/main` (dernier commit `79a07eb`).
+Aucun fichier du code modifié ; seule l'entrée d'historique reste à commiter.
+
+## 82. 2026-12-09 — Recrutement : Lot 2 Pilotage du recrutement (EB v0.4)
+
+**Auteur :** Antoine
+
+````text
+@"C:\Users\ntnpe\Downloads\EB_Lot2_Pilotage_recrutement.docx" Tu agis en tant qu'architecte logiciel full-stack, expert SIRH et UI/UX designer senior. Le dépôt Git du SIRH Leonida vient d'être mis à jour (git pull). Nous allons développer le module de gestion et pilotage du recrutement en nous appuyant sur l'EB détaillée du Lot 2 – Pilotage du recrutement (v0.4), en continuité avec le socle commun, les briques existantes et les liens avec le Lot 1 (Cooptation) et le futur Lot 3 (Analyse de compatibilité interne).
+
+1. Rappel du cadrage et état des lieux Avant d'écrire le code, vérifie l'état actuel du dépôt après git pull : architecture, design system sombre par défaut, accessibilité RGAA / WCAG 2.1 AA, référentiels (100 salariés, 18 managers, 1 directeur général sans manager, 9 services, types de contrat CDI/CDD/Alternance/Freelance/Stage, 63 compétences), profils (collaborateur, manager, RH administrateur avec 4 personnes RH), centre de notifications, recherche globale, ainsi que les éléments déjà posés pour le Lot 1. Si des éléments du Lot 3 (analyse de compatibilité interne) ou des connecteurs externes (site carrière, plateformes externes) n'existent pas encore dans le dépôt, crée des interfaces, hooks ou stubs propres et extensibles afin que les liens prévus (notamment le lancement de l'analyse depuis le détail d'une demande validée ou en analyse RH avant publication d'offre, et la transformation d'une cooptation en candidature) soient prêts sans réécriture lourde.
+2. Périmètre fonctionnel du Lot 2 (6 onglets et navigation)
+
+A. Navigation et accès rapides (L2-N01 à L2-N05)
+
+* Page d'accueil du module adaptée au profil, présentant les onglets autorisés, les actions rapides et les éléments qui attendent une action de l'utilisateur.
+* Pour un manager : bouton « Créer une demande de recrutement » visible depuis tous les onglets de l'espace manager / écran salarié ; liste de ses recrutements en cours avec accès direct, en un clic, aux candidatures du poste concerné ; parcours fluide permettant de passer de la création ou du suivi d'un besoin à la consultation des candidatures d'un autre poste de son périmètre en 3 clics maximum sans repasser par l'accueil.
+* Liens contextuels entre onglets pour le profil recrutement : de la demande vers l'offre liée, de l'offre vers ses candidatures et ses cooptations, de la demande vers l'analyse de compatibilité interne (Lot 3), et accès à l'écran production par la bascule de l'en-tête.
+* Intégration à la recherche globale du SIRH pour retrouver demandes, offres et candidatures selon les droits de l'utilisateur.
+
+B. Onglet Besoin – Managers et RH (L2-B01 à L2-B08)
+
+* Bouton « Créer une demande de recrutement » et formulaire structuré : intitulé du poste, équipe ou service, lieu, type de contrat, nombre de postes, motif (Création de poste, Remplacement, Accroissement d'activité, Autre), date de prise de poste souhaitée, missions, compétences et qualifications attendues (sur le référentiel des 63 compétences), niveau d'expérience, niveau de priorité, justification, informations complémentaires.
+* Gestion des brouillons (enregistrement, modification, suppression), contrôle des champs obligatoires à l'envoi et accusé de réception.
+* Suivi des demandes selon les statuts : Brouillon, Soumise, En attente de validation, En cours d'analyse RH, Validée, Refusée, En attente de complément d'information.
+* En cas de refus ou de demande de complément : affichage du commentaire explicatif et possibilité pour le manager de répondre et renvoyer la demande.
+* Cloisonnement strict : un manager ne voit que les demandes de son périmètre hiérarchique (jamais celles d'une autre équipe) et ne valide jamais sa propre demande.
+
+C. Onglet Mon équipe – Suivi des recrutements côté manager (L2-M01 à L2-M06)
+
+* Tableau de bord des recrutements du périmètre du manager (approche mobile-first), filtrable par statut et par équipe.
+* Affichage pour chaque recrutement : intitulé du poste, date de création du besoin, statut de la demande, statut de publication de l'offre, nombre de candidatures reçues, étape actuelle du processus, chargé de recrutement référent, niveau d'urgence, prochaine action attendue.
+* Mise en évidence claire lorsque le manager doit agir (réponse à un complément, disponibilité pour un entretien, avis demandé).
+* Accès direct aux candidatures des postes de son périmètre (y compris d'un autre poste que celui consulté ou créé), en respectant strictement la ligne « Voir les informations personnelles, CV et lettres de motivation » et les règles de confidentialité (commentaires internes et évaluations non visibles des managers en dehors de leurs droits). Prévoir de façon configurable les évolutions marquées À VALIDER (avis du manager sur candidatures présélectionnées / évaluation après entretien).
+
+D. Onglet Demandes et processus – Suivi des besoins et des processus côté RH (L2-D01 à L2-D05)
+
+* Liste de toutes les demandes émises par les managers, filtrable par service, manager, statut, priorité et date.
+* Détail d'une demande avec historique complet des actions et validations (auteur, date, ancienne et nouvelle valeur, commentaire).
+* Traitement d'une demande : demander un complément, valider, refuser avec motif obligatoire, affecter un chargé de recrutement, et déclencher l'analyse de compatibilité interne (Lot 3) depuis une demande validée ou en analyse RH.
+* Vue des processus en cours : poste, service, manager, chargé de recrutement, état de l'offre, étape, nombre de candidatures, niveau d'urgence et ancienneté du processus.
+* Mise en évidence des demandes ou processus bloqués ou en retard (demande non traitée, aucune action depuis N jours, avec seuil configurable).
+
+E. Onglet Tableau de bord – Pilotage RH (L2-T01 à L2-T03)
+
+* Indicateurs : demandes, demandes en attente de validation, postes ouverts, offres publiées, candidatures reçues et par source (incluant les cooptations et recrutements issus de la cooptation en lien avec le Lot 1), recrutements finalisés ou abandonnés, délai moyen de recrutement, répartition par service et par type de contrat.
+* Filtres par période, service, chargé de recrutement et statut ; distinction claire entre la vision consolidée (responsable RH) et le portefeuille (chargé de recrutement), paramétrable.
+* Export Excel/CSV des listes et indicateurs pour les profils RH habilités.
+
+F. Onglet Offres – Cycle de vie et diffusion côté RH (L2-O01 à L2-O03)
+
+* Fiche offre : intitulé, description de l'entreprise et du service, missions, compétences attendues, profil recherché, lieu, type de contrat, rémunération (si applicable), dates de publication et de clôture, chargé de recrutement référent, statut, demande liée.
+* Cycle de vie : Brouillon -> Publiée -> Suspendue -> Clôturée, avec création préremplie depuis une demande validée. Toute offre sans demande validée doit être encadrée par une exception autorisée par un responsable RH et tracée.
+* Option « ouverte à la cooptation » (oui / non) synchronisée avec le Lot 1, incluant le retrait automatique lorsque l'offre est suspendue ou clôturée, ainsi que les liens directs vers les candidatures et cooptations de l'offre.
+* Diffusion : préparer l'espace salariés et la structure pour le site carrière / plateformes externes (sans supposer d'intégration externe existante).
+
+G. Onglet Candidatures – Espace unique, parcours et entretiens côté RH (L2-C01 à L2-C07)
+
+* Espace unique de toutes les candidatures, quelle que soit l'origine (site carrière, plateformes, cooptation avec conservation du lien vers le coopteur, saisie manuelle), rattachées à une offre ou spontanées.
+* Détection des doublons à la création d'une candidature avec alerte non bloquante et possibilité de fusion en conservant l'historique.
+* Fiche candidat : informations personnelles et coordonnées, CV, lettre de motivation (si disponible), origine, offre concernée, statut, commentaires internes (invisibles des managers), historique des échanges et des entretiens, évaluations des intervenants, ajout et consultation de documents selon les droits.
+* Parcours de recrutement en colonnes avec historisation de chaque changement d'étape : Candidature reçue -> Présélection RH -> Entretien RH -> Entretien manager -> Entretien complémentaire (facultatif) -> Décision finale -> Proposition d'embauche -> Recrutement finalisé ou Candidature refusée.
+* Entretiens : programmer, associer plusieurs intervenants (dont le manager), saisir le compte rendu, consulter les évaluations.
+* Motif de refus obligatoire choisi dans une liste normalisée, clôture du processus et repérage des recrutements en attente d'une action.
+
+3. Règles transverses, UX/UI, notifications, RGPD et points À VALIDER
+
+* Statuts et accessibilité : chaque statut s'affiche toujours avec une icône et un libellé (jamais la couleur seule), listes normalisées, contrôles de saisie en temps réel, conformité RGAA / WCAG 2.1 AA, espace manager mobile-first et onglets RH pensés d'abord pour le poste de travail dans le thème sombre de Leonida.
+* Notifications : intégration au centre de notifications existant (nouvelle demande, décision, complément, publication d'une offre, nouvelle candidature, changement d'étape, entretien programmé, action attendue, clôture), chacune limitée au profil et périmètre concernés.
+* RGPD et traçabilité : accès selon les droits, durée de conservation des candidatures paramétrable (hypothèse par défaut : 24 mois après le dernier contact), information des candidats, traçabilité des consultations sensibles et journal d'audit pour toute action importante (auteur, date, ancienne et nouvelle valeur, commentaire).
+* Points À VALIDER : rends configurables avec des valeurs par défaut sûres les points ouverts de l'EB (circuit de validation et cas du directeur général, droits vision globale vs portefeuille, rôle du manager dans les entretiens et niveau d'accès aux candidatures de son périmètre / nombre de clics, seuils de retard, suite de la compatibilité interne du Lot 3, conservation RGPD) et liste-les clairement.
+* Hors périmètre initial : ne pas intégrer la gestion financière de la prime de cooptation, les contrats, la paie, l'intégration du salarié ou des connecteurs externes inexistants.
+
+4. Livrable attendu pour ce commit / ajout
+5. Résume brièvement l'état trouvé dans le dépôt après git pull et l'organisation retenue pour le Lot 2.
+6. Implémente le code de manière propre, typée et modulaire.
+7. Indique les fichiers créés ou modifiés, comment tester les parcours clés (manager qui crée/suit une demande, répond à un complément et consulte un recrutement de son équipe ; chargé de recrutement qui traite une demande, crée/publie une offre, gère candidatures/doublons/entretiens/refus motivé, consulte le tableau de bord et exporte), ainsi que les points À VALIDER à confirmer avec les interlocuteurs.
+
+*Règle d'or :* ne touche *JAMAIS* aux fichiers dans src/core/ (sidebar, header, layout, auth, alertes…) ni aux dossiers adp/ et gta/.
+Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migrations SQL propres côté Supabase).
+````
+
+**Résumé :** migration `0026_recrutement_pilotage.sql` (demandes, offres enrichies, candidatures en étapes, documents, notes, entretiens, analyses Lot 3, paramètres À VALIDER, anonymisation RGPD) et couche `donnees/` (demandes, candidatures, offres, tableau de bord, recherche, exports, notifications, périmètre hiérarchique).
+Écrans `composants/pilotage/` : accueil par profil, Besoin, Mon équipe (manager, mobile), Demandes et processus, Tableau de bord, Offres, Candidatures (colonnes, doublons, entretiens, refus motivé) ; Lot 1 raccordé aux nouveaux statuts ; `PARAMETRAGE.md` complété.
+
+## 83. 2026-12-14 — Recrutement : commit local du Lot 2
+
+**Auteur :** Antoine
+
+````text
+Commitez les modifications de l’arbre de travail avec un message pertinent.
+````
+
+**Résumé :** commit local du Lot 2 Pilotage du recrutement (migration 0026, couche données, écrans manager et RH, documentation) ; aucun push.
+Aucun fichier du code modifié par cette demande.
