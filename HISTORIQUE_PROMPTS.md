@@ -2312,7 +2312,7 @@ Ensuite, fais un audit strictement en LECTURE SEULE (sans modifier de code appli
 Audit en lecture seule (aucun code applicatif modifié) : aucune conversion candidat → `collaborateurs` n'existe (hors périmètre, futur workflow `src/workflows/`).
 
 
-## 72. 2026-12-14 — ADP Lot 5 : tickets RH et notifications croisées
+## 88. 2026-12-14 — ADP Lot 5 : tickets RH et notifications croisées
 
 ````text
 Ajoute le module Lot 5 : Tickets RH & Notifications croisées dans mon module Administration du personnel (`src/modules/administration-personnel/`) selon les spécifications exactes ci-dessous :
@@ -2359,7 +2359,7 @@ Ajoute le module Lot 5 : Tickets RH & Notifications croisées dans mon module Ad
 `ListeTickets.tsx` (+ Nouveau ticket), `FilTicket.tsx` (fil chronologique, aperçu intégré des pièces jointes, réponse, clôture) ; alertes ADP orange (ouverture) et vertes (réponses croisées) via `creerAlerte`, `src/core/alertes/` non modifié.
 
 
-## 73. 2026-12-14 — ADP tickets (libellés, couleurs, bulles) et onglet « Notification » de Mes échanges
+## 89. 2026-12-14 — ADP tickets (libellés, couleurs, bulles) et onglet « Notification » de Mes échanges
 
 ````text
 Problèmes identifiés :
@@ -2396,7 +2396,7 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 `src/core/alertes/` : onglet « Notification » (compteur non lues), boîte de réception limitée aux mails, clic = redirection (`ouvrirNotification`, libellés « Voir le ticket » / « Voir le document » / « Accéder à la demande »), détail via l'œil ; bulle des pastilles ouverte dans cet onglet.
 
 
-## 74. 2026-12-14 — Liens des notifications de démonstration
+## 90. 2026-12-14 — Liens des notifications de démonstration
 
 ````text
 Oui, prépare-la
