@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Eye, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { ouvrirMessage, supprimerAlerte } from "./actions";
+import { ouvrirMessage, ouvrirNotification, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
 import { lireBoiteReception, lireCorbeille, lireEnvoi, lireEnvoyes, lireMessage } from "./donnees";
 import { EtoileFavori } from "./EtoileFavori";
@@ -17,7 +17,9 @@ import {
   EXPEDITEUR_AUTO,
   JOURS_CORBEILLE,
   LIBELLES_NIVEAU,
+  aUnLienCible,
   estMail,
+  libelleAction,
   numerosDePage,
   type Alerte,
   type Envoi,
@@ -29,7 +31,7 @@ import {
 
 export const metadata: Metadata = { title: "Mes échanges" };
 
-type Vue = "reception" | "envoyes" | "corbeille" | "favoris";
+type Vue = "reception" | "notifications" | "envoyes" | "corbeille" | "favoris";
 /** `a` : matricule du destinataire pré-rempli dans « À » d'un nouveau message. */
 type Params = { vue?: string; id?: string; repondre?: string; page?: string; nouveau?: string; a?: string };
 
@@ -41,25 +43,35 @@ const url = (vue: Vue, p: Record<string, string> = {}) => {
 };
 
 /**
- * Boîte mail intranet : réception (notifications de modules et mails de collègues), envoyés et corbeille,
- * avec panneau de lecture, rédaction de nouveaux messages et de réponses, pièces jointes.
+ * Boîte mail intranet : réception (mails de collègues), notifications automatiques des modules (onglet à part,
+ * clic = redirection vers la page concernée), envoyés et corbeille, avec panneau de lecture, rédaction de nouveaux
+ * messages et de réponses, pièces jointes.
  */
 export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
   const u = await exigerUtilisateur();
   const p = await searchParams;
-  const vue: Vue = p.vue === "corbeille" || p.vue === "envoyes" || p.vue === "favoris" ? p.vue : "reception";
+  const vueDemandee: Vue =
+    p.vue === "corbeille" || p.vue === "envoyes" || p.vue === "favoris" || p.vue === "notifications" ? p.vue : "reception";
   const id = Number(p.id);
   const idValide = Number.isSafeInteger(id) && id > 0;
-  const nouveau = p.nouveau === "1" && vue !== "favoris";
-  const [reception, corbeille, envoyes, favoris, message, destinataire] = await Promise.all([
+  const nouveau = p.nouveau === "1" && vueDemandee !== "favoris";
+  const [boite, corbeille, envoyes, favoris, message, destinataire] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
     lireEnvoyes(u.id),
     lireFavoris(),
-    !nouveau && vue !== "favoris" && idValide ? (vue === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)) : null,
+    !nouveau && vueDemandee !== "favoris" && idValide
+      ? vueDemandee === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)
+      : null,
     nouveau ? lireDestinataire(p.a) : null,
   ]);
-  const liste: { id: number }[] = vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : vue === "favoris" ? [] : reception;
+  // Les notifications automatiques ont leur propre onglet : la boîte de réception ne garde que les vrais mails.
+  const reception = boite.filter(estMail);
+  const notifications = boite.filter((a) => !estMail(a));
+  // Ancien lien « /mes-echanges?id=… » vers une notification : elle s'affiche dans l'onglet « Notification ».
+  const vue: Vue = vueDemandee === "reception" && message && !estMail(message) && !message.dansCorbeille ? "notifications" : vueDemandee;
+  const liste: { id: number }[] =
+    vue === "corbeille" ? corbeille : vue === "envoyes" ? envoyes : vue === "favoris" ? [] : vue === "notifications" ? notifications : reception;
   // Page demandée ; à défaut, celle qui contient le message ouvert (ex. clic depuis la bulle des pastilles).
   const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
   const demandee = Number(p.page);
@@ -70,6 +82,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
   );
   const tranche = <T,>(l: T[]) => l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE);
   const nonLues = reception.filter((a) => !a.lu).length;
+  const notificationsNonLues = notifications.filter((a) => !a.lu).length;
   const repondre = p.repondre === "tous" ? "tous" : p.repondre === "un" ? "un" : null;
   const retourListe = url(vue, page > 1 ? { page: String(page) } : {});
 
@@ -88,6 +101,9 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
       <nav aria-label="Dossiers" className="mb-4 flex flex-wrap gap-2 border-b border-bord">
         <Onglet href={url("reception")} actif={vue === "reception"} icone={<Inbox size={16} aria-hidden="true" />}>
           Boîte de réception{nonLues > 0 && <span className="ml-1 text-accent">({nonLues})</span>}
+        </Onglet>
+        <Onglet href={url("notifications")} actif={vue === "notifications"} icone={<Bell size={16} aria-hidden="true" />}>
+          Notification{notificationsNonLues > 0 && <span className="ml-1 text-accent">({notificationsNonLues})</span>}
         </Onglet>
         <Onglet href={url("envoyes")} actif={vue === "envoyes"} icone={<Send size={16} aria-hidden="true" />}>
           Envoyés <span className="ml-1 text-texte-2">({envoyes.length})</span>
@@ -114,6 +130,8 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
         <div className={message || nouveau ? "max-lg:hidden" : ""}>
           {vue === "envoyes" ? (
             <ListeEnvoyes envois={tranche(envoyes)} page={page} idOuvert={message?.id} />
+          ) : vue === "notifications" ? (
+            <ListeNotifications notifications={tranche(notifications)} page={page} idOuvert={message?.id} />
           ) : (
             <Liste
               alertes={tranche(vue === "corbeille" ? corbeille : reception)}
@@ -212,7 +230,62 @@ function Liste({ alertes, vue, page, idOuvert, vide }: { alertes: Alerte[]; vue:
                 <span className="mt-0.5 block text-xs text-texte-2">{a.genereLe}</span>
               </button>
             </form>
-            {vue === "reception" && <BoutonCorbeille alerte={a} page={page} />}
+            {vue === "reception" && <BoutonCorbeille alerte={a} page={page} vue={vue} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Onglet « Notification » : notifications automatiques des modules, avec leur pastille de niveau.
+ * Clic sur la ligne : marquée lue et redirection vers la page concernée (ticket, document…) ;
+ * l'œil ouvre le détail dans le panneau de lecture.
+ */
+function ListeNotifications({ notifications, page, idOuvert }: { notifications: Alerte[]; page: number; idOuvert?: number }) {
+  if (notifications.length === 0) return <p className="rounded-2xl border border-bord bg-surface p-6 text-sm text-texte-2">Aucune notification.</p>;
+  return (
+    <ul className="divide-y divide-bord overflow-hidden rounded-2xl border border-bord bg-surface">
+      {notifications.map((a) => {
+        const ouvert = a.id === idOuvert;
+        const cible = aUnLienCible(a.lien);
+        return (
+          <li key={a.id} className={classeLigne(ouvert, !a.lu)}>
+            {ouvert && <BarreOuvert />}
+            <Marqueur alerte={a} />
+            <form action={cible ? ouvrirNotification : ouvrirMessage} className="min-w-0 flex-1">
+              <input type="hidden" name="id" value={a.id} />
+              <input type="hidden" name="vue" value="notifications" />
+              <button type="submit" title={cible ? libelleAction(a.lien) : "Lire la notification"} className="block w-full min-w-0 text-left">
+                <span className="flex items-center gap-2 text-xs text-texte-2">
+                  <span className="truncate">{EXPEDITEUR_AUTO}{a.module ? ` · ${BADGES_MODULE[a.module]}` : ""}</span>
+                  {!a.lu && <span className="shrink-0 rounded-full bg-accent px-1.5 font-medium text-fond">Non lu</span>}
+                </span>
+                <span className={`block truncate text-sm ${a.lu ? "text-texte-2" : "font-semibold text-texte"}`}>{a.intitule}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-texte-2">
+                  {a.genereLe}
+                  {cible && (
+                    <span className="inline-flex items-center gap-0.5 text-accent">
+                      {libelleAction(a.lien)} <ArrowRight size={12} aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+              </button>
+            </form>
+            <form action={ouvrirMessage}>
+              <input type="hidden" name="id" value={a.id} />
+              <input type="hidden" name="vue" value="notifications" />
+              <button
+                type="submit"
+                aria-label={`Lire le détail de « ${a.intitule} »`}
+                title="Lire le détail"
+                className="flex size-9 items-center justify-center rounded-lg text-texte-2 hover:bg-fond hover:text-texte"
+              >
+                <Eye size={18} aria-hidden="true" />
+              </button>
+            </form>
+            <BoutonCorbeille alerte={a} page={page} vue="notifications" />
           </li>
         );
       })}
@@ -249,10 +322,21 @@ function ListeEnvoyes({ envois, page, idOuvert }: { envois: Envoi[]; page: numbe
   );
 }
 
-function BoutonCorbeille({ alerte: a, page, avecTexte = false }: { alerte: Pick<Alerte, "id" | "intitule">; page: number; avecTexte?: boolean }) {
+function BoutonCorbeille({
+  alerte: a,
+  page,
+  vue,
+  avecTexte = false,
+}: {
+  alerte: Pick<Alerte, "id" | "intitule">;
+  page: number;
+  vue: Vue;
+  avecTexte?: boolean;
+}) {
   return (
     <form action={supprimerAlerte}>
       <input type="hidden" name="id" value={a.id} />
+      <input type="hidden" name="vue" value={vue} />
       <input type="hidden" name="page" value={page} />
       <button
         type="submit"
@@ -327,7 +411,7 @@ function PanneauLecture({
             <BoutonReponse blocage={blocage} href={url(vue, { id: String(m.id), repondre: "tous" })} icone={<ReplyAll size={16} aria-hidden="true" />}>
               Répondre à tous
             </BoutonReponse>
-            {!m.dansCorbeille && <BoutonCorbeille alerte={m} page={page} avecTexte />}
+            {!m.dansCorbeille && <BoutonCorbeille alerte={m} page={page} vue={vue} avecTexte />}
           </>
         )}
       </div>
@@ -369,6 +453,15 @@ function PanneauLecture({
       </header>
 
       <div className="px-5 py-5 text-sm leading-6 whitespace-pre-line">{m.corps || <span className="text-texte-2">(Message sans contenu)</span>}</div>
+
+      {auto && aUnLienCible(m.lien) && (
+        <form action={ouvrirNotification} className="px-5 pb-5">
+          <input type="hidden" name="id" value={m.id} />
+          <button type="submit" className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white">
+            {libelleAction(m.lien)} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </form>
+      )}
 
       {m.piecesJointes.length > 0 && <PiecesJointesLecture pieces={m.piecesJointes} />}
 

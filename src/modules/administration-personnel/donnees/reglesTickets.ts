@@ -18,11 +18,12 @@ export const STATUTS_TICKET = {
 } as const;
 export type StatutTicket = keyof typeof STATUTS_TICKET;
 
+/** Badges pleins, lisibles en thème clair comme sombre : vert pour les tickets actifs, rouge pour les clôturés. */
 export const BADGES_TICKET: Record<StatutTicket, string> = {
-  OUVERT: "bg-accent/15 text-accent",
-  EN_COURS: "bg-alerte/15 text-alerte",
-  EN_ATTENTE_REPONSE: "bg-sky-500/15 text-sky-500",
-  CLOTURE: "bg-surface-2 text-texte-2",
+  OUVERT: "bg-emerald-600 text-white",
+  EN_COURS: "bg-emerald-600 text-white",
+  EN_ATTENTE_REPONSE: "bg-emerald-600 text-white",
+  CLOTURE: "bg-red-600 text-white",
 };
 
 export const LONGUEUR_OBJET = 150;
@@ -31,7 +32,7 @@ export const LONGUEUR_CORPS = 5000;
 /** Chemin de l'onglet « Ticket ». */
 export const TICKETS = "/administration/tickets";
 
-/** Sous-onglets : tickets actifs (« Ouverts ») ou clôturés. */
+/** Sous-onglets : tickets actifs (« En cours ») ou clôturés. */
 export type OngletTickets = "OUVERTS" | "CLOTURES";
 /** Vue : tickets de l'utilisateur (« Mes tickets ») ou de ses salariés rattachés (service RH). */
 export type EspaceTickets = "PERSO" | "RH";

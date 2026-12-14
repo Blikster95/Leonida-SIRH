@@ -97,7 +97,8 @@ export function DocumentsAdministratifs({
   };
 
   return (
-    <section aria-labelledby={`titre-documents-${espace}`} className="rounded-2xl border border-bord bg-surface p-5">
+    // `id` : ancre visée par les notifications de validation / refus (« Mon dossier#documents-administratifs »).
+    <section id="documents-administratifs" aria-labelledby={`titre-documents-${espace}`} className="scroll-mt-6 rounded-2xl border border-bord bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={`titre-documents-${espace}`} className="font-titre text-base font-medium text-accent">

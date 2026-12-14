@@ -6,6 +6,7 @@ import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
 import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
+import { MON_DOSSIER } from "./chemins";
 import { accesDocuments, lireDocuments, lireReferents, signatureValide } from "./documents";
 import {
   CATEGORIES_DOCUMENT,
@@ -230,10 +231,10 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
   // Alerte au salarié : verte si validé, rouge (avec le motif) si refusé.
   const objet = `Votre document ${libelleCategorie(r)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
   if (decision === "VALIDE") {
-    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, "/administration/mon-dossier",
+    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, `${MON_DOSSIER}#documents-administratifs`,
       `${objet} a été validé par le service RH.\nVous le retrouvez dans Mon dossier > Mes documents administratifs.`);
   } else {
-    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, "/administration/mon-dossier",
+    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, `${MON_DOSSIER}#documents-administratifs`,
       `${objet} a été refusé.\nMotif : ${raison}\n\nVous pouvez déposer un nouveau document dans Mon dossier > Mes documents administratifs.`);
   }
   return liste(r.matricule, decision === "VALIDE" ? "Document validé." : "Document refusé : le motif est visible par le salarié.");

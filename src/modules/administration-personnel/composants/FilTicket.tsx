@@ -14,8 +14,9 @@ import { ChampPieceJointe } from "./ChampPieceJointe";
 import { ouvrirDocument } from "./fichierDocument";
 import { televerserPieceTicket } from "./pieceTicket";
 
+// Boutons des pièces jointes, posés sur les bulles claires du fil : couleurs fixes, indépendantes du thème.
 const bouton =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-[#1E293B] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
  * Détail d'un ticket : fil chronologique (auteur, horodatage, pièce jointe avec aperçu intégré), réponse avec pièce
@@ -121,14 +122,17 @@ export function FilTicket({ ticket: t, idConnecte }: { ticket: DetailTicket; idC
           return (
             <li
               key={m.id}
-              className={`rounded-2xl border p-4 text-sm ${m.du_salarie ? "border-bord bg-surface" : "border-accent/40 bg-accent/5"} ${moi ? "sm:ml-10" : "sm:mr-10"}`}
+              // Bulles claires et contrastées dans les deux thèmes : salarié en blanc / gris très clair, service RH en bleu très pâle.
+              className={`rounded-2xl border p-4 text-sm ${
+                m.du_salarie ? "border-slate-300 bg-[#F8FAFC] text-[#1E293B]" : "border-blue-200 bg-[#EFF6FF] text-[#0F172A]"
+              } ${moi ? "sm:ml-10" : "sm:mr-10"}`}
             >
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">
+                <p className="font-semibold">
                   {m.auteur_nom}
-                  <span className="ml-2 text-xs font-normal text-texte-2">{m.du_salarie ? "Salarié" : "Service RH"}{moi ? " · vous" : ""}</span>
+                  <span className="ml-2 text-xs font-normal text-slate-600">{m.du_salarie ? "Salarié" : "Service RH"}{moi ? " · vous" : ""}</span>
                 </p>
-                <time className="text-xs text-texte-2 tabular-nums" dateTime={m.date_envoi}>{formaterHorodatage(m.date_envoi)}</time>
+                <time className="text-xs text-slate-600 tabular-nums" dateTime={m.date_envoi}>{formaterHorodatage(m.date_envoi)}</time>
               </div>
               <p className="whitespace-pre-line break-words">{m.corps}</p>
               {m.piece && <Piece piece={m.piece} ouverte={apercu === m.piece.id} basculer={(id) => setApercu(apercu === id ? null : id)} erreur={setErreur} />}
@@ -193,10 +197,10 @@ function Piece({ piece, ouverte, basculer, erreur }: { piece: PieceTicket; ouver
   };
   return (
     <div className="mt-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-bord bg-surface-2 px-3 py-2 text-xs">
-        <Paperclip size={14} aria-hidden="true" className="text-texte-2" />
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-300 bg-white/70 px-3 py-2 text-xs text-[#1E293B]">
+        <Paperclip size={14} aria-hidden="true" className="text-slate-600" />
         <span className="min-w-0 grow break-all">{piece.nom_fichier} · {formaterTailleDocument(piece.taille_octets)}</span>
-        <button type="button" className={`${bouton} ${ouverte ? "border-accent/60 text-accent" : ""}`} aria-expanded={ouverte} onClick={() => basculer(piece.id)}>
+        <button type="button" className={`${bouton} ${ouverte ? "border-blue-400 text-blue-800" : ""}`} aria-expanded={ouverte} onClick={() => basculer(piece.id)}>
           {ouverte ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />} Consulter
         </button>
         <button type="button" className={bouton} disabled={chargement} onClick={telecharger}>

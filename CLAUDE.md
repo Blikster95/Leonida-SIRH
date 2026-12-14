@@ -62,7 +62,11 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 - Barre supérieure : 3 pastilles (non lues par niveau) et « Mes échanges » (`/mes-echanges` : réception et corbeille).
   Bulle : intitulé sur 2 lignes de 20 caractères, sans couper de mot, terminé par `...` si trop long (`decouperIntitule`).
 - La bulle ne montre que les notifications non lues. Au clic, la notification passe en lu (elle quitte la bulle et
-  le compteur baisse) et s'ouvre dans « Mes échanges » (`/mes-echanges?id=…`), sur la page de la liste qui la contient. Le lien cible (`lien`) est conservé en base mais n'est plus affiché.
+  le compteur baisse) et s'ouvre dans l'onglet « Notification » de « Mes échanges » (`/mes-echanges?vue=notifications&id=…`).
+- « Mes échanges » sépare les mails (« Boîte de réception ») des notifications automatiques (onglet « Notification »,
+  compteur de non lues). Clic sur une notification : marquée lue et redirection vers son `lien` (`ouvrirNotification`) ;
+  l'œil ouvre le détail, avec un bouton « Voir le ticket » / « Voir le document » / « Accéder à la demande » (`libelleAction`).
+  Chaque module doit donc renseigner dans `lien` une page qui existe vraiment.
 - « Mes échanges » ouvre chaque message en lecture complète (Objet, De, À, Cc, date, corps), y compris en corbeille.
   Liste paginée à 10 messages par page (`?page=`), en réception comme en corbeille, avec des numéros de page
   par fenêtres de 3 (`numerosDePage` : 3 premières, 3 dernières, page active ± 1, `...` entre les sauts).

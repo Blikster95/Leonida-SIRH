@@ -2357,3 +2357,52 @@ Ajoute le module Lot 5 : Tickets RH & Notifications croisées dans mon module Ad
 
 **Résumé :** migration `0032_adp_tickets.sql` (tickets `TK-000001`, messages, pièces jointes par morceaux, 10 Mo) ; `tickets.ts`, `actionsTickets.ts`, `reglesTickets.ts` ; onglet « Ticket » (`menu.ts`, `/administration/tickets` et `/administration/tickets/[id]`) : vues Mes tickets / Tickets de mes salariés (référents, RH_ADMIN Tous), sous-onglets Ouverts / Clôturés paginés.
 `ListeTickets.tsx` (+ Nouveau ticket), `FilTicket.tsx` (fil chronologique, aperçu intégré des pièces jointes, réponse, clôture) ; alertes ADP orange (ouverture) et vertes (réponses croisées) via `creerAlerte`, `src/core/alertes/` non modifié.
+
+
+## 73. 2026-12-14 — ADP tickets (libellés, couleurs, bulles) et onglet « Notification » de Mes échanges
+
+````text
+Problèmes identifiés :
+
+1. Dans l'onglet « Ticket », le premier sous-onglet s'appelle actuellement `Ouverts` au lieu de `En cours`, et les badges de statut n'ont pas le code couleur souhaité (`Ouvert` en vert, `Clôturé` en rouge).
+2. Dans le fil de discussion d'un ticket, les bulles de message manquent de contraste (texte bleu sur fond bleu peu lisible).
+3. Dans la messagerie interne (« Mes échanges » / `src/core/alertes/`), les notifications automatiques sont mélangées avec les vrais e-mails dans la boîte de réception, et ne proposent pas de redirection directe vers le ticket ou le document concerné.
+
+Ajustements à apporter :
+1. Onglet « Ticket » (`src/modules/administration-personnel/`) :
+
+* Renommage du sous-onglet : Renomme le premier sous-onglet `Ouverts` en `En cours` (actif par défaut), le second restant `Clôturés`.
+* Couleurs des badges de statut :
+   * Statut `Ouvert` (et statuts actifs) : badge vert bien lisible.
+   * Statut `Clôturé` : badge rouge bien lisible.
+* Lisibilité des bulles de dialogue dans le fil d'un ticket :
+   * Corrige le contraste des bulles de conversation : utilise des fonds clairs et bien distincts entre l'expéditeur et le destinataire (ex. : bulle blanc / gris très clair avec bordure fine et texte gris anthracite foncé `#1E293B` pour un côté, et bulle bleu très pâle `#EFF6FF` ou vert très pâle `#F0FDF4` avec texte très foncé `#0F172A` pour l'autre côté), afin d'éliminer tout texte bleu sur fond bleu.
+
+2. Nouvel onglet « Notification » dans « Mes échanges » et redirection directe (`src/core/alertes/` & `src/modules/administration-personnel/`) :
+
+* Séparation des notifications et des mails dans `Mes échanges` (`src/core/alertes/PageMesEchanges.tsx`) :
+   * Ajoute un onglet dédié intitulé `Notification` (avec compteur de notifications non lues) dans le menu/navigation de `Mes échanges`, à côté de `Boîte de réception`, `Envoyés`, etc.
+   * Toutes les notifications automatiques du SIRH (dépôt/validation/refus de documents salariés, ouverture/réponse de tickets RH, etc.) doivent apparaître exclusivement dans cet onglet `Notification` (avec leur pastille de couleur orange / verte / rouge) et ne plus polluer la `Boîte de réception` des vrais messages.
+* Redirection directe vers la page dédiée au clic :
+   * Au clic sur une ligne dans l'onglet `Notification` (ou sur le lien d'action `Accéder à la demande` / `Voir le ticket` / `Voir le document` affiché à l'intérieur du détail de la notification) : redirige automatiquement l'utilisateur vers la page exacte concernée :
+      * Vers l'onglet Documents salariés (ou Mon dossier côté salarié) pour une notification liée à un document justificatif.
+      * Vers l'onglet Ticket (et idéalement en ouvrant directement le ticket concerné via paramètre URL ou sélection automatique) pour une notification liée à un ticket RH.
+   * Assure-toi que toutes les notifications générées par le module Administration du personnel (documents et tickets) renseignent bien cette URL cible de redirection.
+
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` et `src/core/alertes/` (autorisation explicite de modifier `src/core/alertes/` pour l'onglet `Notification` et la redirection). Ne modifie aucun fichier interne de `src/modules/gta/` ni `src/modules/recrutement/`.
+````
+
+**Résumé :** tickets : sous-onglet « En cours », badges verts (actifs) / rouges (clôturé), bulles claires contrastées (`FilTicket.tsx`, `reglesTickets.ts`, `ListeTickets.tsx`) ; alertes de validation / refus de documents vers `Mon dossier#documents-administratifs`.
+`src/core/alertes/` : onglet « Notification » (compteur non lues), boîte de réception limitée aux mails, clic = redirection (`ouvrirNotification`, libellés « Voir le ticket » / « Voir le document » / « Accéder à la demande »), détail via l'œil ; bulle des pastilles ouverte dans cet onglet.
+
+
+## 74. 2026-12-14 — Liens des notifications de démonstration
+
+````text
+Oui, prépare-la
+````
+
+(Réponse à la proposition de préparer la migration corrigeant les liens des anciennes notifications de démonstration qui menaient à une page 404.)
+
+**Résumé :** migration `0033_alertes_liens_exemples.sql` : les liens des notifications d'exemple (0004, 0005, 0007) vers des pages inexistantes (`/gta/plannings`, `/recrutement/offres`, `/administration/paie`…) pointent vers la page existante la plus proche (`/gta`, `/recrutement?onglet=offres`, `Mon dossier`…).
+Les notifications « Contrat CDD arrivant à échéance » reçues par des salariés hors RH renvoient vers leur « Mon dossier » (la page Contrat leur est interdite) ; les notifications réelles des modules ne sont pas modifiées.

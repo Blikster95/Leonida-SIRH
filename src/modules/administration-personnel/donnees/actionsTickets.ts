@@ -259,5 +259,5 @@ export async function cloturerTicket(id: number): Promise<ResultatTicket> {
   );
   if (!rowCount) return { ok: false, erreur: "Ce ticket est déjà clôturé." };
   actualiser(idt);
-  return { ok: true, message: "Ticket clôturé : il est désormais dans l'onglet « Clôturés »." };
+  return { ok: true, message: "Ticket clôturé : il est désormais dans le sous-onglet « Clôturés »." };
 }

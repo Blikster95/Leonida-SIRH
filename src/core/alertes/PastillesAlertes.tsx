@@ -75,7 +75,7 @@ function CarteAlerte({ alerte: a }: { alerte: Alerte }) {
   return (
     <form action={ouvrirMessage}>
       <input type="hidden" name="id" value={a.id} />
-      <input type="hidden" name="vue" value="reception" />
+      <input type="hidden" name="vue" value="notifications" />
       <button
         type="submit"
         title={a.intitule}

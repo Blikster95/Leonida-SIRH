@@ -28,6 +28,19 @@ export type Alerte = {
 /** Mail interne (et non notification de module). */
 export const estMail = (a: Pick<Alerte, "module">) => a.module === null;
 
+/**
+ * Libellé du bouton de redirection d'une notification, déduit de son lien cible (simple lecture du chemin,
+ * sans dépendre d'aucun module) : ticket RH, document justificatif, ou demande en général.
+ */
+/** La notification renvoie vers une page interne autre que la messagerie elle-même. */
+export const aUnLienCible = (lien: string) => /^\/([^/\\]|$)/.test(lien) && !/^\/mes-echanges(?:[/?#]|$)/.test(lien);
+
+export function libelleAction(lien: string): string {
+  if (/^\/administration\/tickets(?:[/?#]|$)/.test(lien)) return "Voir le ticket";
+  if (/^\/administration\/(?:documents-salaries|mon-dossier)(?:[/?#]|$)/.test(lien)) return "Voir le document";
+  return "Accéder à la demande";
+}
+
 /** Salarié affichable comme destinataire (badge À / Cc / Cci). */
 export type Personne = { id: number; nom: string };
 export type PersonneActive = Personne & { actif: boolean };

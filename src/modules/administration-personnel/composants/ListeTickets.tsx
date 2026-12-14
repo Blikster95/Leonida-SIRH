@@ -32,7 +32,7 @@ const colonnes =
 const champ = "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte";
 
 /**
- * Liste des tickets (style Annuaire, 10 par page) : sous-onglets « Ouverts » / « Clôturés ». Service RH : bascule entre
+ * Liste des tickets (style Annuaire, 10 par page) : sous-onglets « En cours » / « Clôturés ». Service RH : bascule entre
  * les tickets de ses salariés rattachés et ses propres tickets ; RH_ADMIN : « Mes salariés » / « Tous ».
  */
 export function ListeTickets({
@@ -55,7 +55,7 @@ export function ListeTickets({
   const clos = onglet === "CLOTURES";
 
   const onglets: [OngletTickets, string][] = [
-    ["OUVERTS", "Ouverts"],
+    ["OUVERTS", "En cours"],
     ["CLOTURES", "Clôturés"],
   ];
 
@@ -126,7 +126,7 @@ export function ListeTickets({
 
       {liste.lignes.length === 0 ? (
         <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
-          <p className="font-titre text-base font-medium">{clos ? "Aucun ticket clôturé" : "Aucun ticket ouvert"}</p>
+          <p className="font-titre text-base font-medium">{clos ? "Aucun ticket clôturé" : "Aucun ticket en cours"}</p>
           <p className="mt-1 text-sm text-texte-2">
             {espace === "PERSO"
               ? "Ouvrez un ticket pour poser une question à votre service RH."
