@@ -2166,7 +2166,7 @@ Commitez les modifications de l’arbre de travail avec un message pertinent.
 **Résumé :** commit local du Lot 2 Pilotage du recrutement (migration 0026, couche données, écrans manager et RH, documentation) ; aucun push.
 Aucun fichier du code modifié par cette demande.
 
-## 64. 2026-12-14 — Recrutement : remise en route locale et préparation de la recette du Lot 2
+## 84. 2026-12-14 — Recrutement : remise en route locale et préparation de la recette du Lot 2
 
 **Auteur :** Antoine
 
@@ -2187,7 +2187,7 @@ Commence par inspecter l'état du projet et de l'environnement local, répare ce
 **Résumé :** cause trouvée hors code : le Wi-Fi `universite-paris1` bloque le port 6543 (pooler Supabase), la base expirait à chaque page ; `.env.local` (non versionné) passé au port 5432 du même pooler.
 Lot 2 vérifié sans correction de code (onglets des 3 profils, droits, fiche manager, Lot 3, tsc et lint propres) ; procédure de lancement, comptes de test et check-list de recette fournis.
 
-## 65. 2026-12-14 — Recrutement : corrections de recette du Lot 2 et refonte de l'espace recruteur
+## 85. 2026-12-14 — Recrutement : corrections de recette du Lot 2 et refonte de l'espace recruteur
 
 **Auteur :** Antoine
 
@@ -2240,3 +2240,42 @@ D. Retrait de l'analyse de compatibilité lors du traitement d'une demande
 
 **Résumé :** KO P-17 (suppression de brouillon), P-36 (service imposé par l'équipe), P-48 et P-89 (équipe recrutement limitée à 1004 et 1012) corrigés ; analyse de compatibilité retirée (migration 0031).
 Pièces jointes sur demandes, offres et candidatures (`piecesJointes.ts`, `PiecesJointes.tsx`) ; espace unique Cooptation / Pilotage recrutement sans bascule (`EspaceRecruteur.tsx`).
+
+## 86. 2026-12-14 — Recrutement : commit, synchronisation (pull --rebase), push et mise en production
+
+**Auteur :** Antoine
+
+````text
+Tu agis en tant qu'architecte logiciel full-stack, DevOps et expert SIRH sur le projet Leonida-SIRH.
+La recette du module Recrutement (Lot 1, Lot 2 et les ajustements/corrections appliqués) est validée. Je souhaite maintenant sauvegarder proprement mes modifications sur Git et les envoyer en production. Des collègues ont fait des modifications sur le dépôt depuis mon dernier point : il faut donc gérer la synchronisation (git pull puis git push) et le déploiement en production de manière sûre.
+
+1. Vérification de l'état local et sauvegarde sécurisée avant synchronisation
+
+* Inspecte l'état de Git (`git status`, branche courante, fichiers modifiés ou non suivis, historiques récents).
+* Vérifie que les fichiers locaux sensibles ou non versionnés (comme `.env.local`) ne sont pas écrasés ni poussés par erreur.
+* Si des modifications locales ne sont pas encore commitées, prépare ou réalise un commit propre et explicite avant de tirer les changements distants (ou utilise `git stash` si nécessaire pour sécuriser les changements locaux).
+
+2. Synchronisation avec le dépôt distant (git pull) et résolution des éventuels conflits
+
+* Récupère les modifications des collègues (`git pull --rebase` ou `git pull`, selon la convention du dépôt).
+* S'il y a des conflits avec le travail des collègues, résous-les avec soin en préservant à la fois la logique métier du module Recrutement (cooptation, pilotage recrutement, droits des matricules 1004 / 1012 et 3e matricule RH, pièces jointes, navigation simplifiée, retrait de l'analyse de compatibilité du traitement de demande) et les apports des collègues.
+* Lance les contrôles qualité disponibles dans le projet (typage, lint, tests, build) pour vérifier que l'ensemble reste cohérent après fusion.
+
+3. Push Git et mise en production
+
+* Pousse la branche mise à jour sur le dépôt distant (`git push`).
+* Vérifie comment fonctionne la mise en production dans ce projet (branche de déploiement, CI/CD, plateforme d'hébergement, variables d'environnement ou migrations/données si applicables) et exécute ou guide l'envoi en production selon la procédure du dépôt.
+* Confirme que la version en production est bien à jour et accessible sans erreur bloquante.
+
+4. Compte rendu attendu
+
+* Résume les modifications récupérées chez mes collègues et les éventuels conflits résolus.
+* Indique le hash du commit poussé, la branche et l'état de la mise en production.
+* Donne-moi la checklist finale de vérification post-déploiement en production et les éventuels points de vigilance (notamment si `.env.local` avait été ajusté en local avec le port 5432 alors que la production a sa propre configuration).
+
+Commence par vérifier `git status` et la configuration de déploiement du projet avant d'exécuter la synchronisation et le push.*Règle d'or :* ne touche *JAMAIS* aux fichiers dans src/core/ (sidebar, header, layout, auth, alertes…) ni aux dossiers adp/ et gta/.
+Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migrations SQL propres côté Supabase).
+````
+
+**Résumé :** commit des corrections de recette, `git pull --rebase` sur les 10 commits GTA / ADP des collègues (seul conflit : ce journal, entrées renumérotées 77 à 85), tsc, lint et build validés.
+Push sur `main` (déploiement Vercel) ; aucun fichier hors `src/modules/recrutement/` et des migrations Recrutement modifié.
