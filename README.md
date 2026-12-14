@@ -57,6 +57,28 @@ d'entreprise saisis dans l'Espace Paramétrage sont eux aussi exclus.
 Ce décompte en jours ouvrés est une pratique courante en entreprise. Il reste conforme au droit tant
 que le salarié obtient au moins autant de jours de congé qu'avec le calcul en jours ouvrables.
 
+### Transfert automatique vers le CET (Espace Utilisateur, Lot 1)
+
+Dans « Mes compteurs », la carte « Compte épargne-temps (CET) » affiche le solde CET, les jours CET demandés, le suivi
+`Transféré en {année} : x / 10 j` et le bouton **« Transférer vers mon CET »**. Une modale récapitule le calcul exact
+(`X j RTT + Y j CP (5e semaine) = +Z j vers votre CET`) et les compteurs avant → après, puis **Confirmer le transfert**.
+
+- **Accès** : carte et bouton masqués pour les stagiaires et les freelances ; bouton grisé, avec sa raison, avant 1 an
+  d'ancienneté (`date_anciennete`, sinon `date_embauche`) ou quand rien n'est transférable ; actif dès 0,5 j.
+- **Calcul** (`src/modules/gta/donnees/reglesCet.ts`, `calculerTransfertCet`), demandes en attente déduites :
+  1. 100 % des RTT (cycle 39h) ou des JDR (forfait jours) restants, y compris le reliquat RTT d'un salarié passé à 35h ;
+  2. puis la 5e semaine de CP : la part des CP au-delà de 20 jours ouvrés conservés, 5 j au plus par année civile
+     (art. L. 3151-2 du Code du travail : congés au-delà de 24 jours ouvrables) ;
+  3. plafond global de 10 j transférés par année civile, RTT / JDR prioritaires (perdus au 31/12) ;
+  4. chaque part arrondie à la demi-journée inférieure ; 1 j transféré = 1 j crédité au CET.
+- **Sécurité** (`src/modules/gta/donnees/actionsCet.ts`, `transfererVersCet`) : salarié connecté uniquement, une seule
+  transaction sous verrous, recalcul en base et refus si le total diffère de celui affiché ; débit de `solde_cp`,
+  `solde_rtt` et des tranches RTT / JDR (`debiterRepos`), crédit de `gta_compteurs_cet`.
+- **Traçabilité** (migration `0030_gta_transfert_cet.sql`) : historique dans `public.gta_transferts_cet` (jours RTT, JDR,
+  CP, CET avant / après) ; un trigger `before insert` recontrôle les plafonds annuels (10 j, dont 5 j de CP).
+- **Notification** : alerte **verte** « Transfert CET : +Z j » dans « Mes échanges », avec le détail et le cumul annuel.
+- L'Espace Expert n'est pas modifié : les transferts n'apparaissent pas encore dans ses exports ni ses régularisations.
+
 ### Tableau de bord Manager (Espace Expert, `/gta?onglet=expert`)
 
 En haut de l'Espace Expert, quelle que soit la rubrique :

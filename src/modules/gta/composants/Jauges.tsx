@@ -1,10 +1,16 @@
+import type { ReactNode } from "react";
 import { CalendarClock, Hourglass } from "lucide-react";
 import { compterJoursOuvres, formaterDate, versFermetures, type Fermetures, type JourFerme } from "../donnees/calendrier";
 import { aujourdhuiParis } from "../donnees/eligibilite";
+import { PLAFOND_ANNUEL_CET, type TransfertCet as EtatTransfert } from "../donnees/reglesCet";
 import type { EtatRepos } from "../donnees/repos";
 import { formaterNombre, type Demande, type Soldes, type TypeDemande } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
 import { StylesGraphiques } from "./StylesGraphiques";
+import { TransfertCet } from "./TransfertCet";
+
+/** Carte CET : aperçu du transfert (`calculerTransfertCet`) et cumul déjà transféré sur l'année civile. */
+export type DonneesCet = { transfert: EtatTransfert; annee: number; transfere: number };
 
 /** Jours consommés (demandes validées) sur la période en cours, comparés au solde restant. */
 export type Consommation = { consommes: number; restants: number; debut: string; fin: string };
@@ -62,6 +68,8 @@ type Jauge = {
   details?: { libelle: string; valeur: number; note?: string }[];
   /** CP et RTT / JDR : consommé sur la période en cours face au solde restant. */
   consommation?: Consommation;
+  /** CET : suivi annuel des transferts et bouton « Transférer vers mon CET ». */
+  pied?: ReactNode;
 };
 
 const somme = (xs: { solde: number }[]) => Math.round(xs.reduce((t, x) => t + x.solde, 0) * 100) / 100;
@@ -109,6 +117,8 @@ function jaugeRepos(s: Soldes, r: EtatRepos): Jauge | null {
  * repos compensateur en heures) : la jauge Récupération n'est pas affichée. `cpRtt` à false (stagiaires et
  * freelances, sans congés payés légaux ni RTT) : les jauges Congés payés et RTT / JDR ne sont pas affichées ;
  * sans aucune jauge (Récupération également masquée), seul le message sur le suivi déclaratif s'affiche.
+ * `cet` (null pour les stagiaires et les freelances : carte masquée) : 4e carte « Compte épargne-temps (CET) »,
+ * solde disponible, jours CET demandés, suivi annuel des transferts et bouton « Transférer vers mon CET ».
  */
 export function Jauges({
   soldes: s,
@@ -117,6 +127,7 @@ export function Jauges({
   fermetures,
   recuperation,
   cpRtt,
+  cet,
 }: {
   soldes: Soldes;
   repos: EtatRepos;
@@ -124,6 +135,7 @@ export function Jauges({
   fermetures: readonly JourFerme[];
   recuperation: boolean;
   cpRtt: boolean;
+  cet: DonneesCet | null;
 }) {
   const f = versFermetures(fermetures);
   const rttJdr = cpRtt ? jaugeRepos(s, repos) : null;
@@ -157,6 +169,30 @@ export function Jauges({
           } satisfies Jauge,
         ]
       : []),
+    ...(cet
+      ? [
+          {
+            titre: "Compte épargne-temps (CET)",
+            unite: "j",
+            valeur: s.cet - s.enAttente.cet,
+            attente: s.enAttente.cet,
+            total: s.cet,
+            legende: `disponibles sur ${formaterNombre(s.cet)} j épargnés`,
+            detailAttente: "demandés",
+            pied: (
+              <>
+                <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-bord pt-3 text-xs text-texte-2">
+                  <span>Transféré en {cet.annee}</span>
+                  <span className="tabular-nums">
+                    <span className="font-medium text-texte">{formaterNombre(cet.transfere)}</span> / {PLAFOND_ANNUEL_CET} j
+                  </span>
+                </p>
+                <TransfertCet transfert={cet.transfert} soldes={{ cp: s.cp, repos: s.rtt }} />
+              </>
+            ),
+          } satisfies Jauge,
+        ]
+      : []),
   ];
 
   if (jauges.length === 0)
@@ -168,6 +204,7 @@ export function Jauges({
     );
 
   return (
+    // 3 cartes : une ligne ; 2 ou 4 cartes (CP, RTT / JDR, Récupération et CET) : grille 2 × 2.
     <div className={`grid gap-4 ${jauges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
       {jauges.map((j) => (
         <CarteJauge key={j.titre} j={j} />
@@ -233,6 +270,7 @@ function CarteJauge({ j }: { j: Jauge }) {
           ))}
         </dl>
       )}
+      {j.pied}
     </CarteVerre>
   );
 }

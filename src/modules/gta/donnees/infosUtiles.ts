@@ -117,7 +117,7 @@ export const RUBRIQUES: Rubrique[] = [
     titre: "Acquisition et prise des compteurs (CP, RTT, CET)",
     resume: "Comment se constituent et se posent vos congés payés, RTT et jours épargnés.",
     motsCles:
-      "congés payés vacances acquisition solde compte épargne temps jours ouvrables ouvrés JDR jours de repos forfait péremption date limite validité perdu expiration 31 décembre",
+      "congés payés vacances acquisition solde compte épargne temps jours ouvrables ouvrés JDR jours de repos forfait péremption date limite validité perdu expiration 31 décembre transfert transférer CET épargne 1 clic 5e semaine plafond",
     points: [
       {
         libelle: "Congés payés (CP)",
@@ -141,13 +141,23 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Jours de repos (JDR, forfait jours)",
         valeur: "Jusqu'au 31/12",
         detail:
-          "Les JDR sont attribués pour l'année civile et utilisables jusqu'au 31 décembre de l'année en cours. Les jours non posés à cette date sont définitivement perdus.",
+          "Les JDR sont attribués pour l'année civile et utilisables jusqu'au 31 décembre de l'année en cours. Sauf transfert vers le CET, les jours non posés à cette date sont définitivement perdus.",
       },
       {
         libelle: "Compte épargne-temps (CET)",
         valeur: "Congé rémunéré",
         detail:
           "Permet d'épargner des jours de repos non pris (CP au-delà de 24 jours ouvrables, RTT, repos compensateurs) pour les utiliser plus tard sous forme de congé rémunéré.",
+      },
+      {
+        libelle: "Alimenter son CET en 1 clic",
+        valeur: "10 j / an au plus",
+        detail:
+          "Bouton « Transférer vers mon CET » de la carte CET (« Mes compteurs »), ouvert après 1 an d'ancienneté, hors stagiaires et freelances. " +
+          "Le transfert prend d'abord 100 % de vos RTT (cycle 39h) ou JDR (forfait jours) restants, y compris un reliquat RTT d'un ancien cycle, " +
+          "puis la 5e semaine de CP : la part au-delà de 20 jours ouvrés conservés, 5 j au plus par année civile (art. L. 3151-2 du Code du travail). " +
+          "Le total est plafonné à 10 j transférés par année civile, arrondi à la demi-journée inférieure, et les demandes en attente sont déduites. " +
+          "1 j transféré = 1 j crédité au CET ; une modale récapitule le calcul avant confirmation et le détail vous est envoyé dans « Mes échanges ».",
       },
     ],
   },

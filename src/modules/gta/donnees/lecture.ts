@@ -124,6 +124,24 @@ export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteu
     : null;
 }
 
+/**
+ * Cumul des transferts vers le CET (`public.gta_transferts_cet`) sur l'année civile `annee` : total transféré
+ * et part de la 5e semaine de CP, base des plafonds annuels (10 j au total, 5 j de CP).
+ */
+export async function lireCumulTransfertsCet(
+  idCollaborateur: number,
+  annee: number,
+  q: Requeteur = db(),
+): Promise<{ total: number; cp: number }> {
+  const { rows } = await q.query<{ total: string; cp: string }>(
+    `select coalesce(sum(total), 0) as total, coalesce(sum(jours_cp), 0) as cp
+       from public.gta_transferts_cet
+      where id_collaborateur = $1 and annee = $2`,
+    [idCollaborateur, annee],
+  );
+  return { total: Number(rows[0]?.total ?? 0), cp: Number(rows[0]?.cp ?? 0) };
+}
+
 /** Motifs favoris du collaborateur (favoris par défaut adaptés à son profil s'il n'a rien enregistré). */
 export async function lireFavoris(idCollaborateur: number, profil: ProfilEligibilite, q: Requeteur = db()): Promise<TypeDemande[]> {
   const { rows } = await q.query<{ types: string[] }>("select types from public.gta_favoris where id_collaborateur = $1", [

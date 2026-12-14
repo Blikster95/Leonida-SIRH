@@ -2,7 +2,8 @@ import "server-only";
 import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
 import { decrirePeriode, decrireVolume } from "./calendrier";
-import { LIBELLES_COURTS, LIBELLES_TYPE, type TypeDemande } from "./types";
+import { PLAFOND_ANNUEL_CET, PLAFOND_CP_CET, type DetailTransfertCet } from "./reglesCet";
+import { formaterNombre, LIBELLES_COURTS, LIBELLES_TYPE, type TypeDemande } from "./types";
 
 /** Longueur maximale d'un intitulé d'alerte GTA. */
 const MAX_INTITULE = 38;
@@ -126,3 +127,28 @@ export const alerterRegularisation = (
     `${nomComplet(auteur.prenom, auteur.nom)} a régularisé votre solde ${compteur}.\n\n` +
       `Ancien solde : ${ancienne}\nNouveau solde : ${nouvelle}\n\nMotif : ${motif}`,
   );
+
+/**
+ * Au salarié : transfert vers le CET enregistré (VERT), avec le détail par compteur source, le solde CET
+ * avant / après et le cumul de l'année civile face aux plafonds (10 j au total, dont 5 j de CP).
+ */
+export function alerterTransfertCet(idSalarie: number, t: DetailTransfertCet, cumul: { annee: number; total: number; cp: number }) {
+  const j = (n: number) => `${formaterNombre(n)} j`;
+  const lignes = [
+    t.rtt > 0 ? `RTT : ${j(t.rtt)}` : null,
+    t.jdr > 0 ? `Jours de repos (JDR) : ${j(t.jdr)}` : null,
+    t.cp > 0 ? `Congés payés (5e semaine) : ${j(t.cp)}` : null,
+  ].filter((l): l is string => l !== null);
+  return envoyer(
+    idSalarie,
+    "VERT",
+    `Transfert CET : +${j(t.total)}`,
+    "/gta",
+    "Votre transfert vers le compte épargne-temps (CET) est enregistré.\n\n" +
+      `Jours transférés :\n${lignes.map((l) => `- ${l}`).join("\n")}\n` +
+      `Total : +${j(t.total)} sur votre CET (1 j transféré = 1 j crédité).\n\n` +
+      `Solde CET : ${j(t.cetAvant)} avant, ${j(t.cetApres)} après.\n\n` +
+      `Cumul ${cumul.annee} : ${j(cumul.total)} transférés sur ${PLAFOND_ANNUEL_CET} j autorisés, ` +
+      `dont ${j(cumul.cp)} de CP sur ${PLAFOND_CP_CET} j.`,
+  );
+}

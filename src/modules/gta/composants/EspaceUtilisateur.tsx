@@ -1,8 +1,9 @@
 import { nomPropre, service } from "@/core/auth/identite";
 import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
-import { eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
+import { aujourdhuiParis, eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
 import {
   disponible,
+  lireCumulTransfertsCet,
   lireDemandes,
   lireFavoris,
   lireIdentiteReleve,
@@ -11,6 +12,7 @@ import {
   type IdentiteReleve,
 } from "../donnees/lecture";
 import { lireFermetures } from "../donnees/parametrage";
+import { calculerTransfertCet } from "../donnees/reglesCet";
 import { lireRepos, synchroniserReposSeul, type EtatRepos } from "../donnees/repos";
 import { formaterNombre, type Demande, type Soldes } from "../donnees/types";
 import { Historique } from "./Historique";
@@ -96,13 +98,16 @@ function donneesReleve(
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   // Compteurs RTT / JDR recalculés d'après les périodes de contrat ADP (acquisitions, bascule, péremption).
   await synchroniserReposSeul({ ids: [idCollaborateur] });
-  const [soldes, demandes, fermetures, profil, repos, identite] = await Promise.all([
+  const aujourdhui = aujourdhuiParis();
+  const annee = Number(aujourdhui.slice(0, 4));
+  const [soldes, demandes, fermetures, profil, repos, identite, transfereCet] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
     lireProfilEligibilite(idCollaborateur),
     lireRepos(idCollaborateur),
     lireIdentiteReleve(idCollaborateur),
+    lireCumulTransfertsCet(idCollaborateur, annee),
   ]);
   if (!soldes || !profil || !identite) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
   // Stagiaires et freelances : suivi uniquement déclaratif, sans CP, RTT ni récupération (compteurs masqués).
@@ -112,6 +117,19 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
   const recuperation = cpRtt && !profil.forfaitJours;
   // En-tête : statut à la place du temps de travail et du cycle pour un freelance ou un stagiaire.
   const statut = estFreelance(profil) ? "Prestataire indépendant (Freelance)" : estStagiaire(profil) ? "Stagiaire" : null;
+  // Transfert vers le CET : aperçu calculé ici, recalculé sous verrous par `transfererVersCet`.
+  // Stagiaires et freelances : carte CET masquée.
+  const transfert = calculerTransfertCet({
+    profil,
+    cp: soldes.cp,
+    cpEnAttente: soldes.enAttente.cp,
+    tranches: repos.tranches,
+    reposEnAttente: soldes.enAttente.rtt,
+    cet: soldes.cet,
+    dejaTransfere: transfereCet,
+    aujourdhui,
+  });
+  const cet = transfert.etat === "MASQUE" ? null : { transfert, annee, transfere: transfereCet.total };
   const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation, cpRtt);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
@@ -167,7 +185,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
             />
           </div>
         </div>
-        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} cpRtt={cpRtt} />
+        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} cpRtt={cpRtt} cet={cet} />
       </section>
 
       <section aria-labelledby="titre-historique">

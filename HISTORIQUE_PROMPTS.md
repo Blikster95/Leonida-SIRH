@@ -1870,3 +1870,131 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/adminis
 
 **Résumé :** `ApercuDocument.tsx` : encart intégré sous la ligne (500 px, défilement vertical, PDF en `<iframe>`, image JPG/PNG, « Télécharger » et « Fermer l'aperçu »), utilisé par `FileDocumentsSalaries.tsx` et `DocumentsAdministratifs.tsx`.
 Onglet « Validé » renommé « Terminé » (`?onglet=termine`, `lireFileDocuments`) : documents validés et refusés, badge de statut, dates de dépôt et de traitement, motif du refus.
+
+
+## 72. 2026-12-14 — GTA : plan du transfert automatique vers le CET (Lot 1)
+
+````text
+Inspecte uniquement les fichiers du module GTA (`src/modules/gta/` et les dernières migrations dans `supabase/migrations/`) pour vérifier le stockage des compteurs (`CP`, `RTT`, `JDR`, `CET`), `eligibilite.ts` et le système de notifications du Socle.
+
+Propose-moi ensuite un plan d'implémentation détaillé (ne modifie aucun fichier avant ma validation) pour la fonctionnalité V2 « Transfert automatique vers le CET », strictement rattachée au **LOT 1 — Espace Utilisateur** :
+
+1. **Périmètre & UI — LOT 1 (Espace Utilisateur uniquement, aucune modification côté Espace Expert Manager/RH) :**
+   - Ajoute un bouton unique en 1 clic dans la carte CET de `Mes compteurs` (`EspaceUtilisateur` / `Jauges`) intitulé « Transférer vers mon CET ».
+   - **Visibilité & état grisé :**
+     - Complètement masqué pour les **Stagiaires** et **Freelances**.
+     - Affiché mais **grisé (`disabled`) avec explication claire** si l'ancienneté est < 1 an (`date_anciennete` avec repli sur `date_embauche`) OU si le solde transférable calculé vaut `0 j`.
+     - Actif dès qu'au moins `0,5 j` est transférable.
+
+2. **Calcul automatique côté client et validation sécurisée côté serveur :**
+   - Transfère automatiquement en une fois :
+     - **100 % des RTT restants** (si cycle 39h) ou **100 % des JDR restants** (si Forfait jours) — `0 j` si cycle 35h.
+     - **La 5e semaine de CP** : uniquement la part excédant 20 jours ouvrés conservés, plafonnée à **5 jours max par année civile** (art. L. 3151-2 du Code du travail).
+   - **Plafond annuel global :** limité à **10 jours transférés au total par année civile** vers le CET.
+
+3. **Confirmation rapide en 1 clic :**
+   - Au clic sur le bouton actif, affiche une petite modale de confirmation récapitulant le calcul exact avant/après (ex. `X j RTT + Y j CP (5e semaine) = +Z j vers votre CET`) avec boutons **Confirmer** / **Annuler**.
+
+4. **Base de données, traçabilité & notification :**
+   - Crée une migration Supabase numérotée `0030_gta_transfert_cet.sql` (après `0029`) pour tracer l'historique des transferts CET et contrôler le plafond annuel de 10 jours.
+   - Déduis atomiquement les compteurs sources (`CP`, `RTT` ou `JDR`), crédite `CET` (1j = 1j) et déclenche une notification **Verte** dans « Mes échanges » confirmant le détail du transfert.
+
+5. **Documentation :**
+   - Mets à jour l'onglet `InfosUtiles.tsx` (règle d'alimentation du CET en 1 clic), `README.md` et `HISTORIQUE_PROMPTS.md`.
+````
+
+**Résumé :** Inspection seule (aucun fichier modifié) : CP dans `collaborateurs.solde_cp`, RTT / JDR dans `solde_rtt` + tranches `gta_compteurs_repos`, CET dans `gta_compteurs_cet` ; pas encore de carte CET dans `Jauges.tsx`.
+Plan validé avec 3 choix : RTT / JDR avant la 5e semaine de CP sous le plafond de 10 j, arrondi à la demi-journée inférieure, reliquat RTT d'un salarié passé à 35h transférable.
+
+
+## 73. 2026-12-14 — GTA : transfert CET, étape 1 (base de données et règles de calcul)
+
+````text
+Plan validé avec tes 3 choix métier (priorité RTT/JDR avant la 5e semaine CP sous le plafond de 10 j, arrondi à la demi-journée inférieure, et transfert autorisé pour un reliquat RTT d'un salarié passé à 35h).
+
+On procède étape par étape et c'est moi qui ferai toutes les vérifications visuelles en local.
+
+**ÉTAPE 1 uniquement (Base de données & Règles de calcul — ne modifie pas encore l'UI ni les notifications) :**
+1. Crée la migration `supabase/migrations/0030_gta_transfert_cet.sql` (table `gta_transferts_cet`, index, trigger `before insert` avec verrou `pg_advisory_xact_lock` contrôlant les plafonds 10 j/an et 5 j CP/an, RLS + revoke).
+2. Crée `src/modules/gta/donnees/reglesCet.ts` contenant la fonction pure `calculerTransfertCet(...)` (statuts `MASQUE`, `DESACTIVE` avec raison précise, ou `ACTIF` avec le détail `{ rtt, jdr, cp, total, cetAvant, cetApres }`).
+3. Applique la migration (`npm run db:migrate`), vérifie que TypeScript et le linter passent (`npx tsc --noEmit` et `npm run lint`), puis arrête-toi et rends-moi compte.
+````
+
+**Résumé :** `0030_gta_transfert_cet.sql` : table `gta_transferts_cet` (historique, CET avant / après), index annuel, trigger `before insert` (verrou par salarié, 10 j / an dont 5 j CP), RLS + revoke.
+`donnees/reglesCet.ts` : `calculerTransfertCet` pure (masqué stagiaires / freelances, ancienneté, plafonds, RTT / JDR avant CP, arrondi à la ½ j, répartition RTT / JDR selon l'ordre de péremption des tranches).
+
+
+## 74. 2026-12-14 — GTA : transfert CET, étape 2 (Server Action et notification)
+
+````text
+La migration `0030_gta_transfert_cet.sql` est bien appliquée sur Supabase.
+
+On passe maintenant à l'**ÉTAPE 2 uniquement (Server Action & Notification — ne modifie pas encore l'interface utilisateur)** :
+1. Crée `src/modules/gta/donnees/actionsCet.ts` avec la Server Action sécurisée `transfererVersCet` :
+   - Vérification de l'utilisateur connecté via `exigerUtilisateur()` (aucun ID salarié pris depuis le formulaire).
+   - Transaction atomique : verrou salarié, `synchroniserRepos`, relecture du profil/soldes/cumul annuel et recalcul via `calculerTransfertCet` (refus si le total diffère de celui affiché).
+   - Débit contrôlé de `solde_cp` et `solde_rtt` + appel à `debiterRepos`, crédit de `gta_compteurs_cet` (création de la ligne si absente), et insertion dans `gta_transferts_cet`.
+2. Ajoute `alerterTransfertCet` dans `src/modules/gta/donnees/notifications.ts` (niveau `VERT`, intitulé `Transfert CET : +Z j` ≤ 38 caractères, message détaillant les jours RTT/JDR et CP transférés ainsi que le solde CET avant/après), appelée après le commit avant `revalidatePath("/gta")`.
+3. Ajoute `lireCumulTransfertsCet` dans `lecture.ts` si nécessaire pour préparer l'Étape 3, puis exécute `npx tsc --noEmit` et `npm run lint`, et arrête-toi pour me rendre compte.
+````
+
+**Résumé :** `donnees/actionsCet.ts` : `transfererVersCet` (salarié connecté seul, verrous salarié / RTT-JDR / fiche / CET, recalcul et refus si le total affiché a changé, débits CP / RTT + `debiterRepos`, crédit CET, historique, erreurs de plafond du trigger relayées).
+`notifications.ts` : `alerterTransfertCet` (VERT, « Transfert CET : +Z j », détail, CET avant / après, cumul annuel) ; `lecture.ts` : `lireCumulTransfertsCet`.
+
+
+## 75. 2026-12-14 — GTA : transfert CET, étape 3 (interface Espace Utilisateur et documentation)
+
+````text
+Oui, je t'autorise à exécuter `npm run db:check` puis `npm run db:migrate` hors du bac à sable pour appliquer la migration `0030_gta_transfert_cet.sql` sur Supabase.
+
+Dès que la migration est appliquée avec succès, enchaîne directement avec l'**ÉTAPE 3 (Interface Espace Utilisateur & Documentation — aucune modification côté Espace Expert Manager/RH)** :
+
+1. **Affichage dans `EspaceUtilisateur.tsx` & `Jauges.tsx` :**
+   - Récupère le cumul annuel via `lireCumulTransfertsCet` et calcule l'aperçu via `calculerTransfertCet`.
+   - Ajoute la 4e carte « Compte épargne-temps (CET) » dans `Jauges.tsx` (passage propre en grille 2 × 2 quand les 4 cartes sont affichées, tout en gardant le masquage complet pour les Stagiaires et Freelances).
+   - Affiche dans cette carte le solde CET actuel, les éventuels jours CET en attente, et la ligne de suivi annuel `Transféré en {année} : x / 10 j`.
+
+2. **Bouton & Modale de confirmation (`src/modules/gta/composants/TransfertCet.tsx`) :**
+   - Intègre le bouton unique « Transférer vers mon CET » directement dans la carte CET :
+     - **Masqué** si statut `MASQUE`.
+     - **Grisé (`disabled`)** avec la raison précise affichée juste dessous (`aria-describedby`) si statut `DESACTIVE`.
+     - **Actif** si statut `ACTIF`.
+   - Au clic sur le bouton actif, ouvre une modale `<dialog>` native (sur le modèle de `NouvelleDemande.tsx`) affichant :
+     - Le récapitulatif exact des jours transférés (`X j RTT/JDR + Y j CP (5e semaine) = +Z j vers votre CET`).
+     - L'aperçu avant → après du compteur CET ainsi que des compteurs sources impactés (CP, RTT/JDR).
+     - Les boutons **Confirmer le transfert** (branché sur `transfererVersCet` via `useActionState`) et **Annuler**.
+
+3. **Documentation :**
+   - Mets à jour `src/modules/gta/donnees/infosUtiles.ts` (règles d'alimentation du CET en 1 clic, priorité RTT/JDR puis 5e semaine CP max 5 j, plafond 10 j/an, et mot-clé « transfert »).
+   - Mets à jour `README.md` (section sur le transfert automatique vers le CET) et ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+
+4. **Vérification technique :**
+   - Exécute `npx tsc --noEmit` et `npm run lint`, puis arrête-toi sans rien commiter pour que je fasse mes vérifications visuelles sur `http://localhost:3000/gta`.
+````
+
+**Résumé :** `TransfertCet.tsx` (bouton masqué / grisé avec raison / actif, modale `<dialog>` : récapitulatif, avant → après, Confirmer / Annuler via `useActionState`) ; 4e carte CET dans `Jauges.tsx` (solde, demandés, « Transféré en {année} : x / 10 j ») alimentée par `EspaceUtilisateur.tsx`.
+Documentation : `infosUtiles.ts` (alimentation du CET en 1 clic, mot-clé « transfert ») et section README ; `db:check` hors bac à sable toujours en échec (port 6543 bloqué depuis ce poste).
+
+
+## 76. 2026-12-14 — GTA : transfert CET, étape 4 (tests validés, remise à zéro démo, commit)
+
+````text
+Tous les tests visuels en local sur `http://localhost:3000/gta` sont validés (Forfait jours Maxime Durand, 39h Thomas Dubois, Freelance Manon Leroy et notification Verte dans « Mes échanges »).
+
+Exécute maintenant l'**ÉTAPE 4 finale** :
+
+1. **Remise à zéro propre des deux transferts de test sur Supabase** (exécute le script hors du bac à sable si le port 6543 est filtré dans la sandbox) pour que les profils de démonstration soient vierges :
+   - Supprime les lignes de test créées aujourd'hui dans `gta_transferts_cet` pour **Maxime Durand** et **Thomas Dubois**.
+   - Restaure leurs compteurs à leur valeur exacte avant le test :
+     - **Maxime Durand** : `solde_rtt` (et tranche `JDR` dans `gta_compteurs_repos`) remis à `8 j`, `solde_jours_cet` dans `gta_compteurs_cet` remis à `0 j`.
+     - **Thomas Dubois** : `solde_rtt` (et tranches `RTT` dans `gta_compteurs_repos`) remis à `9,8 j` (`4,8 j` Acquis N-1 + `5 j` En cours N), `solde_jours_cet` dans `gta_compteurs_cet` remis à `0 j`.
+   - Supprime uniquement les deux alertes de test « Transfert CET : +8 j » et « Transfert CET : +9,5 j » générées aujourd'hui dans la table d'alertes du Socle.
+
+2. **Journalisation & Git :**
+   - Ajoute l'entrée finale dans `HISTORIQUE_PROMPTS.md` (tests locaux validés + remise à zéro démo).
+   - Vérifie `git status`, `npx tsc --noEmit` et `npm run lint`.
+   - Stage uniquement les fichiers liés à cette fonctionnalité (`src/modules/gta/`, `supabase/migrations/0030_gta_transfert_cet.sql`, `README.md`, `HISTORIQUE_PROMPTS.md` — sans toucher à `.env.local`), crée un commit clair en français (`feat(gta): transfert automatique en 1 clic vers le CET et notification verte`) et exécute `git push origin main`.
+````
+
+**Résumé :** Tests locaux validés ; 0030 appliquée seule (le rejeu de `db:migrate` s'arrête sur 0023 Recrutement). Remise à zéro en base : transfert et alerte de test de Maxime Durand supprimés, JDR 2026 et `solde_rtt` à 8 j, CET à 0 j.
+Thomas Dubois déjà vierge (aucun transfert ni alerte en base, RTT 4,8 + 5 = 9,8 j, CET 0 j) ; commit `feat(gta)` du module GTA, de la migration 0030, du README et de l'historique, poussé sur `main`.
