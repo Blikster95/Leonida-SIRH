@@ -43,13 +43,17 @@ update public.recrutement_offres o
 insert into public.recrutement_offres
   (reference, intitule, code_service, lieu, type_contrat, missions, competences, statut, ouverte_cooptation,
    cooptation_ouverte_le, prime_eligible, poste_manager, id_manager)
-values
+-- WHERE NOT EXISTS plutôt que ON CONFLICT : voir 0023 (contrainte CHECK de 0026 vérifiée avant le conflit).
+select v.*
+  from (values
   ('OFF-2026-010', 'Responsable d''équipe commerciale', 'VENTES', 'Lyon', 'CDI',
    'Encadrer une équipe de 8 commerciaux.
 Fixer et suivre les objectifs de l''équipe.
 Développer les comptes stratégiques de la région.',
-   '{Management,Négociation,CRM,Stratégie}', 'PUBLIEE', true, now(), true, true, 1043)
-on conflict (reference) do nothing;
+   '{Management,Négociation,CRM,Stratégie}'::text[], 'PUBLIEE', true, now(), true, true, 1043)
+  ) as v (reference, intitule, code_service, lieu, type_contrat, missions, competences, statut, ouverte_cooptation,
+          cooptation_ouverte_le, prime_eligible, poste_manager, id_manager)
+ where not exists (select 1 from public.recrutement_offres o where o.reference = v.reference);
 
 -- ---------------------------------------------------------------------------------------------------
 -- Paramètres issus de la recette.

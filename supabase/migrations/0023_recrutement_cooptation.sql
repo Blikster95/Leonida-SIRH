@@ -238,15 +238,19 @@ revoke execute on function public.recrutement_anonymiser_cooptations() from publ
 -- ---------------------------------------------------------------------------------------------------
 -- Données de démonstration (une seule fois, par référence) : offres du Lot 2 en attendant son onglet.
 -- ---------------------------------------------------------------------------------------------------
+-- INSERT ... SELECT ... WHERE NOT EXISTS (et non ON CONFLICT) : PostgreSQL vérifie les contraintes CHECK
+-- avant le conflit, donc une offre déjà présente serait refusée par recrutement_offres_demande_ck (0026)
+-- lors d'une relance des migrations. Les casts de la 1re ligne typent les colonnes du VALUES.
 insert into public.recrutement_offres
   (reference, intitule, code_service, lieu, type_contrat, missions, competences, statut, ouverte_cooptation,
    cooptation_debut, cooptation_fin, cooptation_ouverte_le, prime_eligible, prime_montant_prevu)
-values
+select v.*
+  from (values
   ('OFF-2026-001', 'Développeur·se full-stack React / Node.js', 'IT', 'Paris', 'CDI',
    'Concevoir et faire évoluer les applications internes du SIRH.
 Participer aux rituels agiles de l''équipe produit.
 Garantir la qualité du code (revues, tests automatisés).',
-   '{React,Node.js,PostgreSQL,Agile}', 'PUBLIEE', true, null, null, now(), true, 1500),
+   '{React,Node.js,PostgreSQL,Agile}'::text[], 'PUBLIEE', true, null::date, null::date, now(), true, 1500::numeric),
   ('OFF-2026-002', 'Ingénieur·e DevOps', 'IT', 'Lyon', 'CDI',
    'Industrialiser les déploiements et la supervision.
 Administrer les environnements cloud.
@@ -282,7 +286,9 @@ Rédiger les contrats et avenants.',
   ('OFF-2026-009', 'Acheteur·se projets', 'ACHAT', 'Lille', 'CDI',
    'Consulter et sélectionner les fournisseurs.',
    '{Gestion fournisseurs,Négociation}', 'BROUILLON', false, null, null, null, false, null)
-on conflict (reference) do nothing;
+  ) as v (reference, intitule, code_service, lieu, type_contrat, missions, competences, statut, ouverte_cooptation,
+          cooptation_debut, cooptation_fin, cooptation_ouverte_le, prime_eligible, prime_montant_prevu)
+ where not exists (select 1 from public.recrutement_offres o where o.reference = v.reference);
 
 -- Une candidature directe existante, pour montrer la détection « déjà candidate » (L1-G08).
 insert into public.recrutement_candidatures (id_offre, nom, prenom, email, cle_nom, source, statut)

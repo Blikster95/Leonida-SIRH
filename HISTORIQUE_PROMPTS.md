@@ -2279,3 +2279,34 @@ Tu bosses uniquement dans ton dossier src/modules/recrutement/ (et tes migration
 
 **Résumé :** commit des corrections de recette, `git pull --rebase` sur les 10 commits GTA / ADP des collègues (seul conflit : ce journal, entrées renumérotées 77 à 85), tsc, lint et build validés.
 Push sur `main` (déploiement Vercel) ; aucun fichier hors `src/modules/recrutement/` et des migrations Recrutement modifié.
+
+
+## 87. 2026-12-14 — Migrations : relance rejouable de 0023 / 0024 et audit candidat recruté → ADP / GTA
+
+**Auteur :** Maxime
+
+````text
+Oui, tu as mon feu vert pour corriger `supabase/migrations/0023_recrutement_cooptation.sql` et `supabase/migrations/0024_recrutement_recette_lot1.sql` avec `INSERT ... SELECT ... WHERE NOT EXISTS`, puis lance `npm run db:migrate` jusqu'à la `0031`.
+
+Ensuite, fais un audit strictement en LECTURE SEULE (sans modifier de code applicatif) sur les migrations `0026` à `0031` et `src/modules/recrutement/` pour répondre précisément à ces 4 points en vue du test post-push d'Antoine :
+
+1. **Conversion `Recrutement finalisé` → Collaborateur (ADP) :**
+   - Que se passe-t-il exactement lorsqu'une candidature passe à l'étape `Proposition d'embauche` puis `Recrutement finalisé` dans le Kanban (`src/modules/recrutement/`) ?
+   - Y a-t-il une création automatique dans `public.collaborateurs` (et `adp_periodes_contrat`), un bouton dédié sur la fiche candidat, ou rien du tout ?
+   - Si une création existe, quelles valeurs par défaut sont renseignées pour : `matricule`, `service`, `poste`, `type_contrat`, `date_embauche` / `date_anciennete`, `id_manager`, `cycle_travail` / `temps_travail`, `solde_cp`, `solde_rtt`, `role`, `statut` ?
+
+2. **Compatibilité immédiate avec le module GTA :**
+   - Lorsqu'un candidat recruté est créé dans `public.collaborateurs` (ou via le flux prévu par Antoine), peut-il immédiatement ouvrir `/gta` sans erreur SQL/TypeScript (`cycle_travail` NULL, `solde_cp` NULL, `adp_periodes_contrat` vide, `date_anciennete` vide) ?
+   - Apparaît-il bien dans le « Planning de mon équipe » et l'Espace Expert du manager rattaché ?
+
+3. **Cas limites repérés sur l'interface :**
+   - Que se passe-t-il si on finalise une **candidature spontanée (sans offre)** ?
+   - Que se passe-t-il en cas de **doublon possible** (comme la carte `Inès Lefèvre` marquée « Doublon possible » dans l'onglet Candidatures) ?
+   - L'export CSV d'Antoine (qui utilise `;` en séparateur) a-t-il bien le BOM UTF-8 pour Excel ?
+
+4. **Checklist de recette post-push pour Antoine :**
+   - Donne-moi 4 ou 5 points concrets et rapides à tester sur `localhost:3000` (et à remonter à Antoine si un branchement ADP/GTA manque).
+````
+
+**Résumé :** seeds d'offres de `0023` et `0024` passés en `INSERT ... SELECT ... WHERE NOT EXISTS` (la contrainte CHECK `recrutement_offres_demande_ck` de 0026 bloquait la relance) ; `npm run db:migrate` passe de 0001 à 0031.
+Audit en lecture seule (aucun code applicatif modifié) : aucune conversion candidat → `collaborateurs` n'existe (hors périmètre, futur workflow `src/workflows/`).
