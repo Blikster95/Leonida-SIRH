@@ -2,35 +2,9 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { JourFerme } from "./calendrier";
-import type { Compensation, CycleTravail, JourFerie, RegleMajoration } from "./typesParametrage";
+import type { Compensation, JourFerie, RegleMajoration } from "./typesParametrage";
 
 type Requeteur = Pick<PoolClient, "query">;
-
-/** Cycles de travail, actifs d'abord. */
-export async function lireCycles(): Promise<CycleTravail[]> {
-  const { rows } = await db().query<{
-    id: number;
-    code: string;
-    libelle: string;
-    heures: string;
-    rtt: string;
-    forfait: boolean;
-    actif: boolean;
-  }>(
-    `select id, code, libelle, heures_hebdo as heures, rtt_annuels as rtt, est_forfait_jours as forfait, actif
-       from public.gta_cycles_travail
-      order by actif desc, est_forfait_jours, heures_hebdo, libelle`,
-  );
-  return rows.map((l) => ({
-    id: l.id,
-    code: l.code,
-    libelle: l.libelle,
-    heuresHebdo: Number(l.heures),
-    rttAnnuels: Number(l.rtt),
-    forfaitJours: l.forfait,
-    actif: l.actif,
-  }));
-}
 
 /** Tranches de majoration des heures supplémentaires, par taux croissant. */
 export async function lireMajorations(): Promise<RegleMajoration[]> {

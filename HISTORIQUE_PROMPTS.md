@@ -2521,3 +2521,68 @@ J'ai vérifié les écrans sur localhost:3000, tout fonctionne nickel. Tu peux c
 
 **Résumé :** nettoyage commité et poussé ; `Promise.all` sur un même client de transaction remplacés par des `await` successifs (même ordre) dans `gta/donnees/actions.ts`, `actionsCet.ts` et `repos.ts` (`synchroniserRepos`, `lireRepos`).
 `repos.ts` était la source de l'avertissement à l'affichage de `/gta` ; aucun changement de règle de gestion.
+
+
+## 96. 2026-12-15 — Paramétrage : nouveau module transverse (Entreprise, Cycles de travail, Organisation & ADP)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet, cartes verre dépoli, compatible mode clair/sombre) et les conventions techniques du dépôt (`db()` de `@/core/db`, `enTransaction`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), crée le nouveau module transverse **Paramétrage** (`src/modules/parametrage/`) et déplace-y la gestion des cycles de travail depuis le module GTA.
+
+### 1. Périmètre d'intervention et sécurité d'accès
+- **Fichiers autorisés :** `src/modules/parametrage/` (nouveau dossier), `src/app/(app)/parametrage/` (nouvelle route), `src/core/navigation/menu.ts` (ajout de l'entrée de menu `Paramétrage` réservée à `RH_ADMIN`), `src/modules/gta/` (uniquement pour retirer la section Cycles de travail de son onglet Paramétrage), `supabase/migrations/` et `HISTORIQUE_PROMPTS.md`.
+- **Interdiction absolue :** ne touche pas à `src/modules/administration-personnel/` ni à `src/modules/recrutement/`, et **ne supprime ni ne renomme la table SQL `public.gta_cycles_travail`** (car `collaborateurs.cycle_travail` et `adp_periodes_contrat` ont des clés étrangères qui pointent dessus).
+- **Contrôle d'accès strict (`RH_ADMIN` uniquement) :** l'entrée de menu `Paramétrage`, la page `/parametrage` (avec redirection automatique vers `/accueil` si le rôle n'est pas `RH_ADMIN`) et toutes les Server Actions du module doivent vérifier côté serveur que l'utilisateur connecté est `RH_ADMIN`.
+
+### 2. Migration SQL (`supabase/migrations/`)
+Vérifie le dernier numéro de migration existant (après `0033_...`) et crée une migration rejouable créant la table `public.parametrage_entreprise` :
+- Colonnes : `id` (`integer primary key default 1 check (id = 1)`), `raison_sociale` (`text not null`), `secteur_activite` (`text not null`), `code_naf` (`text not null`), `convention_collective` (`text not null`), `siren` (`varchar(9) not null`), `siret` (`varchar(14) not null`), `forme_juridique` (`text not null`), `adresse_siege` (`text not null`), `code_postal` (`varchar(10) not null`), `ville` (`text not null`), `effectif_cible_pme` (`text not null`), `updated_at` (`timestamptz not null default now()`).
+- Active le RLS (`enable row level security`) et applique `revoke all` comme sur les autres migrations du projet.
+- Pré-remplis la ligne unique (`id = 1`, `ON CONFLICT (id) DO NOTHING`) pour typer **Leonida** en PME du secteur **agroalimentaire** :
+  - `raison_sociale` : `'Leonida SAS'`
+  - `secteur_activite` : `'Industrie et distribution agroalimentaire'`
+  - `code_naf` : `'1089Z — Fabrication d''autres produits alimentaires n.c.a.'`
+  - `convention_collective` : `'IDCC 1513 — Activités de production des eaux embouteillées, boissons rafraîchissantes et bières / Agroalimentaire'`
+  - `siren` : `'894512370'`
+  - `siret` : `'89451237000018'`
+  - `forme_juridique` : `'SAS (Société par Actions Simplifiée)'`
+  - `adresse_siege` : `'14 Allée des Terroirs, Zone Agro-Logistique'`
+  - `code_postal` : `'69007'`
+  - `ville` : `'Lyon'`
+  - `effectif_cible_pme` : `'PME multi-services (30 à 250 salariés)'`
+
+### 3. Structure du module `src/modules/parametrage/` (3 sous-onglets `/parametrage?onglet=...`)
+Inspecte d'abord `src/modules/gta/composants/parametrage/` et `src/modules/gta/donnees/actionsParametrage.ts` pour reprendre exactement le fonctionnement et le style existants des cycles de travail :
+
+1. **Onglet 1 — Entreprise (`?onglet=entreprise`, actif par défaut) :**
+   - Affiche la fiche d'identité légale et sectorielle de l'entreprise (Raison sociale, Forme juridique, Secteur d'activité, Code NAF, Convention collective, SIREN, SIRET, Adresse du siège, Code postal, Ville, Typologie PME).
+   - Formulaire éditable réservé aux `RH_ADMIN` avec contrôles côté client et serveur (SIREN = 9 chiffres exacts, SIRET = 14 chiffres commençant par le SIREN, champs obligatoires non vides) et message de confirmation à l'enregistrement.
+
+2. **Onglet 2 — Cycles de travail (`?onglet=cycles`) :**
+   - Déplace ici l'intégralité de la gestion des cycles de travail depuis `src/modules/gta/` (liste des profils horaires `35H`, `39H`, `FORFAIT_JOURS` et éventuels cycles personnalisés type équipes postées agroalimentaires, création et édition du libellé, heures hebdomadaires, droits RTT annuels et option forfait jours) en lisant/écrivant dans `public.gta_cycles_travail` et en revalidant `/parametrage` et `/gta` après modification.
+   - Ajoute un encart discret indiquant que ces cycles s'appliquent automatiquement aux contrats ADP et aux compteurs GTA.
+
+3. **Onglet 3 — Organisation & ADP (`?onglet=organisation`, placeholder évolutif) :**
+   - Affiche une vue préparatoire propre et cohérente avec la charte Leonida annonçant les futurs sous-modules de paramétrage transversal (création/gestion des services, référentiel des postes, rattachement des équipes et règles de paie), sans logique métier complexe pour l'instant.
+
+### 4. Nettoyage dans `src/modules/gta/`
+- Dans l'onglet `Espace Paramétrage` de `src/modules/gta/`, retire le bloc « Cycles de travail » (et les actions/composants associés devenus inutiles dans `gta/`), tout en conservant intacts les blocs **Majoration des heures supplémentaires** et **Calendrier des jours fériés & ponts**.
+- Ajoute un petit lien discret en haut de l'Espace Paramétrage GTA : *« Les cycles de travail (35h, 39h, forfait jours) se gèrent désormais dans le module Paramétrage »* pointant vers `/parametrage?onglet=cycles`.
+
+### 5. Vérification & Journalisation
+- Applique la migration SQL (`npm run db:migrate`), vérifie `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Ne lance pas de navigateur automatique et ne fais pas de `git push` avant ma vérification visuelle sur `http://localhost:3000/parametrage`.
+````
+
+**Résumé :** nouveau module `src/modules/parametrage/` (route `/parametrage`, entrée de menu RH_ADMIN, `exigerRhAdmin` → `/accueil` sur la page et chaque action) avec 3 onglets : fiche Entreprise éditable (table `parametrage_entreprise`, migration `0034`, contrôles SIREN / SIRET client et serveur), Cycles de travail (sur `gta_cycles_travail`, revalide `/parametrage` et `/gta`), Organisation & ADP (vue préparatoire).
+GTA : bloc Cycles, action `enregistrerCycle`, lecture et types associés retirés de l'Espace Paramétrage, remplacés par un lien vers `/parametrage?onglet=cycles` ; Majorations et Jours fériés inchangés.
+
+
+## 97. 2026-12-15 — Paramétrage : CLAUDE.md, commit et push
+
+````text
+C'est vérifié sur localhost:3000, tout fonctionne parfaitement ! Mets à jour le tableau des modules dans CLAUDE.md pour y ajouter src/modules/parametrage/ (réservé RH_ADMIN), puis fais un git commit, git pull et git push origin main.
+````
+
+**Résumé :** `CLAUDE.md` : ligne Paramétrage (`src/modules/parametrage/`, route `/parametrage`, entrée de menu réservée à `RH_ADMIN`) ajoutée au tableau des modules.
+Module Paramétrage (entrées 96 et 97) commité, mis à jour depuis origin puis poussé sur `origin main`.

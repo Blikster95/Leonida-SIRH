@@ -32,6 +32,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | sous-onglets déclarés dans `menu.ts` |
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
+| Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 
 ## Base de données universelle (`employees`)
 

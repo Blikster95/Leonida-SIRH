@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { Building2, Clock, Network } from "lucide-react";
+
+export const ONGLETS = [
+  { cle: "entreprise", libelle: "Entreprise", icone: Building2 },
+  { cle: "cycles", libelle: "Cycles de travail", icone: Clock },
+  { cle: "organisation", libelle: "Organisation & ADP", icone: Network },
+] as const;
+export type CleOnglet = (typeof ONGLETS)[number]["cle"];
+
+/** Navigation interne du module : un lien par onglet, l'actif souligné du dégradé signature. */
+export function Onglets({ actif }: { actif: CleOnglet }) {
+  return (
+    <nav aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+      <ul className="flex min-w-max gap-1 border-b border-bord">
+        {ONGLETS.map(({ cle, libelle, icone: Icone }) => {
+          const estActif = cle === actif;
+          return (
+            <li key={cle}>
+              <Link
+                href={`/parametrage?onglet=${cle}`}
+                aria-current={estActif ? "page" : undefined}
+                className={`relative flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap ${
+                  estActif ? "font-medium text-texte" : "text-texte-2 hover:text-texte"
+                }`}
+              >
+                <Icone size={16} aria-hidden="true" />
+                {libelle}
+                {estActif && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-(image:--degrade)" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

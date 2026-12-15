@@ -5,7 +5,7 @@ import { db } from "@/core/db";
 import { exigerParametrage } from "./droits";
 import { estWeekEnd, formaterDate, joursFeries, numeroJour } from "./calendrier";
 import { formaterNombre, type EtatAction } from "./types";
-import { ANNEES, BORNES, CODE_CYCLE, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation } from "./typesParametrage";
+import { ANNEES, BORNES, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation } from "./typesParametrage";
 import { idPositif } from "@/core/outils";
 
 /*
@@ -27,53 +27,7 @@ function controlerLibelle(libelle: string, quoi: string): string | null {
   return libelle.length < min || libelle.length > max ? `${quoi} doit compter entre ${min} et ${max} caractères.` : null;
 }
 
-/* ---------- Cycles de travail ---------- */
-
-/** Crée un cycle (sans `id`) ou modifie le cycle `id`. Le code n'est saisi qu'à la création. */
-export async function enregistrerCycle(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  await exigerParametrage();
-  const id = idPositif(f.get("id"));
-  const libelle = texte(f, "libelle");
-  const forfait = f.get("forfaitJours") === "on";
-  const heures = forfait ? 0 : nombre(f, "heuresHebdo");
-  const rtt = nombre(f, "rttAnnuels");
-  const actif = id === null || f.get("actif") === "on";
-
-  const erreurLibelle = controlerLibelle(libelle, "Le libellé");
-  if (erreurLibelle) return refus(erreurLibelle);
-  const h = BORNES.heuresHebdo;
-  if (!forfait && (!Number.isFinite(heures) || heures < h.min || heures > h.max || Math.round(heures * 100) !== heures * 100))
-    return refus(`Les heures hebdomadaires doivent être comprises entre ${h.min} et ${h.max} (deux décimales au plus).`);
-  const r = BORNES.rttAnnuels;
-  if (!Number.isFinite(rtt) || rtt < r.min || rtt > r.max || Math.round(rtt * 10) !== rtt * 10)
-    return refus(`Les RTT annuels doivent être compris entre ${r.min} et ${r.max} (une décimale au plus).`);
-
-  try {
-    if (id === null) {
-      const code = texte(f, "code").toUpperCase();
-      if (!CODE_CYCLE.test(code)) return refus("Le code compte 2 à 30 caractères : majuscules, chiffres ou « _ » (ex. 37H30).");
-      await db().query(
-        `insert into public.gta_cycles_travail (code, libelle, heures_hebdo, rtt_annuels, est_forfait_jours, actif)
-         values ($1, $2, $3, $4, $5, true)`,
-        [code, libelle, heures, rtt, forfait],
-      );
-    } else {
-      const { rowCount } = await db().query(
-        `update public.gta_cycles_travail
-            set libelle = $2, heures_hebdo = $3, rtt_annuels = $4, est_forfait_jours = $5, actif = $6
-          where id = $1`,
-        [id, libelle, heures, rtt, forfait, actif],
-      );
-      if (rowCount === 0) return refus("Ce cycle n'existe plus.");
-    }
-  } catch (e) {
-    if (estDoublon(e)) return refus("Ce code est déjà utilisé par un autre cycle.");
-    throw e;
-  }
-
-  revalidatePath(CHEMIN);
-  return ok(id === null ? `Cycle « ${libelle} » ajouté.` : `Cycle « ${libelle} » enregistré.`);
-}
+/* Les cycles de travail se gèrent désormais dans le module Paramétrage (`/parametrage?onglet=cycles`). */
 
 /* ---------- Majoration des heures supplémentaires ---------- */
 

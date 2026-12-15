@@ -1,15 +1,14 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { Clock, Pencil, Plus, X } from "lucide-react";
-import { enregistrerCycle } from "../../donnees/actionsParametrage";
-import { formaterNombre, type EtatAction } from "../../donnees/types";
-import { BORNES, type CycleTravail } from "../../donnees/typesParametrage";
-import { CarteVerre } from "../CarteVerre";
-import { surSoumission } from "../soumission";
+import { Clock, Info, Pencil, Plus, X } from "lucide-react";
+import { enregistrerCycle } from "../donnees/actions";
+import { BORNES, formaterNombre, type CycleTravail, type EtatAction } from "../donnees/types";
+import { CarteVerre } from "./CarteVerre";
+import { surSoumission } from "./soumission";
 import { BOUTON_ICONE, BOUTON_PRINCIPAL, BOUTON_SECONDAIRE, CHAMP, Retour, TitreBloc } from "./commun";
 
-/** Bloc 1 : régimes horaires en cartes, et formulaire d'ajout ou de modification. */
+/** Onglet Cycles de travail : régimes horaires en cartes, et formulaire d'ajout ou de modification. */
 export function Cycles({ cycles }: { cycles: CycleTravail[] }) {
   const id = useId();
   // null : ajout d'un cycle ; sinon cycle en cours de modification.
@@ -29,6 +28,11 @@ export function Cycles({ cycles }: { cycles: CycleTravail[] }) {
         titre="Cycles de travail"
         sousTitre="Régimes horaires de l'entreprise et droits RTT associés."
       />
+      <p className="mb-4 flex items-start gap-2 rounded-xl border border-bord bg-surface-2/50 px-3 py-2 text-xs text-texte-2">
+        <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+        Ces cycles s&apos;appliquent automatiquement aux contrats de l&apos;Administration du personnel et aux compteurs
+        de la GTA (RTT, jours de repos du forfait jours).
+      </p>
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <ul className="grid content-start gap-3 sm:grid-cols-2">
           {cycles.map((c) => (
