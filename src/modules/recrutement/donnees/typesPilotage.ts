@@ -116,25 +116,6 @@ export type DemandeDetail = DemandeResume & {
 };
 
 // ------------------------------------------------------------------------------------------------
-
-export const STATUTS_ANALYSE = ["DEMANDEE", "EN_COURS", "TERMINEE", "ANNULEE"] as const;
-export type StatutAnalyse = (typeof STATUTS_ANALYSE)[number];
-export const LIBELLES_STATUT_ANALYSE: Record<StatutAnalyse, string> = {
-  DEMANDEE: "Analyse demandée",
-  EN_COURS: "Analyse en cours",
-  TERMINEE: "Analyse terminée",
-  ANNULEE: "Analyse annulée",
-};
-export type AnalyseCompatibilite = {
-  id: number;
-  statut: StatutAnalyse;
-  demandeeLe: string;
-  demandeePar: string | null;
-  /** Rempli par le Lot 3 ; structure libre tant que le Lot 3 n'est pas livré. */
-  resultat: unknown;
-};
-
-// ------------------------------------------------------------------------------------------------
 // Processus et suivi manager.
 // ------------------------------------------------------------------------------------------------
 

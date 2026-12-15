@@ -14,11 +14,7 @@ import { DetailDemande } from "./DetailDemande";
 import { FormulaireDemande } from "./FormulaireDemande";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeActionAttendue, BadgeDemande, BadgePriorite, dateFr, Vide } from "./Statuts";
-
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
+import { idPositif } from "@/core/outils";
 
 const vierge = (idEquipe: number, codeService: string): SaisieDemande => ({
   intitule: "",
@@ -63,7 +59,7 @@ const depuis = (d: DemandeDetail): SaisieDemande => ({
  * réponse à un complément ou à un refus. Mobile d'abord.
  */
 export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
-  const idDemande = lireId(params.demande);
+  const idDemande = idPositif(params.demande);
   const nouvelle = params.nouvelle === "1";
   const modifier = params.statut === "modifier";
 

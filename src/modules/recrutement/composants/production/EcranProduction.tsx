@@ -43,15 +43,12 @@ import { ExportCooptations, FiltresCooptations } from "./OutilsListe";
 import { AccueilRh, OngletDemandes, OngletTableau } from "../pilotage/EspaceRh";
 import { OngletCandidaturesRh } from "../pilotage/OngletCandidaturesRh";
 import { OngletOffresRh } from "../pilotage/OngletOffresRh";
+import { idPositif } from "@/core/outils";
 
 const dateFr = (iso: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" }).format(new Date(iso));
 const dateHeureFr = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(iso));
 const nom = (p: { prenom: string; nom: string }) => `${p.prenom} ${nomPropre(p.nom)}`;
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
 
 /**
  * Écran production (profil recrutement, pensé d'abord pour le poste de travail) : accueil, demandes et processus,
@@ -109,8 +106,8 @@ export async function EcranProduction({
           <OngletOffresRh acces={acces} params={params} />
         ) : onglet === "candidatures" ? (
           <OngletCandidaturesRh acces={acces} params={params} />
-        ) : lireId(params.cooptation) ? (
-          <DetailCooptation acces={acces} id={lireId(params.cooptation)!} parametres={parametres} params={params} />
+        ) : idPositif(params.cooptation) ? (
+          <DetailCooptation acces={acces} id={idPositif(params.cooptation)!} parametres={parametres} params={params} />
         ) : (
           <ListeCooptations acces={acces} params={params} parametres={parametres} indicateurs={indicateurs} />
         )}

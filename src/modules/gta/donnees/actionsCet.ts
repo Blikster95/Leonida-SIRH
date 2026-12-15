@@ -1,10 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { PoolClient } from "pg";
-import { db } from "@/core/db";
+import { enTransaction } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { aujourdhuiParis } from "./eligibilite";
+import { aujourdhuiParis } from "@/core/outils";
 import { lireCumulTransfertsCet, lireProfilEligibilite, lireSoldes } from "./lecture";
 import { alerterTransfertCet } from "./notifications";
 import { calculerTransfertCet, type DetailTransfertCet } from "./reglesCet";
@@ -21,21 +20,6 @@ const CHEMIN = "/gta";
 
 /** Erreur métier : annule la transaction et s'affiche telle quelle. */
 class Refus extends Error {}
-
-async function enTransaction<T>(travail: (c: PoolClient) => Promise<T>): Promise<T> {
-  const client = await db().connect();
-  try {
-    await client.query("begin");
-    const r = await travail(client);
-    await client.query("commit");
-    return r;
-  } catch (e) {
-    await client.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
-}
 
 const centiemes = (n: number) => Math.round(n * 100) / 100;
 

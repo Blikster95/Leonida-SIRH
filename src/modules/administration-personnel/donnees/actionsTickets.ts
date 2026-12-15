@@ -2,7 +2,7 @@
 
 import type { PoolClient } from "pg";
 import { revalidatePath } from "next/cache";
-import { db } from "@/core/db";
+import { db, enTransaction } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
@@ -10,13 +10,10 @@ import { lireReferents, signatureValide } from "./documents";
 import { TAILLE_MAX_DOCUMENT, TAILLE_MORCEAU_DOCUMENT, erreurFichier, typeDocument } from "./reglesDocuments";
 import { CATEGORIES_TICKET, LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS, type ResultatTicket } from "./reglesTickets";
 import { lireAccesTicket } from "./tickets";
+import { idPositif } from "@/core/outils";
 
 type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 
-const entier = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
 const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max + 1);
 
 /** Une alerte ne doit jamais faire échouer l'action déjà enregistrée : l'échec est journalisé. */
@@ -34,21 +31,6 @@ const actualiser = (id?: number) => {
   revalidatePath(TICKETS);
   if (id) revalidatePath(`${TICKETS}/${id}`);
 };
-
-async function enTransaction<T>(travail: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await db().connect();
-  try {
-    await client.query("begin");
-    const r = await travail(client);
-    await client.query("commit");
-    return r;
-  } catch (e) {
-    await client.query("rollback");
-    throw e;
-  } finally {
-    client.release();
-  }
-}
 
 /* ---------- Pièce jointe : déclarée, envoyée par morceaux de 512 Kio, contrôlée, puis rattachée au message ---------- */
 
@@ -69,7 +51,7 @@ export async function commencerPieceTicket(nom_fichier: string, taille: number):
 
 export async function ajouterMorceauPieceTicket(f: FormData): Promise<Resultat> {
   const u = await exigerUtilisateur();
-  const id = entier(f.get("id"));
+  const id = idPositif(f.get("id"));
   const rang = Number(f.get("rang"));
   const morceau = f.get("morceau");
   if (!id || !Number.isSafeInteger(rang) || rang < 0 || !(morceau instanceof Blob)) return { ok: false, erreur: "Envoi du fichier invalide." };
@@ -89,7 +71,7 @@ export async function ajouterMorceauPieceTicket(f: FormData): Promise<Resultat> 
 /** Contrôle du fichier complet (taille exacte, 10 Mo, signature PDF / JPG / PNG) ; supprimé s'il est invalide. */
 export async function finaliserPieceTicket(id: number): Promise<Resultat> {
   const u = await exigerUtilisateur();
-  const idp = entier(id);
+  const idp = idPositif(id);
   if (!idp) return { ok: false, erreur: "Pièce jointe introuvable." };
   const { rows } = await db().query<{ type_mime: string; taille_octets: number; recu: string; debut: Buffer | null }>(
     `select x.type_mime, x.taille_octets,
@@ -116,7 +98,7 @@ export async function finaliserPieceTicket(id: number): Promise<Resultat> {
 
 export async function abandonnerPieceTicket(id: number): Promise<void> {
   const u = await exigerUtilisateur();
-  const idp = entier(id);
+  const idp = idPositif(id);
   if (idp) await db().query("delete from public.adp_tickets_pieces where id = $1 and depose_par = $2 and id_message is null", [idp, u.id]);
 }
 
@@ -133,7 +115,7 @@ async function rattacher(client: PoolClient, piece: number | null, message: numb
 /** Lecture d'un morceau de pièce jointe : toute personne ayant accès au ticket. */
 export async function lireMorceauPieceTicket(id: number, rang: number): Promise<Resultat<{ base64: string }>> {
   const u = await exigerUtilisateur();
-  const idp = entier(id);
+  const idp = idPositif(id);
   if (!idp || !Number.isSafeInteger(rang) || rang < 0) return { ok: false, erreur: "Pièce jointe introuvable." };
   const { rows } = await db().query<{ id_ticket: number; contenu: Buffer }>(
     `select m.id_ticket::int, k.contenu from public.adp_tickets_pieces x
@@ -162,7 +144,7 @@ export async function creerTicket(brut: { categorie: string; objet: string; mess
   if (objet.length > LONGUEUR_OBJET) return { ok: false, erreur: `L'objet ne peut pas dépasser ${LONGUEUR_OBJET} caractères.` };
   if (!corps) return { ok: false, erreur: "Saisissez le message détaillé." };
   if (corps.length > LONGUEUR_CORPS) return { ok: false, erreur: `Le message ne peut pas dépasser ${LONGUEUR_CORPS} caractères.` };
-  const piece = brut.piece === null ? null : entier(brut.piece);
+  const piece = brut.piece === null ? null : idPositif(brut.piece);
   const { rows: ref } = await db().query<{ rh: number | null; rrh: number | null }>(
     `select p.rh_referent_id as rh, p.rrh_referent_id as rrh from public.collaborateurs c
        left join lateral (select x.rh_referent_id, x.rrh_referent_id from public.adp_periodes_contrat x, (select (now() at time zone 'Europe/Paris')::date as jour) j
@@ -205,7 +187,7 @@ export async function creerTicket(brut: { categorie: string; objet: string; mess
  */
 export async function repondreTicket(id: number, message: string, piece: number | null): Promise<ResultatTicket> {
   const u = await exigerUtilisateur();
-  const idt = entier(id);
+  const idt = idPositif(id);
   if (!idt) return { ok: false, erreur: "Ticket introuvable." };
   const acces = await lireAccesTicket(u, idt);
   if (!acces) return { ok: false, erreur: "Ticket introuvable ou inaccessible." };
@@ -213,7 +195,7 @@ export async function repondreTicket(id: number, message: string, piece: number 
   const corps = texte(message, LONGUEUR_CORPS);
   if (!corps) return { ok: false, erreur: "Saisissez votre réponse." };
   if (corps.length > LONGUEUR_CORPS) return { ok: false, erreur: `La réponse ne peut pas dépasser ${LONGUEUR_CORPS} caractères.` };
-  const idPiece = piece === null ? null : entier(piece);
+  const idPiece = piece === null ? null : idPositif(piece);
   const salarie = acces.role === "SALARIE";
   const ok = await enTransaction(async (client) => {
     const { rowCount } = await client.query(
@@ -250,7 +232,7 @@ export async function repondreTicket(id: number, message: string, piece: number 
 /** Clôture par le salarié demandeur ou le service RH (référent ou RH_ADMIN) : statut « Clôturé » et date de clôture. */
 export async function cloturerTicket(id: number): Promise<ResultatTicket> {
   const u = await exigerUtilisateur();
-  const idt = entier(id);
+  const idt = idPositif(id);
   if (!idt) return { ok: false, erreur: "Ticket introuvable." };
   if (!(await lireAccesTicket(u, idt))) return { ok: false, erreur: "Ticket introuvable ou inaccessible." };
   const { rowCount } = await db().query(

@@ -15,6 +15,7 @@ import {
   type Processus,
   type StatutDemande,
 } from "./typesPilotage";
+import { DATE_ISO, idPositif } from "@/core/outils";
 
 /*
  * Lectures des demandes de recrutement et des processus (L2-B, L2-M, L2-D). Le périmètre est toujours
@@ -58,15 +59,9 @@ function versResume(l: Ligne, seuil: number): DemandeResume {
   };
 }
 
-const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-
 export const lireFiltresDemandes = (p: { service?: string; manager?: string; statut?: string; priorite?: string; du?: string; au?: string }): FiltresDemandes => ({
   service: p.service && /^[A-Z]{2,10}$/.test(p.service) ? p.service : null,
-  manager: lireId(p.manager),
+  manager: idPositif(p.manager),
   statut: (STATUTS_DEMANDE as readonly string[]).includes(p.statut ?? "") ? (p.statut as StatutDemande) : null,
   priorite: (PRIORITES as readonly string[]).includes(p.priorite ?? "") ? (p.priorite as Priorite) : null,
   du: DATE_ISO.test(p.du ?? "") ? p.du! : null,

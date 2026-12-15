@@ -8,9 +8,10 @@ import { exigerProduction, type AccesRecrutement } from "./droits";
 import { tracer } from "./historique";
 import { lienProduction } from "./liens";
 import { alerterOffreManager } from "./notificationsPilotage";
-import { echec, lireId, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
+import { echec, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import { LIBELLES_STATUT_OFFRE, TYPES_CONTRAT, type EtatAction, type StatutOffre } from "./types";
 import { LIBELLES_EXPERIENCE, PLATEFORMES_DIFFUSION, type NiveauExperience } from "./typesPilotage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Cycle de vie des offres (L2-O02) : Brouillon -> Publiée -> Suspendue -> Clôturée (une offre suspendue peut
@@ -61,7 +62,7 @@ async function verrouiller(c: PoolClient, id: number, a: AccesRecrutement): Prom
  */
 export async function creerOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const idDemande = texte(f, "idDemande") ? lireId(texte(f, "idDemande")) : null;
+  const idDemande = texte(f, "idDemande") ? idPositif(texte(f, "idDemande")) : null;
   const motif = texte(f, "exceptionMotif");
   const intituleLibre = texte(f, "intitule");
   if (!idDemande) {
@@ -130,7 +131,7 @@ export async function creerOffre(_p: EtatAction, f: FormData): Promise<EtatActio
 /** Fiche de l'offre (L2-O01) et canaux de diffusion (L2-O03). Une offre clôturée n'est plus modifiable. */
 export async function enregistrerFicheOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
+  const id = idPositif(texte(f, "idOffre"));
   const v = {
     intitule: texte(f, "intitule"),
     codeService: texte(f, "codeService"),
@@ -178,7 +179,7 @@ export async function enregistrerFicheOffre(_p: EtatAction, f: FormData): Promis
 /** Publier, suspendre, republier ou clôturer (motif obligatoire pour suspendre ou clôturer). */
 export async function changerCycleOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
+  const id = idPositif(texte(f, "idOffre"));
   const statut = texte(f, "statut") as StatutOffre;
   const commentaire = texte(f, "commentaire");
   if (!id || !(statut in TRANSITIONS)) return echec("Statut invalide.");

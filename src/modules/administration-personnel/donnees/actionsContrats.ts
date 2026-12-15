@@ -19,9 +19,9 @@ import {
   type ResultatContrat,
   type ValeursPeriode,
 } from "./reglesContrat";
+import { aujourdhuiParis } from "@/core/outils";
 
 const entier = (v: unknown) => (Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : null);
-const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 /** Exécute une modification dans une transaction, synchronise le dossier du salarié et renvoie les périodes à jour. */
 async function transaction(
@@ -272,7 +272,7 @@ export async function embaucherCdi(idCollaborateur: number, idPeriode: number): 
     const p = rows[0];
     if (!p) return { erreur: "Cette période n'existe plus." };
     if (p.type_contrat === "CDI") return { erreur: "Ce contrat est déjà un CDI." };
-    const debut = p.date_fin ? ajouterJours(p.date_fin, 1) : aujourdhui() > p.date_debut ? aujourdhui() : p.date_debut;
+    const debut = p.date_fin ? ajouterJours(p.date_fin, 1) : aujourdhuiParis() > p.date_debut ? aujourdhuiParis() : p.date_debut;
     const id = await dupliquer(
       client,
       idc,

@@ -2501,3 +2501,13 @@ Vérifie ensuite npx tsc --noEmit et npm run lint.
 
 **Résumé :** `raccourcis.ts` : catalogue porté à 10 choix (Collaborateur), 13 (Manager) et 18 (RH / Admin) — Mon planning, Mes documents, Organigramme, Infos utiles GTA, Paramétrage GTA, Dossiers personnels… ; l'Annuaire n'est pas proposé au Collaborateur (la page le renvoie vers « Mon dossier »).
 `BandeauRaccourcis.tsx` suit l'ordre de la sélection (défaut Manager dans l'ordre demandé, Annuaire en 5e) ; `PageTableauBord.tsx` : compteur renommé « Alertes & messages non lus ».
+
+
+## 94. 2026-12-15 — Audit de nettoyage : code mort et helpers partagés (src/core, src/modules)
+
+````text
+Fais un audit de nettoyage sur src/core/ et src/modules/ : identifie et supprime les composants, fonctions utilitaires, types et imports inutilisés. Factorise les appels Supabase et helpers dupliqués entre GTA, ADP et Recrutement sans modifier aucune fonctionnalité ni règle métier. Vérifie ensuite avec npx tsc --noEmit et npm run lint.
+````
+
+**Résumé :** code mort supprimé (`compterMailsNonLus`, `LIBELLES_MODULE`, `lireDroitsRepos`, action `ajouterDocument` jamais branchée, `CandidatureResume`, types d'analyse de compatibilité, `DATE_ISO` / `Resultat` / import `TYPES_DOCUMENT` inutilisés) ; nouveaux helpers `enTransaction` (`@/core/db`) et `@/core/outils` (`aujourdhuiParis`, `idPositif`, `DATE_ISO`).
+Ils remplacent 5 enrobages de transaction et une vingtaine de copies de helpers dans GTA, ADP, Recrutement et alertes (46 fichiers, −207 lignes) ; transactions à annulation anticipée et contrôles ADP stricts (`entier` sans conversion) conservés tels quels ; CLAUDE.md mis à jour.

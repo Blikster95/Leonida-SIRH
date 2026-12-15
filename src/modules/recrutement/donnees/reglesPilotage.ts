@@ -4,6 +4,7 @@
  */
 import { TYPES_CONTRAT } from "./types";
 import { MOTIFS_DEMANDE, NIVEAUX_EXPERIENCE, PRIORITES, type ChampDemande, type SaisieDemande } from "./typesPilotage";
+import { aujourdhuiParis } from "@/core/outils";
 
 export const MAX_INTITULE = 150;
 export const MAX_LONG = 4000;
@@ -29,8 +30,6 @@ export const CHAMPS_DEMANDE: ChampDemande[] = [
   "justification",
   "informations",
 ];
-
-const aujourdhui = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 /**
  * Erreur d'un champ, ou `null`. `envoi` : contrôles complets de l'envoi aux RH ; sinon (brouillon) seuls
@@ -68,7 +67,7 @@ export function verifierChampDemande(c: ChampDemande, s: SaisieDemande, envoi: b
     case "datePrisePoste":
       if (!s.datePrisePoste) return requis("", "Indiquez la date de prise de poste souhaitée.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(s.datePrisePoste)) return "Date invalide.";
-      return envoi && s.datePrisePoste < aujourdhui() ? "La date de prise de poste ne peut pas être passée." : null;
+      return envoi && s.datePrisePoste < aujourdhuiParis() ? "La date de prise de poste ne peut pas être passée." : null;
     case "missions":
       return requis(s.missions, "Décrivez les missions du poste.") ?? (s.missions.length > MAX_LONG ? `Missions limitées à ${MAX_LONG} caractères.` : null);
     case "competences":

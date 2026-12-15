@@ -1,7 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 
 const global_ = globalThis as unknown as { pool?: Pool };
 
@@ -38,4 +38,23 @@ export function db(): Pool {
     global_.pool = pool;
   }
   return global_.pool;
+}
+
+/**
+ * Exécute `travail` dans une transaction : validée si `travail` aboutit, annulée s'il lève une erreur,
+ * qui est relancée telle quelle à l'appelant (qui garde sa propre gestion des refus et des messages).
+ */
+export async function enTransaction<T>(travail: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await db().connect();
+  try {
+    await client.query("begin");
+    const r = await travail(client);
+    await client.query("commit");
+    return r;
+  } catch (e) {
+    await client.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }

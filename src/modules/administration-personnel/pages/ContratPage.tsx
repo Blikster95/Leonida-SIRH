@@ -13,7 +13,7 @@ import {
   lireSalarieContrat,
 } from "../donnees/contrats";
 import { lireEquipe } from "../donnees/equipe";
-import { aujourdhuiParis } from "../donnees/reglesContrat";
+import { aujourdhuiParis } from "@/core/outils";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[] }> };
 

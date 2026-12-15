@@ -8,7 +8,9 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`). Ne dépend d'aucun module.
+  Helpers partagés : `enTransaction` (`@/core/db`, begin / commit / rollback / release) et, dans `@/core/outils`
+  (purs, serveur et client), `aujourdhuiParis`, `idPositif`, `DATE_ISO`. Les réutiliser plutôt que les recopier dans un module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.
   Son `index.ts` est sa seule porte d'entrée.
 - `src/workflows/` : flux explicites reliant deux modules, via leurs `index.ts`.

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CalendarClock, Hourglass } from "lucide-react";
 import { compterJoursOuvres, formaterDate, versFermetures, type Fermetures, type JourFerme } from "../donnees/calendrier";
-import { aujourdhuiParis } from "../donnees/eligibilite";
+import { aujourdhuiParis } from "@/core/outils";
 import { PLAFOND_ANNUEL_CET, type TransfertCet as EtatTransfert } from "../donnees/reglesCet";
 import type { EtatRepos } from "../donnees/repos";
 import { formaterNombre, type Demande, type Soldes, type TypeDemande } from "../donnees/types";

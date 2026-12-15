@@ -1,7 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
-import { db } from "@/core/db";
-import { aujourdhuiParis } from "./eligibilite";
+import { db, enTransaction } from "@/core/db";
+import { aujourdhuiParis } from "@/core/outils";
 import {
   calculerDroits,
   trancheCourante,
@@ -141,17 +141,7 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
 
 /** Synchronisation dans sa propre transaction (affichage des pages). */
 export async function synchroniserReposSeul(perimetre: Perimetre = {}): Promise<void> {
-  const client = await db().connect();
-  try {
-    await client.query("begin");
-    await synchroniserRepos(client, perimetre);
-    await client.query("commit");
-  } catch (e) {
-    await client.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
+  await enTransaction((client) => synchroniserRepos(client, perimetre));
 }
 
 type LigneTranche = { compteur: CompteurRepos; debut: string; fin: string; expire: string; solde: number };
@@ -275,21 +265,4 @@ export async function lireRepos(id: number, q: Requeteur = db()): Promise<EtatRe
     tranches: affichees,
     droits: cycle !== null || affichees.some((t) => t.solde > 0),
   };
-}
-
-/** Salariés du lot ayant des droits RTT / JDR (cycle à RTT / JDR, ou reliquat positif). */
-export async function lireDroitsRepos(ids: number[], q: Requeteur = db()): Promise<Set<number>> {
-  if (ids.length === 0) return new Set();
-  const { rows } = await q.query<{ id: number }>(
-    `select c.id_collaborateur as id
-       from public.collaborateurs c
-       left join public.gta_cycles_travail g on g.code = c.cycle_travail
-      where c.id_collaborateur = any ($1::int[])
-        and (coalesce(g.rtt_annuels, 0) > 0
-             or exists (select 1 from public.gta_compteurs_repos r
-                         where r.id_collaborateur = c.id_collaborateur and r.perdu is null
-                           and r.acquis + r.ajustement - r.consomme > 0))`,
-    [ids],
-  );
-  return new Set(rows.map((r) => r.id));
 }

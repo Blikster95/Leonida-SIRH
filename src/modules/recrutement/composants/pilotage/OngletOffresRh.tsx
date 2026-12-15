@@ -12,15 +12,11 @@ import { BOUTON_PRINCIPAL } from "../production/FormAction";
 import { CreerOffre, CycleOffre, FicheOffre } from "./ActionsOffreRh";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeOffre, Carte, dateFr, dateHeureFr, Vide } from "./Statuts";
-
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
+import { idPositif } from "@/core/outils";
 
 /** Onglet Offres (L2-O01 à O03) : liste, création, fiche, cycle de vie, cooptation (Lot 1), diffusion. */
 export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
-  const idOffre = lireId(params.offre);
+  const idOffre = idPositif(params.offre);
   const statut = (STATUTS_OFFRE as readonly string[]).includes(params.statut ?? "") ? (params.statut as StatutOffre) : null;
   const nouvelle = params.nouvelle === "1";
   const [offres, demandesSansOffre] = await Promise.all([lireOffresFiches(acces.idPortefeuille, statut), lireDemandesSansOffre()]);
@@ -98,7 +94,7 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
       <section aria-label="Détail de l’offre" className="space-y-5">
         {nouvelle ? (
           <Carte titre="Créer une offre" id="titre-creer-offre">
-            <CreerOffre demandes={demandesSansOffre} idDemande={lireId(params.demande)} />
+            <CreerOffre demandes={demandesSansOffre} idDemande={idPositif(params.demande)} />
           </Carte>
         ) : o ? (
           <DetailOffre acces={acces} o={o} />

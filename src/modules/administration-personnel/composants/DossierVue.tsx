@@ -7,10 +7,11 @@ import { CycleTravail } from "./CycleTravail";
 import { Remuneration } from "./Remuneration";
 import { ANNUAIRE } from "../donnees/chemins";
 import { formaterDate, formaterJours } from "../donnees/formats";
-import { ancienneteDecimale, aujourdhuiParis, libelleAge } from "../donnees/reglesContrat";
+import { ancienneteDecimale, libelleAge } from "../donnees/reglesContrat";
 import type { Equipe } from "../donnees/reglesEquipe";
 import type { Dossier } from "../donnees/types";
 import { ModaleEquipe } from "./ModaleEquipe";
+import { aujourdhuiParis } from "@/core/outils";
 
 function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (

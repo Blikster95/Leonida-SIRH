@@ -1,7 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { aujourdhuiParis } from "./reglesContrat";
+import { aujourdhuiParis } from "@/core/outils";
 import { CONJOINT, type PeriodeProtection } from "./reglesProtection";
 
 export type SalarieProtection = { id_collaborateur: number; nom: string; prenom: string; date_embauche: string; date_sortie: string | null };

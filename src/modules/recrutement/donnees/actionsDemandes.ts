@@ -12,7 +12,7 @@ import { lireEquipesDemande } from "./perimetre";
 import { lirePiecesJointes } from "./fichier";
 import { compterPiecesJointes, insererPiecesJointes } from "./piecesJointes";
 import { verifierDemande } from "./reglesPilotage";
-import { echec, lireId, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
+import { echec, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import type { EtatAction } from "./types";
 import {
   LIBELLES_STATUT_DEMANDE,
@@ -22,6 +22,7 @@ import {
   type SaisieDemande,
   type StatutDemande,
 } from "./typesPilotage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Actions des demandes de recrutement (L2-B, L2-D). Chaque action relit l'identité, le rôle et le périmètre
@@ -78,7 +79,7 @@ const lireSaisie = (f: FormData): SaisieDemande => ({
 export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData): Promise<EtatFormulaireDemande> {
   const a = await lireAcces();
   if (!a.manager && !a.production) return echec("Seuls les managers et l’équipe recrutement peuvent créer une demande.");
-  const id = texte(f, "id") ? lireId(texte(f, "id")) : null;
+  const id = texte(f, "id") ? idPositif(texte(f, "id")) : null;
   const envoi = texte(f, "operation") === "envoyer";
   const reponse = texte(f, "reponse");
   const s = lireSaisie(f);
@@ -93,7 +94,7 @@ export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData)
   // Équipe : seulement dans le périmètre (tous les managers pour le profil recrutement). Le service est toujours
   // celui de l'équipe choisie, jamais une valeur libre du navigateur (recette P-36).
   const equipes = await lireEquipesDemande(a.utilisateur.id, a.production);
-  const idEquipe = s.idManagerEquipe ? lireId(s.idManagerEquipe) : a.manager ? a.utilisateur.id : null;
+  const idEquipe = s.idManagerEquipe ? idPositif(s.idManagerEquipe) : a.manager ? a.utilisateur.id : null;
   if (s.idManagerEquipe && !equipes.some((e) => e.id === idEquipe))
     return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps: { idManagerEquipe: "Cette équipe n’est pas dans votre périmètre." } };
   if (!idEquipe) return { ok: false, erreur: "Certains champs sont à corriger.", erreursChamps: { idManagerEquipe: "Choisissez l’équipe concernée." } };
@@ -211,7 +212,7 @@ export async function enregistrerDemande(_p: EtatFormulaireDemande, f: FormData)
  */
 export async function supprimerBrouillon(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   if (!id) return echec("Demande invalide.");
   const r = await transaction(async (c) => {
     const d = await verrouiller(c, id);
@@ -239,7 +240,7 @@ function verifierPortefeuille(d: DemandeVerrouillee, idPortefeuille: number | nu
 /** Prise en charge : la demande passe « en cours d'analyse RH » et revient au chargé qui la prend. */
 export async function prendreEnCharge(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   if (!id) return echec("Demande invalide.");
   const r = await transaction(async (c) => {
     const d = await verrouiller(c, id);
@@ -263,7 +264,7 @@ export async function prendreEnCharge(_p: EtatAction, f: FormData): Promise<Etat
  */
 export async function deciderDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   const decision = texte(f, "decision") as "VALIDER" | "REFUSER" | "COMPLEMENT" | "PROPOSER";
   const commentaire = texte(f, "commentaire");
   if (!id || !["VALIDER", "REFUSER", "COMPLEMENT", "PROPOSER"].includes(decision)) return echec("Décision invalide.");
@@ -319,8 +320,8 @@ export async function deciderDemande(_p: EtatAction, f: FormData): Promise<EtatA
 /** L2-D03 : affecte un chargé de recrutement (tout membre de l'équipe, sans restriction entre eux). */
 export async function affecterDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
-  const idCharge = lireId(texte(f, "idCharge"));
+  const id = idPositif(texte(f, "id"));
+  const idCharge = idPositif(texte(f, "idCharge"));
   if (!id || !idCharge) return echec("Choisissez un chargé de recrutement.");
   const equipe = await lireEquipe();
   if (!equipe.some((m) => m.id === idCharge)) return echec("Cette personne ne fait pas partie de l’équipe recrutement.");

@@ -110,11 +110,6 @@ export const EXPEDITEUR_AUTO = "Notification auto";
 export const BADGES_MODULE: Record<ModuleOrigine, string> = { ADP: "ADP", GTA: "GTA", RECRUTEMENT: "Recrutement" };
 
 export const LIBELLES_NIVEAU: Record<Niveau, string> = { ROUGE: "Rouge", ORANGE: "Orange", VERT: "Verte" };
-export const LIBELLES_MODULE: Record<ModuleOrigine, string> = {
-  ADP: "Administration du personnel",
-  GTA: "GTA",
-  RECRUTEMENT: "Recrutement",
-};
 
 /** Classes de couleur par niveau (pastille pleine). */
 export const COULEURS_NIVEAU: Record<Niveau, string> = {

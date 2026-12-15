@@ -12,20 +12,20 @@ import { lireParametres } from "./parametres";
 import { lireParametresPilotage } from "./parametresPilotage";
 import { cleNom } from "./regles";
 import { EMAIL } from "./reglesPilotage";
-import { echec, lireId, RefusMetier, texte, transaction } from "./transaction";
+import { echec, RefusMetier, texte, transaction } from "./transaction";
 import { LIBELLES_STATUT_CANDIDATURE, STATUTS_CANDIDATURE, estCloturee, type EtatAction, type StatutCandidature } from "./types";
 import {
   AVIS,
   LIBELLES_ENTRETIEN,
   LIBELLES_SOURCE,
   MODALITES,
-  TYPES_DOCUMENT,
   TYPES_ENTRETIEN,
   type Avis,
   type Modalite,
   type TypeDocument,
   type TypeEntretien,
 } from "./typesPilotage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Actions des candidatures (L2-C) : saisie manuelle avec détection de doublons non bloquante, fusion,
@@ -95,7 +95,7 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
   const linkedin = texte(f, "linkedin") || null;
   const source = texte(f, "source");
   const plateforme = texte(f, "plateforme") || null;
-  const idOffre = texte(f, "idOffre") ? lireId(texte(f, "idOffre")) : null;
+  const idOffre = texte(f, "idOffre") ? idPositif(texte(f, "idOffre")) : null;
   if (!prenom || !nom || prenom.length > 80 || nom.length > 80) return echec("Indiquez le prénom et le nom (80 caractères au maximum).");
   if (!EMAIL.test(email) || email.length > 200) return echec("Adresse e-mail invalide.");
   if (telephone && !/^[+\d][\d .-]{5,24}$/.test(telephone)) return echec("Numéro de téléphone invalide.");
@@ -167,8 +167,8 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
  */
 export async function fusionnerCandidatures(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const garder = lireId(texte(f, "garder"));
-  const doublon = lireId(texte(f, "doublon"));
+  const garder = idPositif(texte(f, "garder"));
+  const doublon = idPositif(texte(f, "doublon"));
   if (!garder || !doublon || garder === doublon) return echec("Choisissez deux candidatures différentes.");
   const r = await transaction(async (c) => {
     // Verrous toujours pris dans l'ordre des identifiants (pas d'interblocage entre deux fusions croisées).
@@ -204,7 +204,7 @@ const RANG = Object.fromEntries(STATUTS_CANDIDATURE.map((s, i) => [s, i])) as Re
 
 export async function changerEtape(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   const statut = texte(f, "statut") as StatutCandidature;
   const commentaire = texte(f, "commentaire");
   const motifCode = texte(f, "motifCode");
@@ -265,7 +265,7 @@ export async function changerEtape(_p: EtatAction, f: FormData): Promise<EtatAct
 
 export async function ajouterNote(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   const type = texte(f, "type") === "ECHANGE" ? "ECHANGE" : "COMMENTAIRE";
   const contenu = texte(f, "contenu");
   if (!id) return echec("Candidature invalide.");
@@ -282,29 +282,10 @@ export async function ajouterNote(_p: EtatAction, f: FormData): Promise<EtatActi
   return r;
 }
 
-export async function ajouterDocument(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
-  const type = texte(f, "type") as TypeDocument;
-  if (!id || !TYPES_DOCUMENT.includes(type)) return echec("Document invalide.");
-  const p = await lireParametres();
-  const { cv: doc, erreur } = await lireCv(f, p.cvTailleMaxKo, ["PDF", "DOCX"], "fichier", "Le document");
-  if (erreur) return echec(erreur);
-  if (!doc) return echec("Choisissez un fichier.");
-  const r = await transaction(async (c) => {
-    await verrouiller(c, id, a);
-    await enregistrerDocument(c, id, type, doc, a.utilisateur.id);
-    await toucher(c, id);
-    return { ok: true as const, message: `Document « ${doc.nom} » ajouté.` };
-  });
-  revalidatePath(CHEMIN);
-  return r;
-}
-
 /** Document (base64) : profil recrutement, ou manager du périmètre pour CV et lettre. Consultation tracée. */
 export async function lireDocument(idDocument: number): Promise<{ ok: true; nom: string; type: string; base64: string } | { ok: false; erreur: string }> {
   const a = await lireAcces();
-  const id = lireId(idDocument);
+  const id = idPositif(idDocument);
   if (!id) return { ok: false, erreur: "Document invalide." };
   const ok = await documentAutorise(id, a);
   if (!ok) return { ok: false, erreur: "Document introuvable ou non autorisé." };
@@ -324,14 +305,14 @@ const quandFr = (iso: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "
 
 export async function programmerEntretien(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   const type = texte(f, "type") as TypeEntretien;
   const date = texte(f, "date");
   const heure = texte(f, "heure");
   const duree = Number(texte(f, "duree") || 60);
   const modalite = texte(f, "modalite") as Modalite;
   const lieu = texte(f, "lieu");
-  const intervenants = [...new Set(f.getAll("intervenants").map((v) => lireId(String(v))).filter((v): v is number => !!v))];
+  const intervenants = [...new Set(f.getAll("intervenants").map((v) => idPositif(String(v))).filter((v): v is number => !!v))];
   if (!id || !TYPES_ENTRETIEN.includes(type) || !MODALITES.includes(modalite)) return echec("Entretien invalide.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)) return echec("Indiquez la date et l’heure de l’entretien.");
   if (!Number.isInteger(duree) || duree < 15 || duree > 480) return echec("Durée entre 15 et 480 minutes.");
@@ -382,7 +363,7 @@ export async function programmerEntretien(_p: EtatAction, f: FormData): Promise<
 /** Compte rendu et statut d'un entretien (réalisé, annulé). */
 export async function mettreAJourEntretien(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const idEntretien = lireId(texte(f, "idEntretien"));
+  const idEntretien = idPositif(texte(f, "idEntretien"));
   const statut = texte(f, "statut");
   const compteRendu = texte(f, "compteRendu");
   if (!idEntretien || !["PROGRAMME", "REALISE", "ANNULE"].includes(statut)) return echec("Entretien invalide.");
@@ -409,7 +390,7 @@ export async function mettreAJourEntretien(_p: EtatAction, f: FormData): Promise
  */
 export async function saisirAvis(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
-  const idEntretien = lireId(texte(f, "idEntretien"));
+  const idEntretien = idPositif(texte(f, "idEntretien"));
   const avis = texte(f, "avis") as Avis;
   const evaluation = texte(f, "evaluation");
   if (!idEntretien || !AVIS.includes(avis)) return echec("Choisissez un avis.");

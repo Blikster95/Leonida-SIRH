@@ -1,7 +1,6 @@
 import "server-only";
 import type { PoolClient } from "pg";
-import { db } from "@/core/db";
-import type { EtatAction } from "./types";
+import { enTransaction } from "@/core/db";
 
 /** Refus attendu (règle de gestion) : son message est montré tel quel. */
 export class RefusMetier extends Error {}
@@ -10,19 +9,12 @@ export const echec = (erreur: string): { ok: false; erreur: string } => ({ ok: f
 
 /** Exécute `travail` dans une transaction ; toute erreur inattendue est journalisée et renvoyée proprement. */
 export async function transaction<T>(travail: (c: PoolClient) => Promise<T>): Promise<T | { ok: false; erreur: string }> {
-  const client = await db().connect();
   try {
-    await client.query("begin");
-    const r = await travail(client);
-    await client.query("commit");
-    return r;
+    return await enTransaction(travail);
   } catch (e) {
-    await client.query("rollback").catch(() => {});
     if (e instanceof RefusMetier) return echec(e.message);
     console.error("Action Recrutement impossible :", e instanceof Error ? e.message : e);
     return echec("L’opération n’a pas pu être enregistrée. Réessayez dans un instant.");
-  } finally {
-    client.release();
   }
 }
 
@@ -38,9 +30,3 @@ export async function prochaineReference(c: PoolClient, prefixe: "DEM" | "OFF", 
 }
 
 export const texte = (f: FormData, cle: string) => String(f.get(cle) ?? "").trim();
-export const lireId = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-export const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
-export type Resultat = EtatAction;

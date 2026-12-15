@@ -5,8 +5,8 @@ import { db } from "@/core/db";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { libelleCycle } from "./libellesCycles";
 import type { CollaborateurResume } from "./types";
+import { aujourdhuiParis } from "@/core/outils";
 import {
-  aujourdhuiParis,
   POSTE_RH_REFERENT,
   POSTES_RRH,
   type CycleContrat,

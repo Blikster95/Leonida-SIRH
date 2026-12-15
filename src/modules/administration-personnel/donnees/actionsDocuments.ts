@@ -22,13 +22,10 @@ import {
   type CategorieDocument,
   type ResultatDocuments,
 } from "./reglesDocuments";
+import { idPositif } from "@/core/outils";
 
 type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 
-const entier = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
 const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max + 1);
 
 const actualiser = () => {
@@ -63,7 +60,7 @@ export async function commencerDocument(
   brut: { categorie: string; libelle_autre: string; nom_fichier: string; taille: number; message: string },
 ): Promise<Resultat<{ id: number }>> {
   const u = await exigerUtilisateur();
-  const m = entier(matricule);
+  const m = idPositif(matricule);
   if (!m || (espace === "RH" ? !accesContrats(u) : u.id !== m)) return { ok: false, erreur: "Dépôt non autorisé." };
   if (!brut || !(brut.categorie in CATEGORIES_DOCUMENT)) return { ok: false, erreur: "Choisissez la catégorie du document." };
   const libelle = brut.categorie === "AUTRE" ? texte(brut.libelle_autre, LONGUEUR_LIBELLE) : "";
@@ -94,7 +91,7 @@ export async function commencerDocument(
 /** Étape 2 : morceau suivant (dans l'ordre), par l'auteur du dépôt, sans jamais dépasser la taille déclarée. */
 export async function ajouterMorceauDocument(f: FormData): Promise<Resultat> {
   const u = await exigerUtilisateur();
-  const id = entier(f.get("id"));
+  const id = idPositif(f.get("id"));
   const rang = Number(f.get("rang"));
   const morceau = f.get("morceau");
   if (!id || !Number.isSafeInteger(rang) || rang < 0 || !(morceau instanceof Blob)) return { ok: false, erreur: "Envoi du fichier invalide." };
@@ -117,7 +114,7 @@ export async function ajouterMorceauDocument(f: FormData): Promise<Resultat> {
  */
 export async function finaliserDocument(id: number): Promise<ResultatDocuments> {
   const u = await exigerUtilisateur();
-  const idd = entier(id);
+  const idd = idPositif(id);
   if (!idd) return { ok: false, erreur: "Document introuvable." };
   const { rows } = await db().query<{ matricule: number; type_mime: string; taille_octets: number; recu: string; debut: Buffer | null; rh: boolean }>(
     `select d.matricule, d.type_mime, d.taille_octets,
@@ -168,14 +165,14 @@ export async function finaliserDocument(id: number): Promise<ResultatDocuments> 
 /** Abandon d'un dépôt en cours (erreur réseau, annulation). */
 export async function abandonnerDocument(id: number): Promise<void> {
   const u = await exigerUtilisateur();
-  const idd = entier(id);
+  const idd = idPositif(id);
   if (idd) await db().query("delete from public.adp_documents where id = $1 and depose_par = $2 and statut = 'TELEVERSEMENT'", [idd, u.id]);
 }
 
 /** Lecture d'un morceau (consultation / téléchargement) : le salarié concerné, le service RH et RH_ADMIN. */
 export async function lireMorceauDocument(id: number, rang: number): Promise<Resultat<{ base64: string }>> {
   const u = await exigerUtilisateur();
-  const idd = entier(id);
+  const idd = idPositif(id);
   if (!idd || !Number.isSafeInteger(rang) || rang < 0) return { ok: false, erreur: "Document introuvable." };
   const { rows } = await db().query<{ matricule: number; contenu: Buffer }>(
     `select d.matricule, k.contenu from public.adp_documents d
@@ -191,7 +188,7 @@ export async function lireMorceauDocument(id: number, rang: number): Promise<Res
 /** Suppression par le salarié de son propre document, tant qu'il n'est pas validé. */
 export async function supprimerDocument(id: number): Promise<ResultatDocuments> {
   const u = await exigerUtilisateur();
-  const idd = entier(id);
+  const idd = idPositif(id);
   if (!idd) return { ok: false, erreur: "Document introuvable." };
   const { rowCount } = await db().query(
     "delete from public.adp_documents where id = $1 and matricule = $2 and statut in ('EN_ATTENTE', 'REFUSE')",
@@ -209,7 +206,7 @@ export async function supprimerDocument(id: number): Promise<ResultatDocuments> 
 export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE", motif = ""): Promise<ResultatDocuments> {
   const u = await exigerUtilisateur();
   if (!accesContrats(u)) return { ok: false, erreur: "Action réservée au service RH." };
-  const idd = entier(id);
+  const idd = idPositif(id);
   if (!idd || (decision !== "VALIDE" && decision !== "REFUSE")) return { ok: false, erreur: "Document introuvable." };
   const raison = texte(motif, LONGUEUR_MESSAGE);
   if (decision === "REFUSE" && !raison) return { ok: false, erreur: "Saisissez le motif du refus." };

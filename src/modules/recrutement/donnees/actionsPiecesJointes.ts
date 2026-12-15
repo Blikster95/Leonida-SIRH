@@ -8,9 +8,10 @@ import { lirePiecesJointes } from "./fichier";
 import { tracer } from "./historique";
 import { lireParametresPilotage } from "./parametresPilotage";
 import { compterPiecesJointes, droitsPiecesJointes, insererPiecesJointes, OBJETS_PIECE_JOINTE, type ObjetPieceJointe } from "./piecesJointes";
-import { echec, lireId, RefusMetier, texte, transaction } from "./transaction";
+import { echec, RefusMetier, texte, transaction } from "./transaction";
 import type { EtatAction } from "./types";
 import { TYPES_DOCUMENT, type TypeDocument } from "./typesPilotage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Pièces jointes des demandes, offres et candidatures (recette Lot 2, évolution A) : ajout, consultation et
@@ -25,7 +26,7 @@ const lireObjet = (v: string): ObjetPieceJointe | null => ((OBJETS_PIECE_JOINTE 
 export async function ajouterPiecesJointes(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
   const objet = lireObjet(texte(f, "objet"));
-  const id = lireId(texte(f, "id"));
+  const id = idPositif(texte(f, "id"));
   if (!objet || !id) return echec("Pièce jointe invalide.");
   const droits = await droitsPiecesJointes(objet, id, a);
   if (!droits?.ajouter) return echec("Vous ne pouvez pas ajouter de pièce jointe ici.");
@@ -77,7 +78,7 @@ async function lirePiece(objet: ObjetPieceJointe, idPiece: number): Promise<Piec
 export async function supprimerPieceJointe(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
   const objet = lireObjet(texte(f, "objet"));
-  const idPiece = lireId(texte(f, "idPiece"));
+  const idPiece = idPositif(texte(f, "idPiece"));
   if (!objet || !idPiece) return echec("Pièce jointe invalide.");
   const piece = await lirePiece(objet, idPiece);
   if (!piece) return echec("Pièce jointe introuvable.");
@@ -101,7 +102,7 @@ export async function telechargerPieceJointe(
   objet: ObjetPieceJointe,
   idPiece: number,
 ): Promise<{ ok: true; nom: string; type: string; base64: string } | { ok: false; erreur: string }> {
-  if (!lireObjet(objet) || !lireId(idPiece)) return { ok: false, erreur: "Pièce jointe invalide." };
+  if (!lireObjet(objet) || !idPositif(idPiece)) return { ok: false, erreur: "Pièce jointe invalide." };
   if (objet === "CANDIDATURE") return lireDocument(idPiece);
   const a = await lireAcces();
   const piece = await lirePiece(objet, idPiece);

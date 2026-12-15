@@ -2,9 +2,10 @@
 
 import { db } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { aujourdhuiParis, eligibilite, favorisParDefaut } from "./eligibilite";
+import { eligibilite, favorisParDefaut } from "./eligibilite";
 import { lireProfilEligibilite } from "./lecture";
 import { TYPES_DEMANDE, type TypeDemande } from "./types";
+import { aujourdhuiParis } from "@/core/outils";
 
 /*
  * Motifs favoris du collaborateur connecté (`public.gta_favoris`). Sans ligne : favoris par défaut.

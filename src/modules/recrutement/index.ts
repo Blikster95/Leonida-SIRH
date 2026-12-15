@@ -6,7 +6,7 @@ export { default as AccueilRecrutement, metadata as metadataAccueilRecrutement }
  *   - types partagés et liens internes (offre, cooptation, demande, candidature) ;
  *   - recherche du module selon les droits (L2-N05), à brancher sur une future recherche globale du SIRH ;
  */
-export type { OffreProduction, CooptationProduction, CandidatureResume, StatutCooptation, StatutOffre, StatutCandidature } from "./donnees/types";
+export type { OffreProduction, CooptationProduction, StatutCooptation, StatutOffre, StatutCandidature } from "./donnees/types";
 export type { StatutDemande, ResultatRecherche } from "./donnees/typesPilotage";
 export { lienProduction as lienRecrutementProduction, lienSalarie as lienRecrutementSalarie } from "./donnees/liens";
 export { rechercherRecrutement } from "./donnees/recherche";

@@ -1,6 +1,6 @@
 import { nomPropre, service } from "@/core/auth/identite";
 import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
-import { aujourdhuiParis, eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
+import { eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
 import {
   disponible,
   lireCumulTransfertsCet,
@@ -20,6 +20,7 @@ import { consommation, Jauges, periodeEnCours } from "./Jauges";
 import { NouvelleDemande } from "./NouvelleDemande";
 import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur";
 import { ReleveGta, type CompteurReleve, type DonneesReleve } from "./ReleveGta";
+import { aujourdhuiParis } from "@/core/outils";
 
 const CYCLES: Record<string, string> = { "35H": "35H", "39H": "39H", FORFAIT_JOURS: "Forfait jours" };
 const JJMMAAAA = { day: "2-digit", month: "2-digit", year: "numeric" } as const;

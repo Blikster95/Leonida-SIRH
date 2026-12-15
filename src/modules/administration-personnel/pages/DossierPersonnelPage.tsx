@@ -7,7 +7,7 @@ import { lireDocuments } from "../donnees/documents";
 import { analyserId } from "../donnees/collaborateurs";
 import { exigerAccesContrats } from "../donnees/contrats";
 import { lireDossier, purgerDossiersExpires } from "../donnees/dossiers";
-import { aujourdhuiParis } from "../donnees/reglesContrat";
+import { aujourdhuiParis } from "@/core/outils";
 
 type Props = { params: Promise<{ id: string }> };
 

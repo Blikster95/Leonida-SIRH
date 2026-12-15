@@ -22,15 +22,11 @@ import { AjouterNote, ChangerEtape, CompteRenduEntretien, Fusionner, NouvelleCan
 import { ExportCsv } from "./ExportCsv";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeDoublon, BadgeEtape, BadgeRetard, Carte, dateFr, dateHeureFr, ICONES_ETAPE, Info, Vide } from "./Statuts";
-
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
+import { idPositif } from "@/core/outils";
 
 /** Onglet Candidatures (L2-C01 à C07) : espace unique, parcours en colonnes ou liste, fiche candidat. */
 export async function OngletCandidaturesRh({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
-  const idCandidature = lireId(params.candidature);
+  const idCandidature = idPositif(params.candidature);
   if (idCandidature) return <FicheCandidat acces={acces} id={idCandidature} params={params} />;
 
   const f = lireFiltresCandidatures(params);
@@ -263,7 +259,7 @@ function Liste({ lignes }: { lignes: CandidatureListe[] }) {
 async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; id: number; params: ParamsRecrutement }) {
   const [k, p] = await Promise.all([lireCandidatureRh(id, acces), lireParametresPilotage()]);
   const retour = (
-    <Link href={lienProduction({ onglet: "candidatures", offre: k?.idOffre ?? lireId(params.offre) })} className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm text-texte-2 hover:text-texte">
+    <Link href={lienProduction({ onglet: "candidatures", offre: k?.idOffre ?? idPositif(params.offre) })} className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm text-texte-2 hover:text-texte">
       <ArrowLeft size={16} aria-hidden="true" />
       Candidatures
     </Link>

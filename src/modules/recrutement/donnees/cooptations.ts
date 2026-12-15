@@ -12,8 +12,8 @@ import {
   type MaCooptation,
   type StatutCooptation,
 } from "./types";
+import { DATE_ISO } from "@/core/outils";
 
-const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const nomComplet = (prenom: string, nom: string) => `${prenom} ${nomPropre(nom)}`;
 /** Littéral SQL des statuts finaux (archive), tiré de la liste TypeScript. */
 const ARCHIVE_SQL = `(${STATUTS_ARCHIVE.map((s) => `'${s}'`).join(", ")})`;

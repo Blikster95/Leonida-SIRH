@@ -109,11 +109,6 @@ export const lireBoiteReception = cache(async (idDestinataire: number): Promise<
   return rows.map(versAlerte);
 });
 
-/** Mails internes non lus (hors notifications de module) : point rouge de la boîte mail et compteur latéral. */
-export async function compterMailsNonLus(idDestinataire: number): Promise<number> {
-  return (await lireBoiteReception(idDestinataire)).filter((a) => a.module === null && !a.lu).length;
-}
-
 /** Alertes en corbeille depuis moins de 30 jours. */
 export async function lireCorbeille(idDestinataire: number): Promise<Alerte[]> {
   await purgerCorbeille();

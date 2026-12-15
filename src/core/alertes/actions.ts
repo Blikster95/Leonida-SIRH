@@ -6,11 +6,9 @@ import { db } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { estLienInterne } from "./creer";
 import { aUnLienCible } from "./types";
+import { idPositif } from "@/core/outils";
 
-const lireEntier = (donnees: FormData, cle: string) => {
-  const n = Number(donnees.get(cle));
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
+const lireEntier = (donnees: FormData, cle: string) => idPositif(donnees.get(cle));
 const lireId = (donnees: FormData) => lireEntier(donnees, "id");
 
 /** Dossier de « Mes échanges » d'où part l'action (la boîte de réception n'a pas de paramètre `vue`). */

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
-import { db } from "@/core/db";
+import { enTransaction } from "@/core/db";
 import { exigerExpert } from "./droits";
 import { decrireVolume } from "./calendrier";
 import { alerterRefus, alerterRegularisation, alerterValidation, type DemandeNotifiee } from "./notifications";
@@ -18,6 +18,7 @@ import {
   type EtatAction,
   type TypeDemande,
 } from "./types";
+import { idPositif } from "@/core/outils";
 
 /*
  * Actions de l'Espace Expert, réservées aux managers et RH / Admin (`exigerExpert()`). Un manager n'agit que
@@ -29,26 +30,6 @@ const MAX_MOTIF = 500;
 
 /** Erreur métier : annule la transaction et s'affiche telle quelle. */
 class Refus extends Error {}
-
-const lireId = (f: FormData) => {
-  const n = Number(f.get("id"));
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-
-async function enTransaction<T>(travail: (c: PoolClient) => Promise<T>): Promise<T> {
-  const client = await db().connect();
-  try {
-    await client.query("begin");
-    const r = await travail(client);
-    await client.query("commit");
-    return r;
-  } catch (e) {
-    await client.query("rollback").catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
-}
 
 type LigneDemande = DemandeNotifiee & { idCollaborateur: number; statut: string };
 
@@ -93,7 +74,7 @@ const COMPTEURS_GTA: Partial<Record<TypeDemande, { table: string; colonne: strin
  */
 export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const { utilisateur: u, idManager } = await exigerExpert();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   if (!id) return { ok: false, erreur: "Demande invalide." };
 
   let d: LigneDemande;
@@ -164,7 +145,7 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
 /** Refuse une demande EN_ATTENTE avec un motif obligatoire, sans toucher aux soldes. Le demandeur est prévenu. */
 export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const { utilisateur: u, idManager } = await exigerExpert();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   const motif = String(f.get("motif") ?? "").trim();
   const justificatifRejete = f.get("justificatifRejete") === "on";
   if (!id) return { ok: false, erreur: "Demande invalide." };

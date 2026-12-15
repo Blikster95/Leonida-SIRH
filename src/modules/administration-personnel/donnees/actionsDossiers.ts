@@ -5,7 +5,7 @@ import { db } from "@/core/db";
 import { DOSSIERS_PERSONNELS } from "./chemins";
 import { exigerAccesContrats } from "./contrats";
 import { lireDossier } from "./dossiers";
-import { aujourdhuiParis } from "./reglesContrat";
+import { aujourdhuiParis } from "@/core/outils";
 import {
   CHAMPS_DOSSIER,
   erreurPersonne,

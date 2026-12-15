@@ -3,6 +3,7 @@ import { db } from "@/core/db";
 import type { AccesRecrutement } from "./droits";
 import { STATUTS_CANDIDATURE, STATUTS_OFFRE, TYPES_CONTRAT, type StatutCandidature, type StatutOffre, type TypeContrat } from "./types";
 import { SOURCES_CANDIDATURE, type FiltresTableau, type Indicateurs, type SourceCandidature } from "./typesPilotage";
+import { DATE_ISO, idPositif } from "@/core/outils";
 
 /*
  * Tableau de bord RH (L2-T01, L2-T02). Vision consolidée (responsable RH) ou portefeuille (chargé, quand
@@ -14,17 +15,11 @@ import { SOURCES_CANDIDATURE, type FiltresTableau, type Indicateurs, type Source
  *   - délai moyen : jours entre l'envoi de la demande (sinon la création de l'offre) et la finalisation.
  */
 
-const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-
 export const lireFiltresTableau = (p: { du?: string; au?: string; service?: string; charge?: string; statut?: string }, a: AccesRecrutement): FiltresTableau => ({
   du: DATE_ISO.test(p.du ?? "") ? p.du! : null,
   au: DATE_ISO.test(p.au ?? "") ? p.au! : null,
   service: p.service && /^[A-Z]{2,10}$/.test(p.service) ? p.service : null,
-  charge: a.idPortefeuille ?? lireId(p.charge),
+  charge: a.idPortefeuille ?? idPositif(p.charge),
   statut: (STATUTS_OFFRE as readonly string[]).includes(p.statut ?? "") ? (p.statut as StatutOffre) : null,
 });
 

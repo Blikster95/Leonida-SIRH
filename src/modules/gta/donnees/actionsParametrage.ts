@@ -6,6 +6,7 @@ import { exigerParametrage } from "./droits";
 import { estWeekEnd, formaterDate, joursFeries, numeroJour } from "./calendrier";
 import { formaterNombre, type EtatAction } from "./types";
 import { ANNEES, BORNES, CODE_CYCLE, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation } from "./typesParametrage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Actions de l'Espace Paramétrage, réservées aux RH / Admin : `exigerParametrage()` renvoie tout autre
@@ -16,10 +17,6 @@ const CHEMIN = "/gta";
 
 const texte = (f: FormData, cle: string) => String(f.get(cle) ?? "").trim();
 const nombre = (f: FormData, cle: string) => Number(texte(f, cle).replace(",", ".") || NaN);
-const lireId = (f: FormData) => {
-  const n = Number(f.get("id"));
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
 /** Violation d'unicité PostgreSQL (code ou date déjà enregistrés). */
 const estDoublon = (e: unknown) => typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
 const ok = (message: string): EtatAction => ({ ok: true, message, jeton: Date.now() });
@@ -35,7 +32,7 @@ function controlerLibelle(libelle: string, quoi: string): string | null {
 /** Crée un cycle (sans `id`) ou modifie le cycle `id`. Le code n'est saisi qu'à la création. */
 export async function enregistrerCycle(_p: EtatAction, f: FormData): Promise<EtatAction> {
   await exigerParametrage();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   const libelle = texte(f, "libelle");
   const forfait = f.get("forfaitJours") === "on";
   const heures = forfait ? 0 : nombre(f, "heuresHebdo");
@@ -83,7 +80,7 @@ export async function enregistrerCycle(_p: EtatAction, f: FormData): Promise<Eta
 /** Crée une tranche (sans `id`) ou modifie la tranche `id`. */
 export async function enregistrerMajoration(_p: EtatAction, f: FormData): Promise<EtatAction> {
   await exigerParametrage();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   const tranche = texte(f, "tranche");
   const taux = nombre(f, "taux");
   const compensation = texte(f, "compensation") as Compensation;
@@ -114,7 +111,7 @@ export async function enregistrerMajoration(_p: EtatAction, f: FormData): Promis
 
 export async function supprimerMajoration(f: FormData): Promise<void> {
   await exigerParametrage();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   if (id === null) return;
   await db().query("delete from public.gta_regles_majoration where id = $1", [id]);
   revalidatePath(CHEMIN);
@@ -157,7 +154,7 @@ export async function ajouterJourFerie(_p: EtatAction, f: FormData): Promise<Eta
 /** Supprime un jour ajouté. Les fériés légaux, imposés par la loi, ne se suppriment pas. */
 export async function supprimerJourFerie(f: FormData): Promise<void> {
   await exigerParametrage();
-  const id = lireId(f);
+  const id = idPositif(f.get("id"));
   if (id === null) return;
   const { rows } = await db().query<{ date: string }>("select date_ferie::text as date from public.gta_jours_feries where id = $1", [id]);
   const n = rows[0] ? numeroJour(rows[0].date) : null;

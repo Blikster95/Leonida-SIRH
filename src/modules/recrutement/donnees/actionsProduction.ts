@@ -17,6 +17,8 @@ import {
   type StatutCooptation,
   type StatutOffre,
 } from "./types";
+import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
+import { echec, RefusMetier, texte, transaction } from "./transaction";
 
 /*
  * Actions de l'écran production (profil recrutement). Chacune revérifie le profil et le périmètre
@@ -26,36 +28,6 @@ import {
 
 const CHEMIN = "/recrutement";
 const MAX_TEXTE = 2000;
-const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-const texte = (f: FormData, cle: string) => String(f.get(cle) ?? "").trim();
-const lireId = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-const aujourdhuiParis = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
-const echec = (erreur: string): EtatAction => ({ ok: false, erreur });
-
-/** Refus attendu (règle de gestion) : son message est montré tel quel. */
-class RefusMetier extends Error {}
-
-/** Exécute `travail` dans une transaction ; toute erreur inattendue est journalisée et renvoyée proprement. */
-async function transaction<T>(travail: (c: PoolClient) => Promise<T>): Promise<T | EtatAction> {
-  const client = await db().connect();
-  try {
-    await client.query("begin");
-    const r = await travail(client);
-    await client.query("commit");
-    return r;
-  } catch (e) {
-    await client.query("rollback").catch(() => {});
-    if (e instanceof RefusMetier) return echec(e.message);
-    console.error("Action Recrutement impossible :", e instanceof Error ? e.message : e);
-    return echec("L’opération n’a pas pu être enregistrée. Réessayez dans un instant.");
-  } finally {
-    client.release();
-  }
-}
 
 type OffreVerrouillee = {
   id: number;
@@ -124,7 +96,7 @@ const periode = (debut: string | null, fin: string | null) =>
 /** L1-G02 : ouvre une offre publiée à la cooptation, avec dates de début et de fin facultatives. */
 export async function ouvrirCooptation(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
+  const id = idPositif(texte(f, "idOffre"));
   const debut = texte(f, "debut") || null;
   const fin = texte(f, "fin") || null;
   if (!id) return echec("Offre invalide.");
@@ -160,7 +132,7 @@ export async function ouvrirCooptation(_p: EtatAction, f: FormData): Promise<Eta
 /** L1-G03 : retire l'offre de l'écran salarié ; les cooptations reçues restent consultables et traitables. */
 export async function retirerCooptation(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
+  const id = idPositif(texte(f, "idOffre"));
   if (!id) return echec("Offre invalide.");
   const r = await transaction(async (c) => {
     const o = await verrouillerOffre(c, id, a);
@@ -182,9 +154,9 @@ export async function retirerCooptation(_p: EtatAction, f: FormData): Promise<Et
  */
 export async function mettreAJourOffre(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idOffre"));
-  const idCharge = texte(f, "idCharge") ? lireId(texte(f, "idCharge")) : null;
-  const idManager = texte(f, "idManager") ? lireId(texte(f, "idManager")) : null;
+  const id = idPositif(texte(f, "idOffre"));
+  const idCharge = texte(f, "idCharge") ? idPositif(texte(f, "idCharge")) : null;
+  const idManager = texte(f, "idManager") ? idPositif(texte(f, "idManager")) : null;
   const posteManager = f.get("posteManager") === "on";
   if (!id || (texte(f, "idCharge") && !idCharge) || (texte(f, "idManager") && !idManager)) return echec("Informations invalides.");
 
@@ -241,7 +213,7 @@ const STATUT_CANDIDATURE: Record<StatutCooptation, string | null> = { RECUE: nul
  */
 export async function traiterCooptation(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idCooptation"));
+  const id = idPositif(texte(f, "idCooptation"));
   const statut = texte(f, "statut") as StatutCooptation;
   const commentaire = texte(f, "commentaire");
   const datePrisePoste = texte(f, "datePrisePoste") || null;
@@ -315,7 +287,7 @@ export async function traiterCooptation(_p: EtatAction, f: FormData): Promise<Et
 /** L1-G07 : crée la candidature (Lot 2) liée à la cooptation et au salarié à l'origine ; statut « Étudiée ». */
 export async function transformerEnCandidature(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await exigerProduction();
-  const id = lireId(texte(f, "idCooptation"));
+  const id = idPositif(texte(f, "idCooptation"));
   if (!id) return echec("Cooptation invalide.");
   const r = await transaction(async (c) => {
     const k = await verrouillerCooptation(c, id, a);
@@ -351,7 +323,7 @@ export async function transformerEnCandidature(_p: EtatAction, f: FormData): Pro
 export async function exporterCooptations(f: FiltresCooptations): Promise<{ ok: true; lignes: LigneExport[] } | { ok: false; erreur: string }> {
   const a = await exigerProduction();
   const filtres: FiltresCooptations = {
-    offre: lireId(f?.offre),
+    offre: idPositif(f?.offre),
     statut: STATUTS_COOPTATION.includes(f?.statut as StatutCooptation) ? f.statut : null,
     du: DATE_ISO.test(f?.du ?? "") ? f.du : null,
     au: DATE_ISO.test(f?.au ?? "") ? f.au : null,
@@ -366,7 +338,7 @@ export async function exporterCooptations(f: FiltresCooptations): Promise<{ ok: 
 /** CV d'une cooptation (base64), consultation sensible tracée. */
 export async function lireCvCooptation(idCooptation: number): Promise<{ ok: true; nom: string; type: string; base64: string } | { ok: false; erreur: string }> {
   const a = await exigerProduction();
-  const id = lireId(idCooptation);
+  const id = idPositif(idCooptation);
   if (!id) return { ok: false, erreur: "Cooptation invalide." };
   const { rows } = await db().query<{ nom: string; type: string; contenu: Buffer }>(
     `select v.nom_fichier as nom, v.type_mime as type, v.contenu

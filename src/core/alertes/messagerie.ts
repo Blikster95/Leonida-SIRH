@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { JOURS_CORBEILLE, TAILLE_MAX_PJ, TAILLE_MORCEAU, formaterTaille } from "./types";
+import { idPositif } from "@/core/outils";
 
 export type EtatEnvoi = { erreur: string } | null;
 type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -13,11 +14,7 @@ const MAX_DESTINATAIRES = 100;
 /** Pièces jointes de brouillons (non envoyées) en attente, tous brouillons confondus. */
 const MAX_EN_ATTENTE = 4 * TAILLE_MAX_PJ;
 
-const entier = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-const identifiants = (f: FormData, cle: string) => [...new Set(f.getAll(cle).map(entier).filter((n): n is number => n !== null))];
+const identifiants = (f: FormData, cle: string) => [...new Set(f.getAll(cle).map(idPositif).filter((n): n is number => n !== null))];
 
 /**
  * Envoie un vrai message interne (nouveau message ou réponse) : une ligne de boîte de réception par destinataire
@@ -132,7 +129,7 @@ export async function commencerPieceJointe(nom: string, type: string, taille: nu
 /** Ajoute le morceau suivant (dans l'ordre) d'une pièce jointe de brouillon de l'utilisateur. */
 export async function ajouterMorceauPieceJointe(f: FormData): Promise<Resultat> {
   const u = await exigerUtilisateur();
-  const id = entier(f.get("id"));
+  const id = idPositif(f.get("id"));
   const rang = Number(f.get("rang"));
   const morceau = f.get("morceau");
   if (!id || !Number.isSafeInteger(rang) || rang < 0 || !(morceau instanceof Blob)) return { ok: false, erreur: "Envoi du fichier invalide." };
@@ -154,7 +151,7 @@ export async function ajouterMorceauPieceJointe(f: FormData): Promise<Resultat> 
 /** Retire une pièce jointe d'un brouillon (jamais d'un message déjà envoyé). */
 export async function retirerPieceJointe(id: number): Promise<void> {
   const u = await exigerUtilisateur();
-  const n = entier(id);
+  const n = idPositif(id);
   if (!n) return;
   await db().query("delete from public.messages_pieces_jointes where id = $1 and id_proprietaire = $2 and id_envoi is null", [n, u.id]);
 }
@@ -165,7 +162,7 @@ export async function retirerPieceJointe(id: number): Promise<void> {
  */
 export async function lireMorceauPieceJointe(id: number, rang: number): Promise<Resultat<{ base64: string }>> {
   const u = await exigerUtilisateur();
-  const n = entier(id);
+  const n = idPositif(id);
   if (!n || !Number.isSafeInteger(rang) || rang < 0) return { ok: false, erreur: "Pièce jointe introuvable." };
   const { rows } = await db().query<{ contenu: Buffer }>(
     `select k.contenu

@@ -15,6 +15,7 @@ import {
   type NoteCandidature,
   type SourceCandidature,
 } from "./typesPilotage";
+import { idPositif } from "@/core/outils";
 
 /*
  * Lectures des candidatures (L2-C, L2-M06). Deux vues distinctes, jamais mélangées :
@@ -68,13 +69,8 @@ export type FiltresCandidatures = {
   filtre: "attente" | "doublons" | "cloturees" | null;
 };
 
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-
 export const lireFiltresCandidatures = (p: { offre?: string; etape?: string; source?: string; q?: string; filtre?: string }): FiltresCandidatures => ({
-  offre: lireId(p.offre),
+  offre: idPositif(p.offre),
   spontanees: p.offre === "spontanees",
   etape: (STATUTS_CANDIDATURE as readonly string[]).includes(p.etape ?? "") ? (p.etape as StatutCandidature) : null,
   source: (SOURCES_CANDIDATURE as readonly string[]).includes(p.source ?? "") ? (p.source as SourceCandidature) : null,

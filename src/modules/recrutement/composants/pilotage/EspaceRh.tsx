@@ -34,11 +34,8 @@ import { DetailDemande } from "./DetailDemande";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { ExportCsv } from "./ExportCsv";
 import { BadgeDemande, BadgeOffre, BadgePriorite, BadgeRetard, Carte, dateFr, Vide } from "./Statuts";
+import { idPositif } from "@/core/outils";
 
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
 const nomMembre = (m: { prenom: string; nom: string }) => `${m.prenom} ${m.nom.charAt(0)}${m.nom.slice(1).toLowerCase()}`;
 
 function Kpi({ libelle, valeur, icone: Icone, href }: { libelle: string; valeur: number | string; icone: typeof Inbox; href?: string }) {
@@ -153,7 +150,7 @@ export async function AccueilRh({ acces, indicateursCooptation }: { acces: Acces
 
 /** Onglet Demandes et processus (L2-D01 à D05). */
 export async function OngletDemandes({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
-  const idDemande = lireId(params.demande);
+  const idDemande = idPositif(params.demande);
   const p = await lireParametresPilotage();
   if (idDemande) {
     const [d, equipe] = await Promise.all([lireDemande(idDemande, acces, true), lireEquipe()]);

@@ -4,6 +4,7 @@
  * la Server Action `creerDemande`, qui recontrôle tout côté serveur.
  */
 import { CATEGORIES, MOTIF_PAR_DEFAUT, natureDe, TYPES_DEMANDE, type Nature, type TypeDemande } from "./types";
+import { aujourdhuiParis } from "@/core/outils";
 
 /**
  * Données de la table centrale utiles au filtrage : `type_contrat`, `date_anciennete` (date d'ancienneté ADP), solde CET réel
@@ -94,7 +95,6 @@ export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boo
 }
 
 /** Date du jour à Paris (« AAAA-MM-JJ »), référence du calcul d'ancienneté. */
-export const aujourdhuiParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 /**
  * Règles par ordre de priorité : motifs salariés des freelances et compteurs des stagiaires (grisés),

@@ -25,11 +25,7 @@ import {
   Info,
   Vide,
 } from "./Statuts";
-
-const lireId = (v?: string) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
+import { idPositif } from "@/core/outils";
 
 /** Bouton « Créer une demande de recrutement », visible depuis tous les onglets de l'espace manager (L2-N02). */
 export function BoutonCreerDemande() {
@@ -183,8 +179,8 @@ export async function AccueilManager({ acces }: { acces: AccesRecrutement }) {
  */
 export async function OngletMonEquipe({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
   const p = await lireParametresPilotage();
-  const idCandidature = lireId(params.candidature);
-  const idOffre = lireId(params.offre);
+  const idCandidature = idPositif(params.candidature);
+  const idOffre = idPositif(params.offre);
   const limite = p.accesManagerCandidatures === "LIMITE";
 
   if (idCandidature) {
@@ -339,7 +335,7 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
 
   // Tableau de bord du périmètre, filtrable par statut et par équipe (L2-M01).
   const filtre = params.statut === "action" || params.statut === "clotures" || params.statut === "tous" ? params.statut : "en-cours";
-  const equipe = lireId(params.manager);
+  const equipe = idPositif(params.manager);
   const [tous, equipes] = await Promise.all([
     lireProcessus({ perimetre, enCours: false, idManagerConnecte: acces.utilisateur.id }),
     db().query<{ id: number; prenom: string; nom: string }>(

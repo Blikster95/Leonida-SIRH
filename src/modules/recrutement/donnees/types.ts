@@ -200,18 +200,6 @@ export type EvenementHistorique = {
   creeLe: string;
 };
 
-export type CandidatureResume = {
-  id: number;
-  referenceOffre: string | null;
-  intituleOffre: string | null;
-  candidat: string;
-  source: string;
-  coopteur: string | null;
-  idCooptation: number | null;
-  statut: StatutCandidature;
-  creeLe: string;
-};
-
 /** Ligne de l'export Excel / CSV (L1-G10) : données utiles à une future prime, sans calcul. */
 export type LigneExport = {
   id: number;

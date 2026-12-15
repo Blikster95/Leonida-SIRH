@@ -6,6 +6,7 @@ import { exigerUtilisateur } from "@/core/auth/session";
 import { lireAcces } from "./droits";
 import { lireFichier } from "./fichier";
 import { justificatifPour, type ContenuJustificatif, type EtatAction, type TypeDemande, type TypeJustificatif } from "./types";
+import { idPositif } from "@/core/outils";
 
 /*
  * Justificatifs des demandes GTA (`public.gta_justificatifs`), toujours relus côté serveur avec contrôle d'accès :
@@ -15,15 +16,10 @@ import { justificatifPour, type ContenuJustificatif, type EtatAction, type TypeD
 
 const CHEMIN = "/gta";
 
-const lireId = (v: unknown) => {
-  const n = Number(v);
-  return Number.isSafeInteger(n) && n > 0 ? n : null;
-};
-
 /** Contenu d'un justificatif (base64), pour l'aperçu dans le navigateur. */
 export async function lireContenuJustificatif(idDemande: number): Promise<ContenuJustificatif> {
   const acces = await lireAcces();
-  const id = lireId(idDemande);
+  const id = idPositif(idDemande);
   if (!id) return { ok: false, erreur: "Demande invalide." };
   const { rows } = await db().query<{
     nom: string;
@@ -53,7 +49,7 @@ export async function lireContenuJustificatif(idDemande: number): Promise<Conten
 /** Remplace (ou ajoute) le justificatif d'une demande EN_ATTENTE du salarié connecté. */
 export async function remplacerJustificatif(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const u = await exigerUtilisateur();
-  const id = lireId(f.get("id"));
+  const id = idPositif(f.get("id"));
   if (!id) return { ok: false, erreur: "Demande invalide." };
   const { fichier, erreur } = await lireFichier(f);
   if (erreur) return { ok: false, erreur };

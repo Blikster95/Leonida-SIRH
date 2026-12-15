@@ -192,7 +192,6 @@ export function finEssaiRenouvelee(v: Parameters<typeof finEssaiPrevue>[0]): str
 }
 
 /** Date du jour (AAAA-MM-JJ) à Paris, calculée côté serveur pour un rendu identique serveur / navigateur. */
-export const aujourdhuiParis = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
 
 /**
  * Ancienneté en années décimales (2 décimales, virgule) : écart en jours entre la date d'ancienneté
