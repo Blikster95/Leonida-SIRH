@@ -15,6 +15,7 @@ import {
   type LigneFileDocuments,
   type OngletFile,
 } from "../donnees/reglesDocuments";
+import type { Choix } from "../donnees/reglesReferentiels";
 import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { Pagination } from "./Pagination";
@@ -41,7 +42,22 @@ const adresse = (onglet: OngletFile, page: number, tous: boolean) => {
  * File de validation paginée (10 lignes, comme l'Annuaire) : « En attente » (à traiter) et « Terminé » (validés et
  * refusés). « Consulter » déplie l'aperçu intégré sous la ligne.
  */
-export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }: { file: File; onglet: OngletFile; tous: boolean; admin: boolean; idConnecte: number }) {
+export function FileDocumentsSalaries({
+  file,
+  onglet,
+  tous,
+  admin,
+  idConnecte,
+  types,
+}: {
+  file: File;
+  onglet: OngletFile;
+  tous: boolean;
+  admin: boolean;
+  idConnecte: number;
+  /** Types de documents du Paramétrage (libellés). */
+  types: Choix[];
+}) {
   const router = useRouter();
   const [refus, setRefus] = useState<{ id: number; motif: string } | null>(null);
   const [apercu, setApercu] = useState<number | null>(null);
@@ -57,7 +73,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
       setErreur(null);
       setRefus(null);
       setApercu(null);
-      setInfo(`${libelleCategorie(d)} de ${d.prenom} ${nomPropre(d.nom)} : ${decision === "VALIDE" ? "validé" : "refusé"}, le salarié est notifié.`);
+      setInfo(`${libelleCategorie(d, types)} de ${d.prenom} ${nomPropre(d.nom)} : ${decision === "VALIDE" ? "validé" : "refusé"}, le salarié est notifié.`);
       router.refresh();
     });
 
@@ -153,7 +169,7 @@ export function FileDocumentsSalaries({ file, onglet, tous, admin, idConnecte }:
                     <span className="block font-medium">{d.prenom} {nomPropre(d.nom)}</span>
                     <span className="mt-1 inline-block xl:mt-0"><BadgeService code={d.code_service} /></span>
                     <span className="mt-2 block min-w-0 xl:mt-0">
-                      <span className="block">{libelleCategorie(d)}</span>
+                      <span className="block">{libelleCategorie(d, types)}</span>
                       <span className="block text-xs break-all text-texte-2">{d.nom_fichier}</span>
                     </span>
                     <span className="mt-1 block text-xs text-texte-2 tabular-nums xl:mt-0">

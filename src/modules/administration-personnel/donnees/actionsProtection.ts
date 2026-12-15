@@ -6,6 +6,7 @@ import { db } from "@/core/db";
 import { PROTECTION_SOCIALE } from "./chemins";
 import { exigerAccesContrats } from "./contrats";
 import { lirePeriodesProtection } from "./protection";
+import { lireReferentiels } from "./referentiels";
 import {
   CONJOINT,
   chevauchement,
@@ -59,6 +60,7 @@ export async function enregistrerProtection(idCollaborateur: number, idPeriode: 
   const u = await exigerAccesContrats();
   const id = entier(idCollaborateur);
   if (!id || (idPeriode !== null && !entier(idPeriode)) || typeof brut !== "object" || brut === null) return { ok: false, erreur: "Données invalides." };
+  const refs = await lireReferentiels();
   const v = normaliserProtection({
     date_debut: texte(brut.date_debut),
     date_fin: texte(brut.date_fin),
@@ -69,8 +71,20 @@ export async function enregistrerProtection(idCollaborateur: number, idPeriode: 
     prevoyance: texte(brut.prevoyance),
     formule_prevoyance: texte(brut.formule_prevoyance),
     ayants_droit: Array.isArray(brut.ayants_droit) ? brut.ayants_droit.slice(0, 30).map(texte) : [],
-  });
-  const champs = erreursProtection(v);
+  }, refs);
+  // Régimes et motifs : actifs dans le Paramétrage, ou inchangés sur la période modifiée.
+  const actuelle =
+    idPeriode === null
+      ? null
+      : ((
+          await db().query<{ motif_dispense: string; contrat_mutuelle: string; formule_prevoyance: string }>(
+            `select coalesce(motif_dispense, '') as motif_dispense, coalesce(contrat_mutuelle, '') as contrat_mutuelle,
+                    coalesce(formule_prevoyance, '') as formule_prevoyance
+               from public.adp_protection_periodes where id = $1 and id_collaborateur = $2`,
+            [idPeriode, id],
+          )
+        ).rows[0] ?? null);
+  const champs = erreursProtection(v, refs, actuelle);
   if (Object.keys(champs).length) return { ok: false, erreur: "Corrigez les champs signalés avant d'enregistrer.", champs };
 
   const client = await db().connect();

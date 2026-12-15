@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
-import { SERVICES, nomPropre, service as libelleService } from "@/core/auth/identite";
+import { nomPropre } from "@/core/auth/identite";
 import { db, enTransaction } from "@/core/db";
 import { exigerAccesContrats, synchroniserSalarie } from "./contrats";
 import { formaterEuros, normaliser } from "./formats";
+import { lireReferentiels, referentielsMigres } from "./referentiels";
+import { libelleDe } from "./reglesReferentiels";
 import { CATEGORIES, STATUTS, TYPES_CONTRAT, lireSalaire } from "./reglesContrat";
 import {
   CELLULE_MAX,
@@ -172,12 +174,17 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
   for (const s of salaries.values()) for (const id of [s.manager_id, s.rh_referent_id, s.rrh_referent_id]) if (id) idsCites.add(id);
   const personnes = await lirePersonnes(q, [...idsCites], [...emailsCites]);
 
-  const { rows: postes } = await q.query<{ code_service: string; intitule: string }>(
-    "select code_service, intitule from public.adp_postes",
+  // Référentiels du Paramétrage : un élément désactivé n'est accepté que s'il est déjà celui du salarié.
+  const migre = await referentielsMigres();
+  const refs = await lireReferentiels();
+  const { rows: postes } = await q.query<{ code_service: string; intitule: string; actif: boolean }>(
+    `select code_service, intitule, ${migre ? "actif" : "true as actif"} from public.adp_postes`,
   );
+  const sites = refs.sites;
   const { rows: cycles } = await q.query<{ code: string; actif: boolean }>("select code, actif from public.gta_cycles_travail");
 
-  const services = Object.entries(SERVICES).map(([code, s]) => [code, s.libelle] as [string, string]);
+  const services = refs.services.map((s) => [s.code, s.libelle] as [string, string]);
+  const libelleService = (code: string) => libelleDe(refs.services, code);
   const types = TYPES_CONTRAT.map((tc) => [tc] as [string]);
   const categories = Object.entries(CATEGORIES).map(([code, l]) => [code, l, l.split(" (")[0]] as [string, ...string[]]);
   const statuts = Object.entries(STATUTS).map(([code, l]) => [code, l] as [string, string]);
@@ -216,8 +223,10 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
       switch (c) {
         case "service": {
           const code = trouver(v, services);
-          if (code) nouvelles.service = code;
-          else erreur(c, `Service inconnu « ${v} » : codes attendus ${Object.keys(SERVICES).join(", ")}.`);
+          if (!code) erreur(c, `Service inconnu « ${v} » : codes attendus ${refs.services.filter((x) => x.actif).map((x) => x.code).join(", ")}.`);
+          else if (!refs.services.find((x) => x.code === code)?.actif && code !== salarie?.code_service)
+            erreur(c, `Le service ${code} est désactivé dans le Paramétrage.`);
+          else nouvelles.service = code;
           break;
         }
         case "type_contrat": {
@@ -261,9 +270,15 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
           else nouvelles.salaire_brut = s;
           break;
         }
-        case "lieu_travail":
+        case "lieu_travail": {
+          // Depuis la migration 0035 : un site actif du Paramétrage (ou le lieu actuel du salarié).
+          const site = sites.find((x) => cle(x.libelle) === cle(v) && (x.actif || x.libelle === salarie?.lieu_travail));
           if (v.length > 120) erreur(c, "Lieu de travail trop long (120 caractères au plus).");
-          else nouvelles.lieu_travail = v;
+          else if (migre && !site && v !== salarie?.lieu_travail)
+            erreur(c, `Site inconnu ou désactivé « ${v} » : sites actifs ${sites.filter((x) => x.actif).map((x) => x.libelle).join(", ") || "aucun"}.`);
+          else nouvelles.lieu_travail = site?.libelle ?? v;
+          break;
+        }
           break;
         case "poste":
           nouvelles.poste = v; // Contrôlé avec le service final ci-dessous.
@@ -293,10 +308,15 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
       const serviceFinal = (nouvelles.service as string | undefined) ?? salarie.code_service!;
       if ("poste" in nouvelles || "service" in nouvelles) {
         const voulu = (nouvelles.poste as string | undefined) ?? salarie.intitule_poste!;
-        const poste = postes.find((p) => p.code_service === serviceFinal && cle(p.intitule) === cle(voulu));
+        const poste = postes.find(
+          (p) =>
+            p.code_service === serviceFinal &&
+            cle(p.intitule) === cle(voulu) &&
+            (p.actif || (p.code_service === salarie.code_service && p.intitule === salarie.intitule_poste)),
+        );
         if (poste) nouvelles.poste = poste.intitule;
         else if (cellules.poste)
-          erreur("poste", `Poste « ${voulu} » absent du référentiel du service ${libelleService(serviceFinal).libelle} (${serviceFinal}).`);
+          erreur("poste", `Poste « ${voulu} » absent ou désactivé dans le référentiel du service ${libelleService(serviceFinal)} (${serviceFinal}).`);
         else if (!cellules.service?.erreur)
           erreur("service", `Le poste actuel « ${voulu} » n'existe pas dans le service ${serviceFinal} : renseignez aussi la colonne poste.`);
       }
@@ -307,7 +327,7 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
       const personne = (id: number | null) => nomPersonne(id === null ? undefined : personnes.parId.get(id), id);
       const affichage: Record<CleModifiable, (v: Valeur) => string> = {
         poste: (v) => String(v ?? "—"),
-        service: (v) => (v ? `${libelleService(String(v)).libelle} (${v})` : "—"),
+        service: (v) => (v ? `${libelleService(String(v))} (${v})` : "—"),
         type_contrat: (v) => String(v ?? "—"),
         categorie: (v) => (v ? CATEGORIES[v as keyof typeof CATEGORIES] ?? String(v) : "—"),
         statut_cadre: (v) => (v ? STATUTS[v as keyof typeof STATUTS] ?? String(v) : "—"),

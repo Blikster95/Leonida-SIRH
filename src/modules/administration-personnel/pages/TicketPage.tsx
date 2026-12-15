@@ -4,6 +4,7 @@ import { exigerUtilisateur } from "@/core/auth/session";
 import { FilTicket } from "../composants/FilTicket";
 import { analyserId } from "../donnees/collaborateurs";
 import { lireTicket } from "../donnees/tickets";
+import { lireReferentiels } from "../donnees/referentiels";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TicketPage({ params }: Props) {
   const { u, ticket } = await charger(params);
   if (!ticket) notFound();
-  return <FilTicket key={ticket.id} ticket={ticket} idConnecte={u.id} />;
+  return <FilTicket key={ticket.id} ticket={ticket} idConnecte={u.id} categories={(await lireReferentiels()).tickets} />;
 }

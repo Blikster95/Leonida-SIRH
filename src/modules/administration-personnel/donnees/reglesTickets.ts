@@ -1,5 +1,9 @@
 /** Tickets RH (Lot 5) : règles partagées serveur / navigateur. */
 
+/**
+ * Catégories d'avant la migration 0035 : elles sont désormais gérées dans Paramétrage > Catégories de tickets
+ * (lues par `lireReferentiels`) ; cette liste ne sert plus que de repli.
+ */
 export const CATEGORIES_TICKET = {
   PAIE: "Paie & Rémunération",
   CONTRAT: "Contrat & Avenant",
@@ -8,7 +12,8 @@ export const CATEGORIES_TICKET = {
   ATTESTATION: "Attestation / Document administratif",
   AUTRE: "Autre demande",
 } as const;
-export type CategorieTicket = keyof typeof CATEGORIES_TICKET;
+/** Code d'une catégorie de ticket du Paramétrage. */
+export type CategorieTicket = string;
 
 export const STATUTS_TICKET = {
   OUVERT: "Ouvert",

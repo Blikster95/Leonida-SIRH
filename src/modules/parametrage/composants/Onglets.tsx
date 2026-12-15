@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Building2, Clock, Network } from "lucide-react";
+import { Building2, Clock, History, Network } from "lucide-react";
 
 export const ONGLETS = [
   { cle: "entreprise", libelle: "Entreprise", icone: Building2 },
   { cle: "cycles", libelle: "Cycles de travail", icone: Clock },
-  { cle: "organisation", libelle: "Organisation & ADP", icone: Network },
+  { cle: "organisation", libelle: "Administration du personnel", icone: Network },
+  { cle: "historique", libelle: "Historique", icone: History },
 ] as const;
 export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 

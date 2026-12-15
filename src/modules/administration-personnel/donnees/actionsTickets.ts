@@ -8,7 +8,9 @@ import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
 import { lireReferents, signatureValide } from "./documents";
 import { TAILLE_MAX_DOCUMENT, TAILLE_MORCEAU_DOCUMENT, erreurFichier, typeDocument } from "./reglesDocuments";
-import { CATEGORIES_TICKET, LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS, type ResultatTicket } from "./reglesTickets";
+import { lireReferentiels } from "./referentiels";
+import { codeAutorise, libelleDe } from "./reglesReferentiels";
+import { LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS, type ResultatTicket } from "./reglesTickets";
 import { lireAccesTicket } from "./tickets";
 import { idPositif } from "@/core/outils";
 
@@ -137,7 +139,9 @@ export async function lireMorceauPieceTicket(id: number, rang: number): Promise<
  */
 export async function creerTicket(brut: { categorie: string; objet: string; message: string; piece: number | null }): Promise<ResultatTicket> {
   const u = await exigerUtilisateur();
-  if (!brut || !(brut.categorie in CATEGORIES_TICKET)) return { ok: false, erreur: "Choisissez la catégorie du ticket." };
+  // Catégories actives du Paramétrage uniquement.
+  const { tickets: categories } = await lireReferentiels();
+  if (!brut || !codeAutorise(categories, String(brut.categorie ?? ""))) return { ok: false, erreur: "Choisissez la catégorie du ticket." };
   const objet = texte(brut.objet, LONGUEUR_OBJET);
   const corps = texte(brut.message, LONGUEUR_CORPS);
   if (!objet) return { ok: false, erreur: "Saisissez l'objet du ticket." };
@@ -175,7 +179,7 @@ export async function creerTicket(brut: { categorie: string; objet: string; mess
     "ORANGE",
     `Nouveau ticket RH ouvert par ${qui} : ${objet}`,
     `${TICKETS}/${id}`,
-    `${qui} (matricule ${u.id}) a ouvert un ticket « ${CATEGORIES_TICKET[brut.categorie as keyof typeof CATEGORIES_TICKET]} » :\n${objet}\n\nRépondez-lui dans Administration du personnel > Ticket.`,
+    `${qui} (matricule ${u.id}) a ouvert un ticket « ${libelleDe(categories, brut.categorie)} » :\n${objet}\n\nRépondez-lui dans Administration du personnel > Ticket.`,
   );
   return { ok: true, id, message: "Ticket ouvert : votre RH référent et votre RRH référent sont notifiés." };
 }

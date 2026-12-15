@@ -2692,3 +2692,89 @@ C'est vérifié sur localhost:3000, tout fonctionne parfaitement ! Mets à jour 
 
 **Résumé :** `CLAUDE.md` : ligne Paramétrage (`src/modules/parametrage/`, route `/parametrage`, entrée de menu réservée à `RH_ADMIN`) ajoutée au tableau des modules.
 Module Paramétrage (entrées 100 et 101) commité, mis à jour depuis origin puis poussé sur `origin main`.
+
+
+## 102. 2026-12-15 — Paramétrage : référentiels de l'Administration du personnel
+
+````text
+Implémente le Paramétrage de l'Administration du Personnel dans le module Paramétrage existant (accessible uniquement à l'administrateur RH) en respectant exactement l'interface en onglets horizontaux actuelle, puis raccorde les référentiels aux formulaires de src/modules/administration-personnel/.
+Règles strictes de cloisonnement et de périmètre :
+* Ne touche pas aux onglets Entreprise et Cycles de travail (ni aux paramètres GTA, Recrutement ou règles légales fixes Cadre/Non-cadre, durées de période d'essai, types de contrats légaux).
+* Utilise systématiquement un principe de désactivation (actif = true/false, soft-delete) plutôt qu'une suppression physique : un élément désactivé disparaît des menus déroulants de création/édition, mais reste intact sur les fiches salariés existantes.
+1. Structure UI & Navigation en onglets horizontaux (même page)
+* Dans la barre d'onglets principale de Paramétrage (Entreprise | Cycles de travail | Organisation & ADP), renomme l'onglet Organisation & ADP en Administration du personnel en conservant exactement le même style visuel (thème sombre, icône, soulignement dégradé actif).
+* À l'intérieur de cet onglet Administration du personnel, affiche sur la même page (sans menu latéral gauche ni menu déroulant) une barre de sous-onglets horizontale permettant de basculer instantanément entre les 6 catégories de paramétrage ADP : 1. Services 2. Postes 3. Sites 4. Types de documents 5. Catégories de tickets 6. Mutuelle & Prévoyance
+2. Contenu fonctionnel de chaque sous-onglet (CRUD + activation/désactivation)
+Inspecte d'abord le schéma SQL et les composants existants de src/modules/administration-personnel/ pour réutiliser les tables existantes ou créer une migration SQL propre (pré-remplie avec les valeurs déjà utilisées dans l'application pour ne rien casser) :
+1. Services : Ajouter, renommer et activer/désactiver les services / départements de l'entreprise.
+2. Postes : Ajouter, renommer, rattacher à un service actif et activer/désactiver les intitulés de postes.
+3. Sites : Ajouter, renommer (avec ville/adresse courte optionnelle) et activer/désactiver les sites / établissements.
+4. Types de documents (Mon dossier) : Ajouter, modifier et activer/désactiver les types de pièces justificatives demandées aux salariés, avec une case/switch Obligatoire (oui/non).
+5. Catégories de tickets (Ticket) : Ajouter, renommer et activer/désactiver les thèmes disponibles lors de la création d'un ticket RH.
+6. Mutuelle & Prévoyance (Protection sociale) : Gérer (ajouter, modifier, activer/désactiver) les organismes / régimes de Mutuelle. Gérer (ajouter, modifier, activer/désactiver) les organismes / régimes de Prévoyance. Gérer (ajouter, modifier, activer/désactiver) les motifs associés (dispense d'adhésion, modification ou résiliation).
+3. Branchement dynamique sur le module ADP
+* Remplace les listes codées en dur dans src/modules/administration-personnel/ par la lecture dynamique des éléments actifs de ces référentiels :
+   * Création / Édition fiche salarié : menus déroulants Service, Poste (associé au service), Site.
+   * Documents salariés (Mon dossier) : liste des types de pièces justificatives attendues et badge Obligatoire.
+   * Onglet Ticket : menu déroulant Catégorie à l'ouverture d'un ticket.
+   * Onglet Protection sociale : sélection des régimes Mutuelle / Prévoyance et motifs configurés.
+````
+
+**Résumé :** Paramétrage : onglet renommé « Administration du personnel » avec 6 sous-onglets (`Organisation.tsx`, `Referentiel.tsx`, `actionsAdp.ts`, `typesAdp.ts`, `lireDonneesAdp`) ; ajout, renommage, activation et désactivation sans suppression ; migration `0035_parametrage_adp.sql` (tables `param_adp_*`, `adp_postes.actif`, CHECK remplacés par des clés étrangères, pré-remplie avec les valeurs existantes).
+ADP : `lireReferentiels` (repli sur les anciennes listes tant que la migration 0035 n'est pas appliquée) branché sur le contrat et l'avenant (Service, Poste, Site), l'import en masse, les documents (pièces attendues et badge Obligatoire), les tickets et la protection sociale ; un élément désactivé reste accepté s'il est inchangé sur la fiche.
+
+
+## 103. 2026-12-15 — Application de la migration 0035
+
+````text
+Oui, applique 0035
+````
+
+**Résumé :** seule la migration `supabase/migrations/0035_parametrage_adp.sql` a été appliquée à la base partagée, en une transaction (pas de `db:migrate` complet).
+Contrôle : 9 services, 51 postes actifs, 1 site, 6 types de documents, 6 catégories de tickets, 4 régimes de mutuelle, 2 de prévoyance, 3 motifs ; Paramétrage et ADP lisent désormais les référentiels.
+
+
+## 104. 2026-12-15 — Paramétrage : unicité, pagination et onglet Historique
+
+````text
+Apporte les ajustements suivants au module Paramétrage et aux référentiels Administration du personnel :
+1. Contrôles d'unicité et édition du `Code` (Services & tous les référentiels)
+
+* Services — Modification du `Code` autorisée : Permets de modifier le champ `Code` d'un service existant lors de l'édition (en plus de son libellé). Si le `Code` saisi est déjà attribué à un autre service (comparaison insensible à la casse et aux espaces superflus), bloque l'enregistrement et affiche un message d'erreur explicite (ex. : « Ce code est déjà utilisé par un autre service »).
+* Blocage des libellés en doublon sur l'ensemble des sous-onglets ADP (Services, Postes, Sites, Types de documents, Catégories de tickets, Mutuelle & Prévoyance) :
+   * Lors de la création ou de la modification d'un élément, vérifie que le libellé n'existe pas déjà dans le même référentiel (insensible à la casse / accents ou espaces superflus, en excluant l'élément lui-même en cas de modification).
+   * Si le libellé existe déjà, bloque la validation et affiche un message d'erreur clair sous le champ.
+* Onglet `Sites` : Conserve-le exactement tel quel pour le moment.
+
+2. Pagination dans chaque sous-onglet de « Administration du personnel »
+
+* Ajoute une pagination propre (ex. 8 ou 10 éléments par page, avec boutons Précédent / Suivant, numéro de page et compteur total) dans chacun des 6 sous-onglets (Services, Postes, Sites, Types de documents, Catégories de tickets, Mutuelle & Prévoyance) afin d'éviter le défilement vertical lors de la gestion des listes.
+* Lorsqu'on clique sur Modifier un élément sur la page $N$, conserve la page courante (ou ouvre l'édition en ligne / modale compacte sans obliger à remonter tout en haut de la page).
+
+3. Nouvel onglet principal « Historique » dans le module Paramétrage
+
+* Dans la barre d'onglets principale de Paramétrage (`Entreprise` | `Cycles de travail` | `Administration du personnel`), ajoute un 4ᵉ onglet principal nommé `Historique` (avec icône horloge/journal, dans le même style visuel).
+* Base de données (Audit Log) : Crée une table dédiée (ex. `parametrage_historique`) enregistrant automatiquement chaque action effectuée dans le module Paramétrage :
+   * `created_at` (date et heure précise),
+   * `utilisateur_id` et `utilisateur_nom` (prénom + nom de l'utilisateur connecté qui a fait l'action),
+   * `section` (ex. Entreprise, Cycles de travail, Services, Postes, Sites, Types de documents, Catégories de tickets, Mutuelle & Prévoyance),
+   * `action` (`AJOUT`, `MODIFICATION`, `DESACTIVATION`, `REACTIVATION`, `SUPPRESSION`),
+   * `message` lisible généré automatiquement au format exact :
+      * Exemples : « 15/12/2026 à 17:15 — Julien Martin a ajouté un service intitulé "Logistique" (code : LOG) », « 15/12/2026 à 17:18 — Julien Martin a modifié le poste "Développeur" en "Développeur Fullstack" », « 15/12/2026 à 17:20 — Julien Martin a désactivé le libellé "Ancien motif" dans Mutuelle & Prévoyance ».
+* Interface de l'onglet `Historique` :
+   * Affiche le journal antéchronologique (du plus récent au plus ancien) paginé, avec un filtre par section/onglet et une barre de recherche rapide.
+   * Branche le journal sur toutes les opérations de création, modification et activation/désactivation du module Paramétrage (en priorité sur tous les sous-onglets d'Administration du personnel, ainsi que sur Entreprise et Cycles de travail si leurs mutations existent).
+````
+
+**Résumé :** Référentiels ADP : libellés uniques sans casse, accents ni espaces (contrôle immédiat sous le champ et contrôle serveur), code de service modifiable (unicité, report sur salariés, contrats, postes et recrutement, code RH bloqué), pagination à 8 éléments avec modification en ligne (`Referentiel.tsx`, `Pagination.tsx`, `actionsAdp.ts`).
+Onglet « Historique » (`Historique.tsx`, `FiltresHistorique.tsx`, `historique.ts`, migration `0036_parametrage_historique.sql`) : journal paginé, filtre par section, recherche ; alimenté par Entreprise, Cycles de travail et tous les référentiels ADP.
+
+
+## 105. 2026-12-15 — Application de la migration 0036
+
+````text
+Yes, apply 0036
+````
+
+**Résumé :** seule la migration `supabase/migrations/0036_parametrage_historique.sql` a été appliquée à la base partagée, en une transaction (pas de `db:migrate` complet).
+La table `parametrage_historique` existe (vide) : l'onglet Historique du Paramétrage affiche le journal et ses filtres.

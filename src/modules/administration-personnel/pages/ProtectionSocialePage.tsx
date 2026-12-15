@@ -5,6 +5,7 @@ import { GestionProtection } from "../composants/GestionProtection";
 import { chercherPeriodes } from "../donnees/actionsRecherche";
 import { analyserId } from "../donnees/collaborateurs";
 import { exigerAccesContrats } from "../donnees/contrats";
+import { lireReferentiels } from "../donnees/referentiels";
 import { lireFamille, lirePeriodesProtection, lireSalarieProtection } from "../donnees/protection";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[] }> };
@@ -25,11 +26,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProtectionSocialePage({ params, searchParams }: Props) {
   const salarie = await charger(params);
   if (!salarie) notFound();
-  const [contrats, periodes, famille, { periode: brut }] = await Promise.all([
+  const [contrats, periodes, famille, { periode: brut }, refs] = await Promise.all([
     chercherPeriodes(salarie.id_collaborateur),
     lirePeriodesProtection(salarie.id_collaborateur),
     lireFamille(salarie.id_collaborateur),
     searchParams,
+    lireReferentiels(),
   ]);
   const periodeContrat = contrats.find((p) => String(p.numero) === brut) ?? null;
   return (
@@ -40,6 +42,7 @@ export default async function ProtectionSocialePage({ params, searchParams }: Pr
       periodeContrat={periodeContrat}
       periodesInitiales={periodes}
       famille={famille}
+      refs={{ mutuelle: refs.mutuelle, prevoyance: refs.prevoyance, motifsDispense: refs.motifsDispense }}
     />
   );
 }

@@ -3,6 +3,7 @@ import { exigerUtilisateur } from "@/core/auth/session";
 import { ListeTickets } from "../composants/ListeTickets";
 import { accesContrats } from "../donnees/contrats";
 import { lireTickets } from "../donnees/tickets";
+import { lireReferentiels } from "../donnees/referentiels";
 
 export const metadata: Metadata = { title: "Ticket" };
 
@@ -29,7 +30,7 @@ export default async function TicketsPage({ searchParams }: Props) {
           ? "Demandes ouvertes par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur."
           : "Posez vos questions à votre service RH et suivez leurs réponses."}
       </p>
-      <ListeTickets key={`${espace}-${onglet}-${tous}`} liste={liste} onglet={onglet} espace={espace} rh={rh} admin={u.role === "RH_ADMIN"} tous={tous} />
+      <ListeTickets key={`${espace}-${onglet}-${tous}`} liste={liste} onglet={onglet} espace={espace} rh={rh} admin={u.role === "RH_ADMIN"} tous={tous} categories={(await lireReferentiels()).tickets} />
     </>
   );
 }

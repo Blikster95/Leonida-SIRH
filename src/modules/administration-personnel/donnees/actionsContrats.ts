@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
-import { SERVICES } from "@/core/auth/identite";
 import { db } from "@/core/db";
 import { exigerAccesContrats, lirePeriodes, synchroniserSalarie } from "./contrats";
+import { lireReferentiels, referentielsMigres } from "./referentiels";
+import { codeAutorise } from "./reglesReferentiels";
 import {
   CATEGORIES,
   MOTIFS_AVENANT,
@@ -51,8 +52,28 @@ async function transaction(
 
 type Ligne = (string | number | boolean | null)[];
 
+/** Valeurs enregistrées de la période modifiée : un élément désactivé dans le Paramétrage y reste accepté. */
+type Actuelle = { code_service: string; intitule_poste: string; lieu_travail: string | null } | null;
+
+/** Poste du référentiel (actif depuis la migration 0035), ou inchangé par rapport à la période. */
+async function posteAutorise(client: PoolClient, service: string, poste: string, actuelle: Actuelle = null) {
+  if (actuelle && actuelle.code_service === service && actuelle.intitule_poste === poste) return true;
+  const { rowCount } = await client.query(
+    `select 1 from public.adp_postes where code_service = $1 and intitule = $2 ${(await referentielsMigres()) ? "and actif" : ""}`,
+    [service, poste],
+  );
+  return Boolean(rowCount);
+}
+
+/** Lieu de travail : vide, site actif du Paramétrage, ou inchangé (texte libre avant la migration 0035). */
+async function lieuAutorise(client: PoolClient, lieu: string, actuelle: Actuelle = null) {
+  if (lieu === "" || lieu === actuelle?.lieu_travail || !(await referentielsMigres())) return true;
+  const { rowCount } = await client.query("select 1 from public.param_adp_sites where libelle = $1 and actif", [lieu]);
+  return Boolean(rowCount);
+}
+
 /** Contrôle complet des valeurs saisies ; renvoie les colonnes à écrire ou un message d'erreur. */
-async function valider(client: PoolClient, idc: number, v: ValeursPeriode): Promise<{ erreur: string } | { valeurs: Ligne }> {
+async function valider(client: PoolClient, idc: number, v: ValeursPeriode, actuelle: Actuelle = null): Promise<{ erreur: string } | { valeurs: Ligne }> {
   if (!v || typeof v !== "object") return { erreur: "Formulaire invalide." };
   if (!TYPES_CONTRAT.includes(v.type_contrat)) return { erreur: "Type de contrat invalide." };
   if (!estDate(v.date_debut)) return { erreur: "La date de début de contrat est obligatoire." };
@@ -60,12 +81,11 @@ async function valider(client: PoolClient, idc: number, v: ValeursPeriode): Prom
   const fin = !v.date_fin ? null : v.date_fin;
   if (fin !== null && !estDate(fin)) return { erreur: "Date de fin de contrat invalide." };
   if (fin !== null && fin < v.date_debut) return { erreur: "La date de fin ne peut pas précéder la date de début." };
-  if (!(v.code_service in SERVICES)) return { erreur: "Choisissez le service." };
-  const { rowCount } = await client.query("select 1 from public.adp_postes where code_service = $1 and intitule = $2", [
-    v.code_service,
-    String(v.intitule_poste ?? ""),
-  ]);
-  if (!rowCount) return { erreur: "Choisissez un intitulé de poste du service sélectionné." };
+  const { services } = await lireReferentiels();
+  if (!codeAutorise(services, String(v.code_service ?? ""), actuelle?.code_service)) return { erreur: "Choisissez un service actif." };
+  if (!(await posteAutorise(client, v.code_service, String(v.intitule_poste ?? ""), actuelle))) {
+    return { erreur: "Choisissez un intitulé de poste actif du service sélectionné." };
+  }
   if (!(v.categorie in CATEGORIES)) return { erreur: "Catégorie professionnelle invalide." };
   if (!(v.statut_cadre in STATUTS)) return { erreur: "Statut cadre / non-cadre invalide." };
   const cycle = await client.query("select 1 from public.gta_cycles_travail where code = $1", [String(v.cycle_travail ?? "")]);
@@ -86,6 +106,7 @@ async function valider(client: PoolClient, idc: number, v: ValeursPeriode): Prom
   const conserve = Boolean(v.essai_conserve) && estDate(v.essai_fin_prevue);
   const lieu = String(v.lieu_travail ?? "").trim();
   if (lieu.length > 120) return { erreur: "Le lieu de travail ne peut pas dépasser 120 caractères." };
+  if (!(await lieuAutorise(client, lieu, actuelle))) return { erreur: "Choisissez un site actif (Paramétrage > Sites)." };
 
   // Rattachements : « » = aucun ; sinon un salarié existant, jamais le salarié lui-même.
   const rattachement = async (brut: unknown, libelle: string, serviceRh: boolean): Promise<{ erreur: string } | { id: number | null }> => {
@@ -146,7 +167,16 @@ export async function enregistrerPeriode(idCollaborateur: number, idPeriode: num
   const idc = entier(idCollaborateur);
   if (!idc) return { ok: false, erreur: "Salarié introuvable." };
   return transaction(idc, async (client) => {
-    const r = await valider(client, idc, v);
+    const actuelle =
+      idPeriode === null
+        ? null
+        : ((
+            await client.query<NonNullable<Actuelle>>(
+              "select code_service, intitule_poste, lieu_travail from public.adp_periodes_contrat where id = $1 and id_collaborateur = $2",
+              [entier(idPeriode), idc],
+            )
+          ).rows[0] ?? null);
+    const r = await valider(client, idc, v, actuelle);
     if ("erreur" in r) return r;
     if (idPeriode === null) {
       const { rows } = await client.query<{ id: number }>(
@@ -324,8 +354,7 @@ export async function effectuerAvenant(idCollaborateur: number, avenant: Avenant
     const erreurDate = erreurDateEffet(avenant.date_effet, p);
     if (erreurDate) return { erreur: erreurDate };
 
-    const poste = async (service: string) =>
-      (await client.query("select 1 from public.adp_postes where code_service = $1 and intitule = $2", [service, valeur])).rowCount;
+    const poste = (service: string) => posteAutorise(client, service, valeur);
     const identique = { erreur: "La nouvelle valeur est identique à la valeur actuelle." };
     let remplacements: Record<string, string>;
     let params: (string | null)[];
@@ -363,7 +392,7 @@ export async function effectuerAvenant(idCollaborateur: number, avenant: Avenant
       }
       case "SERVICE": {
         const service = String(avenant.code_service ?? "");
-        if (!(service in SERVICES)) return { erreur: "Choisissez le nouveau service." };
+        if (!codeAutorise((await lireReferentiels()).services, service)) return { erreur: "Choisissez le nouveau service (actif)." };
         if (service === p.code_service) return { erreur: "Choisissez un service différent du service actuel." };
         if (!(await poste(service))) return { erreur: "Choisissez un poste rattaché au nouveau service." };
         remplacements = { code_service: "$2::text", intitule_poste: "$3::text" };
@@ -372,6 +401,7 @@ export async function effectuerAvenant(idCollaborateur: number, avenant: Avenant
       }
       case "LIEU": {
         if (valeur.length < 1 || valeur.length > 120) return { erreur: "Saisissez le nouveau lieu de travail (120 caractères au plus)." };
+        if (!(await lieuAutorise(client, valeur))) return { erreur: "Choisissez un site actif (Paramétrage > Sites)." };
         if (valeur === p.lieu_travail) return identique;
         remplacements = { lieu_travail: "$2::text" };
         params = [valeur];

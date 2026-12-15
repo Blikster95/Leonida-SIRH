@@ -14,7 +14,6 @@ import {
 import { ouvrirDocument } from "./fichierDocument";
 import {
   ACCEPT_DOCUMENT,
-  CATEGORIES_DOCUMENT,
   LONGUEUR_LIBELLE,
   LONGUEUR_MESSAGE,
   STATUTS_DOCUMENT,
@@ -28,6 +27,7 @@ import {
   type ResultatDocuments,
   type StatutDocument,
 } from "../donnees/reglesDocuments";
+import { proposes, type TypeDocument } from "../donnees/reglesReferentiels";
 
 const champ = "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte";
 const bouton =
@@ -51,11 +51,14 @@ export function DocumentsAdministratifs({
   idConnecte,
   espace,
   documentsInitiaux,
+  types,
 }: {
   matricule: number;
   idConnecte: number;
   espace: "SALARIE" | "RH";
   documentsInitiaux: DocumentAdministratif[];
+  /** Types de pièces du Paramétrage (les actifs sont attendus et proposés au dépôt). */
+  types: TypeDocument[];
 }) {
   const [documents, setDocuments] = useState(documentsInitiaux);
   const [depot, setDepot] = useState(false);
@@ -132,6 +135,8 @@ export function DocumentsAdministratifs({
         </p>
       )}
 
+      <PiecesAttendues types={types} documents={documents} />
+
       {documents.length === 0 ? (
         <p className="rounded-xl border border-dashed border-bord p-6 text-center text-sm text-texte-2">Aucun document déposé.</p>
       ) : (
@@ -142,7 +147,7 @@ export function DocumentsAdministratifs({
               <li key={d.id} className="space-y-2 p-4 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{libelleCategorie(d)}</p>
+                    <p className="font-medium">{libelleCategorie(d, types)}</p>
                     <p className="text-xs break-all text-texte-2">
                       {d.nom_fichier} · {formaterTailleDocument(d.taille_octets)}
                     </p>
@@ -266,6 +271,7 @@ export function DocumentsAdministratifs({
         <ModaleDepot
           matricule={matricule}
           espace={espace}
+          types={types}
           fermer={() => setDepot(false)}
           deposer={(r) => {
             if (appliquer(r)) setDepot(false);
@@ -275,7 +281,7 @@ export function DocumentsAdministratifs({
 
       <Confirmation
         ouverte={suppression !== null}
-        texte={suppression ? `Supprimer le document « ${libelleCategorie(suppression)} » (${suppression.nom_fichier}) ? Cette action est irréversible.` : ""}
+        texte={suppression ? `Supprimer le document « ${libelleCategorie(suppression, types)} » (${suppression.nom_fichier}) ? Cette action est irréversible.` : ""}
         fermer={() => setSuppression(null)}
         confirmer={() => {
           const d = suppression;
@@ -315,14 +321,48 @@ function Confirmation({ ouverte, texte, fermer, confirmer, enCours }: { ouverte:
 }
 
 /** Modale « Déposer un document » : catégorie, précision (Autre), fichier (PDF / JPG / PNG, 10 Mo), message au RH. */
+/** Pièces attendues (types actifs du Paramétrage, hors « Autre ») : badge Obligatoire et état du dernier dépôt. */
+function PiecesAttendues({ types, documents }: { types: TypeDocument[]; documents: DocumentAdministratif[] }) {
+  const attendues = types.filter((t) => t.actif && t.code !== "AUTRE");
+  if (attendues.length === 0) return null;
+  const priorite: StatutDocument[] = ["VALIDE", "EN_ATTENTE", "REFUSE"];
+  const etat = (code: string) =>
+    priorite.find((s) => documents.some((d) => d.categorie === code && d.statut === s)) ?? null;
+  const manquantes = attendues.filter((t) => t.obligatoire && etat(t.code) !== "VALIDE" && etat(t.code) !== "EN_ATTENTE").length;
+  return (
+    <div className="mb-4 rounded-xl border border-bord p-3">
+      <p className="mb-2 text-xs font-medium text-texte-2">
+        Pièces attendues
+        {manquantes > 0 && <span className="ml-2 text-alerte">· {manquantes} pièce{manquantes > 1 ? "s" : ""} obligatoire{manquantes > 1 ? "s" : ""} à fournir</span>}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {attendues.map((t) => {
+          const e = etat(t.code);
+          return (
+            <li key={t.code} className="inline-flex items-center gap-1.5 rounded-lg border border-bord bg-surface-2 px-2.5 py-1 text-xs">
+              {t.libelle}
+              {t.obligatoire && <span className="rounded-full bg-accent/15 px-1.5 py-0.5 font-medium text-accent">Obligatoire</span>}
+              <span className={e === "VALIDE" ? "text-emerald-500" : e === "REFUSE" ? "text-erreur" : "text-texte-2"}>
+                · {e ? STATUTS_DOCUMENT[e] : "À fournir"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function ModaleDepot({
   matricule,
   espace,
+  types,
   fermer,
   deposer,
 }: {
   matricule: number;
   espace: "SALARIE" | "RH";
+  types: TypeDocument[];
   fermer: () => void;
   deposer: (r: ResultatDocuments) => void;
 }) {
@@ -401,8 +441,8 @@ function ModaleDepot({
           <span className="mb-1 block text-xs text-texte-2">Catégorie de document *</span>
           <select className={champ} value={categorie} disabled={envoi} onChange={(e) => setCategorie(e.target.value as CategorieDocument | "")}>
             <option value="">Choisissez une catégorie</option>
-            {Object.entries(CATEGORIES_DOCUMENT).map(([code, libelle]) => (
-              <option key={code} value={code}>{libelle}</option>
+            {proposes(types).map((t) => (
+              <option key={t.code} value={t.code}>{t.libelle}{t.obligatoire ? " (obligatoire)" : ""}</option>
             ))}
           </select>
         </label>

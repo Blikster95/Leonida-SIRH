@@ -1,5 +1,11 @@
 /** Documents administratifs du salarié : règles partagées serveur / navigateur. */
 
+import { libelleDe, type Choix } from "./reglesReferentiels";
+
+/**
+ * Types de pièces d'avant la migration 0035 : les types sont désormais gérés dans Paramétrage > Types de documents
+ * (lus par `lireReferentiels`) ; cette liste ne sert plus que de repli. « AUTRE » garde son libellé libre.
+ */
 export const CATEGORIES_DOCUMENT = {
   IDENTITE: "Pièce d'identité",
   RIB: "RIB",
@@ -8,7 +14,8 @@ export const CATEGORIES_DOCUMENT = {
   TRANSPORT: "Justificatif de transport",
   AUTRE: "Autre justificatif",
 } as const;
-export type CategorieDocument = keyof typeof CATEGORIES_DOCUMENT;
+/** Code d'un type de document du Paramétrage. */
+export type CategorieDocument = string;
 
 export const STATUTS_DOCUMENT = {
   EN_ATTENTE: "En attente de vérification",
@@ -82,8 +89,11 @@ export const formaterJour = (iso: string) => fmtDate.format(new Date(iso));
 
 export type ResultatDocuments = { ok: true; documents: DocumentAdministratif[]; message?: string } | { ok: false; erreur: string };
 
-export const libelleCategorie = (d: Pick<DocumentAdministratif, "categorie" | "libelle_autre">) =>
-  d.categorie === "AUTRE" && d.libelle_autre ? `${CATEGORIES_DOCUMENT.AUTRE} : ${d.libelle_autre}` : CATEGORIES_DOCUMENT[d.categorie];
+/** Libellé du type (référentiel du Paramétrage si fourni), complété de la précision pour « AUTRE ». */
+export const libelleCategorie = (d: Pick<DocumentAdministratif, "categorie" | "libelle_autre">, types?: readonly Choix[]) => {
+  const base = types ? libelleDe(types, d.categorie) : (CATEGORIES_DOCUMENT as Record<string, string>)[d.categorie] ?? d.categorie;
+  return d.categorie === "AUTRE" && d.libelle_autre ? `${base} : ${d.libelle_autre}` : base;
+};
 
 const fmtHorodatage = new Intl.DateTimeFormat("fr-FR", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",

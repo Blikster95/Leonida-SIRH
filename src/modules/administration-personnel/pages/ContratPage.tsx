@@ -13,6 +13,7 @@ import {
   lireSalarieContrat,
 } from "../donnees/contrats";
 import { lireEquipe } from "../donnees/equipe";
+import { lireReferentiels } from "../donnees/referentiels";
 import { aujourdhuiParis } from "@/core/outils";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[] }> };
@@ -36,13 +37,14 @@ export default async function ContratPage({ params, searchParams }: Props) {
   const salarie = await charger(params);
   if (!salarie) notFound();
   const periodes = await lirePeriodes(salarie.id_collaborateur);
-  const [postes, cycles, lieux, rattachables, equipe, { periode }] = await Promise.all([
+  const [postes, cycles, lieux, rattachables, equipe, { periode }, { services }] = await Promise.all([
     lirePostes(),
     lireCyclesContrat(),
     lireLieux(),
     lireRattachables(periodes),
     lireEquipe(salarie.id_collaborateur),
     searchParams,
+    lireReferentiels(),
   ]);
   const numero = typeof periode === "string" && /^[1-9]\d{0,2}$/.test(periode) ? Number(periode) : undefined;
   return (
@@ -51,6 +53,7 @@ export default async function ContratPage({ params, searchParams }: Props) {
       salarie={salarie}
       periodesInitiales={periodes}
       postes={postes}
+      services={services}
       cycles={cycles}
       lieux={lieux}
       rattachables={rattachables}

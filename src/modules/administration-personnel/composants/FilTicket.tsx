@@ -7,7 +7,8 @@ import { AlertTriangle, ArrowLeft, Download, Eye, EyeOff, Lock, LoaderCircle, Pa
 import { nomPropre } from "@/core/auth/identite";
 import { cloturerTicket, lireMorceauPieceTicket, repondreTicket } from "../donnees/actionsTickets";
 import { erreurFichier, formaterHorodatage, formaterTailleDocument } from "../donnees/reglesDocuments";
-import { BADGES_TICKET, CATEGORIES_TICKET, LONGUEUR_CORPS, STATUTS_TICKET, TICKETS, type DetailTicket, type PieceTicket } from "../donnees/reglesTickets";
+import { libelleDe, type Choix } from "../donnees/reglesReferentiels";
+import { BADGES_TICKET, LONGUEUR_CORPS, STATUTS_TICKET, TICKETS, type DetailTicket, type PieceTicket } from "../donnees/reglesTickets";
 import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { ChampPieceJointe } from "./ChampPieceJointe";
@@ -22,7 +23,7 @@ const bouton =
  * Détail d'un ticket : fil chronologique (auteur, horodatage, pièce jointe avec aperçu intégré), réponse avec pièce
  * jointe facultative et « Clôturer le ticket » tant qu'il est ouvert ; lecture seule une fois clôturé.
  */
-export function FilTicket({ ticket: t, idConnecte }: { ticket: DetailTicket; idConnecte: number }) {
+export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: DetailTicket; idConnecte: number; categories: Choix[] }) {
   const router = useRouter();
   const [reponse, setReponse] = useState("");
   const [fichier, setFichier] = useState<File | null>(null);
@@ -82,7 +83,7 @@ export function FilTicket({ ticket: t, idConnecte }: { ticket: DetailTicket; idC
           <div className="min-w-0">
             <p className="text-sm font-medium text-accent tabular-nums">{t.numero_ticket}</p>
             <h1 className="font-titre text-xl font-semibold break-words">{t.objet}</h1>
-            <p className="mt-1 text-sm text-texte-2">{CATEGORIES_TICKET[t.categorie]}</p>
+            <p className="mt-1 text-sm text-texte-2">{libelleDe(categories, t.categorie)}</p>
           </div>
           <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${BADGES_TICKET[t.statut]}`}>{STATUTS_TICKET[t.statut]}</span>
         </div>

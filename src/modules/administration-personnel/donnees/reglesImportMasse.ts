@@ -6,15 +6,15 @@
  */
 export const COLONNES_IMPORT = [
   { cle: "matricule", libelle: "Matricule", format: "Obligatoire. Matricule du salarié (id_collaborateur), nombre entier. Clé de recherche, jamais modifiée." },
-  { cle: "poste", libelle: "Poste", format: "Intitulé exact d'un poste du référentiel du service (celui de la colonne service, ou le service actuel si elle est vide)." },
-  { cle: "service", libelle: "Service", format: "Code du service : DIR, RH, IT, VENTES, LOG, COMPTA, MKT, JUR, ACHAT (ou son libellé, ex. « Informatique »)." },
+  { cle: "poste", libelle: "Poste", format: "Intitulé exact d'un poste actif du référentiel (Paramétrage > Postes) du service de la colonne service, ou du service actuel si elle est vide." },
+  { cle: "service", libelle: "Service", format: "Code d'un service actif (Paramétrage > Services), ex. IT, RH, VENTES, ou son libellé (ex. « Informatique »)." },
   { cle: "type_contrat", libelle: "Type de contrat", format: "CDI, CDD, Alternance ou Stage. Un CDI ne peut pas avoir de date de fin de contrat." },
   { cle: "categorie", libelle: "Catégorie", format: "EMPLOYE, TAM ou CADRE (ou « Employé », « Cadre »)." },
   { cle: "statut_cadre", libelle: "Statut cadre", format: "CADRE ou NON_CADRE (ou « Non-cadre »)." },
   { cle: "cycle_travail", libelle: "Cycle de travail", format: "Code du cycle de la GTA : 35H, 39H ou FORFAIT_JOURS." },
   { cle: "etp", libelle: "ETP", format: "Taux de temps de travail entre 0,01 et 1 (ex. 0,8), ou en pourcentage (ex. 80 %)." },
   { cle: "salaire_brut", libelle: "Salaire brut", format: "Salaire brut mensuel en euros, nombre positif (ex. 2850 ou 2 850,50)." },
-  { cle: "lieu_travail", libelle: "Lieu de travail", format: "Texte libre, 120 caractères au plus." },
+  { cle: "lieu_travail", libelle: "Lieu de travail", format: "Libellé d'un site actif (Paramétrage > Sites)." },
   { cle: "manager_email", libelle: "Manager", format: "E-mail professionnel (ou matricule) d'un salarié présent, différent du salarié lui-même." },
   { cle: "rh_referent_email", libelle: "RH référent", format: "E-mail professionnel (ou matricule) d'un salarié présent du service RH, différent du salarié lui-même." },
   { cle: "rrh_referent_email", libelle: "RRH référent", format: "E-mail professionnel (ou matricule) d'un salarié présent du service RH, différent du salarié lui-même." },

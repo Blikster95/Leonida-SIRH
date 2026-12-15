@@ -9,7 +9,6 @@ import { creerTicket } from "../donnees/actionsTickets";
 import { erreurFichier, formaterHorodatage } from "../donnees/reglesDocuments";
 import {
   BADGES_TICKET,
-  CATEGORIES_TICKET,
   LONGUEUR_CORPS,
   LONGUEUR_OBJET,
   STATUTS_TICKET,
@@ -20,6 +19,7 @@ import {
   type LigneTicket,
   type OngletTickets,
 } from "../donnees/reglesTickets";
+import { libelleDe, proposes, type Choix } from "../donnees/reglesReferentiels";
 import { BadgeService } from "./Badges";
 import { ChampPieceJointe } from "./ChampPieceJointe";
 import { Pagination } from "./Pagination";
@@ -42,6 +42,7 @@ export function ListeTickets({
   rh,
   admin,
   tous,
+  categories,
 }: {
   liste: Liste;
   onglet: OngletTickets;
@@ -49,6 +50,8 @@ export function ListeTickets({
   rh: boolean;
   admin: boolean;
   tous: boolean;
+  /** Catégories du Paramétrage : actives proposées à l'ouverture, toutes pour les libellés. */
+  categories: Choix[];
 }) {
   const router = useRouter();
   const [creation, setCreation] = useState(false);
@@ -157,7 +160,7 @@ export function ListeTickets({
                     <span className="block text-xs text-texte-2 tabular-nums">Matricule {t.matricule}</span>
                   </span>
                   <span className="mt-1 inline-block xl:mt-0"><BadgeService code={t.code_service} /></span>
-                  <span className="mt-1 block text-xs xl:mt-0">{CATEGORIES_TICKET[t.categorie]}</span>
+                  <span className="mt-1 block text-xs xl:mt-0">{libelleDe(categories, t.categorie)}</span>
                   <span className="block truncate" title={t.objet}>{t.objet}</span>
                   <span className="mt-1 block xl:mt-0">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${BADGES_TICKET[t.statut]}`}>{STATUTS_TICKET[t.statut]}</span>
@@ -179,13 +182,13 @@ export function ListeTickets({
         <Pagination page={liste.page} total={liste.total} unite="ticket" onChange={(p) => router.push(adresseTickets(onglet, p, espace, tous))} />
       )}
 
-      {creation && <ModaleNouveauTicket fermer={() => setCreation(false)} ouvrir={(id) => router.push(`${TICKETS}/${id}`)} />}
+      {creation && <ModaleNouveauTicket categories={categories} fermer={() => setCreation(false)} ouvrir={(id) => router.push(`${TICKETS}/${id}`)} />}
     </>
   );
 }
 
 /** « + Nouveau ticket » : catégorie, objet, message détaillé (obligatoires) et pièce jointe facultative. */
-function ModaleNouveauTicket({ fermer, ouvrir }: { fermer: () => void; ouvrir: (id: number) => void }) {
+function ModaleNouveauTicket({ categories, fermer, ouvrir }: { categories: Choix[]; fermer: () => void; ouvrir: (id: number) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [categorie, setCategorie] = useState<CategorieTicket | "">("");
   const [objet, setObjet] = useState("");
@@ -240,7 +243,7 @@ function ModaleNouveauTicket({ fermer, ouvrir }: { fermer: () => void; ouvrir: (
           <span className="mb-1 block text-xs text-texte-2">Catégorie *</span>
           <select className={champ} value={categorie} disabled={envoi} onChange={(e) => setCategorie(e.target.value as CategorieTicket | "")}>
             <option value="">Choisissez une catégorie</option>
-            {Object.entries(CATEGORIES_TICKET).map(([code, libelle]) => (
+            {proposes(categories).map(({ code, libelle }) => (
               <option key={code} value={code}>{libelle}</option>
             ))}
           </select>

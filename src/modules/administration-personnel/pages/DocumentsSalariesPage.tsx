@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { FileDocumentsSalaries } from "../composants/FileDocumentsSalaries";
 import { exigerAccesContrats } from "../donnees/contrats";
 import { lireFileDocuments } from "../donnees/documents";
+import { lireReferentiels } from "../donnees/referentiels";
 
 export const metadata: Metadata = { title: "Documents salariés" };
 
@@ -27,6 +28,7 @@ export default async function DocumentsSalariesPage({ searchParams }: Props) {
       <FileDocumentsSalaries
         key={`${onglet}-${tous}-${file.page}`}
         file={file}
+        types={(await lireReferentiels()).documents}
         onglet={onglet}
         tous={tous}
         admin={u.role === "RH_ADMIN"}

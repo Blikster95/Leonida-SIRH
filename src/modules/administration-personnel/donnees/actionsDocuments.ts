@@ -9,7 +9,6 @@ import { nomPropre } from "@/core/auth/identite";
 import { MON_DOSSIER } from "./chemins";
 import { accesDocuments, lireDocuments, lireReferents, signatureValide } from "./documents";
 import {
-  CATEGORIES_DOCUMENT,
   FILE_DOCUMENTS,
   formaterJour,
   libelleCategorie,
@@ -22,6 +21,8 @@ import {
   type CategorieDocument,
   type ResultatDocuments,
 } from "./reglesDocuments";
+import { lireReferentiels } from "./referentiels";
+import { codeAutorise } from "./reglesReferentiels";
 import { idPositif } from "@/core/outils";
 
 type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
@@ -62,7 +63,10 @@ export async function commencerDocument(
   const u = await exigerUtilisateur();
   const m = idPositif(matricule);
   if (!m || (espace === "RH" ? !accesContrats(u) : u.id !== m)) return { ok: false, erreur: "Dépôt non autorisé." };
-  if (!brut || !(brut.categorie in CATEGORIES_DOCUMENT)) return { ok: false, erreur: "Choisissez la catégorie du document." };
+  // Types actifs du Paramétrage uniquement (un type désactivé n'est plus proposé au dépôt).
+  if (!brut || !codeAutorise((await lireReferentiels()).documents, String(brut.categorie ?? ""))) {
+    return { ok: false, erreur: "Choisissez la catégorie du document." };
+  }
   const libelle = brut.categorie === "AUTRE" ? texte(brut.libelle_autre, LONGUEUR_LIBELLE) : "";
   if (brut.categorie === "AUTRE" && !libelle) return { ok: false, erreur: "Précisez le libellé du justificatif." };
   if (libelle.length > LONGUEUR_LIBELLE) return { ok: false, erreur: `Le libellé ne peut pas dépasser ${LONGUEUR_LIBELLE} caractères.` };
@@ -150,7 +154,7 @@ export async function finaliserDocument(id: number): Promise<ResultatDocuments> 
   // Dépôt du salarié : alerte orange (action requise) à son RH référent et à son RRH référent.
   if (!valide && maj[0]) {
     const qui = `${maj[0].prenom} ${nomPropre(maj[0].nom)}`;
-    const categorie = libelleCategorie(maj[0]);
+    const categorie = libelleCategorie(maj[0], (await lireReferentiels()).documents);
     await alerter(
       await lireReferents(d.matricule),
       "ORANGE",
@@ -226,7 +230,7 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
   if (!r) return { ok: false, erreur: "Ce document n'est plus en attente de vérification (ou il vous concerne)." };
   actualiser();
   // Alerte au salarié : verte si validé, rouge (avec le motif) si refusé.
-  const objet = `Votre document ${libelleCategorie(r)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
+  const objet = `Votre document ${libelleCategorie(r, (await lireReferentiels()).documents)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
   if (decision === "VALIDE") {
     await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, `${MON_DOSSIER}#documents-administratifs`,
       `${objet} a été validé par le service RH.\nVous le retrouvez dans Mon dossier > Mes documents administratifs.`);

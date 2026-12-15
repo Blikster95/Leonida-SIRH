@@ -12,25 +12,24 @@ import { formaterDateCourte } from "../donnees/formats";
 import {
   ADHESIONS,
   CONJOINT,
-  CONTRATS_MUTUELLE,
-  FORMULES_PREVOYANCE,
-  MOTIFS_DISPENSE,
   OPTIONS_MUTUELLE,
-  PAR_DEFAUT,
   avecFamille,
   avecOption,
   chevauchement,
   clotureAuto,
   erreursProtection,
   normaliserProtection,
+  parDefaut,
   resumeMutuelle,
   resumePrevoyance,
   type Erreurs,
+  type RefsProtection,
   type ParametresProtection,
   type PeriodeProtection,
   type ResultatProtection,
   type ValeursProtection,
 } from "../donnees/reglesProtection";
+import { proposes, type Choix } from "../donnees/reglesReferentiels";
 import { useGardeSortie, type SuiteSortie } from "./gardeSortie";
 
 type Salarie = { id_collaborateur: number; nom: string; prenom: string; date_embauche: string; date_sortie: string | null };
@@ -62,8 +61,8 @@ const parametres = (p: ParametresProtection): ParametresProtection => ({
   ayants_droit: p.ayants_droit,
 });
 const valeursDe = (p: PeriodeProtection): ValeursProtection => ({ date_debut: p.date_debut, date_fin: p.date_fin, ...parametres(p) });
-const egal = (a: ValeursProtection | null, b: ValeursProtection | null) =>
-  JSON.stringify(a && normaliserProtection(a)) === JSON.stringify(b && normaliserProtection(b));
+const egal = (a: ValeursProtection | null, b: ValeursProtection | null, r: RefsProtection) =>
+  JSON.stringify(a && normaliserProtection(a, r)) === JSON.stringify(b && normaliserProtection(b, r));
 
 /** N° de la période de contrat qui contient le début de la période d'adhésion (ou qui la recoupe). */
 function numeroContrat(p: PeriodeProtection, contrats: PeriodeChoix[]): number | null {
@@ -85,12 +84,15 @@ export function GestionProtection({
   periodeContrat,
   periodesInitiales,
   famille,
+  refs,
 }: {
   salarie: Salarie;
   contrats: PeriodeChoix[];
   periodeContrat: PeriodeChoix | null;
   periodesInitiales: PeriodeProtection[];
   famille: Famille;
+  /** Régimes et motifs de Paramétrage > Mutuelle & Prévoyance. */
+  refs: RefsProtection;
 }) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
@@ -111,7 +113,7 @@ export function GestionProtection({
   const [info, setInfo] = useState<string | null>(null);
   const [modale, setModale] = useState<Modale>(null);
 
-  const modifie = selection === "nouvelle" || !egal(valeurs, reference);
+  const modifie = selection === "nouvelle" || !egal(valeurs, reference, refs);
   const { ignorer } = useGardeSortie(modifie, "[data-gestion-protection]", (suite) => setModale({ type: "sortie", suite }));
   const enregistree = typeof selection === "number" ? periodes.find((p) => p.id === selection) ?? null : null;
 
@@ -147,7 +149,7 @@ export function GestionProtection({
     setErreurs({});
     setSelection("nouvelle");
     setReference(null);
-    const base = params ?? (periodes.at(-1) ? parametres(periodes.at(-1)!) : PAR_DEFAUT);
+    const base = params ?? (periodes.at(-1) ? parametres(periodes.at(-1)!) : parDefaut(refs));
     setValeurs({ date_debut: "", date_fin: "", ...base });
   };
 
@@ -167,7 +169,7 @@ export function GestionProtection({
 
   const copier = () => {
     if (!valeurs) return;
-    const c: Copie = { ...parametres(normaliserProtection(valeurs)), source: salarie.id_collaborateur };
+    const c: Copie = { ...parametres(normaliserProtection(valeurs, refs)), source: salarie.id_collaborateur };
     setCopie(c);
     try {
       sessionStorage.setItem(CLE_COPIE, JSON.stringify(c));
@@ -213,8 +215,9 @@ export function GestionProtection({
 
   const demanderEnregistrement = () => {
     if (!valeurs) return;
-    const v = normaliserProtection(valeurs);
-    const e = erreursProtection(v);
+    const v = normaliserProtection(valeurs, refs);
+    // Un régime ou motif désactivé depuis reste accepté s'il est inchangé sur la période enregistrée.
+    const e = erreursProtection(v, refs, reference);
     if (!e.date_debut && !e.date_fin) {
       const cloture = selection === "nouvelle" ? clotureAuto(periodes, v.date_debut) : null;
       const apres = periodes.map((p) => (p.id === cloture?.id ? { ...p, date_fin: cloture.date_fin } : p));
@@ -229,7 +232,7 @@ export function GestionProtection({
 
   const enregistrer = () => {
     if (!valeurs) return;
-    executer(() => enregistrerProtection(salarie.id_collaborateur, typeof selection === "number" ? selection : null, normaliserProtection(valeurs)));
+    executer(() => enregistrerProtection(salarie.id_collaborateur, typeof selection === "number" ? selection : null, normaliserProtection(valeurs, refs)));
   };
 
   const annuler = () => {
@@ -264,6 +267,16 @@ export function GestionProtection({
   const options = (liste: Record<string, string>) => [
     <option key="" value="">—</option>,
     ...Object.entries(liste).map(([k, l]) => <option key={k} value={k}>{l}</option>),
+  ];
+  /** Référentiel du Paramétrage : éléments actifs, plus la valeur enregistrée de la période (même désactivée). */
+  const optionsRef = (liste: Choix[], actuel: string | undefined) => [
+    <option key="" value="">—</option>,
+    ...proposes(liste, actuel).map((c) => (
+      <option key={c.code} value={c.code}>
+        {c.libelle}
+        {c.actif ? "" : " (désactivé)"}
+      </option>
+    )),
   ];
 
   return (
@@ -378,21 +391,21 @@ export function GestionProtection({
             </Champ>
             {valeurs.mutuelle === "NON_ADHERENT" && (
               <Champ id="motif_dispense" libelle="Motif de non-adhésion / dispense *" erreur={erreurs.motif_dispense}>
-                <select {...props("motif_dispense")}>{options(MOTIFS_DISPENSE)}</select>
+                <select {...props("motif_dispense")}>{optionsRef(refs.motifsDispense, reference?.motif_dispense)}</select>
               </Champ>
             )}
             {valeurs.mutuelle === "ADHERENT" && (
               <Champ id="contrat_mutuelle" libelle="Contrat mutuelle *" erreur={erreurs.contrat_mutuelle}>
-                <select {...props("contrat_mutuelle")}>{options(CONTRATS_MUTUELLE)}</select>
+                <select {...props("contrat_mutuelle")}>{optionsRef(refs.mutuelle, reference?.contrat_mutuelle)}</select>
               </Champ>
             )}
-            {valeurs.mutuelle === "ADHERENT" && avecOption(valeurs.contrat_mutuelle) && (
+            {valeurs.mutuelle === "ADHERENT" && avecOption(valeurs.contrat_mutuelle, refs) && (
               <Champ id="option_mutuelle" libelle="Choix de l'option *" erreur={erreurs.option_mutuelle}>
                 <select {...props("option_mutuelle")}>{options(OPTIONS_MUTUELLE)}</select>
               </Champ>
             )}
 
-            {valeurs.mutuelle === "ADHERENT" && avecFamille(valeurs.contrat_mutuelle) && (
+            {valeurs.mutuelle === "ADHERENT" && avecFamille(valeurs.contrat_mutuelle, refs) && (
               <div role="group" aria-labelledby="titre-ayants" className="rounded-xl border border-bord bg-surface-2/40 p-4 sm:col-span-2 lg:col-span-4">
                 <p id="titre-ayants" className="mb-3 text-sm font-medium">Rattachement ayants droit (Famille)</p>
                 {choix.length === 0 && (
@@ -446,7 +459,7 @@ export function GestionProtection({
             </Champ>
             {valeurs.prevoyance === "ADHERENT" && (
               <Champ id="formule_prevoyance" libelle="Formule prévoyance *" erreur={erreurs.formule_prevoyance}>
-                <select {...props("formule_prevoyance")}>{options(FORMULES_PREVOYANCE)}</select>
+                <select {...props("formule_prevoyance")}>{optionsRef(refs.prevoyance, reference?.formule_prevoyance)}</select>
               </Champ>
             )}
           </fieldset>
@@ -514,9 +527,9 @@ export function GestionProtection({
                       <td className="px-5 py-2">{formaterDateCourte(p.date_debut)}</td>
                       <td className="px-3 py-2">{p.date_fin ? formaterDateCourte(p.date_fin) : <span className="text-emerald-500">En cours</span>}</td>
                       <td className="px-3 py-2">{n ?? "—"}</td>
-                      <td className="px-3 py-2">{resumeMutuelle(p)}</td>
+                      <td className="px-3 py-2">{resumeMutuelle(p, refs)}</td>
                       <td className="px-3 py-2">{p.ayants_droit.length || "—"}</td>
-                      <td className="px-3 py-2">{resumePrevoyance(p)}</td>
+                      <td className="px-3 py-2">{resumePrevoyance(p, refs)}</td>
                     </tr>
                   );
                 })}

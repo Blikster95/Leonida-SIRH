@@ -17,7 +17,8 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { nomPropre, SERVICES, service } from "@/core/auth/identite";
+import { nomPropre, service } from "@/core/auth/identite";
+import { libelleOption, proposes, type Choix } from "../donnees/reglesReferentiels";
 import { effectuerAvenant, embaucherCdi, enregistrerPeriode, renouvelerCdd, supprimerPeriode } from "../donnees/actionsContrats";
 import { CONTRATS } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
@@ -94,6 +95,7 @@ export function GestionContrat({
   salarie,
   periodesInitiales,
   postes,
+  services,
   cycles,
   lieux,
   rattachables,
@@ -104,8 +106,10 @@ export function GestionContrat({
   salarie: Salarie;
   periodesInitiales: Periode[];
   postes: Record<string, string[]>;
+  /** Services du Paramétrage (actifs proposés, la valeur de la période gardée même désactivée). */
+  services: Choix[];
   cycles: CycleContrat[];
-  /** Lieux de travail déjà saisis (suggestions). */
+  /** Sites actifs du Paramétrage (lieux de travail proposés). */
   lieux: string[];
   /** Menus Manager, RH référent et RRH référent. */
   rattachables: Rattachables;
@@ -450,9 +454,9 @@ export function GestionContrat({
                   setValeurs((s) => (s ? { ...s, code_service: code, intitule_poste: liste.includes(s.intitule_poste) ? s.intitule_poste : liste[0] ?? "" } : s));
                 }}
               >
-                {Object.entries(SERVICES).map(([code, s]) => (
-                  <option key={code} value={code}>
-                    {s.libelle} ({code})
+                {proposes(services, reference?.code_service ?? valeurs.code_service).map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {libelleOption(s)} ({s.code})
                   </option>
                 ))}
               </select>
@@ -524,20 +528,15 @@ export function GestionContrat({
               />
             </Champ>
             <Champ libelle="Lieu de travail">
-              <input
-                type="text"
-                list="lieux-contrat"
-                maxLength={120}
-                placeholder="Site d'affectation"
-                className={champ}
-                value={valeurs.lieu_travail}
-                onChange={(e) => maj("lieu_travail", e.target.value)}
-              />
-              <datalist id="lieux-contrat">
+              <select className={champ} value={valeurs.lieu_travail} onChange={(e) => maj("lieu_travail", e.target.value)}>
+                <option value="">Non renseigné</option>
+                {valeurs.lieu_travail && !lieux.includes(valeurs.lieu_travail) && (
+                  <option value={valeurs.lieu_travail}>{valeurs.lieu_travail} (hors liste)</option>
+                )}
                 {lieux.map((l) => (
-                  <option key={l} value={l} />
+                  <option key={l}>{l}</option>
                 ))}
-              </datalist>
+              </select>
             </Champ>
             <Champ libelle="Manager">
               <select className={champ} value={valeurs.manager_id} onChange={(e) => maj("manager_id", e.target.value)}>
@@ -704,6 +703,7 @@ export function GestionContrat({
           numero={periodes.length}
           cycles={cycles}
           postes={postes}
+          services={services}
           lieux={lieux}
           enCours={enCours}
           onFermer={() => setAvenantOuvert(false)}

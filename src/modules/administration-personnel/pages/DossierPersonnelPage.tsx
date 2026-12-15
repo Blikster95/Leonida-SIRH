@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
 import { DocumentsAdministratifs } from "../composants/DocumentsAdministratifs";
+import { lireReferentiels } from "../donnees/referentiels";
 import { GestionDossier } from "../composants/GestionDossier";
 import { lireDocuments } from "../donnees/documents";
 import { analyserId } from "../donnees/collaborateurs";
@@ -43,7 +44,7 @@ export default async function DossierPersonnelPage({ params }: Props) {
       />
       {/* data-gestion-dossier : les actions sur les documents ne déclenchent pas la garde de sortie du dossier. */}
       <div data-gestion-dossier className="max-w-6xl">
-        <DocumentsAdministratifs key={id} matricule={id} idConnecte={u.id} espace="RH" documentsInitiaux={documents} />
+        <DocumentsAdministratifs key={id} matricule={id} idConnecte={u.id} espace="RH" documentsInitiaux={documents} types={(await lireReferentiels()).documents} />
       </div>
     </div>
   );

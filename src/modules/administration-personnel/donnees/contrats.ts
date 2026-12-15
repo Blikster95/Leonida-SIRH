@@ -4,6 +4,7 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { libelleCycle } from "./libellesCycles";
+import { referentielsMigres } from "./referentiels";
 import type { CollaborateurResume } from "./types";
 import { aujourdhuiParis } from "@/core/outils";
 import {
@@ -87,10 +88,12 @@ export async function lirePeriodes(id: number, client?: PoolClient): Promise<Per
   return rows;
 }
 
-/** Intitulés de poste par service (menu déroulant filtré). */
+/** Intitulés de poste actifs par service (menu déroulant filtré ; référentiel du Paramétrage). */
 export async function lirePostes(): Promise<Record<string, string[]>> {
   const { rows } = await db().query<{ code_service: string; intitule: string }>(
-    "select code_service, intitule from public.adp_postes order by code_service, intitule",
+    (await referentielsMigres())
+      ? "select code_service, intitule from public.adp_postes where actif order by code_service, intitule"
+      : "select code_service, intitule from public.adp_postes order by code_service, intitule",
   );
   const postes: Record<string, string[]> = {};
   for (const r of rows) (postes[r.code_service] ??= []).push(r.intitule);
@@ -171,8 +174,15 @@ export async function synchroniserSalarie(client: PoolClient, id: number) {
   );
 }
 
-/** Lieux de travail déjà saisis (suggestions de l'avenant « Mobilité géographique »). */
+/**
+ * Lieux de travail proposés (contrat et avenant « Mobilité géographique ») : sites actifs du Paramétrage ;
+ * avant la migration 0035, les lieux déjà saisis.
+ */
 export async function lireLieux(): Promise<string[]> {
+  if (await referentielsMigres()) {
+    const { rows } = await db().query<{ libelle: string }>("select libelle from public.param_adp_sites where actif order by libelle");
+    return rows.map((r) => r.libelle);
+  }
   const { rows } = await db().query<{ lieu: string }>(
     `select lieu from (select lieu_travail as lieu from public.adp_periodes_contrat
                        union select lieu_travail from public.collaborateurs) l

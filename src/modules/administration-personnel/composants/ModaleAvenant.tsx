@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Save } from "lucide-react";
-import { SERVICES, service as libelleService } from "@/core/auth/identite";
+import { libelleDe, type Choix } from "../donnees/reglesReferentiels";
 import { formaterDateCourte } from "../donnees/formats";
 import {
   CATEGORIES,
@@ -29,6 +29,7 @@ export function ModaleAvenant({
   numero,
   cycles,
   postes,
+  services,
   lieux,
   enCours,
   onFermer,
@@ -38,6 +39,9 @@ export function ModaleAvenant({
   numero: number;
   cycles: CycleContrat[];
   postes: Record<string, string[]>;
+  /** Services du Paramétrage : seuls les actifs sont proposés. */
+  services: Choix[];
+  /** Sites actifs du Paramétrage. */
   lieux: string[];
   enCours: boolean;
   onFermer: () => void;
@@ -181,7 +185,7 @@ export function ModaleAvenant({
                     ))}
                   </select>
                   <Actuel>
-                    Poste actuel : {periode.intitule_poste} ({libelleService(periode.code_service).libelle})
+                    Poste actuel : {periode.intitule_poste} ({libelleDe(services, periode.code_service)})
                   </Actuel>
                 </>
               )}
@@ -197,11 +201,11 @@ export function ModaleAvenant({
                     }}
                   >
                     <option value="">Choisir le service…</option>
-                    {Object.entries(SERVICES)
-                      .filter(([code]) => code !== periode.code_service)
-                      .map(([code, s]) => (
-                        <option key={code} value={code}>
-                          {s.libelle} ({code})
+                    {services
+                      .filter((s) => s.actif && s.code !== periode.code_service)
+                      .map((s) => (
+                        <option key={s.code} value={s.code}>
+                          {s.libelle} ({s.code})
                         </option>
                       ))}
                   </select>
@@ -214,27 +218,20 @@ export function ModaleAvenant({
                     </select>
                   )}
                   <Actuel>
-                    Actuellement : {libelleService(periode.code_service).libelle}, {periode.intitule_poste}
+                    Actuellement : {libelleDe(services, periode.code_service)}, {periode.intitule_poste}
                   </Actuel>
                 </div>
               )}
               {motif === "LIEU" && (
                 <>
-                  <input
-                    type="text"
-                    list="lieux-avenant"
-                    maxLength={120}
-                    aria-label="Nouveau lieu / site d'affectation"
-                    placeholder="Nouveau lieu / site d'affectation"
-                    className={champ}
-                    value={valeur}
-                    onChange={(e) => setValeur(e.target.value)}
-                  />
-                  <datalist id="lieux-avenant">
-                    {lieux.map((l) => (
-                      <option key={l} value={l} />
-                    ))}
-                  </datalist>
+                  <select aria-label="Nouveau lieu / site d'affectation" className={champ} value={valeur} onChange={(e) => setValeur(e.target.value)}>
+                    <option value="">{lieux.length ? "Choisir le site…" : "Aucun site actif (Paramétrage)"}</option>
+                    {lieux
+                      .filter((l) => l !== periode.lieu_travail)
+                      .map((l) => (
+                        <option key={l}>{l}</option>
+                      ))}
+                  </select>
                   <Actuel>Lieu actuel : {periode.lieu_travail ?? "non renseigné"}</Actuel>
                 </>
               )}

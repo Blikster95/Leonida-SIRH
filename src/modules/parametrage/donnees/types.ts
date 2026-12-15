@@ -1,7 +1,10 @@
 /** Types, bornes et contrôles partagés (serveur et navigateur) du module Paramétrage. */
 
-/** Réponse d'une action de formulaire ; `jeton` distingue deux succès successifs. */
-export type EtatAction = { ok: true; message: string; jeton: number } | { ok: false; erreur: string } | null;
+/**
+ * Réponse d'une action de formulaire ; `jeton` distingue deux succès successifs. `champ` : nom du champ en faute,
+ * pour afficher l'erreur sous ce champ (code ou libellé en doublon).
+ */
+export type EtatAction = { ok: true; message: string; jeton: number } | { ok: false; erreur: string; champ?: string } | null;
 
 const NOMBRE = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 export const formaterNombre = (n: number) => NOMBRE.format(n);
@@ -72,3 +75,38 @@ export const BORNES = {
 
 /** Code d'un cycle : majuscules, chiffres et « _ » (ex. « 35H », « FORFAIT_JOURS »). */
 export const CODE_CYCLE = /^[A-Z0-9_]{2,30}$/;
+
+/* ---------- Historique (public.parametrage_historique, migration 0036) ---------- */
+
+export const SECTIONS_HISTORIQUE = [
+  "Entreprise",
+  "Cycles de travail",
+  "Services",
+  "Postes",
+  "Sites",
+  "Types de documents",
+  "Catégories de tickets",
+  "Mutuelle & Prévoyance",
+] as const;
+export type SectionHistorique = (typeof SECTIONS_HISTORIQUE)[number];
+
+export const ACTIONS_HISTORIQUE = {
+  AJOUT: "Ajout",
+  MODIFICATION: "Modification",
+  DESACTIVATION: "Désactivation",
+  REACTIVATION: "Réactivation",
+  SUPPRESSION: "Suppression",
+} as const;
+export type ActionHistorique = keyof typeof ACTIONS_HISTORIQUE;
+
+export type LigneHistorique = {
+  id: number;
+  date: string;
+  utilisateur: string;
+  section: SectionHistorique;
+  action: ActionHistorique;
+  message: string;
+};
+
+/** Lignes du journal par page. */
+export const PAR_PAGE_HISTORIQUE = 15;
