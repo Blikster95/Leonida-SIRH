@@ -2434,3 +2434,70 @@ Règle stricte de cloisonnement : Travaille uniquement dans `src/core/alertes/` 
 
 **Résumé :** `PastillesAlertes.tsx` : clic dans la bulle = notification marquée lue puis redirection directe vers son lien (`ouvrirNotification`).
 `PageMesEchanges.tsx` : clic sur une ligne de l'onglet « Notification » = lecture dans le panneau (marquée lue), icône œil retirée ; le bouton du panneau reste le seul déclencheur de redirection.
+
+
+## 92. 2026-12-15 — Accueil : tableau de bord personnalisé par rôle
+
+````text
+Oui, remplace `:6543/` par `:5432/` dans `DATABASE_URL` de mon `.env.local` (sans toucher aux migrations 0026 déjà appliquées), puis enchaîne directement avec la création de la nouvelle page d'accueil :
+
+En respectant strictement la charte graphique sombre « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions techniques (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1`), remplace la page d'accueil portail actuelle (`src/core/home/` et `src/app/(app)/accueil/page.tsx`) par un vrai **Tableau de bord d'accueil personnalisé par rôle** (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`), sans modifier aucun fichier interne de `src/modules/` :
+
+### 1. En-tête personnalisé & Bandeau supérieur : « Mes raccourcis rapides » (personnalisable)
+- **En-tête d'accueil :** salutation personnalisée (« Bonjour [Prénom] »), date du jour, badge du rôle connecté (`Collaborateur`, `Manager`, `RH / Admin`) et service.
+- **Bandeau « Mes raccourcis rapides » :**
+  - Affiche en ligne une sélection de 4 à 6 boutons d'accès direct en 1 clic vers les écrans clés de l'application (avec icône, libellé court et navigation directe).
+  - **Raccourcis par défaut selon le rôle :**
+    - `COLLABORATEUR` : `Poser un congé / TTV` (`/gta`), `Mon dossier` (`/administration/mon-dossier`), `Coopter un talent` (`/recrutement`), `Tickets RH` (`/administration/tickets`), `Mes échanges` (`/mes-echanges`).
+    - `MANAGER` : `Valider les demandes GTA` (`/gta?onglet=expert`), `Planning de mon équipe` (`/gta?onglet=expert&vue=planning`), `Pilotage Recrutement` (`/recrutement`), `Mes échanges` (`/mes-echanges`).
+    - `RH_ADMIN` : `Documents salariés à valider` (`/administration/documents-salaries`), `Demandes GTA en attente` (`/gta?onglet=expert`), `Recrutement` (`/recrutement`), `Tickets RH` (`/administration/tickets`), `Gérer un contrat` (`/administration/contrats`), `Annuaire` (`/administration/annuaire`).
+  - **Personnalisation en 1 clic :** ajoute un bouton discret **« Personnaliser »** à droite du bandeau permettant à l'utilisateur de cocher/décocher ses raccourcis favoris parmi un catalogue des actions autorisées pour son rôle (sauvegardé dans `localStorage` par `id_collaborateur`, avec bouton « Réinitialiser par défaut »).
+
+### 2. Grille centrale : « Mon tableau de bord » (KPI & Widgets filtrés par rôle, données réelles Supabase)
+Lis les données en lecture seule depuis les tables existantes (`collaborateurs`, `gta_demandes`, `gta_compteurs_recup`, `gta_compteurs_cet`, `adp_documents`, `adp_tickets`, `recrutement_offres`, `recrutement_candidatures`, `alertes`) en gérant proprement les cas où une table serait vide :
+
+- **Si `COLLABORATEUR` :**
+  1. **Mes soldes GTA :** cartes/jauges compactes affichant `CP restants` (`solde_cp`), `RTT / JDR` (`solde_rtt`, masqué si cycle `35H`, `Stage` ou `Freelance`), `Récupération` (`solde_heures_recup`, masqué si `FORFAIT_JOURS`, `Stage` ou `Freelance`) + lien direct vers `/gta`.
+  2. **Statut de mes dernières demandes :** les 3 dernières demandes GTA et/ou dépôts de documents/tickets du collaborateur avec badge de statut (`En attente`, `Validée`, `Refusée`) et date.
+  3. **Mon équipe aujourd'hui :** liste compacte des collègues rattachés au même `id_manager` qui sont absents ou en télétravail aujourd'hui (`date_debut <= CURRENT_DATE <= date_fin`, statut `VALIDEE` ou `EN_ATTENTE`), **avec masquage RGPD strict** : afficher uniquement `Télétravail` ou le libellé neutre `Absent` (jamais le motif médical/sensible).
+
+- **Si `MANAGER` :**
+  1. **Demandes GTA de mon équipe à valider :** compteur cliquable des demandes `EN_ATTENTE` des collaborateurs dont il est `id_manager` + aperçu des 3 plus récentes avec lien direct vers `/gta?onglet=expert`.
+  2. **Mon équipe aujourd'hui :** état des membres de son équipe ce jour (effectif présent vs absent / télétravail avec détail).
+  3. **Suivi Recrutement de mon périmètre :** nombre de demandes/offres ouvertes et candidatures actives rattachées à ce manager (avec lien vers `/recrutement`), ainsi que ses propres soldes CP / RTT en encart compact.
+
+- **Si `RH_ADMIN` :**
+  1. **Effectif actif Leonida :** compteur temps réel des collaborateurs actifs (`date_sortie IS NULL OR date_sortie > CURRENT_DATE`) avec répartition rapide par type de contrat (`CDI`, `CDD`, `Alternance`, `Stage`, `Freelance`) — ainsi toute sortie enregistrée en direct met immédiatement à jour ce KPI.
+  2. **Actions RH en attente (4 compteurs cliquables) :**
+     - Demandes GTA en attente (`gta_demandes` `EN_ATTENTE`) → `/gta?onglet=expert`
+     - Documents administratifs à vérifier (`adp_documents` en attente) → `/administration/documents-salaries`
+     - Tickets RH ouverts (`adp_tickets` non clôturés) → `/administration/tickets`
+     - Messages non lus dans *Mes échanges* → `/mes-echanges`
+  3. **Pilotage Recrutement :** nombre d'offres publiées/ouvertes et nombre de candidatures actives en cours de traitement → `/recrutement`.
+
+### 3. Accès rapide aux modules (bas de page compact)
+- Conserve en bas de page une section compacte **« Tous les espaces SIRH »** reprenant les cartes des modules accessibles au rôle connecté (`Administration du personnel`, `GTA`, `Recrutement`, `Mes échanges`).
+
+### 4. Vérification & Journalisation
+- Vérifie `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Ne lance pas de navigateur automatique et ne fais pas de `git push` avant ma vérification locale sur `http://localhost:3000/accueil`.
+````
+
+**Résumé :** `src/core/home/` : nouvelle page `PageTableauBord.tsx` (en-tête, raccourcis personnalisables `BandeauRaccourcis.tsx` / `raccourcis.ts` en `localStorage`, widgets par rôle `Widgets.tsx`, lectures SQL paramétrées en lecture seule `tableauBord.ts`) ; `PagePortail.tsx` supprimé, `CarteModule.tsx` gagne une variante compacte avec « Mes échanges ».
+Effectif actif via la condition `PRESENT` (`date_fin_contrat`, la colonne `date_sortie` n'existant pas) ; équipe du jour en libellés neutres (Absent / Télétravail) ; `DATABASE_URL` locale passée sur le port 5432 (6543 bloqué sur ce réseau).
+
+
+## 93. 2026-12-15 — Accueil : catalogue de raccourcis enrichi et libellé des non-lus
+
+````text
+Fais ces 3 petits ajustements sur src/core/home/ :
+1. Dans raccourcis.ts, enrichis le catalogue des raccourcis autorisés pour chaque rôle (au moins 8 à 10 choix par rôle : ex. ajouter Annuaire, Organigramme, Mon planning, Mes documents pour Collaborateur ; Annuaire, Mon dossier, Coopter un talent pour Manager ; Organigramme, Mes échanges, Paramétrage GTA pour RH_ADMIN) afin que le panneau « Personnaliser » propose de vraies alternatives en plus des 5 raccourcis cochés par défaut.
+2. Pour le rôle MANAGER, mets les raccourcis par défaut dans cet ordre : « Valider les demandes GTA », « Planning de mon équipe », « Pilotage Recrutement », « Mes échanges », « Annuaire ».
+3. Dans le widget « Actions RH en attente », renomme le compteur « Messages non lus » en « Alertes & messages non lus » pour qu'il soit cohérent avec le compteur de la barre latérale.
+
+Vérifie ensuite npx tsc --noEmit et npm run lint.
+````
+
+**Résumé :** `raccourcis.ts` : catalogue porté à 10 choix (Collaborateur), 13 (Manager) et 18 (RH / Admin) — Mon planning, Mes documents, Organigramme, Infos utiles GTA, Paramétrage GTA, Dossiers personnels… ; l'Annuaire n'est pas proposé au Collaborateur (la page le renvoie vers « Mon dossier »).
+`BandeauRaccourcis.tsx` suit l'ordre de la sélection (défaut Manager dans l'ordre demandé, Annuaire en 5e) ; `PageTableauBord.tsx` : compteur renommé « Alertes & messages non lus ».

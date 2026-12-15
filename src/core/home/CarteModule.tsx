@@ -2,41 +2,67 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Mail, X } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 import { modulesPour } from "@/core/navigation/menu";
 
-export function CartesModules({ role, service }: { role: Role; service: string }) {
-  const modules = modulesPour(role, service);
+type ModuleAffiche = ReturnType<typeof modulesPour>[number];
+
+/** Messagerie commune à tous les profils, ajoutée aux espaces en version compacte. */
+const ECHANGES: ModuleAffiche = {
+  id: "mes-echanges",
+  libelle: "Mes échanges",
+  description: "Messages et notifications",
+  icone: Mail,
+  href: "/mes-echanges",
+  onglets: [],
+};
+
+/** `compact` : rangée basse de l'accueil (cartes réduites, « Mes échanges » inclus). */
+export function CartesModules({ role, service, compact = false }: { role: Role; service: string; compact?: boolean }) {
+  const modules = compact ? [...modulesPour(role, service), ECHANGES] : modulesPour(role, service);
   return (
-    <ul className="flex flex-wrap justify-center gap-6">
+    <ul className={compact ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" : "flex flex-wrap justify-center gap-6"}>
       {modules.map((m) => (
-        <li key={m.id} className="w-full max-w-sm">
-          {m.href ? <CarteLien module={m} href={m.href} /> : <CarteModule module={m} />}
+        <li key={m.id} className={compact ? "" : "w-full max-w-sm"}>
+          {m.href ? <CarteLien module={m} href={m.href} compact={compact} /> : <CarteModule module={m} compact={compact} />}
         </li>
       ))}
     </ul>
   );
 }
 
-/** Module à page propre : la carte mène directement à son accueil. */
-function CarteLien({ module: m, href }: { module: ReturnType<typeof modulesPour>[number]; href: string }) {
+const CLASSES_CARTE = {
+  normale: "min-h-64 gap-4 p-8",
+  compacte: "h-full min-h-36 gap-2 p-4",
+};
+
+function Entete({ module: m, compact }: { module: ModuleAffiche; compact: boolean }) {
   const Icone = m.icone;
+  return (
+    <>
+      <span className={`degrade-action grid place-items-center text-white ${compact ? "size-11 rounded-xl" : "size-20 rounded-2xl"}`}>
+        <Icone size={compact ? 22 : 40} aria-hidden="true" />
+      </span>
+      <span className={`font-titre font-semibold ${compact ? "text-base" : "text-xl"}`}>{m.libelle}</span>
+      <span className={`text-texte-2 ${compact ? "text-xs" : "text-sm"}`}>{m.description}</span>
+    </>
+  );
+}
+
+/** Module à page propre : la carte mène directement à son accueil. */
+function CarteLien({ module: m, href, compact }: { module: ModuleAffiche; href: string; compact: boolean }) {
   return (
     <Link
       href={href}
-      className="carte-module flex min-h-64 w-full flex-col items-center justify-center gap-4 rounded-2xl p-8 text-center"
+      className={`carte-module flex w-full flex-col items-center justify-center rounded-2xl text-center ${compact ? CLASSES_CARTE.compacte : CLASSES_CARTE.normale}`}
     >
-      <span className="degrade-action grid size-20 place-items-center rounded-2xl text-white">
-        <Icone size={40} aria-hidden="true" />
-      </span>
-      <span className="font-titre text-xl font-semibold">{m.libelle}</span>
-      <span className="text-sm text-texte-2">{m.description}</span>
+      <Entete module={m} compact={compact} />
     </Link>
   );
 }
 
-function CarteModule({ module: m }: { module: ReturnType<typeof modulesPour>[number] }) {
+function CarteModule({ module: m, compact }: { module: ModuleAffiche; compact: boolean }) {
   const [ouverte, setOuverte] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -47,7 +73,6 @@ function CarteModule({ module: m }: { module: ReturnType<typeof modulesPour>[num
     setOuverte(false);
     bouton.current?.focus();
   };
-  const Icone = m.icone;
 
   useEffect(() => {
     if (!ouverte) return;
@@ -72,7 +97,7 @@ function CarteModule({ module: m }: { module: ReturnType<typeof modulesPour>[num
   return (
     <div
       ref={racine}
-      className="relative"
+      className={compact ? "relative h-full" : "relative"}
       onBlur={(e) => {
         // Tabulation hors de la carte ; un clic dans le vide est géré par clicDehors.
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOuverte(false);
@@ -84,15 +109,11 @@ function CarteModule({ module: m }: { module: ReturnType<typeof modulesPour>[num
         aria-expanded={ouverte}
         aria-controls={idBulle}
         onClick={() => setOuverte((o) => !o)}
-        className={`carte-module flex min-h-64 w-full flex-col items-center justify-center gap-4 rounded-2xl p-8 text-center ${ouverte ? "est-ouverte" : ""}`}
+        className={`carte-module flex w-full flex-col items-center justify-center rounded-2xl text-center ${compact ? CLASSES_CARTE.compacte : CLASSES_CARTE.normale} ${ouverte ? "est-ouverte" : ""}`}
       >
-        <span className="degrade-action grid size-20 place-items-center rounded-2xl text-white">
-          <Icone size={40} aria-hidden="true" />
-        </span>
-        <span className="font-titre text-xl font-semibold">{m.libelle}</span>
-        <span className="text-sm text-texte-2">{m.description}</span>
+        <Entete module={m} compact={compact} />
         <ChevronDown
-          size={20}
+          size={compact ? 16 : 20}
           aria-hidden="true"
           className={`text-texte-2 transition-transform ${ouverte ? "rotate-180" : ""}`}
         />
@@ -102,7 +123,7 @@ function CarteModule({ module: m }: { module: ReturnType<typeof modulesPour>[num
         ref={bulle}
         id={idBulle}
         hidden={!ouverte}
-        className="bulle absolute top-full left-1/2 z-20 -mt-6 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 scroll-mb-6 rounded-2xl border border-bord-champ bg-surface-2 p-4"
+        className={`bulle absolute top-full left-1/2 z-20 ${compact ? "mt-3" : "-mt-6"} w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 scroll-mb-6 rounded-2xl border border-bord-champ bg-surface-2 p-4`}
       >
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className="text-sm text-texte-2">Choisissez un onglet</p>

@@ -1,0 +1,74 @@
+import {
+  BookOpen,
+  BookUser,
+  CalendarDays,
+  CalendarPlus,
+  CalendarRange,
+  CalendarX2,
+  ClipboardCheck,
+  FileCheck2,
+  FileSignature,
+  FolderOpen,
+  Handshake,
+  IdCard,
+  LifeBuoy,
+  Mail,
+  Network,
+  SlidersHorizontal,
+  UserPlus,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@/core/auth/session";
+
+/**
+ * Catalogue des raccourcis de l'accueil. Confort d'affichage uniquement :
+ * chaque page cible revérifie l'identité et le rôle côté serveur.
+ * Un raccourci n'est proposé qu'aux rôles dont la page cible l'accepte
+ * (ex. l'annuaire renvoie un collaborateur vers « Mon dossier » : il ne lui est pas proposé).
+ */
+export type Raccourci = { id: string; libelle: string; href: string; icone: LucideIcon; roles: Role[] };
+
+export const MAX_RACCOURCIS = 6;
+
+const TOUS: Role[] = ["COLLABORATEUR", "MANAGER", "RH_ADMIN"];
+
+const CATALOGUE: Raccourci[] = [
+  // Pour tous
+  { id: "conge", libelle: "Poser un congé / TTV", href: "/gta", icone: CalendarPlus, roles: TOUS },
+  { id: "mon-planning", libelle: "Mon planning", href: "/gta#planning", icone: CalendarDays, roles: TOUS },
+  { id: "planning-collegues", libelle: "Planning de mes collègues", href: "/gta?planning=equipe#planning", icone: UsersRound, roles: ["COLLABORATEUR"] },
+  { id: "mon-dossier", libelle: "Mon dossier", href: "/administration/mon-dossier", icone: UserRound, roles: TOUS },
+  { id: "mes-documents", libelle: "Mes documents", href: "/administration/mon-dossier#documents-administratifs", icone: FolderOpen, roles: TOUS },
+  // L'organigramme s'ouvre par le bouton « Mon équipe » de « Mon dossier » (pas d'URL propre).
+  { id: "organigramme", libelle: "Organigramme", href: "/administration/mon-dossier", icone: Network, roles: TOUS },
+  { id: "coopter", libelle: "Coopter un talent", href: "/recrutement", icone: Handshake, roles: TOUS },
+  { id: "tickets", libelle: "Tickets RH", href: "/administration/tickets", icone: LifeBuoy, roles: TOUS },
+  { id: "echanges", libelle: "Mes échanges", href: "/mes-echanges", icone: Mail, roles: TOUS },
+  { id: "infos-gta", libelle: "Infos utiles GTA", href: "/gta?onglet=infos", icone: BookOpen, roles: TOUS },
+  // Manager
+  { id: "valider-gta", libelle: "Valider les demandes GTA", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["MANAGER"] },
+  { id: "planning-equipe", libelle: "Planning de mon équipe", href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, roles: ["MANAGER", "RH_ADMIN"] },
+  { id: "pilotage-recrutement", libelle: "Pilotage Recrutement", href: "/recrutement", icone: UserPlus, roles: ["MANAGER"] },
+  { id: "annuaire", libelle: "Annuaire", href: "/administration/annuaire", icone: BookUser, roles: ["MANAGER", "RH_ADMIN"] },
+  // RH / Admin
+  { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/administration/documents-salaries", icone: FileCheck2, roles: ["RH_ADMIN"] },
+  { id: "gta-attente", libelle: "Demandes GTA en attente", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["RH_ADMIN"] },
+  { id: "recrutement", libelle: "Recrutement", href: "/recrutement", icone: UserPlus, roles: ["RH_ADMIN"] },
+  { id: "contrats", libelle: "Gérer un contrat", href: "/administration/contrats", icone: FileSignature, roles: ["RH_ADMIN"] },
+  { id: "dossiers-personnels", libelle: "Dossiers personnels", href: "/administration/dossiers-personnels", icone: IdCard, roles: ["RH_ADMIN"] },
+  { id: "evenements", libelle: "Événements salariés", href: "/administration/evenements", icone: CalendarX2, roles: ["RH_ADMIN"] },
+  { id: "parametrage-gta", libelle: "Paramétrage GTA", href: "/gta?onglet=parametrage", icone: SlidersHorizontal, roles: ["RH_ADMIN"] },
+];
+
+/** Ordre d'affichage par défaut (le bandeau suit l'ordre de la sélection). */
+const PAR_DEFAUT: Record<Role, string[]> = {
+  COLLABORATEUR: ["conge", "mon-dossier", "coopter", "tickets", "echanges"],
+  MANAGER: ["valider-gta", "planning-equipe", "pilotage-recrutement", "echanges", "annuaire"],
+  RH_ADMIN: ["documents-a-valider", "gta-attente", "recrutement", "tickets", "contrats", "annuaire"],
+};
+
+/** Raccourcis autorisés pour ce rôle, dans l'ordre du catalogue. */
+export const cataloguePour = (role: Role) => CATALOGUE.filter((r) => r.roles.includes(role));
+export const raccourcisParDefaut = (role: Role) => PAR_DEFAUT[role];

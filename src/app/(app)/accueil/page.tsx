@@ -1,1 +1,1 @@
-export { default, metadata } from "@/core/home/PagePortail";
+export { default, metadata } from "@/core/home/PageTableauBord";
