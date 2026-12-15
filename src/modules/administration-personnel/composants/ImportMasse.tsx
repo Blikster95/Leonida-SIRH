@@ -1,0 +1,466 @@
+"use client";
+
+import { Fragment, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, Download, Info, RefreshCw, Save, Upload, XCircle } from "lucide-react";
+import { analyserImport, enregistrerImport } from "../donnees/actionsImportMasse";
+import { normaliser } from "../donnees/formats";
+import {
+  CLES_IMPORT,
+  COLONNES_IMPORT,
+  LIGNES_MAX,
+  NOM_MATRICE,
+  estVide,
+  type Analyse,
+  type CleImport,
+  type LigneAnalysee,
+  type LigneFichier,
+  type Rejet,
+} from "../donnees/reglesImportMasse";
+
+const bouton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+const principal = `${bouton} bg-accent text-white hover:opacity-90`;
+const secondaire = `${bouton} border border-bord-champ bg-surface hover:bg-surface-2`;
+const carte = "rounded-2xl border border-bord bg-surface p-5";
+
+const LIBELLE = Object.fromEntries(COLONNES_IMPORT.map((c) => [c.cle, c.libelle])) as Record<CleImport, string>;
+/** Colonne ajoutée au fichier des lignes en erreur ; ignorée sans avertissement au réimport. */
+const COLONNE_ERREUR = "Erreur_a_corriger";
+const enCle = (s: string) => normaliser(s).trim().replace(/[\s\-’']+/g, "_");
+/** En-tête du fichier -> colonne : clé technique ou libellé, sans casse, accents ni espaces. */
+const reconnaitre = (entete: string): CleImport | null =>
+  COLONNES_IMPORT.find((c) => c.cle === enCle(entete) || enCle(c.libelle) === enCle(entete))?.cle ?? null;
+
+/** Matrice vierge : feuille « Donnees » (en-têtes seuls) et feuille « Notice ». Générée dans le navigateur. */
+async function telechargerMatrice() {
+  const XLSX = await import("xlsx");
+  const donnees = XLSX.utils.aoa_to_sheet([COLONNES_IMPORT.map((c) => c.cle)]);
+  donnees["!cols"] = COLONNES_IMPORT.map((c) => ({ wch: Math.max(14, c.cle.length + 4) }));
+  const notice = XLSX.utils.aoa_to_sheet([
+    ["Import en masse : mise à jour collective des fiches salariés (Administration du personnel)"],
+    [],
+    ["Règles"],
+    ["1. Remplissez uniquement la feuille « Donnees », une ligne par salarié, sans modifier la ligne d'en-têtes."],
+    ["2. La colonne « matricule » est obligatoire : c'est la clé de recherche du salarié. Elle n'est jamais modifiée."],
+    ["3. Laissez VIDE toute cellule à ne pas modifier : la valeur actuelle en base est conservée (jamais remplacée par 0 ou par du vide)."],
+    ["4. Seuls les salariés dont le matricule figure dans le fichier sont concernés ; un matricule ne doit apparaître qu'une fois."],
+    ["5. Les modifications portent sur la période de contrat en vigueur du salarié, puis sont reportées dans son dossier."],
+    ["6. Import partiel : les lignes valides sont enregistrées, les lignes en erreur sont rejetées et listées dans le bilan."],
+    ["   Le bilan permet de télécharger les lignes rejetées (colonne « Erreur_a_corriger ») pour les corriger et les réimporter."],
+    ["7. Une valeur ne peut pas être effacée par import (cellule vide = pas de changement) : passez par l'écran Contrats."],
+    [],
+    ["Colonne", "Libellé", "Format attendu"],
+    ...COLONNES_IMPORT.map((c) => [c.cle, c.libelle, c.format]),
+  ]);
+  notice["!cols"] = [{ wch: 22 }, { wch: 18 }, { wch: 110 }];
+  const classeur = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(classeur, donnees, "Donnees");
+  XLSX.utils.book_append_sheet(classeur, notice, "Notice");
+  XLSX.writeFile(classeur, NOM_MATRICE);
+}
+
+type Fichier = {
+  nom: string;
+  lignes: LigneFichier[];
+  colonnes: CleImport[];
+  ignorees: string[];
+  /** En-têtes et lignes d'origine (toutes colonnes), pour le fichier des lignes en erreur. */
+  entetes: string[];
+  brutes: Map<number, unknown[]>;
+};
+
+/** Lit la feuille « Donnees » (à défaut la première) : texte brut de chaque cellule, lignes vides ignorées. */
+async function lireFichier(fichier: File): Promise<Fichier | { erreur: string }> {
+  const XLSX = await import("xlsx");
+  let classeur;
+  try {
+    classeur = XLSX.read(await fichier.arrayBuffer(), { type: "array" });
+  } catch {
+    return { erreur: "Fichier illisible : importez la matrice au format .xlsx." };
+  }
+  const feuille = classeur.Sheets["Donnees"] ?? classeur.Sheets[classeur.SheetNames[0]];
+  if (!feuille) return { erreur: "Le fichier ne contient aucune feuille." };
+  const tableau = XLSX.utils.sheet_to_json<unknown[]>(feuille, { header: 1, defval: "", raw: true, blankrows: true });
+  const entetes = (tableau[0] ?? []).map((e) => String(e ?? ""));
+  const index = new Map<CleImport, number>();
+  const ignorees: string[] = [];
+  entetes.forEach((e, i) => {
+    if (estVide(e) || enCle(e) === COLONNE_ERREUR.toLowerCase()) return;
+    const c = reconnaitre(e);
+    if (c && !index.has(c)) index.set(c, i);
+    else ignorees.push(e.trim());
+  });
+  if (!index.has("matricule")) return { erreur: "Colonne « matricule » absente de la ligne d'en-têtes : utilisez la matrice modèle." };
+
+  const lignes: LigneFichier[] = [];
+  const brutes = new Map<number, unknown[]>();
+  tableau.slice(1).forEach((ligne, i) => {
+    const cellules: LigneFichier["cellules"] = {};
+    for (const [c, col] of index) {
+      const v = ligne[col];
+      if (!estVide(v)) cellules[c] = typeof v === "number" ? String(v) : String(v).trim();
+    }
+    // Ligne entièrement vide : ignorée (fréquent en fin de feuille Excel).
+    if (!Object.keys(cellules).length) return;
+    lignes.push({ numero: i + 2, cellules });
+    brutes.set(i + 2, ligne);
+  });
+  if (!lignes.length) return { erreur: "Le fichier ne contient aucune ligne de données sous les en-têtes." };
+  if (lignes.length > LIGNES_MAX) return { erreur: `Le fichier dépasse ${LIGNES_MAX} lignes : découpez-le en plusieurs imports.` };
+  return { nom: fichier.name, lignes, colonnes: CLES_IMPORT.filter((c) => index.has(c)), ignorees, entetes, brutes };
+}
+
+/**
+ * Lignes rejetées, telles qu'elles étaient dans le fichier (en-têtes d'origine, colonne d'erreur retirée),
+ * suivies d'une colonne « Erreur_a_corriger » : le fichier se corrige et se réimporte directement.
+ */
+async function telechargerErreurs(f: Fichier, lignes: number[], rejets: Rejet[]) {
+  const XLSX = await import("xlsx");
+  const garder = f.entetes.map((e, i) => (enCle(e) === COLONNE_ERREUR.toLowerCase() ? -1 : i)).filter((i) => i >= 0);
+  const motifs = (n: number) =>
+    rejets
+      .filter((r) => r.numero === n)
+      .map((r) => `${r.colonne} : ${r.motif}`)
+      .join(" | ");
+  const feuille = XLSX.utils.aoa_to_sheet([
+    [...garder.map((i) => f.entetes[i]), COLONNE_ERREUR],
+    ...lignes.map((n) => [...garder.map((i) => f.brutes.get(n)?.[i] ?? ""), motifs(n)]),
+  ]);
+  feuille["!cols"] = [...garder.map((i) => ({ wch: Math.max(14, f.entetes[i].length + 4) })), { wch: 90 }];
+  const classeur = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(classeur, feuille, "Donnees");
+  XLSX.writeFile(classeur, "lignes_en_erreur_import_masse_adp.xlsx");
+}
+
+type Bilan = { misAJour: number; inchanges: number; lignesRejetees: number[]; rejets: Rejet[] };
+
+/** Sous-onglet « Import en masse » de l'onglet Import / Export (service RH et RH_ADMIN). */
+export function ImportMasse() {
+  const router = useRouter();
+  const choix = useRef<HTMLInputElement>(null);
+  const [enCours, demarrer] = useTransition();
+  const [matrice, setMatrice] = useState(false);
+  const [fichier, setFichier] = useState<Fichier | null>(null);
+  const [nomFichier, setNomFichier] = useState<string | null>(null);
+  const [analyse, setAnalyse] = useState<Analyse | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [bilan, setBilan] = useState<Bilan | null>(null);
+
+  const etape = bilan || (analyse && analyse.modifiees > 0) ? 3 : nomFichier || matrice ? 2 : 1;
+  const enregistrable = Boolean(analyse && analyse.modifiees > 0 && !bilan);
+  const lignesEnErreur = analyse?.lignes.filter((l) => l.etat === "ERREUR").length ?? 0;
+
+  const importer = (f: File | undefined) => {
+    if (!f) return;
+    setNomFichier(f.name);
+    setFichier(null);
+    setAnalyse(null);
+    setBilan(null);
+    setErreur(null);
+    demarrer(async () => {
+      const l = await lireFichier(f);
+      if ("erreur" in l) return setErreur(l.erreur);
+      setFichier(l);
+      const r = await analyserImport(l.lignes);
+      if (r.ok) setAnalyse(r);
+      else setErreur(r.erreur);
+    });
+  };
+
+  const enregistrer = () => {
+    if (!fichier || !enregistrable) return;
+    setErreur(null);
+    demarrer(async () => {
+      const r = await enregistrerImport(fichier.lignes);
+      if (r.ok) {
+        setBilan(r);
+        router.refresh();
+      } else {
+        setErreur(r.erreur);
+        if (r.analyse) setAnalyse(r.analyse);
+      }
+    });
+  };
+
+  return (
+    <div className="space-y-5 text-sm leading-6">
+      <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label="Étapes">
+        {["Télécharger la matrice", "Importer & contrôler", "Enregistrer"].map((t, i) => (
+          <Fragment key={t}>
+            {i > 0 && <ArrowRight size={14} className="text-texte-2" aria-hidden="true" />}
+            <li
+              aria-current={etape === i + 1 ? "step" : undefined}
+              className={`rounded-full px-3 py-1 ${etape === i + 1 ? "bg-accent text-white" : etape > i + 1 ? "bg-emerald-500/15 text-emerald-500" : "bg-surface-2 text-texte-2"}`}
+            >
+              {i + 1}. {t}
+            </li>
+          </Fragment>
+        ))}
+      </ol>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={carte}>
+          <h2 className="font-medium">1. Télécharger la matrice</h2>
+          <p className="mt-1 text-texte-2">
+            Fichier vierge (en-têtes seuls) et sa feuille « Notice ». Seule la colonne <code>matricule</code> est obligatoire ;
+            laissez vide toute cellule à ne pas modifier.
+          </p>
+          <button
+            type="button"
+            className={`${secondaire} mt-3`}
+            onClick={() => {
+              setMatrice(true);
+              void telechargerMatrice();
+            }}
+          >
+            <Download size={18} aria-hidden="true" /> {NOM_MATRICE}
+          </button>
+        </section>
+
+        <section className={carte}>
+          <h2 className="font-medium">2. Importer &amp; contrôler</h2>
+          <p className="mt-1 text-texte-2">
+            Le fichier est comparé à la base, sans aucune écriture : chaque ligne est classée valide, inchangée ou en erreur.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" className={principal} disabled={enCours} onClick={() => choix.current?.click()}>
+              <Upload size={18} aria-hidden="true" /> {nomFichier ? "Importer un autre fichier" : "Choisir le fichier"}
+            </button>
+            {nomFichier && <span className="text-texte-2">{nomFichier}</span>}
+          </div>
+          <input
+            ref={choix}
+            type="file"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Fichier Excel à importer"
+            className="sr-only"
+            tabIndex={-1}
+            disabled={enCours}
+            onChange={(e) => {
+              importer(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          {enCours && !analyse && <p className="mt-3 text-texte-2" role="status">Contrôle du fichier en cours…</p>}
+          {fichier && fichier.ignorees.length > 0 && (
+            <p className="mt-3 flex items-start gap-2 text-texte-2">
+              <Info size={16} className="mt-1 shrink-0" aria-hidden="true" />
+              Colonnes non reconnues, ignorées : {fichier.ignorees.join(", ")}.
+            </p>
+          )}
+        </section>
+      </div>
+
+      {erreur && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-erreur/40 bg-erreur/10 px-4 py-3 text-erreur">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" /> {erreur}
+        </p>
+      )}
+
+      {bilan && fichier ? (
+        <Recapitulatif
+          bilan={bilan}
+          enCours={enCours}
+          onReimporter={() => choix.current?.click()}
+          onTelechargerErreurs={() => void telechargerErreurs(fichier, bilan.lignesRejetees, bilan.rejets)}
+        />
+      ) : (
+        analyse &&
+        fichier && (
+          <>
+            <Previsualisation analyse={analyse} colonnes={fichier.colonnes} />
+            <section className={carte}>
+              <h2 className="font-medium">3. Enregistrer</h2>
+              {analyse.modifiees === 0 ? (
+                <p role="status" className="mt-2 flex items-start gap-2 rounded-xl border border-bord bg-surface-2 px-4 py-3 text-texte-2">
+                  <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  {lignesEnErreur
+                    ? `Aucune ligne valide à enregistrer : ${lignesEnErreur} ligne${lignesEnErreur > 1 ? "s" : ""} en erreur, les autres sont déjà à jour.`
+                    : "Aucune modification à enregistrer : toutes les données du fichier sont déjà à jour."}
+                </p>
+              ) : lignesEnErreur > 0 ? (
+                <p role="alert" className="mt-2 flex items-start gap-2 rounded-xl border border-alerte/40 bg-alerte/10 px-4 py-3 text-alerte">
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  Import partiel : {lignesEnErreur} ligne{lignesEnErreur > 1 ? "s" : ""} en erreur ({analyse.erreurs} case
+                  {analyse.erreurs > 1 ? "s" : ""} rouge{analyse.erreurs > 1 ? "s" : ""}) ne {lignesEnErreur > 1 ? "seront" : "sera"} pas
+                  enregistrée{lignesEnErreur > 1 ? "s" : ""} ;{" "}
+                  {analyse.modifiees > 1 ? `seules les ${analyse.modifiees} lignes vertes le seront.` : "seule la ligne verte le sera."}
+                </p>
+              ) : (
+                <p className="mt-1 text-texte-2">
+                  Seules les lignes vertes sont écrites, et seulement les colonnes qui changent ; les lignes inchangées ne sont pas réécrites.
+                </p>
+              )}
+              <button type="button" className={`${principal} mt-3`} disabled={!enregistrable || enCours} onClick={enregistrer}>
+                <Save size={18} aria-hidden="true" />
+                {enCours
+                  ? "Enregistrement…"
+                  : `Enregistrer les modifications valides (${analyse.modifiees} salarié${analyse.modifiees > 1 ? "s" : ""})`}
+              </button>
+            </section>
+          </>
+        )
+      )}
+    </div>
+  );
+}
+
+/** Bilan post-import : mis à jour, inchangés, lignes rejetées avec le détail de chaque erreur. */
+function Recapitulatif({
+  bilan,
+  enCours,
+  onReimporter,
+  onTelechargerErreurs,
+}: {
+  bilan: Bilan;
+  enCours: boolean;
+  onReimporter: () => void;
+  onTelechargerErreurs: () => void;
+}) {
+  const rejetees = bilan.lignesRejetees.length;
+  const pluriel = (n: number, s = "s") => (n > 1 ? s : "");
+  return (
+    <section className={carte} aria-labelledby="titre-bilan">
+      <h2 id="titre-bilan" className="font-medium">Bilan de l&apos;import</h2>
+      <ul className="mt-3 space-y-2" role="status">
+        <li className="flex items-center gap-2 text-emerald-500">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          {bilan.misAJour} salarié{pluriel(bilan.misAJour)} mis à jour avec succès
+        </li>
+        <li className="flex items-center gap-2 text-texte-2">
+          <CircleSlash size={18} aria-hidden="true" />
+          {bilan.inchanges} salarié{pluriel(bilan.inchanges)} inchangé{pluriel(bilan.inchanges)}
+        </li>
+        <li className={`flex items-center gap-2 ${rejetees ? "text-erreur" : "text-texte-2"}`}>
+          <XCircle size={18} aria-hidden="true" />
+          {rejetees} ligne{pluriel(rejetees)} rejetée{pluriel(rejetees)} en erreur
+        </li>
+      </ul>
+
+      {rejetees > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-bord">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="bg-surface-2 text-texte-2">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-medium">Ligne Excel</th>
+                <th scope="col" className="px-3 py-2 font-medium">Matricule</th>
+                <th scope="col" className="px-3 py-2 font-medium">Colonne</th>
+                <th scope="col" className="px-3 py-2 font-medium">Motif</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-bord">
+              {bilan.rejets.map((r, i) => (
+                <tr key={`${r.numero}-${r.colonne}-${i}`} className="align-top">
+                  <td className="px-3 py-2 tabular-nums">{r.numero}</td>
+                  <td className="px-3 py-2 tabular-nums">{r.matricule || "—"}</td>
+                  <td className="px-3 py-2 whitespace-nowrap"><code>{r.colonne}</code></td>
+                  <td className="px-3 py-2 text-erreur">{r.motif}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" className={principal} disabled={enCours} onClick={onReimporter}>
+          <RefreshCw size={18} aria-hidden="true" /> Importer un fichier corrigé
+        </button>
+        {rejetees > 0 && (
+          <button type="button" className={secondaire} onClick={onTelechargerErreurs}>
+            <Download size={18} aria-hidden="true" /> Télécharger les lignes en erreur (.xlsx)
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const ETATS: Record<LigneAnalysee["etat"], { ligne: string; badge: string; texte: string }> = {
+  MODIFIEE: { ligne: "bg-emerald-500/10", badge: "bg-emerald-500/15 text-emerald-500", texte: "Valide, à modifier" },
+  IDENTIQUE: { ligne: "bg-surface-2 text-texte-2", badge: "bg-surface text-texte-2 border border-bord", texte: "Aucun changement" },
+  ERREUR: { ligne: "", badge: "bg-erreur/15 text-erreur", texte: "Erreur, non enregistrée" },
+};
+
+/** Tableau de contrôle ligne par ligne : vert (modification), gris (inchangée), cases rouges (erreur). */
+function Previsualisation({ analyse, colonnes }: { analyse: Analyse; colonnes: CleImport[] }) {
+  const autres = colonnes.filter((c) => c !== "matricule");
+  return (
+    <section aria-label="Prévisualisation de l'import" className={carte}>
+      <ul className="mb-3 flex flex-wrap gap-2 text-xs font-medium">
+        <li className="rounded-full bg-surface-2 px-3 py-1">{analyse.lignes.length} ligne{analyse.lignes.length > 1 ? "s" : ""}</li>
+        <li className={`rounded-full px-3 py-1 ${ETATS.MODIFIEE.badge}`}>{analyse.modifiees} à modifier</li>
+        <li className={`rounded-full px-3 py-1 ${ETATS.IDENTIQUE.badge}`}>{analyse.identiques} sans changement</li>
+        <li className={`rounded-full px-3 py-1 ${analyse.erreurs ? ETATS.ERREUR.badge : ETATS.IDENTIQUE.badge}`}>
+          {analyse.erreurs} erreur{analyse.erreurs > 1 ? "s" : ""}
+        </li>
+      </ul>
+      <div className="max-h-[32rem] overflow-auto rounded-xl border border-bord">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead className="sticky top-0 bg-surface-2 text-texte-2">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Ligne</th>
+              <th scope="col" className="px-3 py-2 font-medium">État</th>
+              <th scope="col" className="px-3 py-2 font-medium">Matricule</th>
+              <th scope="col" className="px-3 py-2 font-medium">Salarié</th>
+              {autres.map((c) => (
+                <th key={c} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">{LIBELLE[c]}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-bord">
+            {analyse.lignes.map((l) => {
+              const e = ETATS[l.etat];
+              return (
+                <tr key={l.numero} className={`align-top ${e.ligne}`}>
+                  <td className="px-3 py-2 tabular-nums">{l.numero}</td>
+                  <td className="px-3 py-2">
+                    <span className={`inline-block rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${e.badge}`}>{e.texte}</span>
+                    {l.etat === "IDENTIQUE" && (
+                      <span className="mt-1 flex min-w-40 items-start gap-1">
+                        <Info size={12} className="mt-1 shrink-0" aria-hidden="true" /> Aucun changement détecté (données déjà à jour)
+                      </span>
+                    )}
+                  </td>
+                  <Cellule ligne={l} cle="matricule" />
+                  <td className="px-3 py-2 whitespace-nowrap">{l.salarie ?? "—"}</td>
+                  {autres.map((c) => (
+                    <Cellule key={c} ligne={l} cle={c} />
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Cellule({ ligne, cle }: { ligne: LigneAnalysee; cle: CleImport }) {
+  const c = ligne.cellules[cle];
+  if (!c) return <td className="px-3 py-2 text-texte-2" title="Cellule vide : valeur actuelle conservée">·</td>;
+  if (c.erreur) {
+    return (
+      <td className="bg-erreur/15 px-3 py-2 text-erreur ring-1 ring-erreur/60 ring-inset" title={c.erreur}>
+        <span className="block font-medium">{c.valeur || "(vide)"}</span>
+        <span className="mt-0.5 block min-w-48">{c.erreur}</span>
+      </td>
+    );
+  }
+  const ch = ligne.changements.find((x) => x.cle === cle);
+  if (ch) {
+    return (
+      <td className="px-3 py-2 whitespace-nowrap" title={`${ch.libelle} : ${ch.avant} → ${ch.apres}`}>
+        <span className="block text-texte-2 line-through">{ch.avant}</span>
+        <span className="block font-medium text-emerald-500">→ {ch.apres}</span>
+      </td>
+    );
+  }
+  return (
+    <td className="px-3 py-2 text-texte-2" title="Identique à la valeur actuelle">
+      {c.valeur}
+    </td>
+  );
+}
