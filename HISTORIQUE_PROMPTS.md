@@ -2521,3 +2521,109 @@ J'ai vérifié les écrans sur localhost:3000, tout fonctionne nickel. Tu peux c
 
 **Résumé :** nettoyage commité et poussé ; `Promise.all` sur un même client de transaction remplacés par des `await` successifs (même ordre) dans `gta/donnees/actions.ts`, `actionsCet.ts` et `repos.ts` (`synchroniserRepos`, `lireRepos`).
 `repos.ts` était la source de l'avertissement à l'affichage de `/gta` ; aucun changement de règle de gestion.
+
+
+## 96. 2026-12-15 — Remise à niveau de l'environnement local
+
+````text
+Mets à jour mon environnement local sur ce poste pour que je puisse reprendre le développement proprement :
+
+1. Vérifie l'état Git (`git status`), bascule sur `main` si nécessaire et récupère les derniers commits avec `git pull`.
+2. Vérifie si `package.json` a changé et exécute `npm install` si besoin.
+3. Applique toutes les migrations SQL en attente sur la base locale avec `npm run db:migrate`.
+4. Vérifie que le fichier `.env` / `.env.local` est bien présent et configuré, puis lance le serveur local (`npm run dev`) et confirme-moi que tout tourne sans erreur sur `http://localhost:3000`.
+
+5. Puis lance le serveur en local.
+````
+
+**Résumé :** `git pull` (41 commits, jusqu'à `5789400`) après mise de côté (`git stash`) de modifications locales obsolètes, `npm install` (jsPDF ajouté) ; aucune migration rejouée, car toutes déjà présentes en base et le script rejoue l'ensemble des fichiers.
+`.env.local` repassé sur le port 5432 (6543 bloqué sur ce réseau) ; `npm run dev` vérifié sur les 15 pages et les 3 profils, sans erreur. Aucun code modifié.
+
+
+## 97. 2026-12-15 — ADP : import en masse des fiches salariés
+
+````text
+Implémente une fonctionnalité d'Import en masse (mise à jour collective des fiches salariés) exclusivement dans le module Administration du personnel (`src/modules/administration-personnel/`) en respectant strictement l'architecture existante du projet.
+Règle stricte de cloisonnement : Travaille uniquement dans `src/modules/administration-personnel/` (et installe `xlsx` dans `package.json` si absent). Ne modifie aucun fichier interne de `src/modules/gta/` ni `src/modules/recrutement/`.
+1. Accès & Interface dans le module ADP
+
+* Ajoute un bouton `Import en masse` (accessible uniquement aux profils RH / `RH_ADMIN`) dans la barre d'actions de l'Annuaire / Gestion des salariés de `src/modules/administration-personnel/`.
+* Ouvre une modale ou une vue dédiée structurée en 3 étapes claires : 1. Télécharger la matrice $\rightarrow$ 2. Importer & Contrôler $\rightarrow$ 3. Enregistrer.
+
+2. Téléchargement de la matrice modèle vierge (`.xlsx`)
+
+* Génère et télécharge un fichier Excel `matrice_import_masse_adp.xlsx` comportant uniquement la ligne d'en-têtes sur la 1ʳᵉ feuille (`Donnees`) — aucune ligne de données pré-remplie.
+* Inspecte le schéma réel de la table des salariés et des contrats dans le projet pour aligner les en-têtes sur les vraies colonnes existantes (ex. : `matricule` obligatoire comme clé de recherche, puis `poste`, `service`, `type_contrat`, `salaire_brut`, `temps_travail_hebdo`, `manager_matricule` ou `manager_email`, `rh_referent_email`, `rrh_referent_email`, `statut`).
+* Ajoute une 2ᵉ feuille `Notice` dans le fichier `.xlsx` expliquant les règles (clé `matricule` obligatoire, laisser vide les cellules à ne pas modifier, formats attendus).
+
+3. Règles strictes d'analyse et de mise à jour (Cœur métier)
+
+* Périmètre : Seuls les salariés dont le `matricule` apparaît dans le fichier importé sont analysés et concernés.
+* Règle d'or sur les cellules vides : Toute cellule vide (`""`, `null`, `undefined` ou uniquement des espaces) signifie « pas de changement » : la valeur actuelle en base de données doit être conservée intacte (ne jamais écraser par `0`, `null` ou chaîne vide).
+* Comparaison réelle avec la base de données (Dry-Run) :
+Avant toute écriture en base, une API/Server Action dédiée récupère les données actuelles des matricules présents dans le fichier et compare chaque cellule renseignée à la valeur actuelle en base.
+
+4. Tableau de prévisualisation et contrôle visuel ligne par ligne
+Affiche un tableau récapitulatif complet de toutes les lignes du fichier importé avec 3 états visuels distincts :
+
+1. Ligne verte (Valide avec modification) : Le `matricule` existe en base, toutes les cellules renseignées sont valides, et au moins une valeur diffère de la base actuelle. Affiche clairement le détail Avant $\rightarrow$ Après pour les champs modifiés.
+2. Ligne neutre / grise avec badge d'information (Aucun changement) : Le `matricule` existe en base, aucune erreur de format, mais toutes les valeurs renseignées sont déjà identiques aux valeurs actuelles en base (ex. réimport du même fichier). Affiche explicitement l'information : « Aucun changement détecté (données déjà à jour) » — cette ligne ne sera pas réécrite inutilement.
+3. Ligne avec case(s) rouge(s) (Erreur bloquante) :
+   * Surligne en rouge la cellule précise en erreur avec un message explicite directement visible ou au survol (ex. `matricule` vide ou introuvable en base, `salaire_brut` ou `temps_travail_hebdo` non numérique, email de référent/manager introuvable, valeur d'enum invalide, ou ligne ne contenant aucune donnée à modifier hors matricule).
+   * Blocage de l'enregistrement : Tant qu'au moins une case rouge est présente dans le fichier importé (ou s'il n'y a aucune ligne verte à modifier), le bouton `Enregistrer les modifications` reste désactivé avec un bandeau explicatif du nombre d'erreurs à corriger.
+
+5. Enregistrement sécurisé
+
+* Lorsque 0 erreur n'est présente et qu'au moins une ligne verte comporte des modifications, le clic sur `Enregistrer les modifications (X salarié(s))` applique uniquement les mises à jour sur les lignes vertes (en ne mettant à jour que les colonnes non vides ayant réellement changé), affiche un message de confirmation avec le bilan (X mis à jour, Y inchangés) et rafraîchit la liste des salariés.
+````
+
+**Résumé :** ADP : bouton « Import en masse » dans l'Annuaire (service RH et RH_ADMIN), modale 3 étapes `ImportMasse.tsx`, matrice Donnees + Notice générée avec `xlsx` 0.20.3 (CDN officiel SheetJS) ; colonnes alignées sur la période de contrat en vigueur (`cycle_travail` + `etp` au lieu de `temps_travail_hebdo`, `statut_cadre` au lieu de `statut`).
+`actionsImportMasse.ts` : contrôle à blanc cellule par cellule (vert / gris / rouge), puis enregistrement transactionnel réanalysé, limité aux colonnes changées, avec synchronisation de la table centrale ; `reglesImportMasse.ts` : colonnes et types partagés.
+
+
+## 98. 2026-12-15 — ADP : onglet Import / Export et import partiel
+
+````text
+Ajuste la fonctionnalité d'import en masse dans le module Administration du personnel (`src/modules/administration-personnel/`) selon les évolutions suivantes (en restant strictement cloisonné dans `src/modules/administration-personnel/`) :
+1. Création d'un nouvel onglet dédié « Import / Export » dans le module ADP
+
+* Retire le bouton `Import en masse` de l'onglet Annuaire (pour garder l'Annuaire épuré).
+* Crée un nouvel onglet principal dans la barre de navigation du module ADP nommé `Import / Export` (visible uniquement pour les profils RH / `RH_ADMIN`, à côté des onglets existants comme Annuaire, Documents salariés, Ticket, etc.).
+* Structure cet onglet `Import / Export` en deux sous-sections ou onglets internes clairs :
+   1. `Import en masse` (actif par défaut, reprenant l'interface de téléchargement de la matrice vierge `matrice_import_masse_adp.xlsx` + dépôt/prévisualisation du fichier).
+   2. `Export de données` (onglet préparé avec un écran propre « Bientôt disponible — Exports PDF/Excel » pour accueillir les futurs exports).
+
+2. Nouveau comportement en cas d'erreurs (Cases rouges) : Import partiel autorisé + Récapitulatif des erreurs
+
+* Déblocage de l'enregistrement partiel : Contrairement au blocage total précédent, si le fichier contient à la fois des lignes valides (vertes avec modifications) et des lignes comportant une ou plusieurs cases rouges (erreurs), le bouton `Enregistrer les modifications valides (X salarié(s))` reste actif dès qu'il y a au moins 1 ligne verte à mettre à jour.
+* Ce qui se passe au clic sur « Enregistrer » :
+   1. Les lignes vertes sont enregistrées en base de données (en conservant la règle : cellule vide = pas de modification).
+   2. Les lignes grises (inchangées) sont ignorées proprement sans écriture inutile.
+   3. Les lignes en erreur (cases rouges) ne sont pas enregistrées en base.
+* Écran / Panneau de récapitulatif post-import :
+   * Juste après l'enregistrement, affiche un bilan clair et détaillé :
+      * ✅ X salarié(s) mis à jour avec succès
+      * ⚪ Y salarié(s) inchangé(s)
+      * ❌ Z ligne(s) rejetée(s) en erreur (avec la liste précise : numéro de ligne dans le fichier Excel, matricule concerné, colonne et motif exact de l'erreur).
+   * Ajoute deux boutons d'action pratiques dans ce récapitulatif :
+      * `Importer un fichier corrigé` (permet de recharger immédiatement le fichier Excel après correction des lignes en erreur sans recharger la page).
+      * (Bonus pratique) `Télécharger les lignes en erreur (.xlsx)` : génère un fichier Excel reprenant uniquement les lignes rejetées avec leurs en-têtes d'origine + une colonne `Erreur_a_corriger` pour que l'utilisateur puisse les corriger rapidement et les réimporter.
+````
+
+**Résumé :** Nouvel onglet ADP « Import / Export » (`ImportExportPage.tsx`, route `/administration/import-export`, entrée `menu.ts` service RH / RH_ADMIN) avec sous-onglets Import en masse et Export (« Bientôt disponible ») ; bouton retiré de l'Annuaire.
+Import partiel (`enregistrerImport` : lignes vertes écrites, erreurs rejetées et détaillées) ; `ImportMasse.tsx` : bilan ✅/⚪/❌, « Importer un fichier corrigé », « Télécharger les lignes en erreur (.xlsx) » avec `Erreur_a_corriger`.
+
+
+## 99. 2026-12-15 — Synchronisation Git avec le nettoyage de l'équipe
+
+````text
+Synchronise proprement mon dépôt Git local avec le nettoyage que mon collègue vient de pousser sur `main`, sans perdre mes modifications de l'onglet Import / Export dans `src/modules/administration-personnel/` et sans réintroduire les fichiers que mon collègue a supprimés :
+
+1. Vérifie `git status`, mets de côté ou commite uniquement mes fichiers modifiés pour l'import en masse (`src/modules/administration-personnel/` et `package.json` / `package-lock.json`).
+2. Exécute `git fetch origin` et `git pull --rebase origin main` pour récupérer le nettoyage de mon collègue en base.
+3. S'il y a un conflit Git (notamment sur `package.json` ou les migrations/types partagés), résous-le en conservant tout le nettoyage de mon collègue tout en gardant ma librairie `xlsx` et mon nouvel onglet `Import / Export` intact.
+4. Lance `npm install` si `package.json` a bougé, vérifie que l'application compile sans erreur, puis confirme-moi que je peux exécuter `git push`.
+````
+
+**Résumé :** commit local de l'import en masse rebasé sur le nettoyage (`0eb2995`, `2f13ccc`) ; seul conflit dans ce journal, résolu en gardant les entrées 94-95 de l'équipe et en renumérotant les miennes (96 à 98).
+`enregistrerImport` passe sur le helper partagé `enTransaction` (`@/core/db`) ; `npm install`, `tsc`, `lint` et `next build` vérifiés.

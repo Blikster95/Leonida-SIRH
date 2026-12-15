@@ -1,4 +1,4 @@
-import { BookUser, CalendarClock, CalendarX2, FileCheck2, FileSignature, FolderLock, IdCard, LifeBuoy, ShieldPlus, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, BookUser, CalendarClock, CalendarX2, FileCheck2, FileSignature, FolderLock, IdCard, LifeBuoy, ShieldPlus, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -36,6 +36,7 @@ const MODULES: Module[] = [
       { href: "/administration/protection-sociale", libelle: "Protection sociale", icone: ShieldPlus, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/documents-salaries", libelle: "Documents salariés", icone: FileCheck2, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/tickets", libelle: "Ticket", icone: LifeBuoy, roles: TOUS },
+      { href: "/administration/import-export", libelle: "Import / Export", icone: ArrowDownUp, roles: ["RH_ADMIN"], services: ["RH"] },
     ],
   },
   {

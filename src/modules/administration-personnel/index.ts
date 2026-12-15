@@ -16,3 +16,4 @@ export { default as ProtectionSocialePage, generateMetadata as generateMetadataP
 export { default as DocumentsSalariesPage, metadata as metadataDocumentsSalaries } from "./pages/DocumentsSalariesPage";
 export { default as TicketsPage, metadata as metadataTickets } from "./pages/TicketsPage";
 export { default as TicketPage, generateMetadata as generateMetadataTicket } from "./pages/TicketPage";
+export { default as ImportExportPage, metadata as metadataImportExport } from "./pages/ImportExportPage";
