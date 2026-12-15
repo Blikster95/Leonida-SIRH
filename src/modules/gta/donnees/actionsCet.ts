@@ -55,12 +55,11 @@ export async function transfererVersCet(_p: EtatAction, f: FormData): Promise<Et
       ]);
       await c.query("select 1 from public.gta_compteurs_cet where id_collaborateur = $1 for update", [u.id]);
 
-      const [profil, soldes, repos, deja] = await Promise.all([
-        lireProfilEligibilite(u.id, c),
-        lireSoldes(u.id, c),
-        lireRepos(u.id, c),
-        lireCumulTransfertsCet(u.id, annee, c),
-      ]);
+      // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg).
+      const profil = await lireProfilEligibilite(u.id, c);
+      const soldes = await lireSoldes(u.id, c);
+      const repos = await lireRepos(u.id, c);
+      const deja = await lireCumulTransfertsCet(u.id, annee, c);
       if (!profil || !soldes) throw new Refus("Votre fiche salarié est introuvable.");
 
       const t = calculerTransfertCet({

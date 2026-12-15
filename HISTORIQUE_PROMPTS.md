@@ -2511,3 +2511,13 @@ Fais un audit de nettoyage sur src/core/ et src/modules/ : identifie et supprime
 
 **Résumé :** code mort supprimé (`compterMailsNonLus`, `LIBELLES_MODULE`, `lireDroitsRepos`, action `ajouterDocument` jamais branchée, `CandidatureResume`, types d'analyse de compatibilité, `DATE_ISO` / `Resultat` / import `TYPES_DOCUMENT` inutilisés) ; nouveaux helpers `enTransaction` (`@/core/db`) et `@/core/outils` (`aujourdhuiParis`, `idPositif`, `DATE_ISO`).
 Ils remplacent 5 enrobages de transaction et une vingtaine de copies de helpers dans GTA, ADP, Recrutement et alertes (46 fichiers, −207 lignes) ; transactions à annulation anticipée et contrôles ADP stricts (`entier` sans conversion) conservés tels quels ; CLAUDE.md mis à jour.
+
+
+## 95. 2026-12-15 — GTA : requêtes séquentielles sur un client de transaction (avertissement pg)
+
+````text
+J'ai vérifié les écrans sur localhost:3000, tout fonctionne nickel. Tu peux commiter et pousser ce nettoyage sur origin main. Corrige également l'avertissement pg dans src/modules/gta/donnees/actions.ts en exécutant séquentiellement les requêtes qui partagent le même client transactionnel (au lieu de Promise.all), vérifie npx tsc --noEmit et npm run lint, puis pousse ce correctif aussi.
+````
+
+**Résumé :** nettoyage commité et poussé ; `Promise.all` sur un même client de transaction remplacés par des `await` successifs (même ordre) dans `gta/donnees/actions.ts`, `actionsCet.ts` et `repos.ts` (`synchroniserRepos`, `lireRepos`).
+`repos.ts` était la source de l'avertissement à l'affichage de `/gta` ; aucun changement de règle de gestion.

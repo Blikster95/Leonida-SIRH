@@ -71,12 +71,11 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     // Soldes RTT / JDR à jour (acquisitions du mois, péremption) avant les contrôles.
     await synchroniserRepos(client, { ids: [u.id] });
 
-    const [soldes, demandes, fermetures, profil] = await Promise.all([
-      lireSoldes(u.id, client),
-      lireDemandes(u.id, client),
-      lireFermetures(client),
-      lireProfilEligibilite(u.id, client),
-    ]);
+    // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg).
+    const soldes = await lireSoldes(u.id, client);
+    const demandes = await lireDemandes(u.id, client);
+    const fermetures = await lireFermetures(client);
+    const profil = await lireProfilEligibilite(u.id, client);
     if (!soldes || !profil) throw new Error("Salarié introuvable dans la table centrale");
     // Éligibilité relue en base (contrat, ancienneté, solde CET, forfait jours sans heures sup) : un motif masqué ou grisé dans la modale est refusé.
     const refus = erreurEligibilite(eligibilite(d.type, profil, aujourdhuiParis()), LIBELLES_TYPE[d.type]);

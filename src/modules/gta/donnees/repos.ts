@@ -50,33 +50,32 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
   const ids = perimetre.ids ?? null;
   const idManager = perimetre.idManager ?? null;
 
-  const [{ rows: salaries }, { rows: periodes }, { rows: existantes }, { rows: demarrage }, cycles] = await Promise.all([
-    c.query<{ id: number; cycle: string; embauche: string; fin: string | null }>(
-      `select id_collaborateur as id, cycle_travail as cycle, date_embauche::text as embauche, date_fin_contrat::text as fin
-         from public.collaborateurs
-        where ($1::int[] is null or id_collaborateur = any ($1)) and ($2::int is null or id_manager = $2)`,
-      [ids, idManager],
-    ),
-    c.query<{ id: number; debut: string; fin: string | null; cycle: string }>(
-      `select p.id_collaborateur as id, p.date_debut::text as debut, p.date_fin::text as fin, p.cycle_travail as cycle
-         from public.adp_periodes_contrat p
-         join public.collaborateurs c on c.id_collaborateur = p.id_collaborateur
-        where ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)
-        order by p.date_debut, p.id`,
-      [ids, idManager],
-    ),
-    c.query<{ id: number; compteur: CompteurRepos; debut: string; fin: string; expire: string }>(
-      `select r.id_collaborateur as id, r.compteur, r.periode_debut::text as debut,
-              r.periode_fin::text as fin, r.expire_le::text as expire
-         from public.gta_compteurs_repos r
-         join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
-        where r.perdu is null and not r.reprise
-          and ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)`,
-      [ids, idManager],
-    ),
-    c.query<{ rtt: string; jdr: string }>("select rtt_depuis::text as rtt, jdr_depuis::text as jdr from public.gta_repos_demarrage"),
-    lireCycles(c),
-  ]);
+  // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg).
+  const { rows: salaries } = await c.query<{ id: number; cycle: string; embauche: string; fin: string | null }>(
+    `select id_collaborateur as id, cycle_travail as cycle, date_embauche::text as embauche, date_fin_contrat::text as fin
+       from public.collaborateurs
+      where ($1::int[] is null or id_collaborateur = any ($1)) and ($2::int is null or id_manager = $2)`,
+    [ids, idManager],
+  );
+  const { rows: periodes } = await c.query<{ id: number; debut: string; fin: string | null; cycle: string }>(
+    `select p.id_collaborateur as id, p.date_debut::text as debut, p.date_fin::text as fin, p.cycle_travail as cycle
+       from public.adp_periodes_contrat p
+       join public.collaborateurs c on c.id_collaborateur = p.id_collaborateur
+      where ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)
+      order by p.date_debut, p.id`,
+    [ids, idManager],
+  );
+  const { rows: existantes } = await c.query<{ id: number; compteur: CompteurRepos; debut: string; fin: string; expire: string }>(
+    `select r.id_collaborateur as id, r.compteur, r.periode_debut::text as debut,
+            r.periode_fin::text as fin, r.expire_le::text as expire
+       from public.gta_compteurs_repos r
+       join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
+      where r.perdu is null and not r.reprise
+        and ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)`,
+    [ids, idManager],
+  );
+  const { rows: demarrage } = await c.query<{ rtt: string; jdr: string }>("select rtt_depuis::text as rtt, jdr_depuis::text as jdr from public.gta_repos_demarrage");
+  const cycles = await lireCycles(c);
   if (salaries.length === 0 || !demarrage[0]) return;
 
   const parSalarie = new Map<number, PeriodeCycle[]>();
@@ -244,11 +243,10 @@ export type EtatRepos = {
 /** Cycle actuel et tranches non périmées d'un salarié (à lire après `synchroniserRepos`). */
 export async function lireRepos(id: number, q: Requeteur = db()): Promise<EtatRepos> {
   const aujourdhui = aujourdhuiParis();
-  const [{ rows }, tranches, cycles] = await Promise.all([
-    q.query<{ cycle: string }>("select cycle_travail as cycle from public.collaborateurs where id_collaborateur = $1", [id]),
-    tranchesActives(q, id),
-    lireCycles(q),
-  ]);
+  // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg). `q` peut être un tel client.
+  const { rows } = await q.query<{ cycle: string }>("select cycle_travail as cycle from public.collaborateurs where id_collaborateur = $1", [id]);
+  const tranches = await tranchesActives(q, id);
+  const cycles = await lireCycles(q);
   const p = cycles.get(rows[0]?.cycle ?? "");
   const cycle = typeRepos(p);
   const affichees = tranches.map((t) => ({
