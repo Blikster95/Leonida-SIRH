@@ -1,0 +1,23 @@
+import { lireDemandesEquipe } from "../donnees/catalogue";
+import type { AccesFormation } from "../donnees/droits";
+import { TableDemandes } from "./MesDemandes";
+import { CARTE } from "./styles";
+
+/**
+ * Manager : demandes d'inscription de ses collaborateurs directs (périmètre N-1). Le traitement (validation,
+ * arbitrage budgétaire) relève du Lot 2 – Besoins et suivi ; le Lot 1 en assure la transmission et la visibilité.
+ */
+export async function Equipe({ acces }: { acces: AccesFormation }) {
+  const demandes = await lireDemandesEquipe(acces.utilisateur.id);
+  return (
+    <section aria-labelledby="titre-equipe" className="space-y-3">
+      <h2 id="titre-equipe" className="font-titre text-lg font-semibold">
+        Demandes de mon équipe
+      </h2>
+      <p className={`${CARTE} text-sm text-texte-2`}>
+        Les demandes de vos collaborateurs directs arrivent ici. Leur validation et le suivi budgétaire seront traités dans le Lot 2 (Besoins et suivi).
+      </p>
+      <TableDemandes demandes={demandes} salarie vide="Aucune demande de votre équipe pour le moment." />
+    </section>
+  );
+}

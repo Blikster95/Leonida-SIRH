@@ -33,6 +33,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
+| Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
 
 ## Base de données universelle (`employees`)
 

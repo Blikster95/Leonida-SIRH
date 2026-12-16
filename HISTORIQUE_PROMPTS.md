@@ -2778,3 +2778,91 @@ Yes, apply 0036
 
 **Résumé :** seule la migration `supabase/migrations/0036_parametrage_historique.sql` a été appliquée à la base partagée, en une transaction (pas de `db:migrate` complet).
 La table `parametrage_historique` existe (vide) : l'onglet Historique du Paramétrage affiche le journal et ses filtres.
+
+## 106. 2026-12-14 — Recrutement : journal de prompts L3 (Excel) mis à jour au nom d'Antoine
+
+**Auteur :** Antoine
+
+````text
+@"C:Users
+tnpeDownloadsJournal_de_Prompts_Leonida_L3-v5.xlsx"
+Avec les prompts que je t'ai envoyé, mets à jour ce fichier excel (je suis Antoine)
+````
+
+**Résumé :** livrable L3 hors dépôt : `Journal_de_Prompts_Leonida_L3-v6.xlsx` créé à partir de la v5 (conservée), avec les sessions d'Antoine JP-42 (Lot 2, 09/12) et JP-51 à JP-54 (14/12), prompts recopiés mot pour mot.
+Identifiants suivants décalés d'un cran (ordre chronologique), titre, période et synthèse mis à jour (54 entrées : Maxime 24, Naoufel 17, Antoine 13) ; aucun fichier du code modifié.
+
+## 107. 2026-12-16 — Recrutement : git pull
+
+**Auteur :** Antoine
+
+````text
+gitpull
+````
+
+**Résumé :** `git pull` en avance rapide jusqu'à `ea19311` (14 commits : Paramétrage, tickets RH ADP, accueil par rôle, alertes, nettoyage transverse touchant aussi le Recrutement, migrations 0032 à 0036).
+Conflit d'ajout dans ce journal résolu (entrée Recrutement du 14/12 renumérotée 106) ; aucun fichier du code modifié.
+
+## 108. 2026-12-16 — Formation : Lot 1 – Catalogue Formation (développement local)
+
+**Auteur :** Antoine
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\EB_Lot1_Catalogue_Formation.docx" @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\EB_Module_Formation.docx"
+
+Nous démarrons le développement en local du nouveau module Formation, en commençant par le Lot 1 – Catalogue Formation, en nous appuyant sur l'EB détaillée du Lot 1 – Catalogue Formation (`EB_Lot1_Catalogue_Formation`), l'EB globale du module Formation (`EB_Module_Formation`) ainsi que les précisions métier et les conventions déjà posées dans le SIRH Leonida.
+
+1. Audit du dépôt et préparation locale
+
+* Vérifie l'état actuel du dépôt en local (`git status`, branche, environnement, base de données / `.env.local` et port opérationnel).
+* Inspecte ce qui existe déjà dans le SIRH Leonida : design system sombre par défaut, accessibilité RGAA / WCAG 2.1 AA, centre de notifications, recherche globale, référentiel des 100 salariés, 9 services, types de contrat (CDI, CDD, Alternance, Freelance, Stage), 18 managers, 1 directeur général sans manager, 4 personnes RH, ainsi que le référentiel des 63 compétences.
+* Prépare proprement les fondations/stubs nécessaires pour les liens avec le Lot 2 (Besoins et suivi) et le Lot 3 (Référentiel de compétences / échelle 1 à 10) sans casser l'existant ni bloquer le développement local du Lot 1.
+
+2. Périmètre fonctionnel à développer – Lot 1 : Catalogue Formation
+
+A. Consultation, recherche, filtrage et fiches de formation (F1-01 à F1-15)
+
+* Onglet « Catalogue » du module Formation visible de tous les salariés (y compris stagiaires, alternants et freelances, selon les règles convenues), accessible depuis le menu et la recherche globale, pensé mobile-first pour la consultation, la recherche et la demande d'inscription.
+* Affichage en cartes (avec bascule en liste) : titre, thème, badges de certification (certifiante ou non, avec intitulé, organisme et validité si certifiante), d'origine (interne ou externe) et de modalité (présentiel, à distance en direct, e-learning, mixte) affichés avec icône et libellé, durée en heures, et prochaine session.
+* Recherche textuelle (titre, thème, compétence visée, organisme) et filtres combinables (thème, certifiante/non certifiante, interne/externe, modalité, durée, compétence/famille visée, session ouverte) avec compteur de résultats, réinitialisation, mémorisation des derniers filtres et tri (nom, durée, prochaine session).
+* Fiche détaillée d'une formation : objectifs, public cible, prérequis, durée, compétences visées et niveau cible (sur l'échelle de 1 à 10 à structurer avec le Lot 3), organisme ou formateur/auteur, liste des sessions (dates, lieu ou lien, places restantes, état : Ouverte, Complète, Terminée, Annulée avec motif), action « Demander à m'inscrire » vers le flux de besoin (Lot 2), favoris/souhaits et lien de partage.
+* Règle sur les coûts : prévoir la donnée de coût par participant en respectant les règles de visibilité (masquée pour les collaborateurs ; à structurer/paramétrer pour les managers et RH selon les points À VALIDER).
+* Gestion du catalogue côté RH : créer, modifier, publier, suspendre, archiver (avec passage en brouillon et historique des modifications ; une formation archivée disparaît du catalogue actif mais reste conservée dans l'historique des salariés qui l'ont suivie), gérer les sessions, gérer les listes paramétrables (thèmes, modalités, organismes, langues, motifs d'annulation) et exporter en Excel/CSV.
+
+B. Modules e-learning proposés par les salariés « experts » (F1-20 à F1-32)
+
+* Repères de l'échelle de compétences sur 10 : 1–3 Junior (notions ou pratique encadrée), 4–5 Confirmé (autonomie sur le périmètre courant), 6–8 Senior (capacité à cadrer, transmettre ou piloter des sujets complexes), 9–10 Expert (référence pointue / transverse).
+* Le bouton/espace « Proposer un module e-learning » n'apparaît que pour les salariés disposant d'au moins une compétence au niveau expert (hypothèse par défaut : 9 ou 10/10, configurable), avec rel Lecture du niveau au moment de la proposition et conservation d'une proposition déjà engagée en cas d'évolution ultérieure (règles à rendre configurables).
+* Formulaire de proposition (brouillon puis envoi avec contrôle des champs, alerte non bloquante si doublon/sujet similaire, accusé de réception) et suivi dans « Mes propositions » avec statuts (icône + libellé) et commentaires.
+* Circuit de validation : première validation par le manager direct (ou hiérarchie supérieure / RH si manager expert ou cas du directeur général, sans auto-validation), puis validation RH (autre que l'auteur), passage « En réalisation » avec dépôt de supports et suivi du temps estimé/consommé, contrôle avant publication, puis publication au catalogue avec mention de l'auteur et badge « Module interne » (diffusion/lecture directe dans le SIRH prévue pour les modules internes).
+
+3. Règles transverses, notifications, RGPD, UX/UI et points À VALIDER
+
+* Design system sombre de Leonida, conformité RGAA / WCAG 2.1 AA, statuts toujours accompagnés d'une icône et d'un libellé (jamais la couleur seule), mobile-first côté consultation/parcours salarié et poste de travail côté gestion RH.
+* Intégration au centre de notifications existant (propositions à valider, décisions, compléments, publication, modifications/annulations de session, demandes d'inscription) en limitant strictement chaque notification au profil et au périmètre concernés.
+* Traçabilité de toutes les actions clés (auteur, date, ancienne/nouvelle valeur, commentaire), respect des droits par périmètre hiérarchique et base configurable pour les points « À VALIDER » (paliers exacts, règles d'accès par contrat, visibilité des coûts pour les managers, rôle/périmètre des 4 RH / profil formation, délais et règles sur le temps de création et la propriété des contenus).
+* Hors périmètre initial : pas de gestion comptable/paie/facturation ni d'intégration à des plateformes externes inexistantes.
+
+4. Méthode de travail et livrable attendu
+5. Présente un court plan d'implémentation aligné sur le dépôt local.
+6. Implémente le Lot 1 en local de manière propre, typée et modulaire, et vérifie que l'application locale compile et démarre sans erreur.
+7. Indique les fichiers créés ou modifiés, comment lancer et tester le Lot 1 en local (parcours salarié, salarié expert e-learning, validation manager/RH et gestion catalogue RH), ainsi que les points « À VALIDER » restant à confirmer.
+````
+
+**Résumé :** nouveau module `src/modules/formation/` (route `/formation`) et migration `0037_formation_catalogue.sql` : catalogue (cartes ou liste, recherche, filtres mémorisés, tri, fiche, sessions, demande d’inscription vers le Lot 2, souhaits, partage), gestion RH (statuts, versions, sessions, listes, export Excel/CSV, historique) et circuit e-learning des experts (manager puis RH, supports, temps, contrôle, publication « Module interne »), fondations des Lots 2 et 3.
+Socle touché avec l’accord d’Antoine : entrée de menu (`menu.ts`) et origine d’alerte « FORMATION » (`alertes/types.ts`, contrainte `alertes_module_check`) ; parcours testés dans le navigateur avec les comptes de démonstration puis données de test supprimées.
+
+## 109. 2026-12-16 — Formation : commit local du Lot 1 (sans push)
+
+**Auteur :** Antoine
+
+````text
+Oui, fais un commit local propre (sans push pour l'instant).
+
+Je vais lancer l'application en local (npm.cmd run dev) et recetter le Lot 1 sur /formation avec les comptes de démo (Pierre Blanc, Alice Garcia, Maxime Durand) en vérifiant le catalogue, les demandes, le parcours e-learning complet et la gestion RH, ainsi que les points non encore testés dans le navigateur (auto-validation, cas du DG, relances).
+
+Donne-moi simplement le message du commit effectué et confirme-moi que je peux démarrer mes tests en local tout de suite.
+````
+
+**Résumé :** commit local du module Formation Lot 1 (module, route, migration 0037, entrée de menu, origine d’alerte FORMATION, CLAUDE.md, journal) ; aucun push.
+Serveur de développement de l’assistant arrêté pour libérer le port 3000 avant la recette locale d’Antoine.

@@ -1,4 +1,4 @@
-import { ArrowDownUp, BookUser, CalendarClock, CalendarX2, FileCheck2, FileSignature, FolderLock, IdCard, LifeBuoy, Settings2, ShieldPlus, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, BookUser, GraduationCap, CalendarClock, CalendarX2, FileCheck2, FileSignature, FolderLock, IdCard, LifeBuoy, Settings2, ShieldPlus, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -54,6 +54,15 @@ const MODULES: Module[] = [
     description: "Gestion des temps et des activités",
     icone: CalendarClock,
     href: "/gta",
+    roles: TOUS,
+    onglets: [],
+  },
+  {
+    id: "formation",
+    libelle: "Formation",
+    description: "Catalogue, demandes d’inscription et modules e-learning",
+    icone: GraduationCap,
+    href: "/formation",
     roles: TOUS,
     onglets: [],
   },

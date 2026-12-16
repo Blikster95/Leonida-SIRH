@@ -1,6 +1,6 @@
 /** Types partagés (serveur et navigateur) du système d'alertes multi-modules. */
 
-export const MODULES_ORIGINE = ["ADP", "GTA", "RECRUTEMENT"] as const;
+export const MODULES_ORIGINE = ["ADP", "GTA", "RECRUTEMENT", "FORMATION"] as const;
 export type ModuleOrigine = (typeof MODULES_ORIGINE)[number];
 
 export const NIVEAUX = ["ROUGE", "ORANGE", "VERT"] as const;
@@ -107,7 +107,7 @@ export const MIN_RECHERCHE = 3;
 export const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
 
 export const EXPEDITEUR_AUTO = "Notification auto";
-export const BADGES_MODULE: Record<ModuleOrigine, string> = { ADP: "ADP", GTA: "GTA", RECRUTEMENT: "Recrutement" };
+export const BADGES_MODULE: Record<ModuleOrigine, string> = { ADP: "ADP", GTA: "GTA", RECRUTEMENT: "Recrutement", FORMATION: "Formation" };
 
 export const LIBELLES_NIVEAU: Record<Niveau, string> = { ROUGE: "Rouge", ORANGE: "Orange", VERT: "Verte" };
 
