@@ -14,11 +14,14 @@ import {
   libelleCategorie,
   type LigneFileDocuments,
   type OngletFile,
+  lienDocumentRh,
 } from "../donnees/reglesDocuments";
 import type { Choix } from "../donnees/reglesReferentiels";
 import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { Pagination } from "./Pagination";
+import { PastilleOrange } from "./PastilleOrange";
+import { acquitterNotifications } from "@/core/alertes/actions";
 import { ouvrirDocument } from "./fichierDocument";
 
 type File = { lignes: LigneFileDocuments[]; total: number; page: number; compteurs: Record<OngletFile, number> };
@@ -49,7 +52,13 @@ export function FileDocumentsSalaries({
   admin,
   idConnecte,
   types,
+  nonLus,
+  ouvrir,
 }: {
+  /** Liens des notifications non lues de l'utilisateur : pastille de ligne, acquittée à l'ouverture. */
+  nonLus: string[];
+  /** Élément à déplier d'emblée (ouverture depuis une notification). */
+  ouvrir: number | null;
   file: File;
   onglet: OngletFile;
   tous: boolean;
@@ -60,7 +69,12 @@ export function FileDocumentsSalaries({
 }) {
   const router = useRouter();
   const [refus, setRefus] = useState<{ id: number; motif: string } | null>(null);
-  const [apercu, setApercu] = useState<number | null>(null);
+  const [apercu, setApercu] = useState<number | null>(ouvrir);
+  const nonLu = (id: number) => nonLus.includes(lienDocumentRh(id));
+  // Consultation (aperçu, téléchargement) : la notification de l'élément est lue (bandeau, menu, sous-onglet).
+  const consulter = (id: number) => {
+    if (nonLu(id)) acquitterNotifications([lienDocumentRh(id)]).catch(() => undefined);
+  };
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [chargement, setChargement] = useState<number | null>(null);
@@ -166,7 +180,10 @@ export function FileDocumentsSalaries({
                     <span className="block text-xs text-texte-2 tabular-nums xl:text-sm xl:text-texte">
                       <span className="xl:hidden">Matricule </span>{d.matricule}
                     </span>
-                    <span className="block font-medium">{d.prenom} {nomPropre(d.nom)}</span>
+                    <span className="flex items-center gap-2 font-medium">
+                      {nonLu(d.id) && <PastilleOrange libelle="Nouveau document non consulté" />}
+                      {d.prenom} {nomPropre(d.nom)}
+                    </span>
                     <span className="mt-1 inline-block xl:mt-0"><BadgeService code={d.code_service} /></span>
                     <span className="mt-2 block min-w-0 xl:mt-0">
                       <span className="block">{libelleCategorie(d, types)}</span>
@@ -196,12 +213,18 @@ export function FileDocumentsSalaries({
                         type="button"
                         className={`${bouton} ${ouvert ? "border-accent/60 text-accent" : ""}`}
                         aria-expanded={ouvert}
-                        onClick={() => setApercu(ouvert ? null : d.id)}
+                        onClick={() => {
+                          consulter(d.id);
+                          setApercu(ouvert ? null : d.id);
+                        }}
                         aria-label={`${ouvert ? "Fermer l'aperçu de" : "Consulter"} ${d.nom_fichier}`}
                       >
                         {ouvert ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />} Consulter
                       </button>
-                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => telecharger(d)} aria-label={`Télécharger ${d.nom_fichier}`}>
+                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => {
+                        consulter(d.id);
+                        telecharger(d);
+                      }} aria-label={`Télécharger ${d.nom_fichier}`}>
                         {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
                         Télécharger
                       </button>

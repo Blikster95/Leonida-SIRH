@@ -43,6 +43,17 @@ et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=
 horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
 `/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
 
+Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
+« Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».
+Le fichier est un `adp_documents` lié (`id_document`), stocké en base par morceaux comme les autres justificatifs.
+Pastilles orange « action attendue » (migration 0039) : source unique = les notifications du bandeau du haut.
+Une alerte créée avec `pastille: true` (`creerAlerte`) allume, tant qu'elle n'est pas lue, la pastille du chemin de son `lien`
+(`lirePastillesMenu`, `@/core/navigation/pastilles` ; une entrée additionne ses sous-chemins). Le vert ne compte jamais.
+Liens précis : `/communication/tickets/<id>`, `/mes-echanges/tickets/<id>` (pastille à part du compteur de mails),
+`/communication/documents?document=<id>` / `?demande=<id>`, `/administration/mon-dossier?onglet=documents`.
+Acquittement : ouverture de l'élément (`acquitterNotifications`, pour soi) ou traitement (`acquitterPourTous`, réponse,
+clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Communication > Suivi ticket.
+
 ## Base de données universelle (`employees`)
 
 - La base Supabase est commune aux 3 modules (Administration du personnel, Recrutement, GTA).

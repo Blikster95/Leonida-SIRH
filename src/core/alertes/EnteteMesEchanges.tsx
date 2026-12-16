@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bell, Inbox, LifeBuoy, PenSquare, Send, Star, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
 import { lireBoiteReception, lireCorbeille, lireEnvoyes } from "./donnees";
 import { lireFavoris } from "./favoris";
@@ -12,7 +13,8 @@ export type RubriqueEchanges = "reception" | "notifications" | "envoyes" | "corb
 /** Page « Mes tickets » de Mes échanges (servie par le module Administration du personnel). */
 export const CHEMIN_MES_TICKETS = `${CHEMIN_ECHANGES}/tickets`;
 
-export type CompteursEchanges = { nonLues: number; notificationsNonLues: number; envoyes: number; corbeille: number; favoris: number };
+/** `tickets` : réponses du service RH non lues sur ses tickets (pastille orange de « Mes tickets », séparée des mails). */
+export type CompteursEchanges = { nonLues: number; notificationsNonLues: number; envoyes: number; corbeille: number; favoris: number; tickets?: number };
 
 const urlRubrique = (r: RubriqueEchanges) =>
   r === "tickets" ? CHEMIN_MES_TICKETS : r === "reception" ? CHEMIN_ECHANGES : `${CHEMIN_ECHANGES}?vue=${r}`;
@@ -46,6 +48,12 @@ export function EnteteEchanges({ actif, compteurs: c, nouveau }: { actif: Rubriq
         </Onglet>
         <Onglet href={urlRubrique("tickets")} actif={actif === "tickets"} icone={<LifeBuoy size={16} aria-hidden="true" />}>
           Mes tickets
+          {!!c.tickets && (
+            <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-400 px-1.5 text-xs font-semibold text-slate-950 tabular-nums">
+              {c.tickets}
+              <span className="sr-only"> réponse(s) du service RH non lue(s)</span>
+            </span>
+          )}
         </Onglet>
       </nav>
     </>
@@ -58,11 +66,12 @@ export function EnteteEchanges({ actif, compteurs: c, nouveau }: { actif: Rubriq
  */
 export async function EnteteMesEchanges({ actif }: { actif: RubriqueEchanges }) {
   const u = await exigerUtilisateur();
-  const [boite, corbeille, envoyes, favoris] = await Promise.all([
+  const [boite, corbeille, envoyes, favoris, pastilles] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
     lireEnvoyes(u.id),
     lireFavoris(),
+    lirePastillesMenu(u.id),
   ]);
   const compteurs: CompteursEchanges = {
     nonLues: boite.filter((a) => estMail(a) && !a.lu).length,
@@ -70,6 +79,7 @@ export async function EnteteMesEchanges({ actif }: { actif: RubriqueEchanges }) 
     envoyes: envoyes.length,
     corbeille: corbeille.length,
     favoris: favoris.length,
+    tickets: totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS),
   };
   return <EnteteEchanges actif={actif} compteurs={compteurs} nouveau={`${CHEMIN_ECHANGES}?nouveau=1`} />;
 }

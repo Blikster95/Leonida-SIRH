@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
-export type OngletHorizontal = { cle: string; libelle: string; href: string; icone: LucideIcon };
+/** `pastille` : nombre d'actions attendues sur l'onglet (pastille orange, comme les alertes orange), masquée à 0. */
+export type OngletHorizontal = { cle: string; libelle: string; href: string; icone: LucideIcon; pastille?: number };
 
 /**
  * Barre de sous-onglets horizontale d'une page (même rendu que celle du Paramétrage) : un lien par onglet,
@@ -11,7 +12,7 @@ export function OngletsHorizontaux({ onglets, actif, libelle }: { onglets: reado
   return (
     <nav aria-label={libelle} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <ul className="flex min-w-max gap-1 border-b border-bord">
-        {onglets.map(({ cle, libelle: texte, href, icone: Icone }) => {
+        {onglets.map(({ cle, libelle: texte, href, icone: Icone, pastille }) => {
           const estActif = cle === actif;
           return (
             <li key={cle}>
@@ -24,6 +25,12 @@ export function OngletsHorizontaux({ onglets, actif, libelle }: { onglets: reado
               >
                 <Icone size={16} aria-hidden="true" />
                 {texte}
+                {!!pastille && pastille > 0 && (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-orange-400 px-1.5 text-xs font-semibold text-slate-950 tabular-nums">
+                    {pastille}
+                    <span className="sr-only"> action(s) en attente</span>
+                  </span>
+                )}
                 {estActif && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-(image:--degrade)" />}
               </Link>
             </li>

@@ -2836,3 +2836,167 @@ Réorganise la navigation et le découpage des briques autour de Administration 
 
 **Résumé :** Mon dossier en 2 sous-onglets (Informations, Mes documents `?onglet=documents`) ; tickets du salarié dans Mes échanges > Mes tickets (`/mes-echanges/tickets`) ; nouveaux modules `communication` (Suivi ticket, Suivi document) et `vue-globale` (Import en masse, Export), via le workflow `briques-adp.ts`, menu étendu aux services (`services: ["RH"]`).
 Aucune table ni Server Action déplacée ; anciennes adresses ADP redirigées, liens des alertes, raccourcis et tableau de bord mis à jour, barre `OngletsHorizontaux` partagée dans `src/core/navigation/` ; tsc, lint et build OK.
+
+
+## 109. 2026-12-16 — Flux « Demander un document » (Communication ↔ Mon dossier), pastilles orange
+
+````text
+Implémente l'intégralité du flux « Demander un document » entre l'espace RH / Admin RH (`Communication > Suivi document`) et l'espace Salarié (`Mon dossier > Mes documents`), incluant les notifications orange et la prévisualisation intégrée du fichier.
+1. Base de données & Stockage (Migration SQL)
+
+* Inspecte les tables, buckets Supabase Storage et mécanismes de notifications/badges existants dans l'application afin de réutiliser les conventions et composants en place.
+* Crée ou adapte la table des demandes de documents (ex. `demandes_documents`) avec :
+   * `id`, `salarie_id` (salarié ciblé), `demandeur_id` (utilisateur RH / Admin RH à l'origine de la demande),
+   * `type_document_id` (référence vers les types de documents actifs configurés dans Paramétrage > Administration du personnel > Types de documents),
+   * `instructions` / `message_rh` (texte libre saisi par le RH lors de la demande),
+   * `reponse_salarie` (texte libre saisi par le salarié lors de son dépôt),
+   * `fichier_url`, `fichier_nom`, `fichier_taille` (optionnels si le salarié répond par texte seul ou avec pièce jointe),
+   * `statut` (`EN_ATTENTE`, `DEPOSE`, `VALIDE`, `REFUSE`), `motif_refus` (optionnel), `created_at`, `updated_at`.
+* Limite strictement la taille des fichiers déposés à 10 Mo maximum (`10 * 1024 * 1024` octets) côté frontend et côté bucket/API.
+
+2. Côté RH et Admin RH (`Communication > Suivi document`)
+
+* Bouton & Formulaire « Demander un document » :
+   * Ajoute un bouton principal `Demander un document` en haut de l'onglet `Suivi document` dans la brique `Communication`.
+   * Au clic, ouvre une modale / panneau contenant :
+      1. Recherche unique du salarié (`Nom / Prénom / Matricule` dans la même cellule) : champ de recherche auto-complété filtrant instantanément les salariés actifs par nom, prénom ou matricule pour en sélectionner un.
+      2. Type de document demandé : liste déroulante alimentée dynamiquement par les Types de documents actifs du Paramétrage > Administration du personnel.
+      3. Instructions / Précisions (espace texte libre) : zone de texte multi-lignes pour détailler la demande (période, format attendu, précisions...).
+   * À la validation, crée la demande au statut `EN_ATTENTE` et l'affiche immédiatement dans la liste de suivi.
+* Consultation, Prévisualisation & Traitement RH :
+   * Affiche dans le suivi : salarié, type de document, instructions du RH, réponse écrite du salarié, fichier déposé et statut.
+   * Ajoute un bouton `Prévisualiser` (icône œil) permettant d'ouvrir le document déposé (PDF, image...) dans une modale / tiroir de prévisualisation intégrée (sur le même modèle visuel que les autres écrans de documents de l'application), en complément du téléchargement.
+   * Permets au RH / Admin RH de Valider ou Refuser (avec motif) le document déposé.
+
+3. Côté Utilisateur / Salarié (`Mon dossier > Mes documents`)
+
+* Dans le sous-onglet `Mes documents` de `Mon dossier`, affiche les demandes de documents reçues (en mettant en avant celles au statut `EN_ATTENTE` ou `REFUSE`) avec :
+   * Le type de document demandé, la date, et les instructions / précisions du RH,
+   * Le statut (`En attente`, `Déposé`, `Validé`, `Refusé` + motif éventuel).
+* Permets au salarié de répondre directement via :
+   1. Zone de dépôt de fichier : limitée à 10 Mo maximum avec contrôle immédiat et message d'erreur explicite si la taille dépasse 10 Mo.
+   2. Champ « Réponse / Commentaire » : zone de texte permettant d'accompagner le dépôt d'un message.
+* Ajoute également le bouton `Prévisualiser` sur le fichier déposé par le salarié.
+* À l'envoi par le salarié, passe automatiquement le statut à `DEPOSE`.
+
+4. Notifications / Pastilles Orange (Salarié & RH référent RRH)
+
+* Réutilise le style de pastille/badge orange existant dans l'application (menu latéral et onglets) :
+   * À la création de la demande par l'Admin RH / RH : déclenche une notification / pastille orange côté salarié ciblé sur l'entrée de menu `Mon dossier`, sur le sous-onglet `Mes documents` et sur la demande en attente. Elle disparaît automatiquement dès que le salarié soumet sa réponse/son dépôt (`statut !== 'EN_ATTENTE'`).
+   * Au dépôt d'un fichier / réponse par le salarié : déclenche une notification / pastille orange côté RH référent (RRH) (le demandeur et les profils RH / Admin RH concernés) sur l'entrée de menu `Communication`, sur le sous-onglet `Suivi document` et sur la ligne passée au statut `DEPOSE`. Elle disparaît automatiquement dès que le RH valide ou refuse la demande (`VALIDE` ou `REFUSE`).
+````
+
+**Résumé :** migration `0037_adp_demandes_documents.sql` (table `adp_demandes_documents`, fichier = `adp_documents` lié, vue `pastilles_menu`), Server Actions `actionsDemandes.ts`, écrans `SuiviDemandesDocuments` / `ModaleDemandeDocument` (RH) et `MesDemandesDocuments` (salarié), aperçu intégré réutilisé.
+Pastilles orange : menu latéral (`core/navigation/pastilles.ts`), sous-onglets (`OngletsHorizontaux.pastille`) et lignes ; alertes orange / vertes / rouges ; validation d'un fichier lié synchronisée avec sa demande.
+
+
+## 110. 2026-12-16 — Application de la migration 0037
+
+````text
+Oui, applique 0037
+````
+
+**Résumé :** migration `0037_adp_demandes_documents.sql` appliquée seule sur la base partagée (table `adp_demandes_documents` vide, vue `pastilles_menu`).
+Contrôle dans le navigateur de la modale « Demander un document » (sans envoi) ; correction de la position de l'icône de recherche (`ModaleDemandeDocument.tsx`).
+
+
+## 111. 2026-12-16 — Pastilles orange : Communication, Mon dossier et tickets de Mes échanges
+
+````text
+Ajuste le système de pastilles de notification orange dans le menu latéral et les sous-onglets (côté Admin RH / RH et côté Salarié) en réutilisant exactement le même style visuel de pastille orange déjà en place sur `Communication` :
+1. Côté Admin RH et RH — Menu latéral `Communication` et ses sous-onglets
+
+* Pastille orange sur `Communication` (menu latéral) : Affiche la pastille orange dès qu'il existe au moins un événement non traité parmi les deux sous-onglets suivants :
+   1. Sous-onglet `Suivi document` :
+      * Réponse ou dépôt de fichier d'un salarié suite à une demande de document (`statut = DEPOSE`).
+      * Dépôt spontané d'un document par un salarié dans son espace Mes documents (en attente de vérification RH).
+      * Acquittement : la pastille disparaît pour cet élément dès que le RH valide ou refuse le document.
+   2. Sous-onglet `Suivi ticket` :
+      * Création d'un nouveau ticket par un salarié (non encore pris en charge / répondu par un RH).
+      * Nouvelle réponse d'un salarié sur un ticket existant (dernier message posté par le salarié, en attente de réponse RH).
+      * Acquittement : la pastille disparaît sur ce ticket dès qu'un RH répond au ticket ou le clôture.
+* Affiche également la pastille orange sur chacun des deux sous-onglets horizontaux (`Suivi ticket` et `Suivi document`) à l'intérieur de `Communication` lorsqu'ils ont des éléments en attente.
+
+2. Côté Utilisateur / Salarié — Menu latéral `Mon dossier` & `Mes documents`
+
+* Pastille orange à côté de `Mon dossier` (menu latéral) et sur le sous-onglet `Mes documents` :
+   * Affiche la pastille orange uniquement dans les deux cas suivants :
+      1. Un RH a envoyé une demande de document qui est toujours en attente de dépôt/réponse du salarié (`statut = EN_ATTENTE`).
+      2. Un RH a refusé un document déposé / demandé ou laissé une réponse/motif de refus (`statut = REFUSE`) nécessitant une action du salarié.
+   * Règle stricte : En cas de document validé (`statut = VALIDE`), aucune pastille orange ne doit s'afficher.
+   * Acquittement : dès que le salarié répond/redépose le document attendu (ou consulte le refus traité), la pastille disparaît.
+
+3. Côté Utilisateur / Salarié — Pastille dédiée à côté de `Mes échanges` (Tickets RH)
+
+* Ajoute une pastille orange dédiée et séparée juste à côté de l'entrée `Mes échanges` dans le menu latéral du salarié dès qu'un RH a posté une nouvelle réponse sur un ticket du salarié (dernier message provenant d'un RH / Admin RH non encore lu par le salarié).
+* Cloisonnement strict : Cette pastille de réponse ticket RH doit être totalement distincte et séparée du compteur/pastille des mails non lus (ne jamais additionner ou fusionner les deux compteurs : affiche bien une pastille dédiée à côté de `Mes échanges` pour les réponses aux tickets RH, et sur le sous-onglet/section des tickets à l'intérieur de `Mes échanges`).
+* Acquittement : la pastille disparaît dès que le salarié ouvre le ticket concerné pour lire la réponse du RH.
+````
+
+**Résumé :** migration `0038_pastilles_tickets_documents.sql` (`lu_salarie_le`, `refus_vu_le`, vue `pastilles_menu` par sous-onglet) ; menu, « Mes échanges » (pastille tickets séparée des mails), sous-onglets Communication / Mon dossier / Mes tickets et lignes.
+Acquittements : ouverture du ticket (`marquerTicketLu`), consultation de Mes documents (`marquerRefusVus`), réponse / clôture / validation / refus RH ; menu rafraîchi après chaque action.
+
+
+## 112. 2026-12-16 — Application de la migration 0038
+
+````text
+Yes, apply 0038
+````
+
+**Résumé :** migration `0038_pastilles_tickets_documents.sql` appliquée seule sur la base partagée (colonnes `lu_salarie_le`, `refus_vu_le`, vue `pastilles_menu` par sous-onglet).
+Contrôle navigateur : pastille « Communication » (2), sous-onglet « Suivi ticket » et lignes à traiter ; pages Mon dossier et Mes échanges en 200.
+
+
+## 113. 2026-12-16 — Pastilles synchronisées avec les notifications du haut, tickets RH cloisonnés
+
+````text
+Mets à jour le système de notifications (bandeau/cloche du haut Rouge / Orange / Vert), les pastilles du menu latéral et des sous-onglets, ainsi que le cloisonnement des tickets créés par un RH / Admin RH selon les règles suivantes :
+1. Source unique de vérité : Synchronisation Pastilles latérales $\leftrightarrow$ Notifications du haut (Rouge / Orange / Vert)
+
+* Inspecte le système existant des notifications en haut de l'écran (indicateurs/alertes Rouge, Orange, Vert) et relie-le directement au calcul des pastilles du menu latéral et des sous-onglets afin que les deux soient 100 % synchronisés en temps réel.
+* Acquittement à la lecture / consultation (Tickets ET Documents) :
+   * Dès qu'un utilisateur clique pour ouvrir et lire un ticket ou consulter un document/une demande de document concerné(e) (même sans y répondre ou valider immédiatement) :
+      * L'élément passe à l'état lu pour cet utilisateur.
+      * Le compteur de la pastille latérale et de la pastille du sous-onglet diminue immédiatement (et disparaît s'il atteint 0).
+      * La notification correspondante dans le bandeau/cloche du haut (Rouge / Orange / Vert) disparaît automatiquement en même temps.
+
+2. Règles des pastilles & notifications — Côté Admin RH et RH
+
+* Pastille orange sur `Communication` (menu latéral) + sous-onglets (`Suivi ticket` / `Suivi document`) + notification du haut :
+   * Déclenchée (non lue) lorsqu'un salarié :
+      1. Crée un nouveau ticket (hors tickets créés par le RH/Admin RH connecté lui-même — voir point 4),
+      2. Ajoute une nouvelle réponse sur un ticket existant (hors tickets créés par le RH/Admin RH connecté lui-même),
+      3. Dépose un document (suite à une demande RH ou dépôt spontané dans Mes documents).
+   * Dès que le RH / Admin RH clique et ouvre le ticket ou le document concerné en lecture, la notification du haut disparaît et le compteur des pastilles (`Communication` + `Suivi ticket` ou `Suivi document`) décrémente immédiatement.
+
+3. Règles des pastilles & notifications — Côté Utilisateur / Salarié
+
+* À côté de `Mon dossier` (menu latéral) + sous-onglet `Mes documents` + notification du haut :
+   * Déclenchée (non lue) lorsqu'un RH envoie une demande de document ou refuse / commente un document déposé.
+   * Règle stricte : En cas de document validé (`VALIDE`), aucune pastille orange ni notification orange n'est déclenchée sur `Mon dossier`.
+   * Dès que le salarié ouvre `Mes documents` / consulte la demande ou le refus concerné, la pastille et la notification du haut disparaissent.
+* Pastille dédiée à côté de `Mes échanges` (Tickets RH) + notification du haut :
+   * Déclenchée (non lue) dès qu'un RH répond à un ticket du salarié.
+   * Cloisonnement strict avec les mails : Cette pastille orange juste à côté de `Mes échanges` doit être totalement séparée et indépendante du compteur des mails non lus (ne jamais additionner ou mélanger les deux pastilles).
+   * Dès que le salarié ouvre le ticket pour lire la réponse du RH, la pastille orange dédiée à côté de `Mes échanges` et la notification du haut disparaissent immédiatement.
+
+4. Cloisonnement des tickets créés par un RH ou Admin RH
+
+* Lorsqu'un utilisateur ayant le rôle RH ou Admin RH crée un ticket en tant que collaborateur depuis son espace personnel `Mes échanges` :
+   * Ce ticket doit être strictement masqué pour lui-même dans la vue de gestion `Communication > Suivi ticket` (il ne le voit pas dans la file de traitement et ne peut pas se répondre à lui-même ni clôturer son propre ticket côté gestion).
+   * Il ne peut le consulter et y répondre qu'en tant que demandeur dans son suivi personnel `Mes échanges` (avec la pastille dédiée à côté de `Mes échanges` lorsqu'un autre RH / RRH lui répond).
+   * En revanche, les autres utilisateurs RH / Admin RH / RRH voient bien ce ticket dans `Communication > Suivi ticket` avec la notification/pastille associée pour le traiter.
+````
+
+**Résumé :** migration `0039_alertes_pastilles.sql` (colonne `alertes.pastille`, reprise, suppression de la vue `pastilles_menu` et des colonnes de lecture 0038) ; pastilles calculées depuis les alertes non lues (`core/navigation/pastilles.ts`), liens précis par ticket / document / demande.
+Acquittement à l'ouverture (`acquitterNotifications`) ou au traitement (`acquitterPourTous`) ; réponses aux tickets en orange ; ses propres tickets restent hors de Communication > Suivi ticket.
+
+
+## 114. 2026-12-16 — Application de la migration 0039
+
+````text
+Apply 0039
+````
+
+**Résumé :** migration `0039_alertes_pastilles.sql` appliquée seule sur la base partagée (colonne `alertes.pastille` et reprise ; vue `pastilles_menu` et colonnes de lecture 0038 supprimées).
+Contrôle navigateur (Maxime Durand) : Communication 3, Suivi ticket 1 (TK-000005), Suivi document 2, cohérents avec la base.

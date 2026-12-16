@@ -24,6 +24,7 @@ import { libelleDe, proposes, type Choix } from "../donnees/reglesReferentiels";
 import { BadgeService } from "./Badges";
 import { ChampPieceJointe } from "./ChampPieceJointe";
 import { Pagination } from "./Pagination";
+import { PastilleOrange } from "./PastilleOrange";
 import { televerserPieceTicket } from "./pieceTicket";
 
 type Liste = { lignes: LigneTicket[]; total: number; page: number; compteurs: Record<OngletTickets, number> };
@@ -133,7 +134,10 @@ export function ListeTickets({
             {liste.lignes.map((t) => (
               <li key={t.id}>
                 <Link href={`${cheminTickets(espace)}/${t.id}`} className={`block px-4 py-3 text-sm transition-colors hover:bg-surface-2 ${colonnes}`}>
-                  <span className="block font-medium text-accent tabular-nums">{t.numero_ticket}</span>
+                  <span className="flex items-center gap-2 font-medium text-accent tabular-nums">
+                    {t.a_traiter && <PastilleOrange libelle={espace === "RH" ? "En attente de votre réponse" : "Nouvelle réponse du service RH"} />}
+                    {t.numero_ticket}
+                  </span>
                   <span className="block min-w-0">
                     <span className="block truncate font-medium">{t.prenom} {nomPropre(t.nom)}</span>
                     <span className="block text-xs text-texte-2 tabular-nums">Matricule {t.matricule}</span>

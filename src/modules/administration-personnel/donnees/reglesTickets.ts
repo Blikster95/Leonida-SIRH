@@ -49,6 +49,8 @@ export type EspaceTickets = "PERSO" | "RH";
 export type LigneTicket = {
   id: number;
   numero_ticket: string;
+  /** Pastille orange dans les listes : notification non lue de l'utilisateur sur ce ticket (nouveau message, réponse). */
+  a_traiter?: boolean;
   matricule: number;
   nom: string;
   prenom: string;

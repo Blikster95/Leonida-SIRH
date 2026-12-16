@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FileCheck2, LifeBuoy } from "lucide-react";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
+import { lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { SuiviDocuments, SuiviTickets, TicketSuivi } from "@/workflows/briques-adp";
 import { exigerAccesCommunication } from "../donnees/droits";
 
@@ -20,12 +21,15 @@ type Recherche = { searchParams: Promise<Record<string, string | undefined>> };
 
 /** Titre et barre des 2 sous-onglets de la brique, communs à toutes ses pages. */
 async function Cadre({ actif, children }: { actif: CleOnglet; children: React.ReactNode }) {
-  await exigerAccesCommunication();
+  const u = await exigerAccesCommunication();
+  // Pastilles orange : mêmes compteurs que l'entrée « Communication » du menu (tickets et documents à traiter).
+  const pastilles = await lirePastillesMenu(u.id);
+  const onglets = ONGLETS.map((o) => ({ ...o, pastille: totalPastilles(pastilles, o.href) }));
   return (
     <div className="max-w-7xl">
       <h1 className="mb-1 font-titre text-2xl font-semibold">Communication</h1>
       <p className="mb-5 text-sm text-texte-2">Suivi des tickets RH et des pièces justificatives des salariés</p>
-      <OngletsHorizontaux onglets={ONGLETS} actif={actif} libelle="Rubriques de la communication" />
+      <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de la communication" />
       <div className="pt-6">{children}</div>
     </div>
   );

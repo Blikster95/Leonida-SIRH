@@ -37,8 +37,11 @@ export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number })
   );
 }
 
-/** Barre latérale : lien « Mes échanges » et nombre de mails non lus, au-dessus du bloc utilisateur. */
-export async function EchangesLateral({ idUtilisateur }: { idUtilisateur: number }) {
+/**
+ * Barre latérale : lien « Mes échanges », nombre de mails non lus et, à part (jamais additionnée), la pastille orange
+ * des réponses du service RH non lues sur ses tickets.
+ */
+export async function EchangesLateral({ idUtilisateur, ticketsNonLus = 0 }: { idUtilisateur: number; ticketsNonLus?: number }) {
   const mailsNonLus = (await lireBoiteReception(idUtilisateur)).filter((a) => estMail(a) && !a.lu).length;
-  return <LienEchangesLateral href={CHEMIN_ECHANGES} nonLus={libelleNonLus(mailsNonLus)} aucun={mailsNonLus === 0} />;
+  return <LienEchangesLateral href={CHEMIN_ECHANGES} nonLus={libelleNonLus(mailsNonLus)} aucun={mailsNonLus === 0} ticketsNonLus={ticketsNonLus} />;
 }

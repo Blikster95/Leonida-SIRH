@@ -3,8 +3,9 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { Utilisateur } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
+import { demandesDisponibles } from "./disponibiliteDemandes";
 import { TAILLE_PAGE } from "./pagination";
-import type { DocumentAdministratif, LigneFileDocuments, OngletFile, StatutDocument } from "./reglesDocuments";
+import { TAILLE_MAX_DOCUMENT, type DocumentAdministratif, type LigneFileDocuments, type OngletFile, type StatutDocument } from "./reglesDocuments";
 
 /** Signature réelle du fichier (premiers octets) : PDF, JPEG ou PNG, cohérente avec l'extension. */
 export function signatureValide(debut: Buffer, type: string) {
@@ -77,10 +78,14 @@ export type FileDocuments = {
  */
 export async function lireFileDocuments(u: Utilisateur, onglet: OngletFile, pageVoulue: number, tous: boolean): Promise<FileDocuments> {
   const global = tous && u.role === "RH_ADMIN";
+  // Les fichiers joints aux demandes du RH sont suivis (et traités) dans la liste des demandes, pas en double ici.
+  const horsDemandes = (await demandesDisponibles())
+    ? "and not exists (select 1 from public.adp_demandes_documents q where q.id_document = d.id)"
+    : "";
   const perimetre = `from public.adp_documents d
        join public.collaborateurs c on c.id_collaborateur = d.matricule
        ${PERIODE_EN_VIGUEUR("c")}
-      where ($1::boolean or p.rh_referent_id = $2::int or p.rrh_referent_id = $2::int)`;
+      where ($1::boolean or p.rh_referent_id = $2::int or p.rrh_referent_id = $2::int) ${horsDemandes}`;
   const { rows: n } = await db().query<{ statut: StatutDocument; n: number }>(
     `select d.statut, count(*)::int n ${perimetre} and d.statut in ('EN_ATTENTE', 'VALIDE', 'REFUSE') group by d.statut`,
     [global, u.id],
@@ -97,4 +102,31 @@ export async function lireFileDocuments(u: Utilisateur, onglet: OngletFile, page
     [global, u.id, onglet === "EN_ATTENTE" ? ["EN_ATTENTE"] : ["VALIDE", "REFUSE"], (page - 1) * TAILLE_PAGE],
   );
   return { lignes: rows.map(iso), total, page, compteurs };
+}
+
+export type Televersement = { matricule: number; type_mime: string; taille_octets: number; nom_fichier: string; url_fichier: string | null; rh: boolean };
+
+/**
+ * Contrôle d'un envoi terminé par son auteur : taille exacte, 10 Mo au plus et signature PDF / JPG / PNG. En cas d'échec,
+ * le dépôt (et ses morceaux) est supprimé et l'erreur est renvoyée ; sinon le document reste « TELEVERSEMENT » pour l'appelant.
+ */
+export async function controlerTeleversement(id: number, auteur: number): Promise<{ ok: true; d: Televersement } | { ok: false; erreur: string }> {
+  const { rows } = await db().query<Televersement & { recu: string; debut: Buffer | null }>(
+    `select d.matricule, d.type_mime, d.taille_octets, d.nom_fichier, d.url_fichier,
+            (select coalesce(sum(octet_length(k.contenu)), 0) from public.adp_documents_morceaux k where k.id_document = d.id) as recu,
+            (select substring(k.contenu from 1 for 8) from public.adp_documents_morceaux k where k.id_document = d.id and k.rang = 0) as debut,
+            d.depose_par <> d.matricule as rh
+       from public.adp_documents d where d.id = $1 and d.depose_par = $2 and d.statut = 'TELEVERSEMENT'`,
+    [id, auteur],
+  );
+  const d = rows[0];
+  if (!d) return { ok: false, erreur: "Ce dépôt n'existe plus : recommencez." };
+  const abandon = async (erreur: string) => {
+    await db().query("delete from public.adp_documents where id = $1", [id]);
+    return { ok: false as const, erreur };
+  };
+  if (Number(d.recu) !== d.taille_octets || d.taille_octets > TAILLE_MAX_DOCUMENT) return abandon("Le fichier n'a pas été reçu en entier : recommencez le dépôt.");
+  if (!d.debut || !signatureValide(d.debut, d.type_mime)) return abandon("Le contenu du fichier ne correspond pas à un PDF, JPG ou PNG valide.");
+  const { matricule, type_mime, taille_octets, nom_fichier, url_fichier, rh } = d;
+  return { ok: true, d: { matricule, type_mime, taille_octets, nom_fichier, url_fichier, rh } };
 }

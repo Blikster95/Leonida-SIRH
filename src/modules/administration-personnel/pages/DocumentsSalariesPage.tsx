@@ -1,11 +1,18 @@
 import { redirect } from "next/navigation";
 import { FileDocumentsSalaries } from "../composants/FileDocumentsSalaries";
-import { exigerAccesContrats } from "../donnees/contrats";
+import { SuiviDemandesDocuments } from "../composants/SuiviDemandesDocuments";
+import { exigerAccesContrats, listerSalariesRecherche } from "../donnees/contrats";
+import { lireSuiviDemandes } from "../donnees/demandes";
+import { FILTRES_DEMANDES, type FiltreDemandes } from "../donnees/reglesDemandes";
 import { lireFileDocuments } from "../donnees/documents";
 import { lireReferentiels } from "../donnees/referentiels";
-import { FILE_DOCUMENTS } from "../donnees/reglesDocuments";
+import { FILE_DOCUMENTS, lienDemandeRh, lienDocumentRh } from "../donnees/reglesDocuments";
+import { acquitterNotifications } from "@/core/alertes/actions";
+import { lireLiensNonLus } from "@/core/navigation/pastilles";
+import { idPositif } from "@/core/outils";
+import { AcquitterLecture } from "../composants/AcquitterLecture";
 
-type Params = { onglet?: string; page?: string; perimetre?: string };
+type Params = { onglet?: string; page?: string; perimetre?: string; demandes?: string; pd?: string; document?: string; demande?: string };
 type Props = { searchParams: Promise<Params> };
 
 /**
@@ -18,16 +25,45 @@ export async function SuiviDocuments({ searchParams }: Props) {
   const onglet = p.onglet === "termine" ? "TERMINE" : "EN_ATTENTE";
   const tous = u.role === "RH_ADMIN" && p.perimetre === "tous";
   const page = Number.parseInt(p.page ?? "1", 10);
-  const file = await lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous);
+  const filtre: FiltreDemandes = FILTRES_DEMANDES.find((x) => x.cle === p.demandes)?.cle ?? "deposees";
+  const pageDemandes = Number.parseInt(p.pd ?? "1", 10);
+  // Ouverture depuis une notification (`?document=` / `?demande=`) : élément déplié et notification lue. Les anciennes
+  // notifications sans élément précis (lien « /communication/documents » seul) sont lues dès l'ouverture de la page.
+  const idDocument = idPositif(p.document);
+  const idDemande = idPositif(p.demande);
+  const liens = [FILE_DOCUMENTS, ...(idDocument ? [lienDocumentRh(idDocument)] : []), ...(idDemande ? [lienDemandeRh(idDemande)] : [])];
+  const [file, suivi, refs, salaries, nonLus] = await Promise.all([
+    lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous),
+    lireSuiviDemandes(u, filtre, Number.isSafeInteger(pageDemandes) ? pageDemandes : 1, tous),
+    lireReferentiels(),
+    listerSalariesRecherche(),
+    lireLiensNonLus(u.id),
+  ]);
   return (
     <>
-      <p className="mb-6 text-sm text-texte-2">
-        Justificatifs déposés par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur.
+      {nonLus.some((l) => liens.includes(l)) && <AcquitterLecture action={acquitterNotifications.bind(null, liens)} />}
+      <SuiviDemandesDocuments
+        key={String(tous)}
+        nonLus={nonLus}
+        ouvrir={idDemande}
+        suivi={suivi}
+        admin={u.role === "RH_ADMIN"}
+        filtre={filtre}
+        tous={tous}
+        idConnecte={u.id}
+        types={refs.documents}
+        salaries={salaries}
+      />
+      <h2 className="font-titre text-lg font-semibold">Justificatifs déposés spontanément</h2>
+      <p className="mb-4 text-sm text-texte-2">
+        Pièces déposées par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur.
       </p>
       <FileDocumentsSalaries
         key={`${onglet}-${tous}-${file.page}`}
+        nonLus={nonLus}
+        ouvrir={idDocument}
         file={file}
-        types={(await lireReferentiels()).documents}
+        types={refs.documents}
         onglet={onglet}
         tous={tous}
         admin={u.role === "RH_ADMIN"}

@@ -6,11 +6,13 @@ import { Avatar } from "./Avatar";
 import { BoutonTheme } from "./BoutonTheme";
 import { Logo } from "./Logo";
 import { Navigation } from "./Navigation";
+import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "./pastilles";
 import { ACCUEIL, exigerUtilisateur } from "@/core/auth/session";
 import { nomPropre, PROFILS } from "@/core/auth/identite";
 
 export default async function CoquilleApplication({ children }: { children: React.ReactNode }) {
   const u = await exigerUtilisateur();
+  const pastilles = await lirePastillesMenu(u.id);
   return (
     <div className="min-h-dvh lg:pl-72">
       {/* Barre supérieure globale : alertes au centre, mode clair/sombre à droite. */}
@@ -30,10 +32,10 @@ export default async function CoquilleApplication({ children }: { children: Reac
             <Logo />
           </Link>
         </div>
-        <Navigation role={u.role} service={u.code_service} />
+        <Navigation role={u.role} service={u.code_service} pastilles={pastilles} />
         {/* « Mes échanges » tout en bas, juste au-dessus du trait qui précède l'utilisateur connecté. */}
         <div className="mt-4 lg:mt-auto">
-          <EchangesLateral idUtilisateur={u.id} />
+          <EchangesLateral idUtilisateur={u.id} ticketsNonLus={totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS)} />
         </div>
         <div className="mt-3 flex items-center gap-3 border-t border-bord pt-4 lg:flex-wrap">
           <Avatar prenom={u.prenom} nom={u.nom} code={u.code_service} />

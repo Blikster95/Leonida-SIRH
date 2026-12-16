@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { acquitterNotifications } from "@/core/alertes/actions";
 import { EnteteMesEchanges } from "@/core/alertes/EnteteMesEchanges";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { AcquitterLecture } from "../composants/AcquitterLecture";
 import { FilTicket } from "../composants/FilTicket";
 import { analyserId } from "../donnees/collaborateurs";
 import { lireReferentiels } from "../donnees/referentiels";
@@ -30,6 +32,8 @@ export default async function MonTicketPage({ params }: Props) {
   return (
     <div className="max-w-6xl">
       <EnteteMesEchanges actif="tickets" />
+      {/* Ouverture par le demandeur : ses notifications sur ce ticket sont lues (bandeau et pastille de Mes échanges). */}
+      <AcquitterLecture action={acquitterNotifications.bind(null, [`${TICKETS_PERSO}/${ticket.id}`, `/administration/tickets/${ticket.id}`])} />
       <FilTicket key={ticket.id} ticket={ticket} idConnecte={u.id} categories={(await lireReferentiels()).tickets} />
     </div>
   );
@@ -40,7 +44,13 @@ export async function TicketSuivi({ params }: Props) {
   const { u, ticket } = await charger(params);
   if (!ticket) notFound();
   if (ticket.role === "SALARIE") redirect(`${TICKETS_PERSO}/${ticket.id}`);
-  return <FilTicket key={ticket.id} ticket={ticket} idConnecte={u.id} categories={(await lireReferentiels()).tickets} />;
+  return (
+    <>
+      {/* Ouverture par le RH : ses notifications sur ce ticket sont lues (bandeau, Communication, Suivi ticket). */}
+      <AcquitterLecture action={acquitterNotifications.bind(null, [`${TICKETS_RH}/${ticket.id}`, `/administration/tickets/${ticket.id}`])} />
+      <FilTicket key={ticket.id} ticket={ticket} idConnecte={u.id} categories={(await lireReferentiels()).tickets} />
+    </>
+  );
 }
 
 /** Ancienne adresse « /administration/tickets/[id] » (notifications déjà envoyées) : renvoi selon le rôle sur le ticket. */

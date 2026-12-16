@@ -83,6 +83,11 @@ export type OngletFile = "EN_ATTENTE" | "TERMINE";
 /** Chemin du sous-onglet « Suivi document » de la brique Communication (file de validation RH). */
 export const FILE_DOCUMENTS = "/communication/documents";
 
+/** Lien de notification d'un dépôt spontané (et clé d'acquittement : son ouverture le marque lu). */
+export const lienDocumentRh = (id: number) => `${FILE_DOCUMENTS}?document=${id}`;
+/** Lien de notification d'une réponse à une demande de document (et clé d'acquittement). */
+export const lienDemandeRh = (id: number) => `${FILE_DOCUMENTS}?demande=${id}`;
+
 const fmtDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 /** « 13/12/2026 » (jour à Paris). */
 export const formaterJour = (iso: string) => fmtDate.format(new Date(iso));

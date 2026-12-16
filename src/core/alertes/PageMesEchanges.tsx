@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Mail, Paperclip, Reply, ReplyAll, Send, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { ouvrirMessage, ouvrirNotification, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
 import { EnteteEchanges } from "./EnteteMesEchanges";
@@ -56,7 +57,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
   const id = Number(p.id);
   const idValide = Number.isSafeInteger(id) && id > 0;
   const nouveau = p.nouveau === "1" && vueDemandee !== "favoris";
-  const [boite, corbeille, envoyes, favoris, message, destinataire] = await Promise.all([
+  const [boite, corbeille, envoyes, favoris, message, destinataire, pastilles] = await Promise.all([
     lireBoiteReception(u.id),
     lireCorbeille(u.id),
     lireEnvoyes(u.id),
@@ -65,6 +66,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
       ? vueDemandee === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)
       : null,
     nouveau ? lireDestinataire(p.a) : null,
+    lirePastillesMenu(u.id),
   ]);
   // Les notifications automatiques ont leur propre onglet : la boîte de réception ne garde que les vrais mails.
   const reception = boite.filter(estMail);
@@ -91,7 +93,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
     <div className="max-w-6xl">
       <EnteteEchanges
         actif={vue}
-        compteurs={{ nonLues, notificationsNonLues, envoyes: envoyes.length, corbeille: corbeille.length, favoris: favoris.length }}
+        compteurs={{ nonLues, notificationsNonLues, envoyes: envoyes.length, corbeille: corbeille.length, favoris: favoris.length, tickets: totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS) }}
         nouveau={url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) })}
       />
 
