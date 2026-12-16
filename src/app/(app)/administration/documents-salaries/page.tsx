@@ -1,1 +1,1 @@
-export { DocumentsSalariesPage as default, metadataDocumentsSalaries as metadata } from "@/modules/administration-personnel";
+export { VersDocumentsSalaries as default } from "@/modules/administration-personnel";

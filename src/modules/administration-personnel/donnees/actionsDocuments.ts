@@ -6,7 +6,7 @@ import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
 import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
-import { MON_DOSSIER } from "./chemins";
+import { MES_DOCUMENTS, MON_DOSSIER } from "./chemins";
 import { accesDocuments, lireDocuments, lireReferents, signatureValide } from "./documents";
 import {
   FILE_DOCUMENTS,
@@ -30,7 +30,7 @@ type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max + 1);
 
 const actualiser = () => {
-  revalidatePath("/administration/mon-dossier");
+  revalidatePath(MON_DOSSIER);
   revalidatePath("/administration/dossiers-personnels", "layout");
   revalidatePath(FILE_DOCUMENTS);
 };
@@ -160,7 +160,7 @@ export async function finaliserDocument(id: number): Promise<ResultatDocuments> 
       "ORANGE",
       `Nouveau justificatif déposé par ${qui} (${categorie}) en attente de validation`,
       FILE_DOCUMENTS,
-      `${qui} (matricule ${d.matricule}) a déposé un document « ${categorie} ».\nIl est en attente de validation dans Administration du personnel > Documents salariés.`,
+      `${qui} (matricule ${d.matricule}) a déposé un document « ${categorie} ».\nIl est en attente de validation dans Communication > Suivi document.`,
     );
   }
   return liste(d.matricule, valide ? "Document déposé et validé à la date du jour." : "Document déposé : il est en attente de vérification par le service RH.");
@@ -232,10 +232,10 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
   // Alerte au salarié : verte si validé, rouge (avec le motif) si refusé.
   const objet = `Votre document ${libelleCategorie(r, (await lireReferentiels()).documents)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
   if (decision === "VALIDE") {
-    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, `${MON_DOSSIER}#documents-administratifs`,
+    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, MES_DOCUMENTS,
       `${objet} a été validé par le service RH.\nVous le retrouvez dans Mon dossier > Mes documents administratifs.`);
   } else {
-    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, `${MON_DOSSIER}#documents-administratifs`,
+    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, MES_DOCUMENTS,
       `${objet} a été refusé.\nMotif : ${raison}\n\nVous pouvez déposer un nouveau document dans Mon dossier > Mes documents administratifs.`);
   }
   return liste(r.matricule, decision === "VALIDE" ? "Document validé." : "Document refusé : le motif est visible par le salarié.");

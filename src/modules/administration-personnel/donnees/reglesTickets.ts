@@ -34,8 +34,12 @@ export const BADGES_TICKET: Record<StatutTicket, string> = {
 export const LONGUEUR_OBJET = 150;
 export const LONGUEUR_CORPS = 5000;
 
-/** Chemin de l'onglet « Ticket ». */
-export const TICKETS = "/administration/tickets";
+/** Tickets des salariés suivis par le service RH : sous-onglet « Suivi ticket » de la brique Communication. */
+export const TICKETS_RH = "/communication/tickets";
+/** Tickets personnels du salarié connecté : onglet « Mes tickets » de Mes échanges. */
+export const TICKETS_PERSO = "/mes-echanges/tickets";
+/** Liste des tickets d'une vue (service RH ou personnelle). */
+export const cheminTickets = (espace: EspaceTickets) => (espace === "RH" ? TICKETS_RH : TICKETS_PERSO);
 
 /** Sous-onglets : tickets actifs (« En cours ») ou clôturés. */
 export type OngletTickets = "OUVERTS" | "CLOTURES";
@@ -82,10 +86,10 @@ export type ResultatTicket = { ok: true; id?: number; message?: string } | { ok:
 /** Adresse de la liste pour un sous-onglet, une page, une vue et un périmètre donnés. */
 export function adresseTickets(onglet: OngletTickets, page: number, espace: EspaceTickets, tous: boolean) {
   const q = new URLSearchParams();
-  if (espace === "PERSO") q.set("espace", "perso");
   if (onglet === "CLOTURES") q.set("onglet", "clotures");
   if (page > 1) q.set("page", String(page));
   if (tous) q.set("perimetre", "tous");
   const s = q.toString();
-  return s ? `${TICKETS}?${s}` : TICKETS;
+  const base = cheminTickets(espace);
+  return s ? `${base}?${s}` : base;
 }

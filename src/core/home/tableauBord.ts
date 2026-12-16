@@ -116,7 +116,7 @@ export const lireDernieresDemandes = (id: number) =>
         statut: STATUTS[r.statut] ?? "EN_ATTENTE",
         date: new Date(r.date).toISOString(),
         lien:
-          r.origine === "GTA" ? "/gta" : r.origine === "DOCUMENT" ? "/administration/mon-dossier" : `/administration/tickets/${r.id}`,
+          r.origine === "GTA" ? "/gta" : r.origine === "DOCUMENT" ? "/administration/mon-dossier?onglet=documents" : `/mes-echanges/tickets/${r.id}`,
       }));
     },
     [],

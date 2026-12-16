@@ -2778,3 +2778,61 @@ Yes, apply 0036
 
 **Résumé :** seule la migration `supabase/migrations/0036_parametrage_historique.sql` a été appliquée à la base partagée, en une transaction (pas de `db:migrate` complet).
 La table `parametrage_historique` existe (vide) : l'onglet Historique du Paramétrage affiche le journal et ses filtres.
+
+
+## 106. 2026-12-15 — Paramétrage ADP et Historique : commit et push
+
+````text
+commit et push
+````
+
+**Résumé :** commit `ea19311` (référentiels de l'Administration du personnel, branchement de l'ADP, onglet Historique, migrations 0035 et 0036) poussé sur `origin main`.
+Aucun nouveau commit sur origin au moment du push : pas de conflit.
+
+
+## 107. 2026-12-16 — Journal de prompts L3 (Excel) : sessions de Naoufel
+
+````text
+@"C:\Users\Naouf\Desktop\Journal_de_Prompts_Leonida_L3-v6.xlsx"
+Met à jour le journal de prompt
+````
+
+**Résumé :** `Journal_de_Prompts_Leonida_L3-v6.xlsx` (hors dépôt) : 14 lignes JP-57 à JP-70 ajoutées au nom de Naoufel (entrées 67 à 71, 88 à 91, 96 à 99, 102 à 106 de ce journal), prompts initiaux copiés mot pour mot, styles des lignes existantes conservés.
+Synthèse recalculée (70 entrées : Maxime 26, Naoufel 31, Antoine 13 ; phase S4–S5 : 35, période 04–15/12/2026), titre et filtre étendus à la ligne 74 ; aucun fichier du projet modifié hormis ce journal.
+
+
+## 108. 2026-12-16 — Réorganisation : Mon dossier en sous-onglets, briques Communication et Vue globale
+
+````text
+Réorganise la navigation et le découpage des briques autour de Administration du personnel (`src/modules/administration-personnel/`) selon les 4 points suivants, en conservant strictement toutes les données, tables SQL, contrôles d'unicité et fonctionnalités existantes :
+1. Côté Utilisateur / Salarié — Réorganisation de « Mon dossier » et des Tickets
+
+* Déplacement des Tickets utilisateur dans « Mes échanges » :
+   * Retire l'accès/onglet Tickets de l'espace ADP côté salarié standard et déplace la création et la consultation de ses tickets RH dans la catégorie / rubrique `Mes échanges`.
+* Sous-onglets horizontaux dans « Mon dossier » :
+   * Transforme la page `Mon dossier` (côté salarié) pour qu'elle fonctionne avec une barre de sous-onglets horizontale sur la même page (exactement sur le même modèle visuel que les sous-onglets du module Paramétrage), composée de 2 sous-onglets :
+      1. `Informations` (fiche personnelle, contrat, protection sociale / informations administratives du salarié).
+      2. `Mes documents` (espace de dépôt et consultation des pièces justificatives demandées au salarié).
+
+2. Création d'une nouvelle brique / module « Communication » dans le menu gauche
+
+* Ajoute une nouvelle entrée/brique dans le menu principal de navigation à gauche nommée `Communication` (accessible aux profils RH et Admin RH).
+* Retire le suivi des tickets RH et le suivi des documents salariés de l'intérieur du module Administration du personnel pour les centraliser ici.
+* Directement sur la page `Communication`, affiche une barre de 2 sous-onglets horizontaux sur la même page (sans sous-menu déroulant dans la barre latérale) :
+   1. `Suivi ticket` : vue RH / Admin RH permettant de consulter tous les tickets des salariés, y répondre, changer leur statut et les clôturer.
+   2. `Suivi document` : vue RH / Admin RH permettant de suivre l'avancement des dépôts de pièces justificatives des salariés, valider ou refuser les documents déposés.
+
+3. Extraction de « Import / Export » vers une nouvelle brique « Vue globale »
+
+* Retire le sous-onglet/onglet `Import / Export` de l'intérieur du module Administration du personnel.
+* Crée une nouvelle brique / entrée dans le menu principal de navigation à gauche nommée `Vue globale` (accessible aux profils RH et Admin RH).
+* Déplace l'intégralité de la fonctionnalité `Import / Export` (téléchargement de matrice `.xlsx`, prévisualisation avec contrôles ligne par ligne vert/neutre/rouge, import partiel avec récapitulatif d'erreurs et section Export) dans cette nouvelle brique `Vue globale`.
+
+4. Vérifications de cohérence
+
+* Vérifie que toutes les routes, permissions par rôle (`Salarié` vs `RH` / `Admin RH`) et appels API/Supabase fonctionnent sans lien mort après ces déplacements.
+* Assure-toi que l'application compile sans aucune erreur TypeScript ni problème de routage.
+````
+
+**Résumé :** Mon dossier en 2 sous-onglets (Informations, Mes documents `?onglet=documents`) ; tickets du salarié dans Mes échanges > Mes tickets (`/mes-echanges/tickets`) ; nouveaux modules `communication` (Suivi ticket, Suivi document) et `vue-globale` (Import en masse, Export), via le workflow `briques-adp.ts`, menu étendu aux services (`services: ["RH"]`).
+Aucune table ni Server Action déplacée ; anciennes adresses ADP redirigées, liens des alertes, raccourcis et tableau de bord mis à jour, barre `OngletsHorizontaux` partagée dans `src/core/navigation/` ; tsc, lint et build OK.

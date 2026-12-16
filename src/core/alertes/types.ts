@@ -32,12 +32,12 @@ export const estMail = (a: Pick<Alerte, "module">) => a.module === null;
  * Libellé du bouton de redirection d'une notification, déduit de son lien cible (simple lecture du chemin,
  * sans dépendre d'aucun module) : ticket RH, document justificatif, ou demande en général.
  */
-/** La notification renvoie vers une page interne autre que la messagerie elle-même. */
-export const aUnLienCible = (lien: string) => /^\/([^/\\]|$)/.test(lien) && !/^\/mes-echanges(?:[/?#]|$)/.test(lien);
+/** La notification renvoie vers une page interne autre que la messagerie elle-même (« Mes tickets » compte comme une cible). */
+export const aUnLienCible = (lien: string) => /^\/([^/\\]|$)/.test(lien) && !/^\/mes-echanges\/?(?:[?#]|$)/.test(lien);
 
 export function libelleAction(lien: string): string {
-  if (/^\/administration\/tickets(?:[/?#]|$)/.test(lien)) return "Voir le ticket";
-  if (/^\/administration\/(?:documents-salaries|mon-dossier)(?:[/?#]|$)/.test(lien)) return "Voir le document";
+  if (/^\/(?:administration\/tickets|communication\/tickets|mes-echanges\/tickets)(?:[/?#]|$)/.test(lien)) return "Voir le ticket";
+  if (/^\/(?:administration\/(?:documents-salaries|mon-dossier)|communication\/documents)(?:[/?#]|$)/.test(lien)) return "Voir le document";
   return "Accéder à la demande";
 }
 

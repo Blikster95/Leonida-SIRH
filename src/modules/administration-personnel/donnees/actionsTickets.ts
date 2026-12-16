@@ -10,7 +10,7 @@ import { lireReferents, signatureValide } from "./documents";
 import { TAILLE_MAX_DOCUMENT, TAILLE_MORCEAU_DOCUMENT, erreurFichier, typeDocument } from "./reglesDocuments";
 import { lireReferentiels } from "./referentiels";
 import { codeAutorise, libelleDe } from "./reglesReferentiels";
-import { LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS, type ResultatTicket } from "./reglesTickets";
+import { LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS_PERSO, TICKETS_RH, type ResultatTicket } from "./reglesTickets";
 import { lireAccesTicket } from "./tickets";
 import { idPositif } from "@/core/outils";
 
@@ -30,8 +30,10 @@ async function alerter(destinataires: number[], niveau: Niveau, intitule: string
 }
 
 const actualiser = (id?: number) => {
-  revalidatePath(TICKETS);
-  if (id) revalidatePath(`${TICKETS}/${id}`);
+  for (const base of [TICKETS_RH, TICKETS_PERSO]) {
+    revalidatePath(base);
+    if (id) revalidatePath(`${base}/${id}`);
+  }
 };
 
 /* ---------- Pièce jointe : déclarée, envoyée par morceaux de 512 Kio, contrôlée, puis rattachée au message ---------- */
@@ -178,8 +180,8 @@ export async function creerTicket(brut: { categorie: string; objet: string; mess
     await lireReferents(u.id),
     "ORANGE",
     `Nouveau ticket RH ouvert par ${qui} : ${objet}`,
-    `${TICKETS}/${id}`,
-    `${qui} (matricule ${u.id}) a ouvert un ticket « ${libelleDe(categories, brut.categorie)} » :\n${objet}\n\nRépondez-lui dans Administration du personnel > Ticket.`,
+    `${TICKETS_RH}/${id}`,
+    `${qui} (matricule ${u.id}) a ouvert un ticket « ${libelleDe(categories, brut.categorie)} » :\n${objet}\n\nRépondez-lui dans Communication > Suivi ticket.`,
   );
   return { ok: true, id, message: "Ticket ouvert : votre RH référent et votre RRH référent sont notifiés." };
 }
@@ -221,14 +223,13 @@ export async function repondreTicket(id: number, message: string, piece: number 
   if (ok === "PIECE") return { ok: false, erreur: "La pièce jointe n'est plus disponible : joignez-la à nouveau." };
   actualiser(idt);
   const t = acces.ticket;
-  const lien = `${TICKETS}/${idt}`;
   if (salarie) {
     const qui = `${t.prenom} ${nomPropre(t.nom)}`;
-    await alerter(await lireReferents(t.matricule), "VERT", `Nouvelle réponse de ${qui} sur le ticket : ${t.objet}`, lien,
+    await alerter(await lireReferents(t.matricule), "VERT", `Nouvelle réponse de ${qui} sur le ticket : ${t.objet}`, `${TICKETS_RH}/${idt}`,
       `${qui} a répondu sur le ticket ${t.numero_ticket} « ${t.objet} ».`);
   } else {
-    await alerter([t.matricule], "VERT", `Nouvelle réponse de votre service RH sur le ticket : ${t.objet}`, lien,
-      `Le service RH a répondu sur votre ticket ${t.numero_ticket} « ${t.objet} ».\nRetrouvez l'échange dans Administration du personnel > Ticket.`);
+    await alerter([t.matricule], "VERT", `Nouvelle réponse de votre service RH sur le ticket : ${t.objet}`, `${TICKETS_PERSO}/${idt}`,
+      `Le service RH a répondu sur votre ticket ${t.numero_ticket} « ${t.objet} ».\nRetrouvez l'échange dans Mes échanges > Mes tickets.`);
   }
   return { ok: true, message: "Réponse envoyée." };
 }

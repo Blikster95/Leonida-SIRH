@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bell, Inbox, Mail, Paperclip, PenSquare, Reply, ReplyAll, Send, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Mail, Paperclip, Reply, ReplyAll, Send, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ouvrirMessage, ouvrirNotification, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
+import { EnteteEchanges } from "./EnteteMesEchanges";
 import { lireBoiteReception, lireCorbeille, lireEnvoi, lireEnvoyes, lireMessage } from "./donnees";
 import { EtoileFavori } from "./EtoileFavori";
 import { lireFavoris } from "./favoris";
@@ -88,33 +89,11 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
 
   return (
     <div className="max-w-6xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-titre text-2xl font-semibold">Mes échanges</h1>
-        <Link
-          href={url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) })}
-          className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white"
-        >
-          <PenSquare size={16} aria-hidden="true" /> Nouveau message
-        </Link>
-      </div>
-
-      <nav aria-label="Dossiers" className="mb-4 flex flex-wrap gap-2 border-b border-bord">
-        <Onglet href={url("reception")} actif={vue === "reception"} icone={<Inbox size={16} aria-hidden="true" />}>
-          Boîte de réception{nonLues > 0 && <span className="ml-1 text-accent">({nonLues})</span>}
-        </Onglet>
-        <Onglet href={url("notifications")} actif={vue === "notifications"} icone={<Bell size={16} aria-hidden="true" />}>
-          Notification{notificationsNonLues > 0 && <span className="ml-1 text-accent">({notificationsNonLues})</span>}
-        </Onglet>
-        <Onglet href={url("envoyes")} actif={vue === "envoyes"} icone={<Send size={16} aria-hidden="true" />}>
-          Envoyés <span className="ml-1 text-texte-2">({envoyes.length})</span>
-        </Onglet>
-        <Onglet href={url("corbeille")} actif={vue === "corbeille"} icone={<Trash2 size={16} aria-hidden="true" />}>
-          Corbeille <span className="ml-1 text-texte-2">({corbeille.length})</span>
-        </Onglet>
-        <Onglet href={url("favoris")} actif={vue === "favoris"} icone={<Star size={16} aria-hidden="true" />}>
-          Favoris <span className="ml-1 text-texte-2">({favoris.length})</span>
-        </Onglet>
-      </nav>
+      <EnteteEchanges
+        actif={vue}
+        compteurs={{ nonLues, notificationsNonLues, envoyes: envoyes.length, corbeille: corbeille.length, favoris: favoris.length }}
+        nouveau={url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) })}
+      />
 
       {vue === "corbeille" && (
         <p className="mb-3 text-xs text-texte-2">
@@ -167,21 +146,6 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
       </div>
       )}
     </div>
-  );
-}
-
-function Onglet({ href, actif, icone, children }: { href: string; actif: boolean; icone: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={actif ? "page" : undefined}
-      className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm ${
-        actif ? "border-accent font-medium text-texte" : "border-transparent text-texte-2 hover:text-texte"
-      }`}
-    >
-      {icone}
-      {children}
-    </Link>
   );
 }
 

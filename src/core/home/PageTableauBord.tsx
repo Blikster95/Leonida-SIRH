@@ -269,8 +269,8 @@ async function TableauRh({ u }: { u: Utilisateur }) {
       <Carte titre="Actions RH en attente" icone={Hourglass}>
         <div className="grid grid-cols-2 gap-3">
           <Kpi libelle="Demandes GTA" valeur={actions.gta} href="/gta?onglet=expert" accent={actions.gta > 0} />
-          <Kpi libelle="Documents à vérifier" valeur={actions.documents} href="/administration/documents-salaries" accent={actions.documents > 0} />
-          <Kpi libelle="Tickets ouverts" valeur={actions.tickets} href="/administration/tickets" accent={actions.tickets > 0} />
+          <Kpi libelle="Documents à vérifier" valeur={actions.documents} href="/communication/documents" accent={actions.documents > 0} />
+          <Kpi libelle="Tickets ouverts" valeur={actions.tickets} href="/communication/tickets" accent={actions.tickets > 0} />
           <Kpi libelle="Alertes & messages non lus"valeur={actions.nonLus} href="/mes-echanges" accent={actions.nonLus > 0} />
         </div>
       </Carte>

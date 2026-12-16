@@ -80,8 +80,8 @@ export type LigneFileDocuments = DocumentAdministratif & { matricule: number; no
 /** Onglets de la file : à traiter (« En attente ») ou traités (« Terminé » : validés et refusés). */
 export type OngletFile = "EN_ATTENTE" | "TERMINE";
 
-/** Chemin de l'onglet « Documents salariés » (file de validation RH). */
-export const FILE_DOCUMENTS = "/administration/documents-salaries";
+/** Chemin du sous-onglet « Suivi document » de la brique Communication (file de validation RH). */
+export const FILE_DOCUMENTS = "/communication/documents";
 
 const fmtDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 /** « 13/12/2026 » (jour à Paris). */

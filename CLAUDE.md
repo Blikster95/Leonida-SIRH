@@ -33,6 +33,15 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
+| Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
+| Vue globale (service RH et `RH_ADMIN`) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
+
+Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
+les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
+Le salarié ouvre et suit ses tickets dans « Mes échanges > Mes tickets » (`/mes-echanges/tickets`, page servie par l'ADP),
+et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=documents`). Barre de sous-onglets
+horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
+`/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
 
 ## Base de données universelle (`employees`)
 

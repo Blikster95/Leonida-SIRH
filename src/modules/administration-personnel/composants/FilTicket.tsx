@@ -8,7 +8,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { cloturerTicket, lireMorceauPieceTicket, repondreTicket } from "../donnees/actionsTickets";
 import { erreurFichier, formaterHorodatage, formaterTailleDocument } from "../donnees/reglesDocuments";
 import { libelleDe, type Choix } from "../donnees/reglesReferentiels";
-import { BADGES_TICKET, LONGUEUR_CORPS, STATUTS_TICKET, TICKETS, type DetailTicket, type PieceTicket } from "../donnees/reglesTickets";
+import { BADGES_TICKET, LONGUEUR_CORPS, STATUTS_TICKET, TICKETS_PERSO, TICKETS_RH, type DetailTicket, type PieceTicket } from "../donnees/reglesTickets";
 import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { ChampPieceJointe } from "./ChampPieceJointe";
@@ -34,7 +34,8 @@ export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: Detai
   const [apercu, setApercu] = useState<number | null>(null);
   const [cloture, setCloture] = useState(false);
   const clos = t.statut === "CLOTURE";
-  const retour = `${TICKETS}${t.role === "SALARIE" && t.matricule === idConnecte ? "?espace=perso" : ""}`;
+  // Le demandeur revient à « Mes tickets » (Mes échanges), le service RH à « Suivi ticket » (Communication).
+  const retour = t.role === "SALARIE" && t.matricule === idConnecte ? TICKETS_PERSO : TICKETS_RH;
 
   const repondre = async () => {
     if (!reponse.trim()) return setErreur("Saisissez votre réponse.");
