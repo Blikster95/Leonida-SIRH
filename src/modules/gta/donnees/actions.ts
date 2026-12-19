@@ -84,7 +84,7 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
       return { ok: false, erreurs: [refus] };
     }
     const actives = demandes.filter((x) => x.statut === "EN_ATTENTE" || x.statut === "VALIDEE");
-    // Ponts et fermetures de l'Espace Paramétrage : même calcul que dans la modale.
+    // Ponts et fermetures du module Paramétrage : même calcul que dans la modale.
     const controle = controlerDemande(d, disponible(soldes), actives, versFermetures(fermetures));
     jours = controle.jours;
     const erreurs = controle.erreurs;
@@ -142,13 +142,18 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
 
 /**
  * Supprime définitivement une demande ANNULEE du salarié connecté (saisie par erreur), avec son justificatif
- * (`on delete cascade`). Jamais une demande d'un autre, ni une demande en attente, validée ou refusée.
+ * (`on delete cascade`). Jamais une demande d'un autre, ni une demande en attente, validée ou refusée, ni une absence
+ * validée puis annulée avec accord : sa trace (décision, compteur recrédité) est conservée.
  */
 export async function supprimerDemande(f: FormData): Promise<void> {
   const u = await exigerUtilisateur();
   const id = Number(f.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) return;
-  await db().query("delete from public.gta_demandes where id = $1 and id_collaborateur = $2 and statut = 'ANNULEE'", [id, u.id]);
+  await db().query(
+    `delete from public.gta_demandes d where d.id = $1 and d.id_collaborateur = $2 and d.statut = 'ANNULEE'
+        and not exists (select 1 from public.gta_annulations a where a.id_demande = d.id)`,
+    [id, u.id],
+  );
   revalidatePath(CHEMIN);
 }
 

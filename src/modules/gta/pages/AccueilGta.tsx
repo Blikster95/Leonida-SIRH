@@ -4,36 +4,60 @@ import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpe
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
 import { InfosUtiles } from "../composants/InfosUtiles";
 import type { ParamsPlanning } from "../composants/PlanningUtilisateur";
-import { lireAcces } from "../donnees/droits";
-import { EspaceParametrage, type ParamsParametrage } from "../composants/parametrage/EspaceParametrage";
 import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
+import { lireAcces } from "../donnees/droits";
+import { sansCompteursCpRtt, type ProfilEligibilite } from "../donnees/eligibilite";
+import { construireVisite, type ConditionVisite } from "../donnees/fichesUtilisation";
+import { rappelHoraire, type HoraireCycle } from "../donnees/horaires";
+import { lireProfilEligibilite } from "../donnees/lecture";
+import { lireHoraireSalarie } from "../donnees/parametrage";
 
 export const metadata: Metadata = { title: "GTA" };
 
+/** Étapes de la visite guidée utiles au salarié : mêmes règles que l'affichage des compteurs (`EspaceUtilisateur`). */
+function conditionsVisite(profil: ProfilEligibilite | null, horaire: HoraireCycle | null): ConditionVisite[] {
+  const c: ConditionVisite[] = [];
+  if (profil && sansCompteursCpRtt(profil)) c.push("sansCompteur");
+  else if (profil) {
+    c.push("cp", "cet");
+    if (profil.droitsRepos) c.push(profil.forfaitJours ? "jdr" : "rtt");
+    if (!profil.forfaitJours) c.push("recup");
+  }
+  if (horaire) c.push(horaire.forfait ? "forfait" : "horaire");
+  return c;
+}
+
 /**
- * Accueil du module : 4 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=parametrage`, `/gta?onglet=infos`).
+ * Accueil du module : 3 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=infos`).
  * Onglets visibles selon le rôle (`donnees/droits.ts`) ; un onglet interdit forcé dans l'URL renvoie vers `/gta`.
+ * L'ancien onglet « Espace Paramétrage » est dans le module Paramétrage : son adresse y redirige les RH / Admin.
  */
-export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsParametrage & ParamsPlanning> }) {
+export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsPlanning> }) {
   const acces = await lireAcces();
   const params = await searchParams;
+  if (params.onglet === "parametrage") redirect(acces.utilisateur.role === "RH_ADMIN" ? "/parametrage?onglet=gta" : "/gta");
   const autorises: CleOnglet[] = ["utilisateur"];
   if (acces.expert) autorises.push("expert");
-  if (acces.parametrage) autorises.push("parametrage");
   autorises.push("infos"); // Ouvert à tous les profils.
   const onglet: CleOnglet = ONGLETS.some((o) => o.cle === params.onglet) ? (params.onglet as CleOnglet) : "utilisateur";
   if (!autorises.includes(onglet)) redirect("/gta");
+  const [profil, horaire] = await Promise.all([lireProfilEligibilite(acces.utilisateur.id), lireHoraireSalarie(acces.utilisateur.id)]);
 
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">GTA</h1>
-      <p className="mb-5 text-sm text-texte-2">Gestion des temps et des activités</p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="mb-1 font-titre text-2xl font-semibold">GTA</h1>
+          <p className="text-sm text-texte-2">Gestion des temps et des activités</p>
+        </div>
+        <VisiteGuidee etapes={construireVisite(onglet, conditionsVisite(profil, horaire), acces.expert)} />
+      </div>
       <Onglets actif={onglet} visibles={autorises} />
       <div className="pt-6">
         {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
         {onglet === "expert" && <EspaceExpert params={params} idManager={acces.idManager} />}
-        {onglet === "parametrage" && <EspaceParametrage params={params} />}
-        {onglet === "infos" && <InfosUtiles />}
+        {onglet === "infos" && <InfosUtiles horaire={rappelHoraire(horaire)} />}
       </div>
     </div>
   );

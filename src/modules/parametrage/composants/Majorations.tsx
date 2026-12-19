@@ -2,17 +2,17 @@
 
 import { useActionState, useId, useState } from "react";
 import { Plus, Save, Trash2, TrendingUp } from "lucide-react";
-import { enregistrerMajoration, supprimerMajoration } from "../../donnees/actionsParametrage";
-import type { EtatAction } from "../../donnees/types";
-import { BORNES, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation, type RegleMajoration } from "../../donnees/typesParametrage";
-import { CarteVerre } from "../CarteVerre";
-import { surSoumission } from "../soumission";
+import { enregistrerMajoration, supprimerMajoration } from "../donnees/actionsGta";
+import type { EtatAction } from "../donnees/types";
+import { BORNES_GTA, COMPENSATIONS, LIBELLES_COMPENSATION, type Compensation, type RegleMajoration } from "../donnees/typesGta";
+import { CarteVerre } from "./CarteVerre";
+import { surSoumission } from "./soumission";
 import { BOUTON_ICONE, BOUTON_PRINCIPAL, CHAMP, Retour, TitreBloc } from "./commun";
 
 const CHAMP_TABLE = `${CHAMP} h-9`;
 
 /**
- * Bloc 2 : tableau éditable des tranches de majoration. Chaque ligne a son propre formulaire
+ * Tableau éditable des tranches de majoration. Chaque ligne a son propre formulaire
  * (champs rattachés par l'attribut `form`, un <form> ne pouvant pas envelopper une ligne de tableau).
  */
 export function Majorations({ regles }: { regles: RegleMajoration[] }) {
@@ -81,7 +81,7 @@ function Ligne({ regle }: { regle: RegleMajoration | null }) {
 
   const ajout = regle === null;
   const modifiee = !regle || tranche !== regle.tranche || Number(taux.replace(",", ".")) !== regle.taux || compensation !== regle.compensation;
-  const pret = tranche.trim().length >= BORNES.libelle.min && taux.trim() !== "" && modifiee;
+  const pret = tranche.trim().length >= BORNES_GTA.libelle.min && taux.trim() !== "" && modifiee;
   const nom = ajout ? "nouvelle tranche" : `tranche « ${regle.tranche} »`;
 
   return (
@@ -93,8 +93,8 @@ function Ligne({ regle }: { regle: RegleMajoration | null }) {
             name="tranche"
             aria-label={`Intitulé, ${nom}`}
             required
-            minLength={BORNES.libelle.min}
-            maxLength={BORNES.libelle.max}
+            minLength={BORNES_GTA.libelle.min}
+            maxLength={BORNES_GTA.libelle.max}
             placeholder={ajout ? "Nouvelle tranche (ex. Au-delà de la 48e heure)" : undefined}
             value={tranche}
             onChange={(e) => setTranche(e.target.value)}
@@ -113,8 +113,8 @@ function Ligne({ regle }: { regle: RegleMajoration | null }) {
               inputMode="decimal"
               aria-label={`Taux de majoration en pourcentage, ${nom}`}
               required
-              min={BORNES.taux.min}
-              max={BORNES.taux.max}
+              min={BORNES_GTA.taux.min}
+              max={BORNES_GTA.taux.max}
               step={0.01}
               placeholder={ajout ? "25" : undefined}
               value={taux}

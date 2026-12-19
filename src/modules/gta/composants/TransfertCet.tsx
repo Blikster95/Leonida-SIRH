@@ -36,7 +36,7 @@ export function TransfertCet({ transfert, soldes }: { transfert: EtatTransfert; 
   const actif = transfert.etat === "ACTIF";
 
   return (
-    <div className="mt-3 border-t border-bord pt-3">
+    <div>
       <button
         type="button"
         disabled={!actif}
@@ -47,13 +47,13 @@ export function TransfertCet({ transfert, soldes }: { transfert: EtatTransfert; 
           setOuverture((o) => ({ n: (o?.n ?? 0) + 1, t: transfert, soldes }));
           ref.current?.showModal();
         }}
-        className="degrade-action inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:[background-image:none] disabled:bg-surface-2 disabled:text-texte-2"
+        className="degrade-action inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:[background-image:none] disabled:bg-surface-2 disabled:text-texte-2"
       >
-        <PiggyBank size={16} aria-hidden="true" />
+        <PiggyBank size={14} aria-hidden="true" />
         Transférer vers mon CET
       </button>
       {transfert.etat === "DESACTIVE" && (
-        <p id={idRaison} className="mt-2 text-xs text-texte-2">
+        <p id={idRaison} className="mt-1 text-xs text-texte-2">
           {transfert.raison}.
         </p>
       )}

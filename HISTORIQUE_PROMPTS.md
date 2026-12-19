@@ -3000,3 +3000,245 @@ Apply 0039
 
 **Résumé :** migration `0039_alertes_pastilles.sql` appliquée seule sur la base partagée (colonne `alertes.pastille` et reprise ; vue `pastilles_menu` et colonnes de lecture 0038 supprimées).
 Contrôle navigateur (Maxime Durand) : Communication 3, Suivi ticket 1 (TK-000005), Suivi document 2, cohérents avec la base.
+
+
+## 115. 2026-12-19 — Remise à niveau du poste local et rejeu des migrations
+
+````text
+git status
+git pull
+npm install
+npm run db:migrate
+````
+
+**Résumé :** `git pull` (13 commits, jusqu'à `2164744`, avance rapide), `npm install` (1 paquet ajouté) ; `npm run db:migrate` complet sur la base partagée, de `0001` à `0039`, sans erreur.
+Les tables des migrations `0032` à `0039` étaient déjà présentes en base avant le rejeu. Aucun code modifié.
+
+
+## 116. 2026-12-19 — GTA : horaires collectifs, JDR dynamiques, planning cliquable, Légifrance et fiches d'aide
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés signature bleu/violet/magenta/corail/ambre, verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), réalise une mise à jour complète **uniquement dans le module GTA**.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `supabase/migrations/` (nouvelle migration numérotée après la dernière existante), `docs/FICHES_UTILISATION_GTA.md`, `README.md` et `HISTORIQUE_PROMPTS.md`.
+**Interdiction absolue :** ne modifie aucun fichier dans `src/modules/parametrage/`, `src/modules/recrutement/`, `src/modules/administration-personnel/` ni `src/core/`. (La migration de l'onglet « Espace Paramétrage » vers le module global Paramétrage sera faite dans un prompt séparé.)
+
+---
+
+### 1. Migration SQL : plages horaires collectives & forfait annuel de référence
+Inspecte la dernière migration dans `supabase/migrations/` et crée une nouvelle migration rejouable pour enrichir `public.gta_cycles_travail` :
+- Ajoute les colonnes pour l'**horaire collectif** (nulles pour le forfait jours) :
+  - `heure_debut` (`time null`, ex. `09:00` pour `35H` / `08:30` pour `39H`)
+  - `heure_fin` (`time null`, ex. `17:00` pour `35H` / `17:30` pour `39H`)
+  - `pause_dejeuner_min` (`integer not null default 60`)
+  - `plage_fixe_debut` (`time null`), `plage_fixe_fin` (`time null`) — optionnelles
+- Ajoute `jours_forfait_annuel` (`integer null`, ex. `218` pour `FORFAIT_JOURS`).
+- Renseigne des valeurs par défaut cohérentes sur les cycles existants (`35H`, `39H`, `FORFAIT_JOURS`).
+- Mets à jour le formulaire existant dans `Espace Paramétrage` (toujours dans `src/modules/gta/` pour l'instant) pour permettre d'éditer ces champs.
+- Affiche l'horaire collectif du salarié (ex. `09h00 – 17h00 · Pause 60 min`) en rappel discret dans l'en-tête de l'**Espace Utilisateur** (et « Forfait 218 j — organisation autonome » pour un forfait jours) ainsi que dans **Infos utiles**.
+
+---
+
+### 2. Calcul automatique des jours de repos (JDR) pour le forfait jours
+Revois le calcul annuel des JDR dans `src/modules/gta/donnees/reglesRepos.ts` et `repos.ts` pour utiliser la **formule légale dynamique par année civile** au lieu d'un nombre fixe :
+```text
+JDR = Jours calendaires de l'année (365 ou 366 si bissextile)
+    − Week-ends réels de l'année (samedis + dimanches)
+    − Jours fériés tombant un jour ouvré (lus depuis gta_jours_feries, hors samedi/dimanche)
+    − Congés payés (25 jours ouvrés)
+    − Forfait annuel du salarié (ex. 218 j depuis jours_forfait_annuel)
+```
+- Utilise un minimum de `0` (`Math.max(0, ...)`) et conserve la proratisation en base `365/366` en cas d'entrée ou de changement de cycle en cours d'année.
+- Affiche le détail du calcul (année, jours calendaires, week-ends, fériés ouvrés, CP, forfait = X JDR) dans la carte du cycle `FORFAIT_JOURS` et en info-bulle discrète dans la carte JDR de l'Espace Utilisateur.
+- Ajoute un avertissement discret précisant que cette formule s'applique au forfait temps plein (ex. 218 j).
+
+---
+
+### 3. Refonte ergonomique de l'Espace Utilisateur (LOT 1)
+Réorganise `EspaceUtilisateur.tsx` dans cet ordre précis de haut en bas :
+1. **En haut — Bandeau compact des compteurs (`Jauges.tsx`) :**
+   - Rends les cartes compteurs (CP, RTT/JDR, Récupération, CET) nettement plus compactes (une seule ligne fine sur desktop) tout en conservant le bouton **« Transférer vers mon CET »** et l'indicateur de consommation.
+2. **Au milieu — Planning interactif (`PlanningUtilisateur.tsx`) :**
+   - Affiche juste au-dessus du planning une indication discrète : *« Cliquez sur un jour libre pour créer une demande, ou sur une demande en attente pour la consulter / l'annuler. »*
+   - **Création directe depuis le planning :** cliquer sur une case de jour libre dans « Mon planning » ouvre la modale `Nouvelle demande` **pré-remplie** avec cette date (`date_debut` = `date_fin` = jour cliqué).
+   - **Consultation / Annulation directe depuis le planning :** cliquer sur une case contenant une demande **`EN_ATTENTE`** ouvre une petite modale/popover affichant le motif, la période, le statut et un bouton **« Annuler la demande »** (branché sur l'action serveur d'annulation existante avec confirmation).
+3. **En bas — Version écrite « Mes demandes » (`Historique.tsx`) :**
+   - Conserve la liste chronologique écrite des demandes avec la recherche, les filtres de statut/mois et l'interrupteur des demandes annulées.
+
+---
+
+### 4. Liens Légifrance directement cliquables dans « Infos utiles »
+Dans `src/modules/gta/donnees/infosUtiles.ts` et `composants/InfosUtiles.tsx` :
+- Ajoute sur chaque règle juridique un champ `lienLegifrance` (`{ label, url }`) rendu en lien discret cliquable (`target="_blank" rel="noopener noreferrer"`) pointant vers l'article exact sur `legifrance.gouv.fr`.
+- Liens officiels à utiliser :
+  - **Cadres dirigeants (`L3111-2`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902439`
+  - **Congés payés (`L3141-3`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826`
+  - **Compte Épargne Temps (`L3151-2`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033022629`
+- Pour les autres règles (durée légale 35h, durées maximales, repos quotidien 11h, repos hebdomadaire 35h), si tu ne peux pas vérifier l'ID `LEGIARTI` exact, utilise un lien de recherche officiel `https://www.legifrance.gouv.fr/search/code?tab_selection=code&query=...` plutôt que d'inventer un ID.
+
+---
+
+### 5. Fiche d'utilisation du module GTA uniquement (prête pour un futur chatbot)
+- Crée `src/modules/gta/donnees/fichesUtilisation.ts` (format TypeScript typé : `id`, `module`, `onglet`, `rolesAutorises`, `objectif`, `actionsPrincipales[]`, `processEtapes[]`, `reglesCles[]`, `motsCles[]`) couvrant **uniquement le module GTA** :
+  - Présentation générale du module **GTA**
+  - `Espace Utilisateur` (compteurs, transfert CET, planning cliquable, pose/annulation, justificatifs)
+  - `Espace Expert` (file de validation, planning d'équipe, variables, régularisations, exports CSV/PDF)
+  - `Infos utiles` (guide RH, recherche, liens Légifrance)
+  - `Espace Paramétrage` (en précisant son rôle temporaire en attendant son transfert dans le module global Paramétrage)
+- Ajoute un petit bouton discret **« ? Fiche d'aide »** en haut de chaque onglet du module GTA qui ouvre un panneau latéral / modale affichant la fiche de l'onglet courant.
+- Génère aussi le miroir lisible en Markdown : `docs/FICHES_UTILISATION_GTA.md`.
+
+---
+
+### 6. Vérification et journalisation
+- Applique la migration (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit` et `npm run lint` (sans erreur).
+- Mets à jour `README.md` (formule dynamique JDR) et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- **Ne lance pas de navigateur automatique et ne fais aucun `git push`** : arrête-toi avec un résumé concis des fichiers modifiés pour que je puisse faire ma recette locale.
+````
+
+**Résumé :** migration `0040_gta_horaires_collectifs.sql` ; JDR calculés par `detailJdr` (9 j en 2026 au lieu de 12) ; nouveau bloc « Horaires collectifs & forfait annuel » dans l'Espace Paramétrage GTA, car le formulaire des cycles est déjà dans le module Paramétrage (non modifié).
+Espace Utilisateur réordonné (compteurs compacts, planning cliquable via `DemandesInteractives`, « Mes demandes »), liens Légifrance, `fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_GTA.md`, bouton « Fiche d'aide », README.
+
+
+## 117. 2026-12-19 — GTA : demande d'annulation, visite guidée et transfert du paramétrage
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés signature bleu/violet/magenta/corail/ambre, verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), applique les 3 correctifs suivants issus de la recette locale du module **GTA**.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `src/modules/parametrage/`, `supabase/migrations/` (nouvelle migration numérotée après `0040`), `docs/FICHES_UTILISATION_GTA.md`, `README.md` et `HISTORIQUE_PROMPTS.md`.
+**Interdiction absolue :** ne modifie aucun fichier interne de `src/modules/recrutement/`, `src/modules/administration-personnel/` ni du socle `src/core/`.
+
+---
+
+### 1. Flux de « Demande d'annulation » pour les congés déjà VALIDÉS (`Espace Utilisateur` & `Espace Expert`)
+Un salarié ne peut pas supprimer unilatéralement une absence déjà `VALIDEE`, mais il doit pouvoir **demander son annulation** au manager / `RH_ADMIN` :
+- **Base de données (si nécessaire, nouvelle migration `0041_...`)** : ajoute un statut ou des colonnes de suivi pour une demande d'annulation en cours (ex. `statut = 'ANNULATION_DEMANDEE'` ou `annulation_demandee_at` / `annulation_motif` sur `gta_demandes`, sans casser les requêtes existantes).
+- **Côté salarié (`PlanningUtilisateur.tsx`, `DemandesInteractives.tsx`, `Historique.tsx`)** :
+  - Clic sur une demande **`EN_ATTENTE`** : conserve la consultation et le bouton **« Annuler la demande »** (annulation directe).
+  - Clic sur une demande **`VALIDEE`** (dans le planning **et** dans la liste écrite *Mes demandes*) : affiche une modale avec les détails de la demande, un champ motif d'annulation (optionnel) et un bouton **« Demander l'annulation »** qui passe la demande en attente de validation d'annulation et notifie le manager / `RH_ADMIN`.
+  - Affiche un badge clair **« Annulation en attente »** sur le planning et dans *Mes demandes* tant que la demande n'est pas traitée.
+- **Côté manager / `RH_ADMIN` (`Espace Expert > Validations`)** :
+  - Fais remonter les demandes d'annulation dans la file de validation avec un badge distinct **« Demande d'annulation »**.
+  - Deux actions serveur :
+    - **Accepter l'annulation** : passe la demande à `ANNULEE` et **recrédite automatiquement** le compteur correspondant (CP / RTT / JDR / Récupération) dans la même transaction.
+    - **Refuser l'annulation** : la demande redevient `VALIDEE` (sans toucher au compteur), avec conservation de la trace dans l'historique.
+
+---
+
+### 2. Tour guidé interactif (remplacement du panneau latéral « Fiche d'aide »)
+Remplace le panneau latéral statique de droite par un **tour guidé interactif étape par étape** (façon tutoriel vidéo / spotlight) :
+- **Mécanique UI** :
+  - Clic sur le bouton **« ? Visite guidée »** (ou « ? Fiche d'aide ») en haut de la page : lance un overlay semi-transparent qui **met en surbrillance (`spotlight`) l'élément réel à l'écran** via des attributs `data-tour="..."` placés sur les blocs clés.
+  - Bulle/carte flottante positionnée près de l'élément surligné avec : titre, explication concise, compteur d'étapes (`Étape X / N`), boutons **Précédent**, **Suivant**, **Passer (Skip)** et fermeture au clavier (`Échap`, `←`, `→`).
+  - Scroll automatique fluide vers l'élément ciblé si nécessaire.
+- **Scénario adapté dynamiquement au profil connecté** :
+  - Salarié `35H` / `39H` : compteurs (CP, RTT, Récup, CET) → rappel horaire collectif → planning cliquable → *Mes demandes* → bouton *Nouvelle demande*.
+  - Salarié `FORFAIT_JOURS` : met l'accent sur le compteur **JDR** (calcul légal dynamique) et la mention « organisation autonome ».
+  - Profil sans compteurs (ex. stage/freelance) : saute automatiquement les étapes des jauges et du transfert CET.
+  - Manager / `RH_ADMIN` : ajoute les étapes de l'**Espace Expert** (file de validation, planning d'équipe, exports).
+- **Préparation chatbot** : conserve `src/modules/gta/donnees/fichesUtilisation.ts` et `docs/FICHES_UTILISATION_GTA.md` en base de connaissances structurée (ne pas les supprimer) et alimente les textes du tour guidé depuis cette source autant que possible.
+
+---
+
+### 3. Suppression de `Espace Paramétrage` dans GTA et migration complète vers `Paramétrage` (Admin uniquement)
+- **Dans `src/modules/gta/`** :
+  - Supprime complètement l'onglet interne **« Espace Paramétrage »** (de `Onglets.tsx`, `AccueilGta.tsx` et ses composants de paramétrage devenus obsolètes comme `HorairesCycles.tsx` une fois déplacés).
+  - Si un utilisateur accède manuellement à `/gta?onglet=parametrage`, redirige-le vers `/parametrage?onglet=gta` s'il est `RH_ADMIN`, sinon vers `/gta`.
+- **Dans `src/modules/parametrage/` (strictement réservé aux admins / `RH_ADMIN` côté serveur via `exigerUtilisateur`)** :
+  - Vérifie que l'accès au module global `/parametrage` est bien bloqué côté serveur et masqué dans la navigation pour les non-admins.
+  - Structure les onglets principaux de manière claire et lisible :
+    - **Lot 1 · Entreprise**
+    - **Lot 2 · GTA** (`/parametrage?onglet=gta`)
+    - **Administration du personnel**
+    - **Cybersécurité** (onglet existant ou placeholder propre si non encore développé, sans casser les autres onglets existants)
+  - Dans **Lot 2 · GTA**, regroupe en 3 sous-onglets **tout** ce qui était dans le paramétrage GTA :
+    1. **Cycles & Horaires collectifs** (`gta_cycles_travail` : heures hebdo, `heure_debut`, `heure_fin`, `pause_dejeuner_min`, plages fixes optionnelles, `jours_forfait_annuel`). Corrige l'affichage : pour le forfait jours, **n'affiche plus « 12 j » en dur** mais la formule légale dynamique (ex. `9 j` pour 2026). Corrige l'horaire par défaut du `39H` pour qu'il tombe juste sur **39 h / semaine** (ex. `08h30 – 17h18` avec `60 min` de pause).
+    2. **Majorations heures sup** (`gta_regles_majoration`).
+    3. **Jours fériés & ponts** (`gta_jours_feries`).
+
+---
+
+### 4. Vérification et journalisation
+- Applique la migration éventuelle (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` (sans erreur).
+- Mets à jour `README.md`, `docs/FICHES_UTILISATION_GTA.md` et ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- **Ne fais aucun `git push`** : arrête-toi avec un résumé concis des fichiers modifiés et des points à tester en local.
+````
+
+**Résumé :** migration `0041_gta_annulations_et_parametrage.sql` (table `gta_annulations`, 39H à 08h30 – 17h18) ; annulation d'une absence validée demandée par le salarié, acceptée (compteur recrédité) ou refusée dans l'Espace Expert (`actionsAnnulation.ts`).
+« Espace Paramétrage » retiré de la GTA et déplacé dans Paramétrage > Lot 2 · GTA (3 sous-onglets, onglet Cybersécurité réservé) ; `VisiteGuidee.tsx` remplace `FicheAide.tsx` ; README et fiches d'utilisation à jour.
+
+
+## 118. 2026-12-19 — GTA : annulation partielle d'une demande validée et onglets du Paramétrage allégés
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et les conventions du dépôt (`db()`, `exigerUtilisateur()`, requêtes SQL paramétrées), applique deux ajustements ciblés :
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `src/modules/parametrage/`, `supabase/migrations/` (si besoin d'une migration `0042_...`), `README.md` et `HISTORIQUE_PROMPTS.md`.
+
+### 1. Alléger les onglets de `Paramétrage`
+- Dans `src/modules/parametrage/`, retire les préfixes **`Lot 1 ·`** et **`Lot 2 ·`** des libellés d'onglets pour ne garder que les noms courts et propres : **Entreprise**, **GTA**, **Administration du personnel**, **Cybersécurité** (sans casser les URLs existantes comme `?onglet=gta`).
+
+### 2. Permettre l'annulation partielle d'une demande validée (un ou plusieurs jours)
+- **Table `gta_annulations` (migration `0042_...` si nécessaire)** : ajoute une colonne `jours_cibles` (`date[] null` ou `jsonb null`) : `null` = annulation totale de la demande ; liste de dates = annulation partielle des seuls jours sélectionnés.
+- **Modale salarié (`ActionsAnnulation.tsx`, `PlanningUtilisateur.tsx`, `DemandesInteractives.tsx`)** :
+  - Pour une demande **`VALIDEE` de plusieurs jours ouvrés**, affiche un sélecteur simple : **« Toute la demande »** (par défaut) ou **« Certains jours seulement »**.
+  - En mode partiel, affiche des cases à cocher pour chaque jour ouvré de la période (en pré-cochant le jour sur lequel le salarié a cliqué dans le planning, s'il vient du planning) et le nombre de jours qui seront retirés.
+  - Sur le planning, n'affiche le badge **« Annulation en attente »** que sur les jours concernés par la demande d'annulation.
+- **Validation Manager / RH (`actionsAnnulation.ts`, `FileValidation.tsx`)** :
+  - Affiche clairement dans la file de validation si la demande est **totale** ou **partielle** (avec la liste des jours concernés).
+  - Si **acceptée** en mode partiel : ne recrédite **que les jours retirés**, et met à jour la demande d'origine (recalcul de `date_debut`/`date_fin` si jours en bordure, ou découpage propre en 2 demandes `VALIDEE` si des jours sont retirés au milieu de la période), le tout dans la même transaction.
+  - Si **refusée** : ne modifie rien et conserve la trace dans l'historique.
+
+### 3. Vérification
+- Applique la migration si créée (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` sans erreur.
+- Mets à jour `HISTORIQUE_PROMPTS.md`. Ne fais aucun `git push`.
+````
+
+**Résumé :** migration `0042_gta_annulations_partielles.sql` (`jours_cibles`) ; choix « Toute la demande » / « Certains jours seulement », badge limité aux jours concernés, file de validation totale / partielle, recrédit des seuls jours retirés et découpage de la demande (`annulation.ts`, `actionsAnnulation.ts`).
+Onglets du Paramétrage renommés « Entreprise » et « GTA » (adresses inchangées) ; README et `fichesUtilisation.ts` à jour.
+
+
+## 119. 2026-12-19 — GTA : régénération des fiches d'utilisation
+
+````text
+Oui, régénère docs/FICHES_UTILISATION_GTA.md à partir de src/modules/gta/donnees/fichesUtilisation.ts pour qu'il soit à jour (onglet GTA sans « Lot 2 · » et annulation partielle). Ne fais toujours aucun git push.
+````
+
+**Résumé :** `docs/FICHES_UTILISATION_GTA.md` régénéré depuis `fichesUtilisation.ts` : onglet « Paramétrage > GTA » et annulation partielle.
+Aucun fichier de code modifié.
+
+
+## 120. 2026-12-19 — GTA : retrait d'une demande d'annulation en attente
+
+````text
+En respectant la charte graphique « Aurore Numérique » et les conventions du dépôt (`db()`, `exigerUtilisateur()`, requêtes SQL paramétrées), ajoute la possibilité pour un salarié de **retirer sa demande d'annulation** tant qu'elle est encore en attente.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/` (plus `docs/FICHES_UTILISATION_GTA.md` et `HISTORIQUE_PROMPTS.md`).
+
+### Ce qu'il faut faire
+- **Action serveur (`actionsAnnulation.ts`)** : ajoute une action `retirerDemandeAnnulation` (réservée au propriétaire de la demande, vérifié via `exigerUtilisateur()`). Elle doit passer la ligne correspondante dans `gta_annulations` à `ANNULEE` / `RETIREE` (ou la supprimer proprement si la contrainte de statut ne le prévoit pas, afin d'éviter une migration inutile) uniquement si elle est encore en attente — sans toucher à la demande d'origine ni aux compteurs.
+- **Interface salarié (`DemandesInteractives.tsx`, `PlanningUtilisateur.tsx`, `Historique.tsx`)** : lorsque le salarié clique sur un jour ou une demande affichant **« Annulation en attente »** (annulation totale ou partielle), affiche les jours concernés et un bouton **« Retirer la demande d'annulation »** avec confirmation.
+- **Côté Manager / RH (`FileValidation.tsx`)** : une demande d'annulation retirée disparaît automatiquement de la file de validation.
+- **Vérification** : vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md` (sans `git push`).
+````
+
+**Résumé :** action `retirerDemandeAnnulation` (ligne en attente supprimée, sans migration) ; jours concernés et bouton « Retirer la demande d'annulation » avec confirmation dans la consultation, ouverte depuis le planning ou « Mes demandes ».
+La file de validation se met à jour sans modification de `FileValidation.tsx` ; `fichesUtilisation.ts` et `docs/FICHES_UTILISATION_GTA.md` complétés.
+
+
+## 121. 2026-12-19 — Commit et push de la mise à jour GTA et Paramétrage
+
+````text
+Fais un bilan rapide de `git status` pour vérifier qu'aucun fichier sensible (`.env.local`, fichiers temporaires) n'est inclus, puis prépare et exécute le commit et le push de la mise à jour GTA & migration vers Paramétrage (migrations 0040 à 0042, entrées HISTORIQUE_PROMPTS.md jusqu'à la dernière).
+
+Message de commit suggéré :
+`feat(gta): horaires collectifs, JDR dynamique, annulation partielle/retrait, visite guidée et migration vers Paramétrage`
+
+Affiche le hash du commit et la confirmation du push à la fin.
+````
+
+**Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 115 à 121.
+Aucun fichier de code modifié.

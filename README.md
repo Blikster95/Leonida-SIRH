@@ -41,7 +41,7 @@ effectif, soit 30 jours ouvrables par an : du lundi au samedi, hors dimanches et
 
 Leonida SIRH fait un choix volontaire et assumé : tous les compteurs (CP, RTT / JDR, CET) sont **décomptés en jours
 ouvrés**, c'est-à-dire du lundi au vendredi, hors week-ends et hors jours fériés français. Les ponts et fermetures
-d'entreprise saisis dans l'Espace Paramétrage sont eux aussi exclus.
+d'entreprise saisis dans Paramétrage > GTA sont eux aussi exclus.
 
 - Les 11 jours fériés légaux de France métropolitaine sont calculés automatiquement, y compris Pâques, l'Ascension et
   la Pentecôte (`src/modules/gta/donnees/calendrier.ts`).
@@ -56,6 +56,74 @@ d'entreprise saisis dans l'Espace Paramétrage sont eux aussi exclus.
 
 Ce décompte en jours ouvrés est une pratique courante en entreprise. Il reste conforme au droit tant
 que le salarié obtient au moins autant de jours de congé qu'avec le calcul en jours ouvrables.
+
+### Jours de repos du forfait jours (JDR) : formule dynamique par année civile
+
+Les JDR ne sont plus un nombre fixe. Ils sont recalculés pour chaque année civile
+(`src/modules/gta/donnees/reglesRepos.ts`, `detailJdr`) :
+
+```text
+JDR = jours calendaires (365 ou 366) − samedis et dimanches − jours fériés tombant un jour ouvré
+      − 25 congés payés ouvrés − forfait annuel du cycle (ex. 218 j), au moins 0
+```
+
+| Année | Calendaires | Week-ends | Fériés ouvrés | CP | Forfait | JDR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026 | 365 | 104 | 9 | 25 | 218 | **9** |
+| 2027 | 365 | 104 | 7 | 25 | 218 | **11** |
+
+- **Sources** : fériés de `public.gta_jours_feries`, hors ponts et fermetures de l'employeur (année absente de la table :
+  fériés légaux calculés) ; forfait de `gta_cycles_travail.jours_forfait_annuel` (218 si vide).
+- **Prorata** : entrée ou changement de cycle en cours d'année, en jours sur 365 ou 366, arrondi au demi-jour supérieur.
+- **Limite** : formule valable pour un forfait temps plein.
+- **Effet immédiat** : modifier le forfait annuel ou un jour férié recalcule les JDR de l'année en cours. Les soldes repris à
+  la mise en service (`gta_compteurs_repos.reprise`) ne sont jamais recalculés.
+- `rtt_annuels` ne sert plus qu'aux cycles horaires : la GTA l'ignore pour un forfait jours.
+
+### Horaires collectifs (migration `0040_gta_horaires_collectifs.sql`)
+
+Chaque cycle horaire porte un horaire de début et de fin, une pause déjeuner et une plage fixe facultative, affichés au
+salarié dans l'Espace Utilisateur et dans Infos utiles. C'est un rappel : il ne modifie ni les compteurs ni les demandes.
+Le cycle 39H affiche 08h30 – 17h18 avec 60 min de pause, soit 39 h par semaine (migration 0041).
+
+### Paramétrage de la GTA (`/parametrage?onglet=gta`, RH / Admin)
+
+Le module GTA n'a plus d'onglet de paramétrage : `/gta?onglet=parametrage` redirige vers `/parametrage?onglet=gta` (RH / Admin) ou
+`/gta` (autres profils). L'onglet « GTA » du module Paramétrage a 3 sous-onglets :
+
+- **Cycles & Horaires collectifs** : heures, RTT, activation, horaire, pause, plage fixe et forfait annuel, avec le détail des JDR de l'année.
+- **Majorations heures sup** (`gta_regles_majoration`).
+- **Jours fériés & ponts** (`gta_jours_feries`).
+
+Chaque modification est inscrite dans l'onglet « Historique ». Un module n'en important pas un autre, la formule des JDR et les
+fériés légaux sont repris dans `src/modules/parametrage/donnees/calendrier.ts` : toute évolution se fait aussi dans la GTA.
+
+### Demande d'annulation d'une absence validée (migration `0041_gta_annulations_et_parametrage.sql`)
+
+Le salarié clique sur une demande validée (planning ou « Mes demandes »), indique un motif facultatif et demande l'annulation.
+Son manager et les RH / Admin sont notifiés et décident dans Espace Expert > Validations.
+
+- La demande reste `VALIDEE` jusqu'à la décision ; chaque demande d'annulation est une ligne de `public.gta_annulations`, jamais effacée.
+- **Acceptée** : demande `ANNULEE` et compteur recrédité dans la même transaction (CP, RTT / JDR, récupération, CET). Pour des heures
+  supplémentaires, la récupération créditée est retirée ; l'annulation est impossible si elle a déjà été utilisée.
+- **Refusée** : demande toujours `VALIDEE`, compteur inchangé, trace dans l'historique.
+- Des RTT ou JDR rendus à une année dont la validité est dépassée restent perdus ; le message de décision l'indique.
+
+**Annulation partielle** (migration `0042_gta_annulations_partielles.sql`) : sur une demande de plusieurs jours ouvrés, le salarié choisit
+« Toute la demande » ou « Certains jours seulement ». Les jours choisis sont dans `gta_annulations.jours_cibles` (`null` = totale).
+
+- Acceptée : seuls les jours retirés sont recrédités (0,5 pour une demi-journée). Un jour en bordure raccourcit la demande ; un jour au
+  milieu la découpe : la demande d'origine garde la première période et l'historique, chaque autre période devient une demande `VALIDEE`.
+- Tous les jours cochés : l'annulation est totale. Les heures supplémentaires s'annulent toujours en entier.
+- Si les dates ou les jours fermés ont changé depuis la demande, l'acceptation est bloquée : elle est à refuser, puis à redemander.
+- Calcul : `src/modules/gta/donnees/annulation.ts`.
+
+### Visite guidée et fiches d'utilisation
+
+Le bouton « Visite guidée » de chaque onglet met en surbrillance, étape par étape, les blocs de la page (attributs `data-tour`).
+Les étapes dépendent du profil : compteurs affichés, forfait jours, manager ou RH / Admin (`construireVisite`). Clavier : `←`, `→`, `Échap`.
+Les textes viennent de `src/modules/gta/donnees/fichesUtilisation.ts`, base de connaissances du futur chatbot. Son miroir lisible est
+`docs/FICHES_UTILISATION_GTA.md`.
 
 ### Transfert automatique vers le CET (Espace Utilisateur, Lot 1)
 

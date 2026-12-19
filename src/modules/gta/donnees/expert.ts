@@ -3,8 +3,9 @@ import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import { bornesMois } from "./calendrier";
-import { SQL_JUSTIFICATIF } from "./lecture";
+import { SQL_ANNULATION, SQL_JUSTIFICATIF } from "./lecture";
 import type {
+  Annulation,
   Compteur,
   DemandeAValider,
   DemandeEquipe,
@@ -22,7 +23,7 @@ import type {
 
 const nomComplet = (prenom: string, nom: string) => `${prenom} ${nomPropre(nom)}`;
 
-/** File de validation : demandes EN_ATTENTE du périmètre, les plus anciennes d'abord. */
+/** File de validation : demandes EN_ATTENTE et demandes d'annulation en cours du périmètre, les plus anciennes d'abord. */
 export async function lireFileAttente(idManager: number | null): Promise<DemandeAValider[]> {
   const { rows } = await db().query<{
     id: number;
@@ -44,17 +45,20 @@ export async function lireFileAttente(idManager: number | null): Promise<Demande
     mPrenom: string | null;
     mNom: string | null;
     justificatif: InfoJustificatif | null;
+    annulation: Annulation | null;
+    annulationsPassees: Annulation[];
   }>(
     `select d.id, d.type_demande as type, d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",
             d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin", d.nb_jours_ouvres as "nbJoursOuvres",
             d.nb_heures as "nbHeures", d.statut, d.commentaire, d.motif_refus as "motifRefus", d.created_at as "creeLe",
             c.id_collaborateur as "idCollaborateur", c.prenom, c.nom, c.code_service as "codeService",
-            m.prenom as "mPrenom", m.nom as "mNom", ${SQL_JUSTIFICATIF}
+            m.prenom as "mPrenom", m.nom as "mNom", ${SQL_JUSTIFICATIF}, ${SQL_ANNULATION}
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        left join public.collaborateurs m on m.id_collaborateur = c.id_manager
-      where d.statut = 'EN_ATTENTE' and ($1::int is null or c.id_manager = $1)
-      order by d.created_at, d.id`,
+       left join public.gta_annulations x on x.id_demande = d.id and x.statut = 'EN_ATTENTE'
+      where (d.statut = 'EN_ATTENTE' or (d.statut = 'VALIDEE' and x.id is not null)) and ($1::int is null or c.id_manager = $1)
+      order by coalesce(x.demandee_le, d.created_at), d.id`,
     [idManager],
   );
   return rows.map(({ mPrenom, mNom, nbJoursOuvres, nbHeures, creeLe, ...l }) => ({
@@ -94,7 +98,7 @@ export async function lireEquipe(service: string | null, idManager: number | nul
             c.type_contrat as "typeContrat", c.date_fin_contrat::text as "finContrat",
             c.solde_cp as cp, c.solde_rtt as rtt, coalesce(r.solde_heures_recup, 0) as recup,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle (false en 35h).
-            (coalesce(g.rtt_annuels, 0) > 0
+            (coalesce(g.rtt_annuels, 0) > 0 or coalesce(g.est_forfait_jours, false)
              or exists (select 1 from public.gta_compteurs_repos t
                          where t.id_collaborateur = c.id_collaborateur and t.perdu is null
                            and t.acquis + t.ajustement - t.consomme > 0)) as repos

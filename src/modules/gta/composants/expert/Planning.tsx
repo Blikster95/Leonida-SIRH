@@ -48,7 +48,7 @@ export async function Planning({ filtres, services, idManager }: { filtres: TFil
   const occupant = (id: number, creneau: number) => parSalarie.get(id)?.find((x) => x.de <= creneau && creneau <= x.a)?.d;
 
   return (
-    <section aria-labelledby="titre-planning" className="space-y-4">
+    <section data-tour="expert-planning" aria-labelledby="titre-planning" className="scroll-mt-6 space-y-4">
       <h2 id="titre-planning" className="font-titre text-xl font-semibold">
         Planning d’équipe
       </h2>

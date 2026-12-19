@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { CalendarDays, Lock } from "lucide-react";
-import { formaterDate, joursFeries, numeroJour } from "../../donnees/calendrier";
-import { lireJoursFeries } from "../../donnees/parametrage";
-import { ANNEES } from "../../donnees/typesParametrage";
-import { CarteVerre } from "../CarteVerre";
+import { formaterDate, joursFeries, numeroJour } from "../donnees/calendrier";
+import { lireJoursFeries } from "../donnees/lectureGta";
+import { ANNEES } from "../donnees/typesGta";
+import { CarteVerre } from "./CarteVerre";
 import { AjoutJour, SupprimerJour } from "./JoursFeriesActions";
 import { TitreBloc } from "./commun";
 
@@ -14,10 +14,10 @@ const BADGES: Record<Nature, { libelle: string; classe: string }> = {
   PONT: { libelle: "Pont / fermeture", classe: "border-[#da4ec6]/60 bg-[#da4ec6]/15 text-texte" },
 };
 
-const lienAnnee = (annee: number) => `/gta?onglet=parametrage&annee=${annee}`;
+const lienAnnee = (annee: number) => `/parametrage?onglet=gta&sous=feries&annee=${annee}`;
 
 /**
- * Bloc 3 : jours non travaillés de l'année choisie. Les fériés légaux sont verrouillés ;
+ * Jours non travaillés de l'année choisie. Les fériés légaux sont verrouillés ;
  * les ponts, fermetures et fériés ajoutés se suppriment. Tous sont exclus des jours ouvrés des demandes.
  */
 export async function JoursFeries({ annee }: { annee: (typeof ANNEES)[number] }) {

@@ -10,8 +10,10 @@
  *     au 1er janvier suivant. Une période close est arrondie au demi-jour supérieur.
  *     Transition (migration 0027) : la tranche reprise à la mise en service (1er juin 2025 → 31 mai 2026) garde
  *     ses bornes et expire au 31/12/2026 ; la tranche ouverte au 1er juin 2026 devient l'année civile 2026.
- *   - JDR : attribution annuelle au 1er janvier (ou à la date d'effet d'un passage au forfait en cours d'année),
- *     au prorata des jours de l'année civile passés au forfait (base 365), arrondie au demi-jour supérieur.
+ *   - JDR : formule légale par année civile (`detailJdr`) : jours calendaires − week-ends − fériés tombant un jour
+ *     ouvré − 25 CP ouvrés − forfait annuel du cycle (ex. 218 j), avec un minimum de 0. Attribution au 1er janvier
+ *     (ou à la date d'effet d'un passage au forfait en cours d'année), au prorata des jours de l'année civile passés
+ *     au forfait (base 365, ou 366 si l'année est bissextile), arrondie au demi-jour supérieur.
  *     Utilisables jusqu'au 31 décembre de l'année ; le reliquat est perdu au 1er janvier suivant.
  *
  * Dates au format « AAAA-MM-JJ » : la comparaison de chaînes suit l'ordre chronologique.
@@ -22,8 +24,14 @@ export type CompteurRepos = "RTT" | "JDR";
 /** Période de contrat : `fin` null = en cours, sans date de fin connue. */
 export type PeriodeCycle = { debut: string; fin: string | null; cycle: string };
 
-/** Paramètres d'un cycle (`public.gta_cycles_travail`) : `rttAnnuels` = RTT/an, ou JDR/an pour un forfait jours. */
-export type ParamCycle = { rttAnnuels: number; forfait: boolean };
+/**
+ * Paramètres d'un cycle (`public.gta_cycles_travail`) : `rttAnnuels` = RTT/an d'un cycle horaire (sans effet pour un
+ * forfait jours) ; `joursForfait` = jours travaillés par an d'un forfait jours, base du calcul des JDR.
+ */
+export type ParamCycle = { rttAnnuels: number; forfait: boolean; joursForfait: number };
+
+/** Nombre de jours fériés tombant du lundi au vendredi, par année (`lireFeriesOuvres`, table `gta_jours_feries`). */
+export type FeriesOuvres = (annee: number) => number;
 
 /** Tranche de droits : une période de référence RTT, ou une année civile de JDR. */
 export type Tranche = {
@@ -38,7 +46,7 @@ export type Tranche = {
 export type Demarrage = { rtt: string; jdr: string };
 
 export const typeRepos = (c: ParamCycle | undefined): CompteurRepos | null =>
-  !c ? null : c.forfait ? (c.rttAnnuels > 0 ? "JDR" : null) : c.rttAnnuels > 0 ? "RTT" : null;
+  !c ? null : c.forfait ? "JDR" : c.rttAnnuels > 0 ? "RTT" : null;
 
 const deux = (n: number) => String(n).padStart(2, "0");
 const iso = (a: number, m: number, j: number) => `${a}-${deux(m)}-${deux(j)}`;
@@ -91,11 +99,50 @@ export function rttDuMois(annee: number, mois: number, periodes: PeriodeCycle[],
 const ecartJours = (d: string, f: string) =>
   (Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, jour(f)) - Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, jour(d))) / 86_400_000 + 1;
 
+/** Congés payés déduits du calcul des JDR : 5 semaines, en jours ouvrés. */
+export const CP_OUVRES = 25;
+
+/** Calcul des JDR d'une année civile entière (forfait temps plein, sans prorata). */
+export type DetailJdr = {
+  annee: number;
+  calendaires: number;
+  weekEnds: number;
+  feriesOuvres: number;
+  cp: number;
+  forfait: number;
+  total: number;
+};
+
+/** 365, ou 366 si l'année est bissextile. */
+export const joursCalendaires = (annee: number) => ecartJours(iso(annee, 1, 1), iso(annee, 12, 31));
+
+/** Samedis et dimanches réels de l'année. */
+function weekEndsDeLAnnee(annee: number): number {
+  let n = 0;
+  for (let t = Date.UTC(annee, 0, 1); t < Date.UTC(annee + 1, 0, 1); t += 86_400_000) if (new Date(t).getUTCDay() % 6 === 0) n++;
+  return n;
+}
+
+/** JDR = jours calendaires − week-ends − fériés ouvrés − CP − forfait annuel, au moins 0. */
+export function detailJdr(annee: number, forfait: number, feriesOuvres: number): DetailJdr {
+  const calendaires = joursCalendaires(annee);
+  const weekEnds = weekEndsDeLAnnee(annee);
+  const total = Math.max(0, calendaires - weekEnds - feriesOuvres - CP_OUVRES - forfait);
+  return { annee, calendaires, weekEnds, feriesOuvres, cp: CP_OUVRES, forfait, total };
+}
+
 /**
- * JDR de l'année civile avant arrondi : Σ (JDR annuels du forfait) × jours de l'année passés au forfait / 365,
- * parmi les périodes déjà commencées (un avenant à effet futur n'attribue rien avant sa date d'effet).
+ * JDR de l'année civile avant arrondi : Σ (JDR d'une année entière, `detailJdr`) × jours de l'année passés au
+ * forfait / jours de l'année (365 ou 366), parmi les périodes déjà commencées (un avenant à effet futur
+ * n'attribue rien avant sa date d'effet).
  */
-export function jdrDeLAnnee(annee: number, periodes: PeriodeCycle[], cycles: Map<string, ParamCycle>, aujourdhui: string): number {
+export function jdrDeLAnnee(
+  annee: number,
+  periodes: PeriodeCycle[],
+  cycles: Map<string, ParamCycle>,
+  aujourdhui: string,
+  feriesOuvres: FeriesOuvres,
+): number {
   const { periodeDebut, periodeFin } = bornesJdr(annee);
   let total = 0;
   for (const p of periodes) {
@@ -104,7 +151,7 @@ export function jdrDeLAnnee(annee: number, periodes: PeriodeCycle[], cycles: Map
     const d = max(p.debut, periodeDebut);
     const f = p.fin === null ? periodeFin : min(p.fin, periodeFin);
     if (d > f) continue;
-    total += (c!.rttAnnuels * Math.min(365, ecartJours(d, f))) / 365;
+    total += (detailJdr(annee, c!.joursForfait, feriesOuvres(annee)).total * ecartJours(d, f)) / joursCalendaires(annee);
   }
   return total;
 }
@@ -126,6 +173,7 @@ export function calculerDroits(
   cycles: Map<string, ParamCycle>,
   aujourdhui: string,
   demarrage: Demarrage,
+  feriesOuvres: FeriesOuvres,
 ): Tranche[] {
   const tranches: Tranche[] = [];
   const triees = [...periodes].sort((a, b) => (a.debut < b.debut ? -1 : 1));
@@ -160,7 +208,7 @@ export function calculerDroits(
   for (let annee = Number(demarrage.jdr.slice(0, 4)); annee <= Number(aujourdhui.slice(0, 4)); annee++) {
     const b = bornesJdr(annee);
     if (b.expireLe < aujourdhui) continue;
-    const acquis = arrondiDemiJourSup(centiemes(jdrDeLAnnee(annee, triees, cycles, aujourdhui)));
+    const acquis = arrondiDemiJourSup(centiemes(jdrDeLAnnee(annee, triees, cycles, aujourdhui, feriesOuvres)));
     if (acquis > 0 || (cycleDuJour === "JDR" && annee === Number(aujourdhui.slice(0, 4)))) tranches.push({ compteur: "JDR", ...b, acquis });
   }
   return tranches;

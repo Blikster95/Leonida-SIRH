@@ -2,10 +2,10 @@
 
 import { useActionState, useId, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { ajouterJourFerie, supprimerJourFerie } from "../../donnees/actionsParametrage";
-import type { EtatAction } from "../../donnees/types";
-import { BORNES } from "../../donnees/typesParametrage";
-import { surSoumission } from "../soumission";
+import { ajouterJourFerie, supprimerJourFerie } from "../donnees/actionsGta";
+import type { EtatAction } from "../donnees/types";
+import { BORNES_GTA } from "../donnees/typesGta";
+import { surSoumission } from "./soumission";
 import { BOUTON_ICONE, BOUTON_PRINCIPAL, CHAMP, Retour } from "./commun";
 
 const NATURES = [
@@ -75,8 +75,8 @@ export function AjoutJour({ annee }: { annee: number }) {
           id={`${id}-libelle`}
           name="libelle"
           required
-          minLength={BORNES.libelle.min}
-          maxLength={BORNES.libelle.max}
+          minLength={BORNES_GTA.libelle.min}
+          maxLength={BORNES_GTA.libelle.max}
           placeholder={nature === "PONT" ? "Ex. Pont de l'Ascension" : "Ex. Saint-Étienne (Alsace-Moselle)"}
           value={libelle}
           onChange={(e) => setLibelle(e.target.value)}
@@ -87,7 +87,7 @@ export function AjoutJour({ annee }: { annee: number }) {
       <Retour etat={etat} />
 
       <div className="flex justify-end">
-        <button type="submit" disabled={enCours || !date || libelle.trim().length < BORNES.libelle.min} className={BOUTON_PRINCIPAL}>
+        <button type="submit" disabled={enCours || !date || libelle.trim().length < BORNES_GTA.libelle.min} className={BOUTON_PRINCIPAL}>
           {enCours ? "Ajout…" : "Ajouter au calendrier"}
         </button>
       </div>

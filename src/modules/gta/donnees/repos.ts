@@ -2,11 +2,16 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db, enTransaction } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
+import { estWeekEnd, joursFeries } from "./calendrier";
+import { FORFAIT_ANNUEL_DEFAUT } from "./horaires";
 import {
   calculerDroits,
+  detailJdr,
   trancheCourante,
   typeRepos,
   type CompteurRepos,
+  type DetailJdr,
+  type FeriesOuvres,
   type ParamCycle,
   type PeriodeCycle,
   type Tranche,
@@ -30,10 +35,29 @@ const verrouiller = (c: Requeteur) => c.query("select pg_advisory_xact_lock(hash
 
 /** Paramètres des cycles de travail (`public.gta_cycles_travail`). */
 export async function lireCycles(q: Requeteur = db()): Promise<Map<string, ParamCycle & { libelle: string }>> {
-  const { rows } = await q.query<{ code: string; libelle: string; rtt: number; forfait: boolean }>(
-    "select code, libelle, rtt_annuels::float8 as rtt, est_forfait_jours as forfait from public.gta_cycles_travail",
+  const { rows } = await q.query<{ code: string; libelle: string; rtt: number; forfait: boolean; jours: number | null }>(
+    `select code, libelle, rtt_annuels::float8 as rtt, est_forfait_jours as forfait, jours_forfait_annuel as jours
+       from public.gta_cycles_travail`,
   );
-  return new Map(rows.map((r) => [r.code, { libelle: r.libelle, rttAnnuels: r.rtt, forfait: r.forfait }]));
+  return new Map(
+    rows.map((r) => [r.code, { libelle: r.libelle, rttAnnuels: r.rtt, forfait: r.forfait, joursForfait: r.jours ?? FORFAIT_ANNUEL_DEFAUT }]),
+  );
+}
+
+/**
+ * Jours fériés tombant du lundi au vendredi, par année, lus dans `public.gta_jours_feries`. Les ponts et fermetures
+ * de l'employeur (`est_fictif_ou_pont`) ne sont pas des jours fériés : ils ne réduisent pas les JDR.
+ * Année absente de la table : fériés légaux calculés par le calendrier.
+ */
+export async function lireFeriesOuvres(q: Requeteur = db()): Promise<FeriesOuvres> {
+  const { rows } = await q.query<{ annee: number; nombre: number }>(
+    `select extract(year from date_ferie)::int as annee, count(*) filter (where extract(isodow from date_ferie) < 6)::int as nombre
+       from public.gta_jours_feries
+      where not est_fictif_ou_pont
+      group by 1`,
+  );
+  const parAnnee = new Map(rows.map((r) => [r.annee, r.nombre]));
+  return (annee) => parAnnee.get(annee) ?? [...joursFeries(annee).keys()].filter((n) => !estWeekEnd(n)).length;
 }
 
 /** Périmètre d'une synchronisation : salariés listés, subordonnés d'un manager, ou toute l'entreprise (vide). */
@@ -76,6 +100,7 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
   );
   const { rows: demarrage } = await c.query<{ rtt: string; jdr: string }>("select rtt_depuis::text as rtt, jdr_depuis::text as jdr from public.gta_repos_demarrage");
   const cycles = await lireCycles(c);
+  const feriesOuvres = await lireFeriesOuvres(c);
   if (salaries.length === 0 || !demarrage[0]) return;
 
   const parSalarie = new Map<number, PeriodeCycle[]>();
@@ -89,7 +114,7 @@ export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}
   const cles = new Set<string>();
   for (const s of salaries) {
     const historique = parSalarie.get(s.id) ?? [{ debut: s.embauche, fin: s.fin, cycle: s.cycle }];
-    for (const t of calculerDroits(historique, cycles, aujourdhui, demarrage[0])) {
+    for (const t of calculerDroits(historique, cycles, aujourdhui, demarrage[0], feriesOuvres)) {
       lignes.push({ id: s.id, ...t });
       cles.add(`${s.id}|${t.compteur}|${t.periodeDebut}`);
     }
@@ -177,6 +202,46 @@ export async function debiterRepos(c: PoolClient, id: number, jours: number): Pr
 }
 
 /**
+ * Rend `jours` aux tranches débitées par une demande validée le `valideeLe` (« AAAA-MM-JJ »), dans l'ordre inverse du
+ * débit, parmi les tranches utilisables ce jour-là. À encadrer par `synchroniserRepos`, qui recalcule `solde_rtt`.
+ * Une tranche périmée depuis reprend ses jours, mais ils restent perdus (RTT et JDR ne se reportent pas).
+ * Ce que les tranches n'ont pas enregistré (demande antérieure à leur mise en service) est crédité par ajustement.
+ * Retourne le nombre de jours rendus à une tranche périmée, ou null si rien ne peut être crédité.
+ */
+export async function recrediterRepos(
+  c: PoolClient,
+  id: number,
+  jours: number,
+  valideeLe: string,
+  cycle: CompteurRepos | null,
+): Promise<number | null> {
+  const { rows } = await c.query<{ compteur: CompteurRepos; debut: string; consomme: number; perimee: boolean }>(
+    `select compteur, periode_debut::text as debut, consomme::float8 as consomme, perdu is not null as perimee
+       from public.gta_compteurs_repos
+      where id_collaborateur = $1 and consomme > 0 and periode_debut <= $2::date and expire_le >= $2::date
+      order by expire_le desc, periode_debut desc, compteur desc
+      for update`,
+    [id, valideeLe],
+  );
+  let reste = centiemes(jours);
+  let perimes = 0;
+  for (const t of rows) {
+    if (reste <= 0) break;
+    const rendu = Math.min(reste, t.consomme);
+    await c.query(
+      `update public.gta_compteurs_repos
+          set consomme = consomme - $4::numeric, perdu = case when perdu is not null then perdu + $4::numeric end, maj_le = now()
+        where id_collaborateur = $1 and compteur = $2 and periode_debut = $3::date`,
+      [id, t.compteur, t.debut, rendu],
+    );
+    reste = centiemes(reste - rendu);
+    if (t.perimee) perimes = centiemes(perimes + rendu);
+  }
+  if (reste > 0 && !(await ajusterRepos(c, id, reste, cycle))) return null;
+  return perimes;
+}
+
+/**
  * Applique une régularisation de `ecart` jours aux tranches : un crédit va à la tranche la plus récente
  * (créée pour la période en cours si besoin), un débit est pris d'abord sur la tranche qui expire la première.
  * Retourne false si le salarié n'a ni tranche ni cycle à RTT / JDR (temps plein 35h).
@@ -238,6 +303,8 @@ export type EtatRepos = {
   tranches: TrancheAffichee[];
   /** Cycle actuel à RTT / JDR, ou reliquat encore utilisable d'un ancien cycle. */
   droits: boolean;
+  /** Cycle actuel en forfait jours : calcul des JDR de l'année en cours, pour une année complète. */
+  jdr: DetailJdr | null;
 };
 
 /** Cycle actuel et tranches non périmées d'un salarié (à lire après `synchroniserRepos`). */
@@ -248,6 +315,8 @@ export async function lireRepos(id: number, q: Requeteur = db()): Promise<EtatRe
   const tranches = await tranchesActives(q, id);
   const cycles = await lireCycles(q);
   const p = cycles.get(rows[0]?.cycle ?? "");
+  const annee = Number(aujourdhui.slice(0, 4));
+  const jdr = p?.forfait ? detailJdr(annee, p.joursForfait, (await lireFeriesOuvres(q))(annee)) : null;
   const cycle = typeRepos(p);
   const affichees = tranches.map((t) => ({
     compteur: t.compteur,
@@ -262,5 +331,6 @@ export async function lireRepos(id: number, q: Requeteur = db()): Promise<EtatRe
     libelleCycle: p?.libelle ?? null,
     tranches: affichees,
     droits: cycle !== null || affichees.some((t) => t.solde > 0),
+    jdr,
   };
 }

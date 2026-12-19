@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
 import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
 import { eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
@@ -11,13 +12,14 @@ import {
   lireSoldes,
   type IdentiteReleve,
 } from "../donnees/lecture";
-import { lireFermetures } from "../donnees/parametrage";
+import { rappelHoraire } from "../donnees/horaires";
+import { lireFermetures, lireHoraireSalarie } from "../donnees/parametrage";
 import { calculerTransfertCet } from "../donnees/reglesCet";
 import { lireRepos, synchroniserReposSeul, type EtatRepos } from "../donnees/repos";
 import { formaterNombre, type Demande, type Soldes } from "../donnees/types";
 import { Historique } from "./Historique";
 import { consommation, Jauges, periodeEnCours } from "./Jauges";
-import { NouvelleDemande } from "./NouvelleDemande";
+import { BoutonNouvelleDemande, DemandesInteractives } from "./DemandesInteractives";
 import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur";
 import { ReleveGta, type CompteurReleve, type DonneesReleve } from "./ReleveGta";
 import { aujourdhuiParis } from "@/core/outils";
@@ -95,13 +97,16 @@ function donneesReleve(
   };
 }
 
-/** Onglet par défaut : soldes du salarié connecté, nouvelle demande, historique personnel et planning. */
+/**
+ * Onglet par défaut, de haut en bas : compteurs du salarié connecté et nouvelle demande, planning cliquable,
+ * puis version écrite des demandes. L'ordre de lecture est celui de l'usage : où j'en suis, quand, quoi.
+ */
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   // Compteurs RTT / JDR recalculés d'après les périodes de contrat ADP (acquisitions, bascule, péremption).
   await synchroniserReposSeul({ ids: [idCollaborateur] });
   const aujourdhui = aujourdhuiParis();
   const annee = Number(aujourdhui.slice(0, 4));
-  const [soldes, demandes, fermetures, profil, repos, identite, transfereCet] = await Promise.all([
+  const [soldes, demandes, fermetures, profil, repos, identite, transfereCet, horaire] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
@@ -109,7 +114,9 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
     lireRepos(idCollaborateur),
     lireIdentiteReleve(idCollaborateur),
     lireCumulTransfertsCet(idCollaborateur, annee),
+    lireHoraireSalarie(idCollaborateur),
   ]);
+  const rappel = rappelHoraire(horaire);
   if (!soldes || !profil || !identite) return <p className="text-sm text-texte-2">Votre fiche salarié est introuvable.</p>;
   // Stagiaires et freelances : suivi uniquement déclaratif, sans CP, RTT ni récupération (compteurs masqués).
   const cpRtt = !sansCompteursCpRtt(profil);
@@ -157,44 +164,54 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
     }));
 
   return (
-    <div className="space-y-8">
-      <section aria-labelledby="titre-soldes">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="titre-soldes" className="font-titre text-xl font-semibold">
-              Mes compteurs
-            </h2>
-            <p className="text-sm text-texte-2">
-              {statut ? (
-                <>Statut : {statut}</>
-              ) : (
-                <>
-                  Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
-                  {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
-                </>
+    <DemandesInteractives
+      disponible={disponible(soldes)}
+      existantes={actives}
+      fermetures={fermetures}
+      favoris={favoris}
+      eligibilites={motifs}
+      consultables={demandes.filter((d) => d.statut === "EN_ATTENTE" || d.statut === "VALIDEE")}
+    >
+      <div className="space-y-8">
+        <section aria-labelledby="titre-soldes">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="titre-soldes" className="font-titre text-xl font-semibold">
+                Mes compteurs
+              </h2>
+              <p className="text-sm text-texte-2">
+                {statut ? (
+                  <>Statut : {statut}</>
+                ) : (
+                  <>
+                    Temps de travail : {formaterNombre(soldes.tauxTempsTravail * 100)} %
+                    {repos.libelleCycle && <> · Cycle : {repos.libelleCycle}</>}
+                  </>
+                )}
+              </p>
+              {rappel && (
+                <p data-tour="horaire" className="mt-0.5 flex w-fit items-center gap-1.5 text-xs text-texte-2">
+                  <Clock size={13} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span className="sr-only">Horaire collectif : </span>
+                  {rappel}
+                </p>
               )}
-            </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ReleveGta releve={releve} demandes={demandes} />
+              <BoutonNouvelleDemande />
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ReleveGta releve={releve} demandes={demandes} />
-            <NouvelleDemande
-              disponible={disponible(soldes)}
-              existantes={actives}
-              fermetures={fermetures}
-              favoris={favoris}
-              eligibilites={motifs}
-            />
-          </div>
-        </div>
-        <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} cpRtt={cpRtt} cet={cet} />
-      </section>
+          <Jauges soldes={soldes} repos={repos} demandes={demandes} fermetures={fermetures} recuperation={recuperation} cpRtt={cpRtt} cet={cet} />
+        </section>
 
-      <section aria-labelledby="titre-historique">
-        {/* Titre « Mes demandes » et interrupteur des demandes annulées : voir FiltreHistorique. */}
-        <Historique demandes={demandes} aide={aide} />
-      </section>
+        <PlanningUtilisateur idCollaborateur={idCollaborateur} params={params} />
 
-      <PlanningUtilisateur idCollaborateur={idCollaborateur} params={params} />
-    </div>
+        <section data-tour="demandes" aria-labelledby="titre-historique" className="scroll-mt-6">
+          {/* Titre « Mes demandes » et interrupteur des demandes annulées : voir FiltreHistorique. */}
+          <Historique demandes={demandes} aide={aide} />
+        </section>
+      </div>
+    </DemandesInteractives>
   );
 }

@@ -5,7 +5,7 @@
  * Les dates circulent au format « AAAA-MM-JJ » et sont converties en numéros de jour UTC
  * (aucun décalage de fuseau horaire possible).
  *
- * Fermetures : jours non travaillés saisis dans l'Espace Paramétrage (`public.gta_jours_feries` :
+ * Fermetures : jours non travaillés saisis dans le module Paramétrage (`public.gta_jours_feries` :
  * ponts, fermetures employeur, fériés ajoutés). Elles s'ajoutent toujours aux fériés légaux calculés.
  */
 import {

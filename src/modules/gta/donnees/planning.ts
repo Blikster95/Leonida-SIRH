@@ -19,6 +19,8 @@ type Ligne = {
   demiJourneeDebut: DemiJourneeDebut;
   dateFin: string;
   demiJourneeFin: DemiJourneeFin;
+  /** Annulation en attente d'une demande validée : `jours` concernés, ou null pour toute la demande. */
+  annulation: { jours: string[] | null } | null;
 };
 
 /** Demande placée au planning ; `motif` est déjà masqué (« ABSENT ») dans la vue équipe. */
@@ -26,7 +28,9 @@ export type CasePlanning = Omit<Ligne, "type"> & { motif: MotifEquipe };
 
 const COLONNES = `d.id, d.id_collaborateur as "idCollaborateur", d.type_demande as type, d.statut,
   d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",
-  d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin"`;
+  d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin",
+  (select json_build_object('jours', a.jours_cibles) from public.gta_annulations a
+    where a.id_demande = d.id and a.statut = 'EN_ATTENTE' and d.statut = 'VALIDEE') as annulation`;
 
 const FILTRE = `d.statut in ('EN_ATTENTE', 'VALIDEE') and d.type_demande <> 'HEURES_SUP'
   and d.date_debut <= $3::date and d.date_fin >= $2::date`;
@@ -98,7 +102,11 @@ export async function lirePlanningEquipe(
     })),
     // Absences EN_ATTENTE et VALIDEE de chacun : motif réel pour l'utilisateur connecté, « Absent » pour
     // les motifs sensibles des autres (masqués ici, côté serveur).
-    cases: rows.map(({ type, ...l }) => ({ ...l, motif: l.idCollaborateur === idCollaborateur ? type : motifPourEquipe(type) })),
+    // Une annulation en attente ne regarde que le salarié et ses valideurs : jamais montrée aux collègues.
+    cases: rows.map(({ type, annulation, ...l }) => {
+      const moi = l.idCollaborateur === idCollaborateur;
+      return { ...l, motif: moi ? type : motifPourEquipe(type), annulation: moi ? annulation : null };
+    }),
     sansManager: membres[0]?.sansManager ?? true,
   };
 }

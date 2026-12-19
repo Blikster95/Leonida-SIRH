@@ -267,6 +267,21 @@ export const LIBELLES_STATUT: Record<Statut, string> = {
   ANNULEE: "Annulée",
 };
 
+/** Demande d'annulation d'une demande validée (`public.gta_annulations`) ; horodatages ISO. */
+export type Annulation = {
+  statut: "EN_ATTENTE" | "ACCEPTEE" | "REFUSEE";
+  motif: string | null;
+  motifRefus: string | null;
+  demandeeLe: string;
+  decideeLe: string | null;
+  /** Jours à retirer (« AAAA-MM-JJ ») ; null = toute la demande. */
+  jours: string[] | null;
+};
+export const MAX_MOTIF_ANNULATION = 500;
+
+/** Demande validée dont l'annulation attend la décision du manager ou des RH. */
+export const annulationEnCours = (d: Pick<Demande, "statut" | "annulation">) => d.statut === "VALIDEE" && d.annulation?.statut === "EN_ATTENTE";
+
 /** Demande telle qu'affichée : dates au format « AAAA-MM-JJ », nombres déjà convertis. */
 export type Demande = {
   id: number;
@@ -282,6 +297,10 @@ export type Demande = {
   motifRefus: string | null;
   creeLe: string;
   justificatif: InfoJustificatif | null;
+  /** Dernière demande d'annulation. */
+  annulation: Annulation | null;
+  /** Demandes d'annulation précédentes, déjà décidées, de la plus ancienne à la plus récente. */
+  annulationsPassees: Annulation[];
 };
 
 /** Soldes réels (table centrale et compteur de récupération) et volumes encore en attente. */

@@ -104,7 +104,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
     if (!cle) l.autres += joursOuvresDansMois(d, filtres.mois, fermetures);
     else l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
   }
-  // Paramétrage par défaut (Espace Paramétrage) : 25 % de la 36e à la 43e heure, soit les 8 premières heures sup
+  // Paramétrage par défaut (module Paramétrage) : 25 % de la 36e à la 43e heure, soit les 8 premières heures sup
   // de la semaine ; 50 % à partir de la 44e.
   for (const [cleSemaine, heures] of hsParSemaine) {
     const l = lignes.get(Number(cleSemaine.split("|")[0]))!;
@@ -148,7 +148,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
               {avecVariables > 1 ? "s" : ""} sur {recap.length} avec des variables.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-tour="expert-exports" className="flex flex-wrap items-center gap-2">
             <ExportPdf lignes={recap} familles={familles} mois={filtres.mois} perimetre={perimetre} auteur={auteur} />
             <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
           </div>
