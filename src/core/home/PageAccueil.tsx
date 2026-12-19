@@ -10,10 +10,18 @@ import { nomPropre, PROFILS } from "@/core/auth/identite";
 
 export const metadata: Metadata = { title: "Connexion" };
 
-export default async function PageAccueil() {
+/** Raison d'un retour à la connexion (`/session-expiree`). */
+const MOTIFS: Record<string, string> = {
+  inactivite: "Vous avez été déconnecté après 30 minutes d'inactivité.",
+  expiration: "Votre session a atteint sa durée maximale de 8 heures. Reconnectez-vous.",
+};
+
+export default async function PageAccueil({ searchParams }: { searchParams: Promise<{ motif?: string | string[] }> }) {
   const u = await utilisateurCourant();
   if (u) redirect(ACCUEIL);
   const demo = await listerComptesDemo();
+  const { motif } = await searchParams;
+  const message = typeof motif === "string" && Object.hasOwn(MOTIFS, motif) ? MOTIFS[motif] : null;
 
   return (
     <main className="connexion relative grid min-h-dvh place-items-center px-4 py-10">
@@ -25,6 +33,11 @@ export default async function PageAccueil() {
         <section className="rounded-2xl border border-bord bg-surface p-6 sm:p-8">
           <h1 className="font-titre text-xl font-semibold">Connexion</h1>
           <p className="mt-1 mb-6 text-sm text-texte-2">Accédez à votre espace RH.</p>
+          {message && (
+            <p role="status" className="mb-4 rounded-xl border border-bord-champ bg-fond px-3 py-2 text-sm">
+              {message}
+            </p>
+          )}
           <FormulaireConnexion />
         </section>
 

@@ -1,4 +1,4 @@
-/** Actions et niveaux du journal d'audit, identiques aux contraintes de la migration 0044. */
+/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migrations 0044 et 0045). */
 export const ACTIONS_SECURITE = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -6,6 +6,8 @@ export const ACTIONS_SECURITE = [
   "LOGOUT_IDLE",
   "PROXY_START",
   "PROXY_STOP",
+  "PROXY_ACTION",
+  "PASSWORD_CHANGED",
   "SENSITIVE_FIELD_REVEAL",
   "ROLE_CHANGED",
   "EXPORT_AUDIT_CSV",
@@ -23,6 +25,8 @@ export const SEVERITE_PAR_DEFAUT: Record<ActionSecurite, Severite> = {
   LOGOUT_IDLE: "info",
   PROXY_START: "critical",
   PROXY_STOP: "info",
+  PROXY_ACTION: "warning",
+  PASSWORD_CHANGED: "warning",
   SENSITIVE_FIELD_REVEAL: "warning",
   ROLE_CHANGED: "critical",
   EXPORT_AUDIT_CSV: "warning",

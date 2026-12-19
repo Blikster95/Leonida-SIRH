@@ -109,6 +109,17 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   Ne jamais y passer de mot de passe, NIR ou IBAN ; le masquage automatique n'est qu'une seconde barrière.
 - Lire : `RH_ADMIN` seulement, sous le rôle SQL `securite_lecteur` (la RLS n'arrête pas le rôle du serveur, voir la migration).
 - Nouvelle action : l'ajouter dans `types.ts` et dans la contrainte SQL, par une nouvelle migration.
+- Utilisateur connecté : écrire avec `journaliserAction` (`@/core/auth/session`), qui remplit toujours le vrai compte (`actor_user_id`)
+  et le compte simulé (`effective_user_id`).
+
+## Sessions et mode proxy (`src/core/auth/`)
+
+- `exigerUtilisateur` / `utilisateurCourant` renvoient le compte EFFECTIF (simulé en mode proxy) : c'est ce que les modules utilisent.
+  `sessionCourante` donne aussi le compte réel ; ne s'en servir que pour l'authentification, le proxy et l'audit.
+- Simulation tenue en base (`securite_simulations`, migration 0045), rattachée à l'identifiant de session signé. Toute action envoyée
+  pendant une simulation est tracée (`PROXY_ACTION`), sinon refusée.
+- Inactivité de 30 min : seul `GardienSession` prolonge la session (`POST /api/session/activite`), sur activité réelle. Un rafraîchissement
+  automatique ne la prolonge pas. Une session expirée passe par `/session-expiree` (`LOGOUT_IDLE`).
 
 ## Règle spécifique au module GTA : accès par rôle
 

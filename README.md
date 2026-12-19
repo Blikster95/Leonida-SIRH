@@ -20,7 +20,31 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `DATABASE_URL` | Transaction Pooler Supabase (port 6543) | obligatoire |
 | `SESSION_SECRET` | Signature des sessions, 32 caractères minimum | obligatoire |
 | `MOT_DE_PASSE_COMMUN` | Lu uniquement par les scripts de comptes et de test | ne pas définir |
-| `DEMO_LOGIN` | Connexion rapide sans code, ignorée sur Vercel | ne pas définir |
+| `DEMO_LOGIN` | Connexion rapide sans code, ignorée en production (Vercel compris) | ne pas définir |
+
+## Connexion et comptes de démonstration
+
+Le formulaire accepte `prenom.nom` ou l'adresse complète `prenom.nom@leonida.fr`. Comptes à utiliser pour la recette :
+
+| Profil | Identifiant | Matricule |
+| --- | --- | --- |
+| Administrateur RH (`RH_ADMIN`) | `maxime.durand` | 1012 |
+| Manager (`MANAGER`) | `alice.garcia` | 1043 |
+| Collaborateur (`COLLABORATEUR`) | `pierre.blanc` | 1044 |
+
+Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.local`), transmis hors du dépôt : il n'est jamais
+écrit ici. Le bouton de connexion en un clic n'existe qu'en développement, avec `DEMO_LOGIN=true`.
+
+- **Mot de passe** : 12 caractères au moins, avec majuscule, minuscule, chiffre et caractère spécial. La règle s'applique à la création
+  (`npm run db:comptes` refuse un `MOT_DE_PASSE_COMMUN` non conforme) et au changement (menu du profil). Les mots de passe
+  déjà en place restent valables.
+- **Blocage** : 15 minutes après 5 échecs consécutifs.
+- **Session** : fermée après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
+- **Double authentification** (`RH_ADMIN`, facultative) : table `comptes_2fa` et contrôle du code à la connexion en place
+  (`src/core/auth/doubleAuth.ts`) ; l'écran d'activation reste à créer.
+- **Mode proxy** : un `RH_ADMIN` peut tester un autre compte depuis le menu de son profil. Tout est tracé à son nom dans
+  `security_audit_logs`.
+- **Migration requise** : `0045_securite_sessions_proxy_2fa.sql`, à appliquer avant de déployer ce code.
 
 ## Droits d'accès
 

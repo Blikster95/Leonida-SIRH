@@ -3779,3 +3779,47 @@ Arrête-toi dès que c’est fait avant de lancer l’Étape 2.
 
 **Résumé :** migration `0044` appliquée seule sur Supabase, dans une transaction ; table, trigger, RLS et rôle `securite_lecteur` contrôlés en base.
 Commit de l'Étape 1 sur `feat/cybersecurite`, sans push.
+
+## 139. 2026-12-19 — Cybersécurité, Étape 2 : authentification, sessions et mode proxy
+
+````text
+On passe uniquement à l’**Étape 2 — SEC-1 : Authentification, Sessions & Mode Proxy** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 2, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Inspecte d’abord `src/core/auth/` et ce qui est déjà en place (`DEMO_LOGIN` déjà bloqué en prod, blocage après 5 échecs déjà présent) pour ne rien dupliquer ni casser.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Connexion souple (`prenom.nom` ou email complet)** : accepte `prenom.nom` en plus de `prenom.nom@leonida.fr`, avec complétion `@leonida.fr` côté serveur et message d’erreur générique en cas d’échec (anti-énumération).
+2. **Politique mots de passe, verrouillage & expiration** :
+   - Validation serveur : ≥ 12 caractères, 4 types (majuscule, minuscule, chiffre, caractère spécial) sur création / changement de mot de passe.
+   - Verrouillage **15 min après 5 échecs consécutifs** (vérifie et aligne l’existant, avec logs `LOGIN_FAILED` / `ACCOUNT_LOCKED` / `LOGIN_SUCCESS`).
+   - Expiration de session après **30 min d’inactivité** (déconnexion propre + redirection login + log `LOGOUT_IDLE`).
+   - Structure optionnelle **2FA/OTP pour `RH_ADMIN`** (sans bloquer les comptes qui ne l’ont pas encore activée).
+3. **Mode Proxy / Impersonation `RH_ADMIN`** :
+   - Entrée **« Mode Proxy (Tester un compte) »** dans le menu au clic sur le **profil en bas à gauche de la sidebar** (visible uniquement si le **vrai** compte connecté est `RH_ADMIN`).
+   - Bascule contrôlée **côté serveur** (session/cookie signé séparé ou claim serveur vérifié, non falsifiable côté client) vers n’importe quel compte.
+   - **Bandeau permanent en haut de l’application** indiquant le compte simulé, son rôle et un bouton **« Quitter »**.
+   - Journalisation obligatoire de `PROXY_START` et `PROXY_STOP`, en conservant toujours `actor_user_id` = vrai `RH_ADMIN` pour toutes les actions effectuées pendant le proxy.
+4. **`DEMO_LOGIN` / `README`** : vérifie que les comptes démo du CDC et leurs identifiants de test (sans exposer de secret critique) sont bien documentés dans le `README` pour la connexion via le formulaire classique.
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 3.
+````
+
+**Résumé :** `src/core/auth/` (connexion souple, politique de mot de passe, inactivité, 2FA, mode proxy), menu du profil et bandeau dans `src/core/navigation/`, migration `0045` à appliquer.
+`tester-securite.mjs`, `creer-comptes.mjs`, `README.md`, `CLAUDE.md` et les fiches d'utilisation du SIRH mis à jour ; aucun module métier modifié.
+
+## 140. 2026-12-19 — Application de la migration 0045 et commit de l'Étape 2
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0045_securite_sessions_proxy_2fa.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite en base que les colonnes/tables sont bien présentes.
+2. Commite l’Étape 2 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 3.
+````
+
+**Résumé :** migration `0045` appliquée seule sur Supabase, dans une transaction ; tables `securite_simulations` et `comptes_2fa`, RLS et actions du journal contrôlées.
+Commit de l'Étape 2 sur `feat/cybersecurite`, sans push.

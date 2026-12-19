@@ -1,6 +1,8 @@
 // Tentatives de contournement contre le build de production (npm run build avant).
-// Ne modifie aucune donnée RH ; remet à zéro le compteur d'échecs du compte testé.
+// Ne modifie aucune donnée RH ; remet à zéro le compteur d'échecs du compte testé. Ses connexions et simulations
+// s'inscrivent au journal d'audit, avec le navigateur « leonida-test-securite ».
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { SignJWT } from "jose";
 import { connecter } from "./db.mjs";
@@ -21,6 +23,10 @@ const verif = (nom, cond, detail = "") => {
   else { ko++; if (ko < 25) console.log("ÉCHEC :", nom, detail); }
 };
 
+const AGENT = "leonida-test-securite";
+const fetchNatif = globalThis.fetch;
+const fetch = (url, o = {}) => fetchNatif(url, { ...o, headers: { "user-agent": AGENT, ...o.headers } });
+
 async function serveur(port, env) {
   const p = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
     env: { ...process.env, ...env }, stdio: "ignore",
@@ -32,8 +38,8 @@ async function serveur(port, env) {
 }
 
 const secret = new TextEncoder().encode(process.env.SESSION_SECRET);
-const jeton = (u, { v = u.v, cle = secret, exp = "1h", alg = "HS256" } = {}) =>
-  new SignJWT({ v }).setProtectedHeader({ alg }).setSubject(String(u.id)).setIssuer("leonida-sirh")
+const jeton = (u, { v = u.v, cle = secret, exp = "1h", alg = "HS256", sid = randomUUID(), inactif = 0 } = {}) =>
+  new SignJWT({ v, sid, act: Math.floor(Date.now() / 1000) - inactif }).setProtectedHeader({ alg }).setSubject(String(u.id)).setIssuer("leonida-sirh")
     .setIssuedAt().setExpirationTime(exp).sign(cle);
 
 const B = "http://localhost:3120";
@@ -209,6 +215,64 @@ try {
     verif(`refus ${ident}`, !r.headers.get("set-cookie"));
   }
   await demoRefusee(B, "en production");
+  const souple = parId.get(1044).email.split("@")[0];
+  for (const ident of [souple, `  ${souple.toUpperCase()} `])
+    verif(`connexion souple ${ident}`, !!(await formulaire(B, 'name="email"', { email: ident, mot_de_passe: mdp })).headers.get("set-cookie"));
+  const echecs = await Promise.all([souple, "personne.inconnue"].map(async (ident) => {
+    const t = await (await formulaire(B, 'name="email"', { email: ident, mot_de_passe: "FAUX" })).text();
+    return t.match(/role="alert"[^]*?<[/]p>/)?.[0];
+  }));
+  verif("même message, compte connu ou inconnu", !!echecs[0] && echecs[0] === echecs[1], echecs);
+  await db.query("update comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur = 1044");
+
+  // 5 bis. Inactivité : refus côté serveur, fin de session journalisée une seule fois, prolongation
+  const sid = randomUUID();
+  const inactif = await jeton(parId.get(1044), { inactif: 30 * 60 + 5, sid });
+  const refus = await appel("/accueil", inactif);
+  verif("inactif 30 min refusé", refus.status === 303 && new URL(refus.headers.get("location"), B).pathname === "/session-expiree", refus.status);
+  verif("inactif : prolongation refusée", (await appel("/api/session/activite", inactif, { method: "POST" })).status === 401);
+  const salaireInactif = await appel("/", inactif, { method: "POST", body: "[1044]", headers: { "Next-Action": idAction("revelerSalaire"), "Content-Type": "text/plain;charset=UTF-8", origin: B } });
+  verif("inactif : action refusée", !(await salaireInactif.text()).includes(String(parId.get(1044).sal)));
+  const fins = await Promise.all(Array.from({ length: 5 }, () => appel("/session-expiree", inactif)));
+  verif("inactif : retour à la connexion, cookie supprimé", fins.every((f) => new URL(f.headers.get("location"), B).search === "?motif=inactivite" && /leonida_session=;/.test(f.headers.get("set-cookie"))));
+  const nbFins = await db.query("select 1 from security_audit_logs where action = 'LOGOUT_IDLE' and actor_user_id = 1044 and resource_id = $1", [sid]);
+  verif("LOGOUT_IDLE journalisé une seule fois", nbFins.rowCount === 1, nbFins.rowCount);
+  const proche = await jeton(parId.get(1044), { inactif: 29 * 60 });
+  const prolonge = await appel("/api/session/activite", proche, { method: "POST" });
+  verif("29 min : session prolongée", prolonge.status === 200 && (await prolonge.json()).reste > 29 * 60 && !!prolonge.headers.get("set-cookie"), prolonge.status);
+  verif("prolongation anonyme refusée", (await appel("/api/session/activite", null, { method: "POST" })).status === 401);
+  verif("session valide : /session-expiree sans effet", new URL((await appel("/session-expiree", proche)).headers.get("location"), B).pathname === "/accueil");
+
+  // 5 ter. Mode proxy : réservé au vrai RH_ADMIN, lié à sa session, entièrement journalisé
+  const action = (nom, j, args) => appel("/accueil", j, { method: "POST", body: JSON.stringify(args), headers: { "Next-Action": idAction(nom), "Content-Type": "text/plain;charset=UTF-8", origin: B, referer: `${B}/accueil` } });
+  const simulations = async (id) => (await db.query("select id_cible from securite_simulations where id_acteur = $1 and fin_le is null", [id])).rows.map((x) => x.id_cible);
+  for (const id of [1043, 1044]) {
+    const j = await jeton(parId.get(id));
+    await action("demarrerSimulation", j, [1012]);
+    verif(`proxy refusé ${id}`, (await simulations(id)).length === 0);
+    verif(`recherche proxy refusée ${id}`, !(await (await action("chercherComptes", j, ["durand"])).text()).includes('"matricule"') && !(await (await action("chercherComptes", j, [""])).text()).includes('"prenom"'));
+  }
+  const sidRh = randomUUID();
+  const jRh = await jeton(rh, { sid: sidRh });
+  const jRhAutre = await jeton(rh);
+  const debut = (await db.query("select coalesce(max(id), 0)::text id from security_audit_logs")).rows[0].id;
+  await action("demarrerSimulation", jRh, [1044]);
+  verif("proxy ouvert", String(await simulations(1012)) === "1044", await simulations(1012));
+  const simule = await (await appel("/accueil", jRh)).text();
+  verif("bandeau proxy", simule.includes("Mode Proxy") && simule.includes("Quitter"));
+  verif("droits du compte simulé", (await appel("/administration/annuaire", jRh)).status === 307);
+  verif("autre session non simulée", !(await (await appel("/accueil", jRhAutre)).text()).includes("connecté en tant que"));
+  const salaireSimule = (await (await action("revelerSalaire", jRh, [1043])).text()).match(/^1:([\d.]+)\s*$/m);
+  verif("proxy : salaire d'un tiers refusé", !salaireSimule, salaireSimule?.[0]);
+  await action("demarrerSimulation", jRh, [1043]);
+  verif("changement de compte simulé", String(await simulations(1012)) === "1043");
+  await action("quitterSimulation", jRh, []);
+  verif("proxy quitté", (await simulations(1012)).length === 0);
+  verif("droits RH retrouvés", (await appel("/administration/annuaire", jRh)).status === 200);
+  const { rows: traces } = await db.query(
+    "select action, actor_user_id a, effective_user_id e from security_audit_logs where id > $1 and user_agent = $2 and action like 'PROXY%' order by id", [debut, AGENT]);
+  verif("journal du proxy", traces.map((x) => `${x.action}:${x.a}>${x.e}`).join(" ") ===
+    "PROXY_START:1012>1044 PROXY_ACTION:1012>1044 PROXY_STOP:1012>1044 PROXY_START:1012>1043 PROXY_STOP:1012>1043", JSON.stringify(traces));
 
   const connexion = await formulaire(B, 'name="email"', { email: parId.get(1044).email, mot_de_passe: mdp });
   const cookie = connexion.headers.get("set-cookie")?.match(/leonida_session=([^;]+)/)?.[1];
@@ -222,10 +286,12 @@ try {
   await Promise.all(Array.from({ length: 20 }, () => formulaire(B, 'name="email"', { email: parId.get(1047).email, mot_de_passe: "FAUX" })));
   const { rows: [e] } = await db.query("select echecs, bloque_jusqua > now() as bloque from comptes_acces where id_collaborateur = 1047");
   verif("blocage à 5 essais", e.echecs === 5 && e.bloque, JSON.stringify(e));
+  const { rows: [l] } = await db.query("select count(*) filter (where action = 'ACCOUNT_LOCKED')::int verrous, count(*) filter (where action = 'LOGIN_FAILED')::int echecs from security_audit_logs where resource_id = '1047' and created_at > now() - interval '2 minutes'");
+  verif("blocage journalisé une fois", l.verrous === 1 && l.echecs === 20, JSON.stringify(l));
   verif("bon code refusé pendant blocage", !(await formulaire(B, 'name="email"', { email: parId.get(1047).email, mot_de_passe: mdp })).headers.get("set-cookie"));
 } finally {
   srv.kill();
-  await db.query("update comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur in (1047, 1012)");
+  await db.query("update comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur in (1047, 1012, 1044)");
 }
 
 // 7. Démo coupée sur Vercel, même avec DEMO_LOGIN=true

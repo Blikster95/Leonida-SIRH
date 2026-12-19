@@ -18,7 +18,10 @@ const normaliser = (cle: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_");
 
-export const masquerTexte = (texte: string) => texte.replace(IBAN, MASQUE).replace(NIR, MASQUE);
+/** Identifiants techniques (UUID de session, empreinte d'action) : jamais un IBAN, à garder intacts. */
+const TECHNIQUE = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{40,})$/;
+
+export const masquerTexte = (texte: string) => (TECHNIQUE.test(texte) ? texte : texte.replace(IBAN, MASQUE).replace(NIR, MASQUE));
 
 /** Texte borné et sans caractère refusé par jsonb : une saisie piégée ne doit pas empêcher d'écrire la trace. */
 const nettoyer = (texte: string) => masquerTexte(texte).slice(0, 500).replaceAll("\0", "").toWellFormed();

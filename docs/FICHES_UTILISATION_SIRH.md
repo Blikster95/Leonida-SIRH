@@ -16,6 +16,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 ### Actions principales
 
+- Se connecter avec son identifiant prenom.nom ou son adresse e-mail complète.
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
@@ -88,6 +89,8 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.
 - Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.
 - Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.
+- Cliquer sur son nom, en bas du menu, pour changer son mot de passe.
+- RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.
 - Se déconnecter, tout en bas.
 
 ### Règles clés
@@ -96,12 +99,15 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.
 - La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.
 - Sur un petit écran, le menu s'affiche en haut de la page.
+- La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
+- Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.
+- Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.
 
 ### Visite guidée
 
 1. **Le menu principal** : Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.
 
-**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion
+**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy
 
 ## Page d'accueil
 
