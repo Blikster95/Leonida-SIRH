@@ -152,8 +152,9 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
    - Manager : L'essentiel du jour : les demandes GTA à valider, la présence de votre équipe et le suivi de vos recrutements, avec vos propres soldes.
    - RH / Admin : L'essentiel du jour : l'effectif actif par type de contrat, les actions RH en attente et le pilotage du recrutement. Cliquez sur un compteur pour traiter les demandes.
 3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
-4. **Continuez dans les espaces** : Certains espaces ont leur propre visite. Une fois sur la page, cliquez sur « Visite guidée », en haut : elle détaille chaque bloc selon votre profil. Commencez par la GTA ou les entretiens, ou terminez ici.
-   - Accès directs : « Découvrir GTA » (`/gta`), « Découvrir Entretiens » (`/entretiens`)
+4. **Continuez dans les espaces** : Ces espaces ont leur propre visite pour votre profil : (modules du registre `src/core/visiteGuidee/registre.ts` ouverts au profil). Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page : elle détaille chaque bloc. Vous pouvez aussi terminer ici.
+   - Accès directs, tous profils : « Découvrir GTA » (`/gta`), « Découvrir Entretiens » (`/entretiens`)
+   - Accès direct, RH / Admin : « Découvrir Paramétrage » (`/parametrage`)
 
 **Mots-clés :** accueil, raccourcis, personnaliser, tableau de bord, indicateurs, soldes, effectif, espaces, bulle, onglets
 

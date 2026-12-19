@@ -185,7 +185,12 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
   const etape = etapes[n];
   const derniere = n === etapes.length - 1;
 
-  const fermer = useCallback(() => dialogue.current?.close(), []);
+  // Fin immédiate, sans attendre l'événement `close`, qui peut arriver près d'une seconde plus tard.
+  // `close()` d'abord : tant que la fenêtre est ouverte, la page est inerte et le bouton ne peut pas reprendre le focus.
+  const fermer = () => {
+    dialogue.current?.close();
+    terminer();
+  };
   const aller = useCallback(
     (cible: number) => {
       if (cible >= 0 && cible < etapes.length) definir({ etapes, n: cible, sens: cible < n ? -1 : 1 });
@@ -259,6 +264,10 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
       ref={dialogue}
       aria-labelledby="titre-visite"
       aria-describedby="texte-visite"
+      onCancel={(e) => {
+        e.preventDefault();
+        fermer();
+      }}
       onClose={terminer}
       className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-left text-texte backdrop:bg-transparent ${visible ? "" : "cursor-progress"}`}
     >

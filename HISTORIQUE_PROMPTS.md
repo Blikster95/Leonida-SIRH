@@ -3990,3 +3990,63 @@ Oui, tu peux pousser la branche `feat/parametrage-visite-chatbot` et ouvrir la P
 
 **Résumé :** push de `feat/parametrage-visite-chatbot` et ouverture de la PR vers `main`, sans fusion.
 Aucun fichier de code modifié.
+
+## 152. 2026-12-19 — Registre des visites guidées
+
+````text
+Crée une branche depuis `main` (ex. `feat/registre-visites-guidees`) pour automatiser l'affichage des visites guidées sur la page d'accueil :
+
+1. Crée un registre central (ex. `src/core/visiteGuidee/registre.ts`) listant les modules ayant une visite guidée (`id`, `label`, `href`, `roles`), avec GTA, Entretiens et Paramétrage (`RH_ADMIN` uniquement).
+2. Branche l'étape 8 / 8 de la visite guidée de la page d'accueil sur ce registre pour qu'elle affiche dynamiquement les boutons « Découvrir [module] → » et adapte son texte selon le rôle de l'utilisateur connecté.
+3. Profites-en pour appliquer le correctif de fermeture immédiate (sans attendre l'événement `close` tardif) sur la visite de l'accueil.
+4. Ajoute une règle courte dans `CLAUDE.md` indiquant de mettre à jour ce registre (et le `fichesUtilisation.ts` concerné) à chaque ajout ou modification d'un module avec visite guidée.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, sans `git push`.
+````
+
+**Résumé :** registre `src/core/visiteGuidee/registre.ts` ; la dernière étape de la visite de l'accueil en tire ses boutons et son texte selon le rôle, et la visite se ferme immédiatement.
+Règle ajoutée dans `CLAUDE.md`, fiches du SIRH et leur miroir mis à jour.
+
+## 153. 2026-12-19 — Commit du registre des visites guidées
+
+````text
+Oui, commite ces changements sur feat/registre-visites-guidees (sans push pour l'instant).
+````
+
+**Résumé :** commit du registre des visites guidées sur `feat/registre-visites-guidees`, sans push.
+Aucun autre fichier de code modifié.
+
+## 154. 2026-12-19 — Vérification de gh et PR du Paramétrage
+
+````text
+Vérifie si `gh` est disponible et connecté. Si oui :
+1. Pousse la branche `feat/parametrage-visite-chatbot` (si ce n'est pas déjà fait).
+2. Crée la PR vers `main` avec un résumé clair des changements.
+3. Attends ma validation avant de fusionner (ne merge pas encore).
+````
+
+**Résumé :** `gh` n'est pas installé ; branche déjà poussée, PR non créée à cette étape.
+Aucun fichier de code modifié.
+
+## 155. 2026-12-19 — Création de la PR du Paramétrage
+
+````text
+Oui, crée la PR de feat/parametrage-visite-chatbot vers main avec le connecteur GitHub, sans la fusionner.
+````
+
+**Résumé :** formulaire de PR prérempli avec le connecteur GitHub, à valider par l'utilisateur.
+Aucun fichier de code modifié.
+
+## 156. 2026-12-19 — Fusion de main dans la branche du registre et push
+
+````text
+La PR de `feat/parametrage-visite-chatbot` est fusionnée dans `main`.
+Peux-tu :
+1. Récupérer `main` (`git fetch origin` et mise à jour de `main` en local).
+2. Fusionner `main` dans `feat/registre-visites-guidees`.
+3. Résoudre le conflit dans `HISTORIQUE_PROMPTS.md` en gardant les entrées des deux branches.
+4. Vérifier `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+5. Pousser `feat/registre-visites-guidees` sur GitHub pour que je puisse ouvrir la PR.
+````
+
+**Résumé :** fusion de `main` dans `feat/registre-visites-guidees`, conflit de l'historique résolu en gardant les entrées des deux branches, puis push.
+Aucun autre fichier modifié à la main.

@@ -1,6 +1,9 @@
+import { visitesPour } from "@/core/visiteGuidee/registre";
+
 /**
  * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et future base de
- * connaissances d'un chatbot. Texte seul, sans import ni donnée personnelle, pour être lu tel quel par un autre outil.
+ * connaissances d'un chatbot. Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
+ * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
  * Le détail de la GTA et des entretiens se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
  */
@@ -18,10 +21,10 @@ export type EtapeVisite = {
   /** `data-tour` d'un détail à entourer dans le bloc (facultatif). */
   repere?: string;
   titre: string;
-  /** Texte commun, ou un texte par rôle. `{espaces}` est remplacé par les espaces ouverts au profil. */
+  /** Texte commun, ou un texte par rôle. `{espaces}` et `{visites}` : espaces ouverts au profil, et ceux qui ont leur visite. */
   texte: string | Record<RoleFiche, string>;
-  /** Accès directs proposés sur la carte. */
-  liens?: { libelle: string; href: string }[];
+  /** Propose sur la carte un accès à chaque module du registre des visites (`visitesPour`) ouvert au profil. */
+  proposeVisites?: true;
 };
 
 export type Rubrique = {
@@ -219,11 +222,8 @@ const FICHES_SOCLE: FicheSirh[] = [
       {
         cible: null,
         titre: "Continuez dans les espaces",
-        texte: "Certains espaces ont leur propre visite. Une fois sur la page, cliquez sur « Visite guidée », en haut : elle détaille chaque bloc selon votre profil. Commencez par la GTA ou les entretiens, ou terminez ici.",
-        liens: [
-          { libelle: "Découvrir GTA", href: "/gta" },
-          { libelle: "Découvrir Entretiens", href: "/entretiens" },
-        ],
+        texte: "Ces espaces ont leur propre visite pour votre profil : {visites}. Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page : elle détaille chaque bloc. Vous pouvez aussi terminer ici.",
+        proposeVisites: true,
       },
     ],
   },
@@ -457,14 +457,22 @@ export function fichesPour(role: RoleFiche, service?: string): FicheSirh[] {
   return FICHES_SIRH.filter(ouverte).map((f) => ({ ...f, rubriques: f.rubriques.filter(ouverte) }));
 }
 
-/** Étape prête à afficher : texte du rôle choisi. */
-export type EtapeParcours = Omit<EtapeVisite, "texte"> & { texte: string };
+/** Étape prête à afficher : texte du rôle choisi, et accès directs proposés sur la carte. */
+export type EtapeParcours = Omit<EtapeVisite, "texte" | "proposeVisites"> & { texte: string; liens?: { libelle: string; href: string }[] };
+
+const ENUMERATION = new Intl.ListFormat("fr-FR", { type: "conjunction" });
 
 /** Visite de l'accueil pour le profil connecté. Les blocs absents de la page sont écartés au lancement. */
 export function construireVisite(role: RoleFiche, service?: string): EtapeParcours[] {
   const fiches = fichesPour(role, service);
   const espaces = fiches.filter((f) => f.type === "MODULE").map((f) => f.titre).join(", ");
+  const modules = visitesPour(role);
+  const visites = ENUMERATION.format(modules.map((m) => m.label));
   return fiches.flatMap((f) =>
-    f.visite.map((e) => ({ ...e, texte: (typeof e.texte === "string" ? e.texte : e.texte[role]).replace("{espaces}", espaces) })),
+    f.visite.map(({ proposeVisites, texte, ...e }) => ({
+      ...e,
+      texte: (typeof texte === "string" ? texte : texte[role]).replace("{espaces}", espaces).replace("{visites}", visites),
+      liens: proposeVisites && modules.map((m) => ({ libelle: `Découvrir ${m.label}`, href: m.href })),
+    })),
   );
 }
