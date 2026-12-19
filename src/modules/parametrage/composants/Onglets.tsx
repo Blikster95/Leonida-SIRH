@@ -14,7 +14,7 @@ export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 /** Navigation interne du module : un lien par onglet, l'actif souligné du dégradé signature. */
 export function Onglets({ actif }: { actif: CleOnglet }) {
   return (
-    <nav aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <nav data-tour="param-onglets" aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {ONGLETS.map(({ cle, libelle, icone: Icone }) => {
           const estActif = cle === actif;

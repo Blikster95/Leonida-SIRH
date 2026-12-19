@@ -7,7 +7,10 @@ import { Gta } from "../composants/Gta";
 import { Historique } from "../composants/Historique";
 import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
 import { Organisation } from "../composants/Organisation";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { exigerRhAdmin } from "../donnees/droits";
+import { sessionSecurite } from "../donnees/droitsSecurite";
+import { construireVisite } from "../donnees/fichesUtilisation";
 import { lireHistorique } from "../donnees/historique";
 import { lireDonneesAdp, lireEntreprise } from "../donnees/lecture";
 import { SOUS_ONGLETS_ADP, type SousOngletAdp } from "../donnees/typesAdp";
@@ -25,7 +28,7 @@ export const metadata: Metadata = { title: "Paramétrage" };
  * `&q=`, `&page=`). L'ancienne adresse `?onglet=cycles` redirige vers l'onglet GTA.
  */
 export default async function AccueilParametrage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await exigerRhAdmin();
+  const u = await exigerRhAdmin();
   // Paramètre répété dans l'URL (`?q=a&q=b`) : seul le premier compte.
   const p: Record<string, string | undefined> = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const { onglet: demande, sous: sousDemande, annee, section = "", q = "", page } = p;
@@ -34,11 +37,20 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
   const sous: SousOngletAdp = SOUS_ONGLETS_ADP.find((o) => o.cle === sousDemande)?.cle ?? "services";
   const sousEntretiens: SousOngletEntretiens = SOUS_ONGLETS_ENTRETIENS.find((o) => o.cle === sousDemande)?.cle ?? "competences";
   const onglet: CleOnglet = ONGLETS.find((o) => o.cle === demande)?.cle ?? "entreprise";
+  // Cybersécurité a sa propre règle d'accès (vrai compte et compte simulé) : la visite suit la même.
+  const securite = (await sessionSecurite()) !== null;
+  const accessibles = ONGLETS.map((o) => o.cle).filter((o) => o !== "cybersecurite" || securite);
+  const etapes = construireVisite(u.role, accessibles, onglet);
 
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">Paramétrage</h1>
-      <p className="mb-5 text-sm text-texte-2">Référentiels transverses de l&apos;entreprise, communs à tous les modules</p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="mb-1 font-titre text-2xl font-semibold">Paramétrage</h1>
+          <p className="text-sm text-texte-2">Référentiels transverses de l&apos;entreprise, communs à tous les modules</p>
+        </div>
+        {etapes.length > 0 && <VisiteGuidee etapes={etapes} />}
+      </div>
       <Onglets actif={onglet} />
       <div className="pt-6">
         {onglet === "entreprise" && <OngletEntreprise />}

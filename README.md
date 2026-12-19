@@ -62,6 +62,7 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 Réservé au vrai compte `RH_ADMIN`. En mode proxy, il disparaît si le compte simulé n'est pas `RH_ADMIN`.
 
 - **Synthèse** : état réel des contrôles (constantes du code, variables du serveur, base) et en-têtes HTTP mesurés par le navigateur.
+- **Gestion de crise** : fiche réflexe (contacts, délais, 4 étapes, sauvegarde 3-2-1), texte dans `CRISE_CYBER` (`donnees/fichesUtilisation.ts`), à revérifier régulièrement.
 - **Journal d'audit** : `security_audit_logs`, lu sous le rôle SQL `securite_lecteur`, filtré par événement, utilisateur et dates (heure de Paris).
 - **Export CSV** : `POST /api/parametrage/journal-audit`, 50 000 événements au plus, inscrit au journal (`EXPORT_AUDIT_CSV`).
 - **Double authentification** : activation et désactivation de son propre compte, hors mode proxy. Migration requise : `0047_securite_actions_2fa.sql`.

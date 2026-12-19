@@ -20,7 +20,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de la GTA et des Entretiens & Performance.
+- Lancer la « Visite guidée » de l'accueil, puis celle de la GTA, des Entretiens & Performance et du Paramétrage.
 
 ### Règles clés
 
@@ -391,7 +391,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
-| Cybersécurité | Synthèse des contrôles actifs, journal d'audit filtrable et exportable, double authentification de son compte. | RH / Admin |
+| Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
 ### Actions principales
@@ -400,6 +400,8 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Retrouver une modification dans « Historique ».
 - Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
 - Activer la double authentification de son compte dans « Cybersécurité ».
+- Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
@@ -408,4 +410,4 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
 - En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
 
-**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, journal d'audit, double authentification, 2FA
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA

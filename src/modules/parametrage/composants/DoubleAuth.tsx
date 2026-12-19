@@ -27,10 +27,10 @@ export function DoubleAuth({ activeLe, simulation }: { activeLe: string | null; 
   const secret = preparation.uri ? new URL(preparation.uri).searchParams.get("secret") : null;
 
   if (simulation)
-    return <CarteVerre className="p-5 text-sm text-texte-2">Quittez le mode proxy pour gérer la double authentification de votre compte.</CarteVerre>;
+    return <CarteVerre data-tour="param-cyber-double-auth" className="scroll-mt-20 p-5 text-sm text-texte-2">Quittez le mode proxy pour gérer la double authentification de votre compte.</CarteVerre>;
 
   return (
-    <CarteVerre className="max-w-xl space-y-4 p-5">
+    <CarteVerre data-tour="param-cyber-double-auth" className="scroll-mt-20 max-w-xl space-y-4 p-5">
       <div>
         <h3 className="font-medium">{activeLe ? "Double authentification active" : "Protéger votre compte avec un code à usage unique"}</h3>
         <p className="mt-1 text-sm text-texte-2">

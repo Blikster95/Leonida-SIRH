@@ -71,7 +71,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de la GTA et des Entretiens & Performance.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de la GTA, des Entretiens & Performance et du Paramétrage.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -425,7 +425,7 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
       { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
       { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
-      { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, journal d'audit filtrable et exportable, double authentification de son compte.", rolesAutorises: ADMIN },
+      { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, double authentification de son compte.", rolesAutorises: ADMIN },
       { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },
     ],
     actionsPrincipales: [
@@ -433,6 +433,8 @@ const FICHES_MODULES: FicheSirh[] = [
       "Retrouver une modification dans « Historique ».",
       "Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.",
       "Activer la double authentification de son compte dans « Cybersécurité ».",
+      "Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Espace réservé aux RH / Admin.",
@@ -440,7 +442,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.",
       "En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.",
     ],
-    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique", "cybersécurité", "journal d'audit", "double authentification", "2FA"],
+    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique", "cybersécurité", "gestion de crise", "cyberattaque", "journal d'audit", "double authentification", "2FA"],
     visite: [],
   },
 ];

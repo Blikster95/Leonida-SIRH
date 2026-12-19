@@ -47,7 +47,7 @@ export function Cycles({ cycles, baseJdr }: { cycles: CycleTravail[]; baseJdr: B
         de la GTA (RTT, jours de repos du forfait jours).
       </p>
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <ul className="grid content-start gap-3 sm:grid-cols-2">
+        <ul data-tour="param-gta-cycles" className="scroll-mt-20 grid content-start gap-3 sm:grid-cols-2">
           {cycles.map((c) => (
             <li key={c.id}>
               <CarteVerre
@@ -110,7 +110,7 @@ export function Cycles({ cycles, baseJdr }: { cycles: CycleTravail[]; baseJdr: B
           {cycles.length === 0 && <li className="text-sm text-texte-2">Aucun cycle de travail paramétré.</li>}
         </ul>
 
-        <CarteVerre className="h-fit p-5">
+        <CarteVerre data-tour="param-gta-cycle-formulaire" className="scroll-mt-20 h-fit p-5">
           <FormulaireCycle key={version} cycle={edition} annuler={() => choisir(null)} />
         </CarteVerre>
       </div>
