@@ -3657,3 +3657,43 @@ Bouton « Visite guidée » et bandeau de première visite dans l'en-tête, rep�
 
 **Résumé :** règle de mise à jour des fiches d'utilisation ajoutée dans `CLAUDE.md` ; boutons « Découvrir GTA » et « Découvrir Entretiens » sur une seule ligne (`VisiteGuideeAccueil.tsx`).
 Vérifications, puis commit et push sur `main` de la visite guidée de l'accueil (entrées 129 et 130).
+
+## 131. 2026-12-19 — Audit de performance ciblé (lecture seule)
+
+````text
+Fais un audit de performance ciblé (NE MODIFIE AUCUN FICHIER pour l’instant) à partir de mes mesures DevTools en prod Vercel :
+- `gta?_rsc=...` / `gta?onglet=expert&vue=...` (10–12 kB) prennent entre **1,31 s et 2,64 s**
+- `mon-dossier?_rsc=...` prend **1,55 s**
+- `recrutement?_rsc=...` prend **891 ms**
+- Une rafale de ~44 requêtes `<Link>` prefetch (`0,8 kB` chacune sur `recrutement`, `mon-dossier`, `dossiers-personnels`, `evenements`, `protection-sociale`) partent automatiquement et prennent 130–390 ms chacune.
+
+Vérifie :
+1. Les régions configurées (`vercel.json` / `next.config.*` / routes).
+2. Les requêtes Supabase séquentielles ou lourdes dans `gta`, `mon-dossier` et `recrutement` (et si `auth`/session est appelée plusieurs fois par navigation).
+3. Les `<Link>` où `prefetch={false}` réduirait immédiatement la rafale de requêtes.
+4. L’absence éventuelle de `loading.tsx` sur ces routes.
+
+Propose-moi un plan d’optimisation minimal et sans régression (3 à 5 patchs précis max) avant de toucher au code.
+````
+
+**Résumé :** aucun fichier modifié. Constat : base à Dublin sans région Vercel déclarée, ~12 allers-retours SQL et un verrou global à chaque affichage de la GTA.
+Plan en 4 patchs : région `dub1`, synchronisation GTA conditionnelle, prefetch réduit, états de chargement.
+
+## 132. 2026-12-19 — Patch 1 : fonctions Vercel à Dublin
+
+````text
+Oui, crée vercel.json avec "regions": ["dub1"] (patch 1 seul, sans push). Je déploierai et je te donnerai les nouvelles mesures avant de passer aux patchs 3 et 4.
+````
+
+**Résumé :** création de `vercel.json` (`regions: ["dub1"]`) pour exécuter les fonctions à côté de la base Supabase (`eu-west-1`).
+Aucun code applicatif modifié, ni commit ni push ; nouvelles mesures attendues avant les patchs 3 et 4.
+
+## 133. 2026-12-19 — Région `iad1` confirmée, commit du patch 1
+
+````text
+C’est confirmé : sur la prod actuelle, `X-Vercel-Id` affiche bien `cdg1::iad1::zc82h-1797683665901-4166be4bad7b`.
+Tu peux commiter `vercel.json` et `HISTORIQUE_PROMPTS.md` (sans push, ou je pousse juste après).
+````
+
+**Résumé :** diagnostic confirmé (fonctions à Washington, base à Dublin) ; commit de `vercel.json` et de `HISTORIQUE_PROMPTS.md`.
+Aucun push : le déploiement est lancé par l'utilisateur.
