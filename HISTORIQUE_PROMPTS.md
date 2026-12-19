@@ -3981,3 +3981,12 @@ Tu peux commiter l'ensemble sur `feat/parametrage-visite-chatbot` avec un messag
 
 **Résumé :** commit de la visite guidée, de la base de connaissances et de la fiche « Gestion de crise » sur `feat/parametrage-visite-chatbot`, sans push.
 Aucun autre fichier de code modifié.
+
+## 151. 2026-12-19 — Push et PR de la visite guidée du Paramétrage
+
+````text
+Oui, tu peux pousser la branche `feat/parametrage-visite-chatbot` et ouvrir la PR vers `main`.
+````
+
+**Résumé :** push de `feat/parametrage-visite-chatbot` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.
