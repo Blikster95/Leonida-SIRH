@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { ReactNode } from "react";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import type { EtatJour, Statut } from "./tableauBord";

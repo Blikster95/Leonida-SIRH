@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, Mail, X } from "lucide-react";
 import type { Role } from "@/core/auth/session";

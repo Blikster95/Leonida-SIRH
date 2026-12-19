@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
 import { BarreAlertes, EchangesLateral } from "@/core/alertes/BarreAlertes";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarRange, ClipboardCheck, TableProperties } from "lucide-react";
 import { estMois, moisCourant } from "../../donnees/calendrier";
 import { lireFileAttente, lireServices } from "../../donnees/expert";

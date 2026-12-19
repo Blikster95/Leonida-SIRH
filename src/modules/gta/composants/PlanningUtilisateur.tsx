@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarDays, ChevronLeft, ChevronRight, Crown, MousePointerClick, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
 import {
   aujourdhui,

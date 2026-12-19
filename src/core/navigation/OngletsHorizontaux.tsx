@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { LucideIcon } from "lucide-react";
 
 /** `pastille` : nombre d'actions attendues sur l'onglet (pastille orange, comme les alertes orange), masquée à 0. */

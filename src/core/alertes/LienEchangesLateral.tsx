@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { usePathname } from "next/navigation";
 import { LifeBuoy, Mail } from "lucide-react";
 

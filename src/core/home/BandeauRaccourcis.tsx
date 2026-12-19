@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Role } from "@/core/auth/session";

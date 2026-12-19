@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { AlertTriangle, ArrowLeft, Columns3, ExternalLink, Gift, History, List, Lock, ShieldCheck, UserPlus } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { exporterCandidatures } from "../../donnees/actionsCandidatures";

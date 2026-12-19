@@ -3697,3 +3697,28 @@ Tu peux commiter `vercel.json` et `HISTORIQUE_PROMPTS.md` (sans push, ou je pous
 
 **Résumé :** diagnostic confirmé (fonctions à Washington, base à Dublin) ; commit de `vercel.json` et de `HISTORIQUE_PROMPTS.md`.
 Aucun push : le déploiement est lancé par l'utilisateur.
+
+## 134. 2026-12-19 — Patchs 3 et 4 : prefetch au survol et états de chargement
+
+````text
+Le passage à `dub1` fonctionne très bien ! Voici les nouveaux temps relevés :
+- `gta` (11,8 kB) : **274 ms** (vs ~2,62 s avant)
+- `gta?planning=equipe` (12,7 kB) : **263 ms**
+- `recrutement` (5,3 kB) : **295 ms** (vs 891 ms avant)
+- Prefetches (0,8–1,0 kB) : **73–124 ms** (encore ~12 sur `recrutement` et ~5 sur `gta`)
+
+Comme prévu, passe aux **patchs 3 et 4** (prefetch au survol / `prefetch={false}` + `loading.tsx` et `<Suspense key>` sur les onglets GTA). Garde les changements minimaux, sans toucher au reste du projet, et arrête-toi après avec le `git status` / `git diff --stat`.
+````
+
+**Résumé :** `LienSurvol` (`src/core/navigation/`) remplace `Link` dans le menu, l'accueil, la GTA et le recrutement : préchargement au survol, au focus ou au toucher seulement.
+Squelette `Chargement` servi par `loading.tsx` sur `gta`, `recrutement` et `mon-dossier`, et `<Suspense key={onglet}>` dans `AccueilGta.tsx`.
+
+## 135. 2026-12-19 — Commit des patchs 3 et 4
+
+````text
+Parfait, le diff est propre et le choix des 3 `loading.tsx` ciblés est validé.
+Tu peux commiter ces changements sans push. Je pousserai ensuite pour vérifier sur Vercel, puis on attaquera l’Étape 1 du chantier Cybersécurité.
+````
+
+**Résumé :** commit des patchs 3 et 4 (prefetch au survol, squelettes de chargement), sans push.
+Prochaine étape annoncée : chantier Cybersécurité, Étape 1.

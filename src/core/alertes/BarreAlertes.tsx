@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Mail } from "lucide-react";
 import { lireBoiteReception } from "./donnees";
 import { LienEchangesLateral } from "./LienEchangesLateral";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { BookOpen, UserRound, UsersRound } from "lucide-react";
 
 export const ONGLETS = [
