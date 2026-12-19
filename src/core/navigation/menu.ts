@@ -1,4 +1,4 @@
-import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, IdCard, MessagesSquare, Settings2, ShieldPlus, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -73,6 +73,15 @@ const MODULES: Module[] = [
     description: "Gestion des temps et des activités",
     icone: CalendarClock,
     href: "/gta",
+    roles: TOUS,
+    onglets: [],
+  },
+  {
+    id: "entretiens",
+    libelle: "Entretiens & Performance",
+    description: "Campagnes et suivi des entretiens",
+    icone: Target,
+    href: "/entretiens",
     roles: TOUS,
     onglets: [],
   },

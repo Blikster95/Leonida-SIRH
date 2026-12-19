@@ -3242,3 +3242,316 @@ Affiche le hash du commit et la confirmation du push à la fin.
 
 **Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 115 à 121.
 Aucun fichier de code modifié.
+
+
+## 122. 2026-12-19 — Entretiens & Performance : Lot 1 (socle, paramétrage, campagnes)
+
+(Premier envoi tronqué au milieu de la table 3 ; prompt complet renvoyé ensuite, reproduit ici.)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `OngletsHorizontaux` de `@/core/navigation/`, helpers de `@/core/outils`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 1** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/` *(nouveau module isolé)*
+  - `src/app/(app)/entretiens/` *(nouvelle route)*
+  - `src/modules/parametrage/` *(uniquement pour ajouter l'onglet `Entretiens & Performance` et ses actions/lectures dédiées, sans modifier les onglets existants)*
+  - `src/core/navigation/menu.ts` *(uniquement pour déclarer l'entrée de menu `Entretiens & Performance`)*
+  - `supabase/migrations/0043_entretiens_socle.sql` *(nouvelle migration rejouable)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`
+  - Tout autre fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `outils`)
+  - Les migrations existantes `0001` à `0042`
+  - `public.collaborateurs` (lecture seule uniquement, aucune modification de schéma)
+  - `package.json` / `package-lock.json` *(aucune nouvelle dépendance pour ce Lot 1)*
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Migration SQL rejouable (`supabase/migrations/0043_entretiens_socle.sql`)
+- Active `enable row level security` et `revoke all` sur toutes les nouvelles tables (même convention que les migrations précédentes), et utilise `IF NOT EXISTS` / `ON CONFLICT DO NOTHING` pour rester rejouable.
+- Crée les 8 tables suivantes liées à `public.collaborateurs(id_collaborateur)` :
+  1. `entretiens_parametres` (singleton `id = 1`) : `echelle_max` (défaut `5`), `mapping_sur_10` (`boolean default true`), `libelles_notes_json` (1 à 5), `libelles_eval_globale_json` (5 niveaux : *Insuffisant, À améliorer, Atteint, Dépasse les attentes, Exceptionnel*), `seuils_9box_json` (performance 1–5 → Faible/Moyen/Élevé, potentiel 1–3), `delai_parcours_initial_mois` (`12`), `delai_parcours_periodique_ans` (`4`), `delai_etat_lieux_ans` (`8`), `updated_at`.
+  2. `entretiens_competences_ref` : `id`, `code` (unique), `libelle`, `famille`, `actif` (`boolean default true`), `created_at`.
+  3. `entretiens_campagnes` : `id`, `nom`, `type_campagne` (`'ANNUEL' | 'PARCOURS_PRO' | 'MI_ANNEE'`), `date_debut`, `date_cloture`, `population_type` (`'TOUS' | 'SERVICE' | 'CONTRAT'`), `population_valeur` (nullable), `statut` (`'BROUILLON' | 'OUVERTE' | 'CLOTUREE'`), `id_createur`, `created_at`.
+  4. `entretiens_dossiers` : `id`, `id_campagne`, `id_collaborateur`, `id_manager_evaluateur` (nullable), `statut` (`'BROUILLON' | 'EN_COURS' | 'SOUMIS' | 'SIGNE'`), `bilan_manager`, `bilan_collaborateur`, `souhaits_mobilite`, `souhaits_formation`, `souhaits_evolution`, `note_globale` (1–5 nullable), `commentaire_collaborateur`, `vu_collaborateur_le`, `finalise_manager_le`, `updated_at`, contrainte unique `(id_campagne, id_collaborateur)`.
+  5. `entretiens_notes_competences` : `id`, `id_entretien`, `id_competence`, `note_brute` (1–5), `echelle_ref` (défaut `5`), `note_sur_10` (normalisée : `note_brute * 2` quand `echelle_ref = 5`, pour compatibilité future avec Formation/Recrutement), `commentaire`, contrainte unique `(id_entretien, id_competence)`.
+  6. `entretiens_objectifs` : `id`, `id_entretien`, `intitule`, `indicateur`, `echeance`, `poids_pct` (numeric), `statut` (`'NON_DEMARRE' | 'EN_COURS' | 'ATTEINT' | 'NON_ATTEINT'`), `commentaire`, `updated_at`.
+  7. `entretiens_objectifs_suivi` : `id`, `id_objectif`, `id_auteur`, `statut`, `commentaire`, `created_at`.
+  8. `entretiens_potentiels` : `id`, `id_collaborateur` (unique), `potentiel` (check 1 à 3), `motif`, `id_rh`, `updated_at`.
+- **Jeu de données de démo (seed idempotent)** :
+  - Quelques compétences de base dans `entretiens_competences_ref` réparties par famille.
+  - 3 campagnes clôturées historiques + dossiers `SIGNE` pour 2 salariés du service `VENTES` (pour préparer la comparaison historique du Lot 3).
+  - Potentiels (1 à 3) pré-remplis dans `entretiens_potentiels` pour les salariés actifs du service `VENTES`.
+
+---
+
+### 2. Nouvel onglet `Paramétrage > Entretiens & Performance` (`RH_ADMIN` uniquement)
+- Ajoute l'onglet **`Entretiens & Performance`** (`?onglet=entretiens`) dans `src/modules/parametrage/`, sans renommer ni modifier les onglets existants (`Entreprise`, `GTA`, `Administration du personnel`, `Cybersécurité`, `Historique`).
+- Permet à `RH_ADMIN` de gérer :
+  1. Le référentiel `entretiens_competences_ref` (ajout, renommage, famille, activation/désactivation sans suppression physique).
+  2. Les libellés de l'échelle 1–5 et de l'évaluation globale, ainsi que le flag `mapping_sur_10`.
+  3. Les seuils de la matrice **9-box**.
+  4. Les délais légaux de l'**entretien de parcours professionnel** (1 an / 4 ans / 8 ans — C. trav., art. L6315-1, loi n° 2025-989 du 24/10/2025).
+- Trace chaque modification dans `parametrage_historique` si le helper existe déjà dans `src/modules/parametrage/`.
+
+---
+
+### 3. Module `src/modules/entretiens/` — Lot 1 (Navigation & Campagnes 8.1)
+- Déclare l'entrée `Entretiens & Performance` (`/entretiens`) dans `src/core/navigation/menu.ts`.
+- Utilise `OngletsHorizontaux` avec affichage filtré par rôle **côté serveur** :
+  - `COLLABORATEUR` : `Mes entretiens` *(placeholder propre prêt pour Lot 2)*
+  - `MANAGER` : `Mes entretiens` + `Mon équipe` *(liste des entretiens de ses subordonnés directs `id_manager`)*
+  - `RH_ADMIN` : `Mes entretiens` + `Mon équipe` + `Campagnes` *(actif par défaut pour RH_ADMIN)*
+- **Écran `Campagnes` (`RH_ADMIN` uniquement)** :
+  - Création d'une campagne : nom (ex. *Entretien annuel 2027*), type (`ANNUEL` / `PARCOURS_PRO` / `MI_ANNEE`), dates début/clôture, population cible (`TOUS` / par `code_service` / par `type_contrat`).
+  - **Génération automatique** (dans `enTransaction()`) d'un dossier `entretiens_dossiers` au statut `BROUILLON` par salarié actif de la population cible, avec son `id_manager` comme évaluateur.
+  - **Signalement parcours pro** (si `type_campagne = 'PARCOURS_PRO'`) : badge visuel sur les salariés dont l'entretien est dû (1re année d'embauche ou dernier entretien `PARCOURS_PRO` > 4 ans).
+  - **Tableau de suivi** : `% complété`, nombre par statut (`BROUILLON` / `EN_COURS` / `SOUMIS` / `SIGNE`), liste des retardataires.
+  - **Bouton « Relancer »** : envoie une alerte via `creerAlerte()` (`niveau: "ORANGE"`, lien vers `/entretiens`) au manager évaluateur concerné.
+
+---
+
+### 4. Sécurité & Vérifications finales
+- Vérifie le rôle (`exigerUtilisateur()`) **côté serveur** sur chaque page et chaque Server Action (aucun accès aux campagnes ni à `Paramétrage` pour un `COLLABORATEUR` ou `MANAGER`).
+- **Ne développe pas encore** le formulaire 5 sections, le workflow de signature, l'export PDF ni la matrice 9-box *(Lots 2 et 3)*.
+- Exécute : `npm run db:migrate` (ou applique uniquement `0043` si le rejeu complet échoue), `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** migration `0043_entretiens_socle.sql` (8 tables, démo, colonne `rubrique` du journal), module `src/modules/entretiens/` (campagnes, suivi, relance, « Mon équipe »), route `/entretiens` et entrée de menu.
+Paramétrage : onglet « Entretiens & Performance » (compétences, échelles, seuils 9-box, délais légaux), journalisé dans l'Historique.
+
+
+## 123. 2026-12-19 — Entretiens & Performance : Lot 2 (formulaire, signature, PDF, clôture)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `jspdf` et `jspdf-autotable` déjà installés, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 2** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `src/app/(app)/entretiens/` *(incluant la nouvelle route dynamique d'un dossier, ex. `/entretiens/[id]`)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/`
+  - Tout fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `navigation`, `outils`)
+  - Les migrations `0001` à `0043` *(aucune nouvelle migration nécessaire sauf blocage réel : le schéma `0043` couvre déjà le Lot 2)*
+  - `package.json` / `package-lock.json` *(réutilise `jspdf` et `jspdf-autotable` déjà présents)*
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Ouverture des dossiers & liste `Mes entretiens`
+- **Onglet `Mes entretiens` (tous les rôles)** : remplace le placeholder par la vraie liste des dossiers `entretiens_dossiers` du collaborateur connecté (campagne, type, date de clôture, évaluateur, statut), avec bouton d'ouverture vers `/entretiens/[id]`.
+- **Onglet `Mon équipe` (managers & évaluateurs)** : chaque ligne devient cliquable pour ouvrir `/entretiens/[id]`.
+- **Contrôle d'accès serveur strict sur `/entretiens/[id]`** :
+  - Autorisé uniquement au **collaborateur concerné**, à son **évaluateur (`id_manager_evaluateur`)** ou à **`RH_ADMIN`**.
+  - Tout autre utilisateur est redirigé vers `/entretiens` (ou refus 403 propre).
+
+---
+
+### 2. Formulaire d'entretien en 5 sections (`/entretiens/[id]`)
+Un manager doit pouvoir compléter l'intégralité de l'entretien **sans quitter la page**.
+
+| Section | Contenu | Éditable par |
+|---|---|---|
+| **1 — Bilan de l'année** | Texte libre manager (`bilan_manager`) + texte libre collaborateur (`bilan_collaborateur`) | Chacun son champ |
+| **2 — Compétences** | Liste des compétences actives de `entretiens_competences_ref` : note **1 à 5** (avec les libellés issus de `entretiens_parametres`) + commentaire | Manager uniquement |
+| **3 — Objectifs N+1** | **3 à 5 objectifs** : intitulé, indicateur, échéance, **poids en %** (somme affichée en temps réel, **contrôle strict `= 100 %`** avant soumission) | Manager uniquement |
+| **4 — Souhaits d'évolution** | Mobilité interne, formation souhaitée, évolution de poste | Collaborateur uniquement |
+| **5 — Évaluation globale** | Note **1 à 5** (libellés issus de `entretiens_parametres` : *Insuffisant* → *Exceptionnel*) | Manager uniquement |
+
+- Enregistrement en base dans `entretiens_dossiers`, `entretiens_notes_competences` (en recalculant automatiquement `note_sur_10` si `mapping_sur_10 = true`) et `entretiens_objectifs`.
+- Passage automatique de `BROUILLON` → `EN_COURS` dès la première sauvegarde.
+
+---
+
+### 3. Workflow de validation & signature (8.3)
+- **Soumission par le manager** :
+  - Bloque la soumission côté client **et** côté serveur si :
+    - Moins de 3 ou plus de 5 objectifs,
+    - La **somme des poids des objectifs ≠ 100 %**,
+    - L'évaluation globale ou le bilan manager est vide.
+  - Passe le dossier à `SOUMIS` et envoie une alerte via `creerAlerte()` (niveau `ORANGE`, origine `ADP`, lien `/entretiens/[id]`) au collaborateur.
+- **Complément & validation par le collaborateur** :
+  - Le collaborateur ne peut **jamais** modifier les notes, objectifs, bilan manager ni évaluation globale (contrôlé côté serveur !).
+  - Il complète son bilan (section 1), ses souhaits d'évolution (section 4) et son `commentaire_collaborateur`, puis clique sur **« Vu et pris connaissance »** (`vu_collaborateur_le = now()`).
+- **Finalisation par le manager** :
+  - Bouton **« Finaliser »** (`finalise_manager_le = now()`).
+- **Verrouillage définitif `SIGNE`** :
+  - Dès que `vu_collaborateur_le` **et** `finalise_manager_le` sont tous les deux renseignés, le dossier passe automatiquement en statut **`SIGNE`**, devient **strictement non modifiable** (UI en lecture seule + refus serveur sur toute mutation), et déclenche une alerte `VERT` via `creerAlerte()` aux deux parties.
+
+---
+
+### 4. Export PDF officiel & clôture de campagne
+- **Export PDF officiel** (bouton disponible sur tout dossier `SIGNE`, avec `jspdf` + `jspdf-autotable`) :
+  - Mise en page propre et signable (en-tête Leonida, infos campagne / collaborateur / évaluateur / dates, les 5 sections complètes avec notes sur 5 et tableau des objectifs totalisant 100 %, bloc de double validation avec dates/heures exactes et mention « Signé électroniquement »).
+- **Bouton « Clôturer la campagne »** (`RH_ADMIN` uniquement, sur l'onglet `Campagnes`) :
+  - Permet de passer une campagne `OUVERTE` au statut `CLOTUREE` (avec confirmation).
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** page `/entretiens/[id]` (5 sections, accès et saisie par rôle revérifiés côté serveur), soumission, double validation, verrouillage `SIGNE` et alertes ; listes « Mes entretiens » et « Mon équipe » reliées aux dossiers.
+PDF officiel des dossiers signés et clôture d'une campagne par RH_ADMIN. Uniquement `src/modules/entretiens/` et `src/app/(app)/entretiens/`, sans migration.
+
+## 124. 2026-12-19 — Entretiens & Performance : Lot 3 (suivi des objectifs, évolution, 9-box, évaluateurs)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `OngletsHorizontaux` de `@/core/navigation/`, helpers de `@/core/outils`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 3** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `src/app/(app)/entretiens/`
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/`
+  - Tout fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `navigation`, `outils`)
+  - Les migrations `0001` à `0043` *(aucune nouvelle migration nécessaire : `entretiens_objectifs_suivi`, `entretiens_potentiels` et les 3 campagnes historiques de démo sont déjà en place dans la `0043`)*
+  - `package.json` / `package-lock.json`
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Suivi des objectifs en cours d'année (`entretiens_objectifs_suivi`)
+- Sur un dossier `SIGNE` (`/entretiens/[id]`), les sections 1 à 5 restent **strictement verrouillées**, mais la section **3 — Objectifs N+1** propose un panneau de suivi continu :
+  - Ajout d'un point d'avancement sur un objectif : choix du statut (`NON_DEMARRE` / `EN_COURS` / `ATTEINT` / `NON_ATTEINT`) + commentaire horodaté dans `entretiens_objectifs_suivi`, avec mise à jour du statut courant sur `entretiens_objectifs`.
+  - **Droits serveur** : réservé au **collaborateur concerné**, à son **évaluateur (`id_manager_evaluateur`)** ou à **`RH_ADMIN`**.
+  - Affichage de l'historique chronologique des points de suivi sous chaque objectif.
+
+---
+
+### 2. Comparaison historique multi-années (dans `/entretiens/[id]` et/ou vue dédiée)
+- Pour le collaborateur d'un dossier, affiche un bloc **« Évolution & historique »** comparant ses entretiens `SIGNE` précédents (les 3 campagnes historiques de démo `2023`, `2024`, `2025` pour les salariés concernés du service `Ventes`, plus `2027` une fois signé) :
+  - **Tableau / courbe lisible** de la `note_globale` sur 5 (avec indication `/10` si `mapping_sur_10 = true`) année par année.
+  - **Évolution par compétence** : note de chaque compétence sur les dernières campagnes clôturées, avec indicateur visuel de tendance (`↗`, `→`, `↘`).
+  - **Rappel des objectifs** de la dernière campagne signée et leur statut final.
+- **Droits serveur** : visible uniquement par les personnes autorisées à ouvrir le dossier du collaborateur (collaborateur lui-même, son évaluateur ou `RH_ADMIN`).
+
+---
+
+### 3. Matrice 9-box & gestion des potentiels (`RH_ADMIN` uniquement)
+- Ajoute un onglet **`9-box & Talents`** dans `AccueilEntretiens` (`?onglet=9box`), **visible et accessible uniquement par `RH_ADMIN`** (refus serveur strict pour `MANAGER` et `COLLABORATEUR`).
+- **Grille 3 × 3 interactive (Performance × Potentiel)** :
+  - Axe horizontal **Performance** (Faible / Moyen / Élevé) calculé dynamiquement à partir de la **dernière `note_globale` signée** du collaborateur et des seuils configurés dans `entretiens_parametres.seuils_9box_json`.
+  - Axe vertical **Potentiel** (1 Faible / 2 Moyen / 3 Élevé) lu depuis `entretiens_potentiels`.
+  - Filtres par **service** (`code_service`) et par **campagne** (ou « dernière note signée »).
+  - Chaque case affiche le compteur de salariés et les badges cliquables ; un salarié sans note signée ou sans potentiel est listé à part dans une section **« À positionner »**.
+- **Édition du potentiel (`RH_ADMIN` uniquement)** :
+  - Clic sur un collaborateur → panneau latéral ou modale pour définir/modifier `potentiel` (`1` à `3`) et `motif` (enregistré dans `entretiens_potentiels` avec `id_rh` et `updated_at`), avec mise à jour immédiate de la grille 9-box.
+
+---
+
+### 4. Bonus ciblé : désignation d'évaluateur pour les dossiers orphelins (`RH_ADMIN` uniquement)
+- Dans l'onglet **`Campagnes`**, pour tout dossier dont `id_manager_evaluateur` est `NULL` (ex. collaborateur sans manager comme `1094`) ou dont le manager est inactif, affiche un sélecteur simple permettant à `RH_ADMIN` d'assigner un évaluateur actif sur ce dossier (contrôle serveur `RH_ADMIN` uniquement, refusé si le dossier est `SIGNE` ou la campagne `CLOTUREE`).
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste les droits serveur et les mutations critiques dans une transaction annulée (suivi objectif, refus hors rôle, refus 9-box pour non-RH, mise à jour potentiel, assignation évaluateur).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** suivi horodaté des objectifs sur un dossier signé (collaborateur, évaluateur, RH_ADMIN), bloc « Évolution & historique » (courbe, notes et tendances par compétence, derniers objectifs), onglet « 9-box & Talents » avec saisie du potentiel (RH_ADMIN).
+Désignation d'un évaluateur pour les dossiers orphelins dans « Campagnes ». Uniquement `src/modules/entretiens/`, sans migration.
+
+## 125. 2026-12-19 — Entretiens & Performance : visite guidée et fiches d'utilisation
+
+````text
+Je souhaite ajouter une visite guidée interactive (mode spotlight étape par étape) sur mon module **Entretiens & Performance** (`src/modules/entretiens/`), exactement sur le même principe et la même charte visuelle que celle déjà présente dans le module GTA (`src/modules/gta/composants/VisiteGuidee.tsx`).
+
+### Périmètre strict
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `docs/FICHES_UTILISATION_ENTRETIENS.md` *(nouveau miroir lisible)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/` *(lecture seule uniquement, pour s'inspirer de `VisiteGuidee.tsx`)*
+  - Tout autre module (`administration-personnel`, `recrutement`, `communication`, `vue-globale`, `parametrage`)
+  - `src/core/`, les migrations `0001` à `0043`, `package.json` / `package-lock.json`, `.env.local`
+- **Aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+### Consignes
+1. **Composant `VisiteGuidee.tsx` dans `src/modules/entretiens/composants/`** : inspire-toi uniquement du fonctionnement et du design de celui de GTA : overlay semi-transparent, mise en surbrillance de l'élément réel via des attributs `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons `Précédent` / `Suivant` / `Passer`, navigation clavier `←`, `→`, `Échap`, compatible mode clair et sombre.
+2. **Base de connaissances prête pour le futur chatbot** : crée un fichier typé `src/modules/entretiens/donnees/fichesUtilisation.ts` décrivant le rôle du module, de chaque onglet (`Mes entretiens`, `Mon équipe`, `Campagnes`, `9-box & Talents`) ainsi que de la page dossier `/entretiens/[id]` (formulaire 5 sections, workflow de signature, suivi des objectifs, évolution & historique, export PDF), les actions possibles et les étapes clés — et alimente les textes de la visite guidée depuis ce fichier. Génère aussi son miroir lisible dans `docs/FICHES_UTILISATION_ENTRETIENS.md`.
+3. **Adaptation au profil** : filtre dynamiquement les étapes de la visite selon le rôle de l'utilisateur connecté (`COLLABORATEUR`, `MANAGER` / salarié encadrant, `RH_ADMIN`) pour ne montrer que les zones auxquelles il a réellement accès (sans jamais cibler un onglet absent du DOM).
+4. **Intégration UI** : ajoute un bouton discret **`? Visite guidée`** en haut de la page principale `Entretiens & Performance` (`AccueilEntretiens`) pour lancer la visite à tout moment. Ajoute les attributs `data-tour="..."` nécessaires dans les composants existants du module.
+5. **Vérifications finales** : exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`, puis fais un résumé concis des fichiers créés/modifiés sans commiter ni pousser.
+````
+
+**Résumé :** bouton « Visite guidée » sur l'accueil des entretiens, visite pas à pas filtrée selon les onglets du profil, et repères `data-tour` dans les composants du module.
+Textes issus de `donnees/fichesUtilisation.ts` (base du futur chatbot), avec son miroir `docs/FICHES_UTILISATION_ENTRETIENS.md`.
+
+## 126. 2026-12-19 — Entretiens & Performance : jeu de démonstration de l'équipe Informatique
+
+````text
+Génère un jeu de données de démonstration idempotent pour le module **Entretiens & Performance**, afin de peupler la matrice **9-box & Talents** et l'historique de tendances sur toute l'équipe **Informatique** (vérifie d'abord le `code_service` exact en base).
+
+### Contraintes strictes
+- **Ne modifie aucune migration existante (`0001` à `0043`)** et ne touche à aucun autre module que `src/modules/entretiens/` si besoin.
+- Crée un script SQL de démo séparé et rejouable (ex. `supabase/seeds/entretiens_demo_equipe_it.sql`, sans créer de migration numérotée `0044+` pour éviter toute collision).
+- Utilise uniquement les **collaborateurs actifs réellement présents** dans ce service en base, avec leurs managers réels comme évaluateurs.
+- **Aucun** `git commit`, **aucun** `git push`.
+
+### Contenu à générer (contexte entreprise agroalimentaire)
+1. **Campagne clôturée de démo** (ex. *Entretien annuel 2026 — démo IT*, statut `CLOTUREE`) avec dossiers `SIGNE` pour tous les salariés actifs du service ciblé, plus **une campagne `2025`** pour 2 ou 3 d'entre eux afin d'illustrer la courbe et les flèches de tendance (`↗`, `→`, `↘`).
+2. **Répartition réaliste dans la matrice 9-box** (avec notes globales variées de `1` à `5` et potentiels `1` à `3` dans `entretiens_potentiels`, chacun avec un `motif` RH crédible) : couvre un maximum des 9 cases (*Talent clé*, *Expert reconnu*, *Très performant*, *Fort potentiel*, *Contributeur solide*, *Contributeur fiable*, *Potentiel à révéler*, *Performance à redresser*, *À accompagner*).
+3. **Notes de compétences** (`note_brute` 1–5 + `note_sur_10` = `note_brute * 2`) et **objectifs** (3 à 4 objectifs totalisant exactement `100 %`, avec quelques points dans `entretiens_objectifs_suivi`) ancrés dans l'**IT agroalimentaire** : ERP & traçabilité des lots, EDI grande distribution, cybersécurité industrielle (OT), capteurs chaîne du froid / IoT, support usine, conformité qualité (IFS/BRC).
+4. **Exécute le script en base** (sans casser les données déjà créées sur `Ventes`), vérifie les compteurs de la 9-box via une requête SQL de lecture, et fais-moi un récapitulatif court des profils placés dans chaque case.
+````
+
+**Résumé :** script rejouable `supabase/seeds/entretiens_demo_equipe_it.sql` (hors migrations), exécuté en base : 14 entretiens signés 2026 et 3 de 2025, notes, objectifs, suivis et potentiels du service IT.
+Les 9 cases de la matrice sont occupées ; aucune donnée d'un autre service ni aucun fichier de module n'est modifié.
+
+## 127. 2026-12-19 — Entretiens & Performance : correctifs visuels de la visite guidée
+
+````text
+Corrige 3 petits défauts visuels observés en recette vidéo sur la visite guidée de `Entretiens & Performance` (`src/modules/entretiens/composants/VisiteGuidee.tsx`).
+
+### Périmètre strict
+- **Fichier AUTORISÉ uniquement :** `src/modules/entretiens/composants/VisiteGuidee.tsx` *(et `HISTORIQUE_PROMPTS.md` pour la trace)*
+- Ne modifie aucun autre module, ni `src/core/`, ni les migrations, ni la base. Aucun `git commit`, aucun `git push`.
+
+### Correctifs demandés
+1. **Compteur `Étape X / N` stable** : ne fais pas varier `N` brutalement (`11` → `12` → `10`) au fil des transitions d'onglet. Calcule la liste effective des étapes une fois pour le rôle (ou n'incrémente/affiche que les étapes réellement présentes dans la navigation, sans recalcul intempestif pendant le rendu d'un autre onglet).
+2. **Transition propre entre onglets** : quand une étape cible un élément situé sur un autre onglet (ex. *« Créer une campagne »* depuis `Mon équipe`), attends que le changement d'onglet soit effectif et que l'élément `[data-tour="..."]` soit monté dans le DOM avant d'afficher la carte de l'étape suivante (plus de bulle affichée sur l'ancien onglet).
+3. **Garde-fou viewport sur la carte flottante** : borne toujours la position verticale (`top`) et horizontale (`left`) de la carte avec une marge de sécurité (ex. `16px` de tous les bords), même quand le bloc spotlighté est très haut (cas de l'étape *« Relancer et assigner »*).
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Mets à jour `HISTORIQUE_PROMPTS.md` et fais un résumé court des ajustements.
+````
+
+**Résumé :** étapes présentes relevées sur tous les onglets au lancement (total « Étape X / N » fixe), carte affichée seulement une fois l'onglet ouvert et le bloc monté.
+Carte toujours entière dans la fenêtre, à 16 px des bords. Seul `src/modules/entretiens/composants/VisiteGuidee.tsx` est modifié.
+
+
+## 128. 2026-12-19 — Commit et push du module Entretiens & Performance
+
+````text
+git commit -m "feat(entretiens): module Entretiens & Performance (lots 1-3, PDF, 9-box, visite guidée)"
+git push
+````
+
+**Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 122 à 128.
+Aucun fichier de code modifié.

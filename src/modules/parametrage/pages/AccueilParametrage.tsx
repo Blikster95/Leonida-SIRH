@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Cybersecurite } from "../composants/Cybersecurite";
 import { Entreprise } from "../composants/Entreprise";
+import { Entretiens } from "../composants/Entretiens";
 import { Gta } from "../composants/Gta";
 import { Historique } from "../composants/Historique";
 import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
@@ -10,15 +11,16 @@ import { exigerRhAdmin } from "../donnees/droits";
 import { lireHistorique } from "../donnees/historique";
 import { lireDonneesAdp, lireEntreprise } from "../donnees/lecture";
 import { SOUS_ONGLETS_ADP, type SousOngletAdp } from "../donnees/typesAdp";
+import { SOUS_ONGLETS_ENTRETIENS, type SousOngletEntretiens } from "../donnees/typesEntretiens";
 import { SOUS_ONGLETS_GTA, type SousOngletGta } from "../donnees/typesGta";
 
 export const metadata: Metadata = { title: "Paramétrage" };
 
 /**
  * Accueil du module Paramétrage, réservé aux RH / Admin (tout autre profil est renvoyé vers `/accueil`).
- * 5 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
+ * 6 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
  * `&annee=` pour les jours fériés), `?onglet=organisation` (Administration du personnel, sous-onglet `&sous=` :
- * services par défaut), `?onglet=cybersecurite` (à venir) et `?onglet=historique` (journal, filtres `&section=`,
+ * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=cybersecurite` (à venir) et `?onglet=historique` (journal, filtres `&section=`,
  * `&q=`, `&page=`). L'ancienne adresse `?onglet=cycles` redirige vers l'onglet GTA.
  */
 export default async function AccueilParametrage({ searchParams }: { searchParams: Promise<{ onglet?: string; sous?: string; annee?: string; section?: string; q?: string; page?: string }> }) {
@@ -27,6 +29,7 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
   if (demande === "cycles") redirect("/parametrage?onglet=gta&sous=cycles");
   const sousGta: SousOngletGta = SOUS_ONGLETS_GTA.find((o) => o.cle === sousDemande)?.cle ?? "cycles";
   const sous: SousOngletAdp = SOUS_ONGLETS_ADP.find((o) => o.cle === sousDemande)?.cle ?? "services";
+  const sousEntretiens: SousOngletEntretiens = SOUS_ONGLETS_ENTRETIENS.find((o) => o.cle === sousDemande)?.cle ?? "competences";
   const onglet: CleOnglet = ONGLETS.find((o) => o.cle === demande)?.cle ?? "entreprise";
 
   return (
@@ -38,6 +41,7 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
         {onglet === "entreprise" && <OngletEntreprise />}
         {onglet === "gta" && <Gta sous={sousGta} annee={annee} />}
         {onglet === "organisation" && <Organisation sous={sous} donnees={await lireDonneesAdp()} />}
+        {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
         {onglet === "cybersecurite" && <Cybersecurite />}
         {onglet === "historique" && <Historique donnees={await lireHistorique({ section, q, page })} section={section} q={q.slice(0, 100)} />}
       </div>
