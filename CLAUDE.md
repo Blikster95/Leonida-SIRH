@@ -108,7 +108,10 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Écrire : `import { logSecurityEvent } from "@/core/securite"` (côté serveur uniquement), jamais d'`insert` direct.
   Ne jamais y passer de mot de passe, NIR ou IBAN ; le masquage automatique n'est qu'une seconde barrière.
 - Lire : `RH_ADMIN` seulement, sous le rôle SQL `securite_lecteur` (la RLS n'arrête pas le rôle du serveur, voir la migration).
-- Nouvelle action : l'ajouter dans `types.ts` et dans la contrainte SQL, par une nouvelle migration.
+  Utiliser `lireJournal` (`@/core/securite`), avec l'identifiant du VRAI compte. Écran et export CSV : `src/modules/parametrage/`
+  (`droitsSecurite.ts` : vrai compte ET compte simulé `RH_ADMIN`).
+- Nouvelle action : l'ajouter dans `types.ts` (avec son libellé) et dans la contrainte SQL, par une nouvelle migration. La migration 0045
+  repose cette contrainte à chaque rejeu : y ajouter aussi la nouvelle action.
 - Utilisateur connecté : écrire avec `journaliserAction` (`@/core/auth/session`), qui remplit toujours le vrai compte (`actor_user_id`)
   et le compte simulé (`effective_user_id`).
 

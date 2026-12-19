@@ -42,7 +42,8 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 - **Blocage** : 15 minutes après 5 échecs consécutifs.
 - **Session** : fermée après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
 - **Double authentification** (`RH_ADMIN`, facultative) : table `comptes_2fa` et contrôle du code à la connexion en place
-  (`src/core/auth/doubleAuth.ts`) ; l'écran d'activation reste à créer.
+  (`src/core/auth/doubleAuth.ts`), activation dans Paramétrage > Cybersécurité. Aucun code de secours : si le téléphone est perdu, supprimer
+  la ligne du compte dans `comptes_2fa`. Ne pas l'activer sur le compte 1012, que `npm run test:securite` connecte par mot de passe.
 - **Mode proxy** : un `RH_ADMIN` peut tester un autre compte depuis le menu de son profil. Tout est tracé à son nom dans
   `security_audit_logs`.
 - **Migration requise** : `0045_securite_sessions_proxy_2fa.sql`, à appliquer avant de déployer ce code.
@@ -55,6 +56,15 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
   `RH_ADMIN`), qui inscrit `SENSITIVE_FIELD_REVEAL` au journal d'audit ; la valeur est remasquée après 15 secondes.
 - **Migration requise** : `0046_adp_chiffrement_nir_iban.sql`, à appliquer avant d'enregistrer un NIR ou un IBAN avec ce code.
 - **En-têtes** : déclarés dans `next.config.ts` ; `Strict-Transport-Security` est ajouté par Vercel.
+
+## Onglet Cybersécurité (`/parametrage?onglet=cybersecurite`)
+
+Réservé au vrai compte `RH_ADMIN`. En mode proxy, il disparaît si le compte simulé n'est pas `RH_ADMIN`.
+
+- **Synthèse** : état réel des contrôles (constantes du code, variables du serveur, base) et en-têtes HTTP mesurés par le navigateur.
+- **Journal d'audit** : `security_audit_logs`, lu sous le rôle SQL `securite_lecteur`, filtré par événement, utilisateur et dates (heure de Paris).
+- **Export CSV** : `POST /api/parametrage/journal-audit`, 50 000 événements au plus, inscrit au journal (`EXPORT_AUDIT_CSV`).
+- **Double authentification** : activation et désactivation de son propre compte, hors mode proxy. Migration requise : `0047_securite_actions_2fa.sql`.
 
 ## Droits d'accès
 

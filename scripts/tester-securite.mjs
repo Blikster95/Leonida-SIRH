@@ -259,6 +259,30 @@ try {
       && h("content-security-policy").includes("frame-ancestors 'none'") && ["camera=()", "microphone=()", "geolocation=()"].every((p) => h("permissions-policy").includes(p)), JSON.stringify([...r.headers]));
   }
 
+  // 5 bis 3. Onglet Cybersécurité : journal, export et 2FA réservés aux RH_ADMIN
+  const CYBER = "/parametrage?onglet=cybersecurite&sous=";
+  const exporter = (j, filtres = {}) => appel("/api/parametrage/journal-audit", j, { method: "POST", body: JSON.stringify(filtres), headers: { "Content-Type": "application/json" } });
+  verif("export anonyme refusé", (await exporter(null)).status === 401);
+  for (const u of testeurs.filter((g) => g.role !== "RH_ADMIN")) {
+    const j = await jeton(u);
+    const page = await appel(CYBER + "journal", j);
+    verif(`journal refusé ${u.id}`, page.status === 307 && !(await page.text()).includes("Échec de connexion"), page.status);
+    verif(`export refusé ${u.id}`, (await exporter(j)).status === 403);
+  }
+  const jCyber = await jeton(rh);
+  for (const [sous, contient] of [["synthese", "Verrouillage des comptes"], ["journal", "Échec de connexion"], ["double-auth", "usage unique"]]) {
+    const r = await appel(CYBER + sous, jCyber);
+    const t = await r.text();
+    verif(`onglet ${sous}`, r.status === 200 && t.includes(contient), r.status);
+    verif(`aucun secret ${sous}`, [process.env.ENCRYPTION_KEY, process.env.SESSION_SECRET, mdp].every((s) => !s || !t.includes(s)));
+  }
+  const csv = await exporter(jCyber, { action: "LOGIN_FAILED", utilisateur: "1044" });
+  const lignesCsv = (await csv.text()).trim().split("\r\n");
+  verif("export CSV filtré", csv.status === 200 && lignesCsv.length > 1 && lignesCsv.slice(1).every((l) => l.includes('"LOGIN_FAILED"') && l.includes('"1044"')), `${csv.status} ${lignesCsv.length}`);
+  const { rows: [tr] } = await db.query("select metadata from security_audit_logs where action = 'EXPORT_AUDIT_CSV' and actor_user_id = 1012 and user_agent = $1 order by id desc limit 1", [AGENT]);
+  verif("export journalisé", tr?.metadata.lignes === lignesCsv.length - 1, JSON.stringify(tr));
+  for (const nom of ["preparer2fa", "activer2fa", "desactiver2fa"]) verif(`action ${nom} présente`, !!idAction(nom));
+
   // 5 ter. Mode proxy : réservé au vrai RH_ADMIN, lié à sa session, entièrement journalisé
   const action = (nom, j, args) => appel("/accueil", j, { method: "POST", body: JSON.stringify(args), headers: { "Next-Action": idAction(nom), "Content-Type": "text/plain;charset=UTF-8", origin: B, referer: `${B}/accueil` } });
   const simulations = async (id) => (await db.query("select id_cible from securite_simulations where id_acteur = $1 and fin_le is null", [id])).rows.map((x) => x.id_cible);
@@ -277,6 +301,9 @@ try {
   const simule = await (await appel("/accueil", jRh)).text();
   verif("bandeau proxy", simule.includes("Mode Proxy") && simule.includes("Quitter"));
   verif("droits du compte simulé", (await appel("/administration/annuaire", jRh)).status === 307);
+  // Le journal suit le compte simulé : invisible pendant le test d'un collaborateur, même pour le vrai RH_ADMIN.
+  verif("proxy collaborateur : onglet Cybersécurité refusé", (await appel(CYBER + "journal", jRh)).status === 307);
+  verif("proxy collaborateur : export refusé", (await exporter(jRh)).status === 403);
   verif("autre session non simulée", !(await (await appel("/accueil", jRhAutre)).text()).includes("connecté en tant que"));
   const salaireSimule = (await (await action("revelerSalaire", jRh, [1043])).text()).match(/^1:([\d.]+)\s*$/m);
   verif("proxy : salaire d'un tiers refusé", !salaireSimule, salaireSimule?.[0]);

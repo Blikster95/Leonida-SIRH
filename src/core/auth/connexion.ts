@@ -8,6 +8,9 @@ import { PRESENT, type Role } from "./session";
 
 type Compte = Pick<Jeton, "id" | "version">;
 const DOMAINE = "@leonida.fr";
+/** Blocage d'un compte : échecs consécutifs tolérés, puis durée en minutes. */
+export const ECHECS_MAX = 5;
+export const BLOCAGE_MINUTES = 15;
 
 /** « prenom.nom » ou adresse complète, sans casse : le domaine est complété ici, jamais par le navigateur. */
 function normaliserIdentifiant(saisie: string) {
@@ -41,8 +44,8 @@ async function controler(email: string, motDePasse: string) {
   const { rows } = await db().query<{ id: number; code_hash: string; version_session: number; verrouille: boolean; double_auth: boolean }>(
     `update public.comptes_acces a
         set echecs = case when a.bloque_jusqua is null then a.echecs + 1 else 1 end,
-            bloque_jusqua = case when a.bloque_jusqua is null and a.echecs + 1 >= 5
-                                 then now() + interval '15 minutes' end
+            bloque_jusqua = case when a.bloque_jusqua is null and a.echecs + 1 >= ${ECHECS_MAX}
+                                 then now() + interval '${BLOCAGE_MINUTES} minutes' end
        from public.collaborateurs c
       where c.id_collaborateur = a.id_collaborateur
         and lower(c.email) = $1::text
@@ -70,7 +73,7 @@ async function journaliserEchec(email: string, motif: string, verrouille: boolea
   const cause = !c ? "compte_inconnu" : !c.present ? "salarie_sorti" : c.bloque && !verrouille ? "compte_bloque" : motif;
   const ressource = { type: "compte", id: c?.id };
   await logSecurityEvent({ action: "LOGIN_FAILED", acteur: null, ressource, metadata: { motif: cause } });
-  if (verrouille) await logSecurityEvent({ action: "ACCOUNT_LOCKED", acteur: null, ressource, metadata: { echecs: 5, minutes: 15 } });
+  if (verrouille) await logSecurityEvent({ action: "ACCOUNT_LOCKED", acteur: null, ressource, metadata: { echecs: ECHECS_MAX, minutes: BLOCAGE_MINUTES } });
 }
 
 /** null : refus, sans en donner la raison à l'appelant (anti-énumération) ; elle n'est que dans le journal d'audit. */
@@ -105,6 +108,22 @@ export async function authentifier(
     metadata: { double_auth: compte.double_auth },
   });
   return { compte: { id: compte.id, version: compte.version_session } };
+}
+
+/**
+ * Redemande le mot de passe (et le code 2FA si `code` n'est pas null) d'un compte déjà connecté, avant une opération sensible.
+ * Mêmes 5 essais que la connexion : un mot de passe juste avec un code faux compte aussi comme un échec.
+ */
+export async function confirmerIdentite(id: number, motDePasse: string, code: string | null): Promise<boolean> {
+  const { rows } = await db().query<{ email: string }>("select lower(email) as email from public.collaborateurs where id_collaborateur = $1", [id]);
+  if (!rows[0]) return false;
+  const { compte, ok } = await controler(rows[0].email, motDePasse);
+  if (!compte || !ok || (code !== null && !(await verifierCode(id, code)))) {
+    await journaliserEchec(rows[0].email, "gestion_2fa", compte?.verrouille ?? false);
+    return false;
+  }
+  await db().query("update public.comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur = $1", [id]);
+  return true;
 }
 
 /**

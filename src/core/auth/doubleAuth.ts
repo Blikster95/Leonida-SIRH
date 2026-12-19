@@ -1,11 +1,13 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
-import { db } from "@/core/db";
+import type { PoolClient } from "pg";
+import { db, enTransaction } from "@/core/db";
+import { logSecurityEvent } from "@/core/securite";
 
 /**
  * Double authentification par code à usage unique (TOTP, RFC 6238 : SHA-1, 6 chiffres, 30 s), facultative et réservée
- * aux RH_ADMIN. La connexion exige le code dès que `comptes_2fa.active_le` est rempli. L'écran d'activation reste à
- * créer : il appellera `preparerDoubleAuth`, affichera l'URI en QR code, puis `activerDoubleAuth` avec un premier code.
+ * aux RH_ADMIN. La connexion exige le code dès que `comptes_2fa.active_le` est rempli. Écran : Paramétrage > Cybersécurité
+ * (`preparerDoubleAuth`, puis `activerDoubleAuth` avec un premier code).
  * Changer SESSION_SECRET rend les secrets illisibles : les comptes concernés devront réactiver leur 2FA.
  */
 const PERIODE_S = 30;
@@ -50,15 +52,15 @@ function pasDuCode(secret: Buffer, code: string) {
   return [pas, pas - 1, pas + 1].find((p) => timingSafeEqual(Buffer.from(codePour(secret, p)), Buffer.from(code))) ?? null;
 }
 
-async function consommer(id: number, code: string, activation: boolean) {
-  const { rows } = await db().query<{ secret_chiffre: string }>(
+async function consommer(id: number, code: string, activation: boolean, client: Pick<PoolClient, "query"> = db()) {
+  const { rows } = await client.query<{ secret_chiffre: string }>(
     "select secret_chiffre from public.comptes_2fa where id_collaborateur = $1 and (active_le is null) = $2",
     [id, activation],
   );
   const pas = rows[0] && pasDuCode(dechiffrer(rows[0].secret_chiffre), code);
   if (!pas) return false;
   // Une seule requête : deux envois simultanés du même code n'en valident qu'un.
-  const { rowCount } = await db().query(
+  const { rowCount } = await client.query(
     `update public.comptes_2fa set dernier_pas = $2, active_le = coalesce(active_le, now())
       where id_collaborateur = $1 and dernier_pas < $2`,
     [id, pas],
@@ -85,5 +87,23 @@ export async function preparerDoubleAuth(id: number): Promise<string | null> {
   return `otpauth://totp/${encodeURIComponent(`Leonida SIRH:${rows[0].email}`)}?secret=${base32(secret)}&issuer=Leonida%20SIRH`;
 }
 
-/** Active la double authentification si le premier code est juste. */
-export const activerDoubleAuth = (id: number, code: string) => consommer(id, code, true);
+/** Active la double authentification si le premier code est juste. Activation et trace dans la même transaction. */
+export const activerDoubleAuth = (id: number, code: string) =>
+  enTransaction(async (client) => {
+    if (!(await consommer(id, code, true, client))) return false;
+    await logSecurityEvent({ action: "TWO_FACTOR_ENABLED", acteur: id, ressource: { type: "compte", id } }, client);
+    return true;
+  });
+
+/** Supprime le secret et désactive la double authentification. L'appelant a déjà vérifié le mot de passe et un code. */
+export const desactiverDoubleAuth = (id: number) =>
+  enTransaction(async (client) => {
+    const { rowCount } = await client.query("delete from public.comptes_2fa where id_collaborateur = $1 and active_le is not null", [id]);
+    if (rowCount) await logSecurityEvent({ action: "TWO_FACTOR_DISABLED", acteur: id, ressource: { type: "compte", id } }, client);
+  });
+
+/** Date d'activation, ou null si la double authentification n'est pas active. */
+export async function dateActivationDoubleAuth(id: number): Promise<Date | null> {
+  const { rows } = await db().query<{ active_le: Date | null }>("select active_le from public.comptes_2fa where id_collaborateur = $1", [id]);
+  return rows[0]?.active_le ?? null;
+}

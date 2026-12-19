@@ -391,17 +391,21 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
-| Cybersécurité | Rubrique à venir. | RH / Admin |
+| Cybersécurité | Synthèse des contrôles actifs, journal d'audit filtrable et exportable, double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
 ### Actions principales
 
 - Choisir une rubrique, modifier un réglage et l'enregistrer.
 - Retrouver une modification dans « Historique ».
+- Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
+- Activer la double authentification de son compte dans « Cybersécurité ».
 
 ### Règles clés
 
 - Espace réservé aux RH / Admin.
 - Un réglage modifié s'applique à tous les espaces qui l'utilisent.
+- Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
+- En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
 
-**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, journal d'audit, double authentification, 2FA

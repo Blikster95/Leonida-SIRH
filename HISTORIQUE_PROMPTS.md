@@ -3862,3 +3862,46 @@ Arrête-toi dès que c’est fait avant de passer à l’Étape 4.
 
 **Résumé :** migration `0046` appliquée seule sur Supabase, dans une transaction ; contraintes de `numero_secu` et `iban` contrôlées en base.
 Commit de l'Étape 3 sur `feat/cybersecurite`, sans push.
+
+## 143. 2026-12-19 — Ajout de ENCRYPTION_KEY dans .env.local
+
+````text
+Ajoute `ENCRYPTION_KEY` dans `.env.local` avec la commande Node (sans afficher la clé dans ta réponse) si elle n’y est pas déjà, et dis-moi quand c’est bon pour que je redémarre `npm run dev`.
+````
+
+**Résumé :** `ENCRYPTION_KEY` (32 octets en base64) définie dans `.env.local`, fichier ignoré par Git ; clé jamais affichée.
+Aucun fichier de code modifié.
+
+## 144. 2026-12-19 — Cybersécurité, Étape 4 : onglet Cybersécurité et finitions
+
+````text
+Étape 3 validée et commitée (`752bc49`). On passe uniquement à l’**Étape 4 — Onglet Cybersécurité dans `/parametrage` & finitions UI** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 4, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, ADP). Aucune nouvelle dépendance sans mon accord.
+- Vérifie strictement les droits côté serveur (`RH_ADMIN` réel uniquement — y compris en mode proxy, ne pas exposer le journal à un non-`RH_ADMIN`).
+
+**À implémenter :**
+1. **Onglet « Cybersécurité » dans `/parametrage`** (accessible uniquement aux `RH_ADMIN`) :
+   - **Journal d’audit (`security_audit_logs`)** lu via le rôle `securite_lecteur` : tableau paginé avec filtres (type d’action, utilisateur / `actor_user_id`, plage de dates) et affichage clair des événements proxy (`PROXY_START`, `PROXY_STOP`, `PROXY_ACTION`) et révélations (`SENSITIVE_FIELD_REVEAL`).
+   - **Export du journal** (CSV ou JSON côté serveur, réservé `RH_ADMIN`, et journalisé dans `security_audit_logs`).
+   - **Synthèse de posture sécurité** (lectures réelles uniquement, rien de fictif) : état des contrôles actifs (politique mot de passe, verrouillage 5 échecs / 15 min, expiration 30 min / 8 h, chiffrement `ENCRYPTION_KEY` configuré ou non — sans jamais afficher la clé, en-têtes HTTP, `DEMO_LOGIN` bloqué en prod, nombre de comptes avec 2FA activée).
+   - **Écran d’activation 2FA/OTP** pour le compte `RH_ADMIN` connecté (branchement sur le socle `comptes_2fa` déjà créé à l’Étape 2, optionnel).
+2. **Correction CSS mineure (Étape 2)** :
+   - Corrige le léger rognage tout en bas de la barre latérale (*« Déconnexion »*) lorsque le bandeau orange **Mode Proxy** est affiché.
+
+En fin d’étape : lance `tsc`, `lint`, `build` et `npm run test:securite`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant tout commit.
+````
+
+**Résumé :** `src/modules/parametrage/` (synthèse, journal, export CSV, double authentification), lecture du journal dans `src/core/securite/lecture.ts`, route `/api/parametrage/journal-audit`.
+`src/core/auth/` (confirmation d'identité, désactivation 2FA), barre latérale de `CoquilleApplication.tsx`, migration `0047` à appliquer, tests et fiches mis à jour.
+
+## 145. 2026-12-19 — Application de la migration 0047 et commit de l'Étape 4
+
+````text
+Oui, vas-y : applique uniquement la migration 0047 sur Supabase dans une transaction, puis commite l'Étape 4 sur feat/cybersecurite sans push. Vérifie juste que 0045 modifiée ne pose aucun souci si on rejoue les migrations ailleurs.
+````
+
+**Résumé :** rejeu de `0044`, `0045` et `0047` vérifié dans un schéma jetable annulé (base neuve et base contenant des lignes 2FA) ; `0047` appliquée seule sur Supabase.
+Commit de l'Étape 4 sur `feat/cybersecurite`, sans push.

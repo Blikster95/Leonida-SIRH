@@ -29,7 +29,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
           <BoutonTheme />
         </div>
       </div>
-      <aside data-tour="menu-lateral" className={`flex flex-col border-b border-bord bg-surface px-4 py-4 lg:fixed lg:bottom-0 ${simulation ? "lg:top-11" : "lg:top-0"} lg:left-0 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6`}>
+      <aside data-tour="menu-lateral" className={`flex flex-col border-b border-bord bg-surface px-4 py-4 lg:fixed lg:bottom-0 ${simulation ? "lg:top-11" : "lg:top-0"} lg:left-0 lg:w-72 lg:border-r lg:border-b-0 lg:py-6`}>
         <div className="mb-4 flex lg:mb-10">
           <Link
             href={ACCUEIL}
@@ -39,9 +39,12 @@ export default async function CoquilleApplication({ children }: { children: Reac
             <Logo />
           </Link>
         </div>
-        <Navigation role={u.role} service={u.code_service} pastilles={pastilles} />
+        {/* Seul le menu défile : le profil et « Déconnexion » restent entiers, même avec le bandeau du mode proxy. */}
+        <div className="lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2">
+          <Navigation role={u.role} service={u.code_service} pastilles={pastilles} />
+        </div>
         {/* « Mes échanges » tout en bas, juste au-dessus du trait qui précède l'utilisateur connecté. */}
-        <div className="mt-4 lg:mt-auto">
+        <div className="mt-4">
           <EchangesLateral idUtilisateur={u.id} ticketsNonLus={totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS)} />
         </div>
         <div className="mt-3 flex items-center gap-3 border-t border-bord pt-4 lg:flex-wrap">

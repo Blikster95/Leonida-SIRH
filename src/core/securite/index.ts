@@ -5,5 +5,6 @@
  * Un composant client importe les constantes depuis "@/core/securite/types".
  */
 export { logSecurityEvent, type EvenementSecurite } from "./journal";
-export { decryptSensitive, encryptSensitive } from "./chiffrement";
+export { chiffrementConfigure, decryptSensitive, encryptSensitive } from "./chiffrement";
+export { FILTRE_PROXY, lireJournal, type FiltresJournal, type LigneJournal } from "./lecture";
 export * from "./types";

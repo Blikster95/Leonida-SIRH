@@ -15,6 +15,15 @@ function cle(): Buffer {
   return octets;
 }
 
+/** La clé est présente et valide sur ce serveur (état affiché aux RH_ADMIN, jamais la clé). */
+export function chiffrementConfigure(): boolean {
+  try {
+    return cle().length === 32;
+  } catch {
+    return false;
+  }
+}
+
 /** Chiffre une valeur, avec un IV aléatoire : deux chiffrements de la même valeur diffèrent. */
 export function encryptSensitive(value: string): string {
   const iv = randomBytes(12);

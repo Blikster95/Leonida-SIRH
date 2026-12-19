@@ -1,18 +1,54 @@
+import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
-import { CarteVerre } from "./CarteVerre";
+import { dateActivationDoubleAuth } from "@/core/auth/doubleAuth";
+import type { FiltresJournal } from "@/core/securite";
+import { exigerSecurite } from "../donnees/droitsSecurite";
+import { DoubleAuth } from "./DoubleAuth";
+import { JournalAudit } from "./JournalAudit";
+import { Posture } from "./Posture";
 import { TitreBloc } from "./commun";
 
-/** Onglet « Cybersécurité » : emplacement réservé, aucun réglage n'est encore développé. */
-export function Cybersecurite() {
+const SOUS_ONGLETS = [
+  { cle: "synthese", libelle: "Synthèse" },
+  { cle: "journal", libelle: "Journal d'audit" },
+  { cle: "double-auth", libelle: "Double authentification" },
+] as const;
+
+/** Onglet « Cybersécurité » (`?onglet=cybersecurite&sous=…`), réservé au vrai compte RH_ADMIN. */
+export async function Cybersecurite({ sous, filtres, page }: { sous?: string; filtres: FiltresJournal; page?: string }) {
+  const s = await exigerSecurite();
+  const actif = SOUS_ONGLETS.find((o) => o.cle === sous)?.cle ?? "synthese";
+  const activeLe = actif === "double-auth" ? ((await dateActivationDoubleAuth(s.reel.id))?.toISOString() ?? null) : null;
   return (
     <section aria-labelledby="titre-cybersecurite">
       <TitreBloc
         id="titre-cybersecurite"
         icone={<ShieldCheck size={20} aria-hidden="true" />}
         titre="Cybersécurité"
-        sousTitre="Réglages de sécurité de la plateforme."
+        sousTitre="Contrôles actifs, journal d'audit et protection de votre compte."
       />
-      <CarteVerre className="p-6 text-sm text-texte-2">Cet onglet n’est pas encore disponible : aucun réglage n’est à faire ici pour le moment.</CarteVerre>
+      <nav aria-label="Rubriques de cybersécurité" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
+        <ul className="flex min-w-max gap-1.5">
+          {SOUS_ONGLETS.map(({ cle, libelle }) => (
+            <li key={cle}>
+              <Link
+                href={`/parametrage?onglet=cybersecurite&sous=${cle}`}
+                aria-current={cle === actif ? "page" : undefined}
+                scroll={false}
+                className={`block rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap ${
+                  cle === actif ? "border-transparent bg-(image:--degrade) font-medium text-white" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
+                }`}
+              >
+                {libelle}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {actif === "synthese" && <Posture />}
+      {actif === "journal" && <JournalAudit filtres={filtres} page={page} />}
+      {/* key : clé et messages du formulaire précédent oubliés dès que l'état change. */}
+      {actif === "double-auth" && <DoubleAuth key={activeLe} activeLe={activeLe} simulation={s.simulation} />}
     </section>
   );
 }
