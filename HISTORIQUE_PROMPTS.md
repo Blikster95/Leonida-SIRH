@@ -3722,3 +3722,15 @@ Tu peux commiter ces changements sans push. Je pousserai ensuite pour vérifier 
 
 **Résumé :** commit des patchs 3 et 4 (prefetch au survol, squelettes de chargement), sans push.
 Prochaine étape annoncée : chantier Cybersécurité, Étape 1.
+
+## 136. 2026-12-19 — Connexion démo bloquée en production
+
+````text
+Fais un petit correctif de sécurité immédiat (sans rien toucher d’autre) :
+Bloque `DEMO_LOGIN` côté code et côté serveur lorsque `NODE_ENV === 'production'` (conformément à ce que dit le `README`), afin que le bloc « Comptes de démonstration » et la connexion en un clic soient désactivés en prod même si la variable est à `true` sur Vercel.
+Les comptes démo restent utilisables via le formulaire classique.
+Vérifie avec `tsc`, `lint` et `build`, puis commite (sans push) et donne-moi le `git diff --stat`.
+````
+
+**Résumé :** `demoActive()` (`src/core/auth/connexion.ts`) renvoie toujours faux en production : bloc masqué et action serveur `seConnecterDemo` refusée.
+Formulaire classique inchangé ; commit sans push.

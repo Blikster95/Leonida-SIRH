@@ -44,8 +44,9 @@ export async function authentifier(email: string, motDePasse: string): Promise<J
 }
 
 // ATTENTION : connexion sans mot de passe, y compris en RH_ADMIN, pour quiconque atteint le site.
-// Active partout où DEMO_LOGIN vaut "true" (local ET Vercel) ; retirer la variable suffit à la couper.
-export const demoActive = () => process.env.DEMO_LOGIN === "true";
+// Réservée au développement : toujours coupée en production (Vercel compris), même si DEMO_LOGIN vaut "true".
+export const demoActive = () =>
+  process.env.NODE_ENV !== "production" && process.env.DEMO_LOGIN === "true";
 
 const COMPTES_DEMO: Record<Role, number> = { RH_ADMIN: 1012, MANAGER: 1043, COLLABORATEUR: 1044 };
 export type CompteDemo = { id: number; email: string; prenom: string; nom: string; role: Role };
