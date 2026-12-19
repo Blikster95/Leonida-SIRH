@@ -4050,3 +4050,28 @@ Peux-tu :
 
 **Résumé :** fusion de `main` dans `feat/registre-visites-guidees`, conflit de l'historique résolu en gardant les entrées des deux branches, puis push.
 Aucun autre fichier modifié à la main.
+
+## 157. 2026-12-19 — Page « Bientôt disponible » du module Formation
+
+````text
+Contexte projet :
+Tu travailles sur **Leonida-SIRH** (Next.js, TypeScript, charte « Aurore Numérique »).
+Je ne veux PAS développer la logique métier ni de base de données pour le module Formation pour le moment : je veux juste créer un **espace « Bientôt disponible »** propre et cohérent avec le reste du SIRH, qui annonce les 3 lots prévus.
+
+À faire (dans `src/modules/formation/` uniquement) :
+1. Créer la page du module **Formation** avec un bandeau / badge **« Module en cours de développement — Bientôt disponible »** (pas de boutons cassés, pas d'appel Supabase, pas de migration SQL).
+2. Afficher 3 cartes élégantes reprenant le design system « Aurore Numérique » pour présenter les 3 lots à venir :
+   - **Lot 1 — Catalogue Formation & E-learning interne** : thèmes variés, formations certifiantes / non certifiantes, internes / externes, et création de modules e-learning par des salariés « expert » (sous validation manager et RH).
+   - **Lot 2 — Besoins & Suivi** : remontée des besoins par le manager, suivi daté (`Planifié`, `En cours`, `Terminé`) et pilotage du budget par équipe et global.
+   - **Lot 3 — Référentiel de compétences & Cartographie** : compétences regroupées par Famille (IT, RH, Gestion de projet, Communication…), filtres par niveau de maîtrise, cartographie visuelle des forces et des écarts.
+3. Ajouter l'entrée **Formation** dans le menu de navigation latéral avec un discret badge **« Bientôt »** (accessible en lecture à tous les rôles pour montrer la feuille de route).
+4. Vérifier que le build passe (`npm run build`).
+
+Git & Push :
+1. Crée et bascule sur la branche `feat/formation-placeholder` (ou la branche courante si tu préfères).
+2. Ajoute les fichiers modifiés (`git add -A`), commit : `feat(formation): ajout page placeholder "Bientot disponible" (lots 1 a 3)`.
+3. Pousse la branche (`git push -u origin feat/formation-placeholder`).
+````
+
+**Résumé :** module `src/modules/formation/` (page d'annonce des 3 lots, sans données), route `/formation` et entrée de menu avec le badge « Bientôt ».
+Fiches du SIRH, leur miroir et `CLAUDE.md` mis à jour ; commit et push de `feat/formation-placeholder`.

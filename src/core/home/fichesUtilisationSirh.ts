@@ -414,6 +414,23 @@ const FICHES_MODULES: FicheSirh[] = [
     visite: [],
   },
   {
+    id: "formation",
+    type: "MODULE",
+    titre: "Formation (bientôt disponible)",
+    route: "/formation",
+    rolesAutorises: TOUS,
+    objectif: "Présenter la feuille de route du futur espace Formation.",
+    rubriques: [
+      { nom: "Catalogue Formation & E-learning interne (lot 1)", description: "À venir : formations certifiantes ou non, internes ou externes, et modules e-learning créés par des salariés « experts », validés par le manager et les RH.", rolesAutorises: TOUS },
+      { nom: "Besoins & Suivi (lot 2)", description: "À venir : besoins remontés par le manager, suivi daté (Planifié, En cours, Terminé) et budget par équipe et global.", rolesAutorises: TOUS },
+      { nom: "Référentiel de compétences & Cartographie (lot 3)", description: "À venir : compétences par famille, filtres par niveau de maîtrise et cartographie des forces et des écarts.", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: ["Consulter les trois lots prévus."],
+    reglesCles: ["Le module est en cours de développement : la page est en lecture seule, sans donnée ni action."],
+    motsCles: ["formation", "catalogue", "e-learning", "besoins", "budget", "compétences", "cartographie", "bientôt disponible"],
+    visite: [],
+  },
+  {
     id: "parametrage",
     type: "MODULE",
     titre: "Paramétrage",

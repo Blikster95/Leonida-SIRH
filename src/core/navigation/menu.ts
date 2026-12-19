@@ -1,4 +1,4 @@
-import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -19,6 +19,8 @@ export type Module = {
   roles?: Role[];
   /** Entrée `href` visible aussi pour tout salarié de ces services (ex. service RH), quel que soit son rôle. */
   services?: string[];
+  /** Module annoncé mais pas encore développé : badge « Bientôt » dans le menu latéral. */
+  bientot?: true;
 };
 
 const TOUS: Role[] = ["RH_ADMIN", "MANAGER", "COLLABORATEUR"];
@@ -83,6 +85,16 @@ const MODULES: Module[] = [
     icone: Target,
     href: "/entretiens",
     roles: TOUS,
+    onglets: [],
+  },
+  {
+    id: "formation",
+    libelle: "Formation",
+    description: "Catalogue, besoins et compétences (bientôt disponible)",
+    icone: GraduationCap,
+    href: "/formation",
+    roles: TOUS,
+    bientot: true,
     onglets: [],
   },
   {
