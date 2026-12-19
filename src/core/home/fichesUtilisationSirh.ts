@@ -67,6 +67,7 @@ const FICHES_SOCLE: FicheSirh[] = [
     objectif: "Réunir dans un même outil les informations et les démarches RH de l'entreprise, dans des espaces métier reliés à un socle commun.",
     rubriques: [],
     actionsPrincipales: [
+      "Se connecter avec son identifiant prenom.nom ou son adresse e-mail complète.",
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
@@ -142,6 +143,8 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.",
       "Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.",
       "Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.",
+      "Cliquer sur son nom, en bas du menu, pour changer son mot de passe.",
+      "RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.",
       "Se déconnecter, tout en bas.",
     ],
     reglesCles: [
@@ -149,8 +152,11 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.",
       "La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.",
       "Sur un petit écran, le menu s'affiche en haut de la page.",
+      "La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.",
+      "Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.",
+      "Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.",
     ],
-    motsCles: ["menu", "navigation", "logo", "accueil", "accordéon", "pastille orange", "actions à traiter", "déconnexion"],
+    motsCles: ["menu", "navigation", "logo", "accueil", "accordéon", "pastille orange", "actions à traiter", "déconnexion", "mot de passe", "inactivité", "session", "mode proxy"],
     visite: [
       {
         cible: "menu-lateral",
@@ -280,6 +286,7 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Une pastille orange signale un document demandé ou refusé.",
       "Les événements ne comprennent pas le télétravail.",
+      "Dossier personnel : le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. « Révéler » les affiche 15 secondes et laisse une trace dans le journal d'audit ; « Remplacer » permet d'en saisir un nouveau.",
     ],
     motsCles: ["dossier", "documents", "justificatif", "annuaire", "contrat", "événement", "absence", "mutuelle", "prévoyance"],
     visite: [],
@@ -418,12 +425,22 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
       { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
       { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
-      { nom: "Cybersécurité", description: "Rubrique à venir.", rolesAutorises: ADMIN },
+      { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, journal d'audit filtrable et exportable, double authentification de son compte.", rolesAutorises: ADMIN },
       { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },
     ],
-    actionsPrincipales: ["Choisir une rubrique, modifier un réglage et l'enregistrer.", "Retrouver une modification dans « Historique »."],
-    reglesCles: ["Espace réservé aux RH / Admin.", "Un réglage modifié s'applique à tous les espaces qui l'utilisent."],
-    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique"],
+    actionsPrincipales: [
+      "Choisir une rubrique, modifier un réglage et l'enregistrer.",
+      "Retrouver une modification dans « Historique ».",
+      "Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.",
+      "Activer la double authentification de son compte dans « Cybersécurité ».",
+    ],
+    reglesCles: [
+      "Espace réservé aux RH / Admin.",
+      "Un réglage modifié s'applique à tous les espaces qui l'utilisent.",
+      "Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.",
+      "En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.",
+    ],
+    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique", "cybersécurité", "journal d'audit", "double authentification", "2FA"],
     visite: [],
   },
 ];

@@ -1,6 +1,7 @@
 // Crée les comptes manquants avec le mot de passe commun (MOT_DE_PASSE_COMMUN dans .env.local).
 // --reinitialiser : le réapplique aussi aux comptes existants et ferme leurs sessions.
 import { randomBytes, scryptSync } from "node:crypto";
+import { defautsMotDePasse } from "../src/core/auth/politiqueMotDePasse.ts";
 import { connecter } from "./db.mjs";
 
 const db = await connecter();
@@ -15,6 +16,8 @@ function hacher(clair) {
 
 try {
   if (!motDePasse) throw new Error("MOT_DE_PASSE_COMMUN absent de .env.local");
+  const defauts = defautsMotDePasse(motDePasse);
+  if (defauts.length) throw new Error(`MOT_DE_PASSE_COMMUN refusé par la politique de sécurité. Il manque : ${defauts.join(", ")}.`);
   await db.query("begin");
   const { rows } = await db.query("select id_collaborateur as id from public.collaborateurs order by 1");
   const conflit = reinitialiser

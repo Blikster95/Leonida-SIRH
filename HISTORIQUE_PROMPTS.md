@@ -3734,3 +3734,203 @@ Vérifie avec `tsc`, `lint` et `build`, puis commite (sans push) et donne-moi le
 
 **Résumé :** `demoActive()` (`src/core/auth/connexion.ts`) renvoie toujours faux en production : bloc masqué et action serveur `seConnecterDemo` refusée.
 Formulaire classique inchangé ; commit sans push.
+
+## 137. 2026-12-19 — Cybersécurité, Étape 1 : socle d'audit et script de sécurité
+
+````text
+Oui, bonne idée d’adapter `scripts/tester-securite.mjs` (`npm run test:securite`) au blocage de la démo pour garder ce filet de sécurité pendant le chantier.
+
+Voici l’**Étape 1 — Socle d’audit (`security_audit_logs`)** + adaptation du script de sécurité (rien d’autre) :
+
+**Règles strictes :**
+- Ne fais **QUE** cette Étape 1 (+ l’adaptation de `scripts/tester-securite.mjs`), puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun autre module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+- En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, puis affiche `git status` et `git diff --stat`.
+
+**À implémenter :**
+1. **Inspection rapide** de `CLAUDE.md`, `src/` et des dernières migrations SQL pour suivre les conventions exactes du projet.
+2. **Création de `src/core/securite/`** avec les types, constantes d’actions et helpers serveur.
+3. **Migration SQL `security_audit_logs` en mode append-only** (aucun `UPDATE` ni `DELETE` autorisé via RLS/policies et/ou trigger) :
+   - `id`, `created_at`
+   - `actor_user_id` (l’utilisateur réel), `effective_user_id` (le compte simulé si mode proxy actif, sinon identique)
+   - `action` (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`, `LOGOUT_IDLE`, `PROXY_START`, `PROXY_STOP`, `SENSITIVE_FIELD_REVEAL`, `ROLE_CHANGED`, `EXPORT_AUDIT_CSV`)
+   - `resource_type`, `resource_id`, `metadata` (JSONB — ne jamais y stocker de mot de passe, ni NIR/IBAN en clair)
+   - `ip_address`, `user_agent`, `severity` (`info` | `warning` | `critical`)
+4. **RLS** : lecture réservée exclusivement à `RH_ADMIN`, aucune modification ni suppression possible.
+5. **Fonction serveur typée** `logSecurityEvent(...)` prête à être appelée par les prochaines étapes.
+6. **Filet de sécurité (`scripts/tester-securite.mjs`)** : adapte le script pour qu’il vérifie que la connexion démo en 1 clic est bien refusée en production et qu’il ouvre la session de test via le formulaire classique.
+
+Stoppe après l’Étape 1 avec le résumé + vérifications + `git status` / `git diff --stat`.
+````
+
+**Résumé :** `src/core/securite/` (`logSecurityEvent`, types, masquage) et migration `0044_security_audit_logs.sql` (ajout seul, lecture `RH_ADMIN`), à appliquer.
+`scripts/tester-securite.mjs` vérifie le refus de la démo en production et ouvre sa session par le formulaire ; `CLAUDE.md` documente le journal.
+
+## 138. 2026-12-19 — Commit de l'Étape 1 et application de la migration 0044
+
+````text
+Feu vert pour les deux :
+1. Commite l’Étape 1 sur `feat/cybersecurite` (sans push).
+2. Applique **uniquement** la migration `0044_security_audit_logs.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite que la table existe bien et que le rôle `securite_lecteur` est en place.
+
+Arrête-toi dès que c’est fait avant de lancer l’Étape 2.
+````
+
+**Résumé :** migration `0044` appliquée seule sur Supabase, dans une transaction ; table, trigger, RLS et rôle `securite_lecteur` contrôlés en base.
+Commit de l'Étape 1 sur `feat/cybersecurite`, sans push.
+
+## 139. 2026-12-19 — Cybersécurité, Étape 2 : authentification, sessions et mode proxy
+
+````text
+On passe uniquement à l’**Étape 2 — SEC-1 : Authentification, Sessions & Mode Proxy** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 2, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Inspecte d’abord `src/core/auth/` et ce qui est déjà en place (`DEMO_LOGIN` déjà bloqué en prod, blocage après 5 échecs déjà présent) pour ne rien dupliquer ni casser.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Connexion souple (`prenom.nom` ou email complet)** : accepte `prenom.nom` en plus de `prenom.nom@leonida.fr`, avec complétion `@leonida.fr` côté serveur et message d’erreur générique en cas d’échec (anti-énumération).
+2. **Politique mots de passe, verrouillage & expiration** :
+   - Validation serveur : ≥ 12 caractères, 4 types (majuscule, minuscule, chiffre, caractère spécial) sur création / changement de mot de passe.
+   - Verrouillage **15 min après 5 échecs consécutifs** (vérifie et aligne l’existant, avec logs `LOGIN_FAILED` / `ACCOUNT_LOCKED` / `LOGIN_SUCCESS`).
+   - Expiration de session après **30 min d’inactivité** (déconnexion propre + redirection login + log `LOGOUT_IDLE`).
+   - Structure optionnelle **2FA/OTP pour `RH_ADMIN`** (sans bloquer les comptes qui ne l’ont pas encore activée).
+3. **Mode Proxy / Impersonation `RH_ADMIN`** :
+   - Entrée **« Mode Proxy (Tester un compte) »** dans le menu au clic sur le **profil en bas à gauche de la sidebar** (visible uniquement si le **vrai** compte connecté est `RH_ADMIN`).
+   - Bascule contrôlée **côté serveur** (session/cookie signé séparé ou claim serveur vérifié, non falsifiable côté client) vers n’importe quel compte.
+   - **Bandeau permanent en haut de l’application** indiquant le compte simulé, son rôle et un bouton **« Quitter »**.
+   - Journalisation obligatoire de `PROXY_START` et `PROXY_STOP`, en conservant toujours `actor_user_id` = vrai `RH_ADMIN` pour toutes les actions effectuées pendant le proxy.
+4. **`DEMO_LOGIN` / `README`** : vérifie que les comptes démo du CDC et leurs identifiants de test (sans exposer de secret critique) sont bien documentés dans le `README` pour la connexion via le formulaire classique.
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 3.
+````
+
+**Résumé :** `src/core/auth/` (connexion souple, politique de mot de passe, inactivité, 2FA, mode proxy), menu du profil et bandeau dans `src/core/navigation/`, migration `0045` à appliquer.
+`tester-securite.mjs`, `creer-comptes.mjs`, `README.md`, `CLAUDE.md` et les fiches d'utilisation du SIRH mis à jour ; aucun module métier modifié.
+
+## 140. 2026-12-19 — Application de la migration 0045 et commit de l'Étape 2
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0045_securite_sessions_proxy_2fa.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite en base que les colonnes/tables sont bien présentes.
+2. Commite l’Étape 2 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 3.
+````
+
+**Résumé :** migration `0045` appliquée seule sur Supabase, dans une transaction ; tables `securite_simulations` et `comptes_2fa`, RLS et actions du journal contrôlées.
+Commit de l'Étape 2 sur `feat/cybersecurite`, sans push.
+
+## 141. 2026-12-19 — Cybersécurité, Étape 3 : données sensibles et en-têtes HTTP
+
+````text
+Étape 2 validée et testée en local. On passe uniquement à l’**Étape 3 — SEC-2 : Données sensibles & En-têtes HTTP de sécurité** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 3, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : si tu dois toucher la fiche salarié/ADP pour le masquage NIR/IBAN, indique exactement les fichiers concernés et ne fais que le patch minimal (pas de refactoring).
+- Aucune nouvelle dépendance sans mon accord ; aucun secret/clé en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Chiffrement au repos (`AES-256-GCM`) & masquage NIR / IBAN** :
+   - Crée dans `src/core/securite/` les utilitaires serveur `encryptSensitive(value)` et `decryptSensitive(payload)` en `AES-256-GCM` (IV aléatoire unique + tag d’authentification), pilotés par `ENCRYPTION_KEY` (documentée dans `.env.example`, jamais en dur).
+   - Chiffre NIR et IBAN en écriture (avec compatibilité propre si des valeurs existantes non chiffrées sont encore en base, sans casser la lecture).
+   - Côté UI, affiche NIR et IBAN **masqués par défaut** avec un bouton **« Révéler »**.
+   - Chaque clic appelle une route serveur dédiée qui vérifie les droits, déchiffre, renvoie la valeur (avec remasquage automatique après quelques secondes ou changement de vue) et écrit `SENSITIVE_FIELD_REVEAL` dans `security_audit_logs`.
+2. **En-têtes HTTP de sécurité** (`next.config.*` / middleware) :
+   - Vérifie d’abord les en-têtes déjà présents (en prod on a déjà `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `CSP`).
+   - Complète ou ajuste proprement pour garantir : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (ou plus strict si déjà en `same-origin`), et `Permissions-Policy` restrictif (caméra, micro, géolocalisation désactivés par défaut).
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 4.
+````
+
+**Résumé :** `src/core/securite/chiffrement.ts`, route `POST /api/administration/donnees-sensibles`, migration `0046` à appliquer, `.env.example`, `Permissions-Policy` dans `next.config.ts`.
+ADP, patch limité au dossier personnel : `revelation.ts`, `ChampSensible.tsx`, `GestionDossier.tsx`, `dossiers.ts`, `actionsDossiers.ts`, `reglesDossier.ts`, `index.ts` ; documentation et `tester-securite.mjs` mis à jour.
+
+## 142. 2026-12-19 — Application de la migration 0046 et commit de l'Étape 3
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0046_adp_chiffrement_nir_iban.sql` dans une transaction sur Supabase (sans lancer `npm run db:migrate`). Vérifie ensuite que les contraintes sont bien en place.
+2. Commite l’Étape 3 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 4.
+````
+
+**Résumé :** migration `0046` appliquée seule sur Supabase, dans une transaction ; contraintes de `numero_secu` et `iban` contrôlées en base.
+Commit de l'Étape 3 sur `feat/cybersecurite`, sans push.
+
+## 143. 2026-12-19 — Ajout de ENCRYPTION_KEY dans .env.local
+
+````text
+Ajoute `ENCRYPTION_KEY` dans `.env.local` avec la commande Node (sans afficher la clé dans ta réponse) si elle n’y est pas déjà, et dis-moi quand c’est bon pour que je redémarre `npm run dev`.
+````
+
+**Résumé :** `ENCRYPTION_KEY` (32 octets en base64) définie dans `.env.local`, fichier ignoré par Git ; clé jamais affichée.
+Aucun fichier de code modifié.
+
+## 144. 2026-12-19 — Cybersécurité, Étape 4 : onglet Cybersécurité et finitions
+
+````text
+Étape 3 validée et commitée (`752bc49`). On passe uniquement à l’**Étape 4 — Onglet Cybersécurité dans `/parametrage` & finitions UI** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 4, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, ADP). Aucune nouvelle dépendance sans mon accord.
+- Vérifie strictement les droits côté serveur (`RH_ADMIN` réel uniquement — y compris en mode proxy, ne pas exposer le journal à un non-`RH_ADMIN`).
+
+**À implémenter :**
+1. **Onglet « Cybersécurité » dans `/parametrage`** (accessible uniquement aux `RH_ADMIN`) :
+   - **Journal d’audit (`security_audit_logs`)** lu via le rôle `securite_lecteur` : tableau paginé avec filtres (type d’action, utilisateur / `actor_user_id`, plage de dates) et affichage clair des événements proxy (`PROXY_START`, `PROXY_STOP`, `PROXY_ACTION`) et révélations (`SENSITIVE_FIELD_REVEAL`).
+   - **Export du journal** (CSV ou JSON côté serveur, réservé `RH_ADMIN`, et journalisé dans `security_audit_logs`).
+   - **Synthèse de posture sécurité** (lectures réelles uniquement, rien de fictif) : état des contrôles actifs (politique mot de passe, verrouillage 5 échecs / 15 min, expiration 30 min / 8 h, chiffrement `ENCRYPTION_KEY` configuré ou non — sans jamais afficher la clé, en-têtes HTTP, `DEMO_LOGIN` bloqué en prod, nombre de comptes avec 2FA activée).
+   - **Écran d’activation 2FA/OTP** pour le compte `RH_ADMIN` connecté (branchement sur le socle `comptes_2fa` déjà créé à l’Étape 2, optionnel).
+2. **Correction CSS mineure (Étape 2)** :
+   - Corrige le léger rognage tout en bas de la barre latérale (*« Déconnexion »*) lorsque le bandeau orange **Mode Proxy** est affiché.
+
+En fin d’étape : lance `tsc`, `lint`, `build` et `npm run test:securite`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant tout commit.
+````
+
+**Résumé :** `src/modules/parametrage/` (synthèse, journal, export CSV, double authentification), lecture du journal dans `src/core/securite/lecture.ts`, route `/api/parametrage/journal-audit`.
+`src/core/auth/` (confirmation d'identité, désactivation 2FA), barre latérale de `CoquilleApplication.tsx`, migration `0047` à appliquer, tests et fiches mis à jour.
+
+## 145. 2026-12-19 — Application de la migration 0047 et commit de l'Étape 4
+
+````text
+Oui, vas-y : applique uniquement la migration 0047 sur Supabase dans une transaction, puis commite l'Étape 4 sur feat/cybersecurite sans push. Vérifie juste que 0045 modifiée ne pose aucun souci si on rejoue les migrations ailleurs.
+````
+
+**Résumé :** rejeu de `0044`, `0045` et `0047` vérifié dans un schéma jetable annulé (base neuve et base contenant des lignes 2FA) ; `0047` appliquée seule sur Supabase.
+Commit de l'Étape 4 sur `feat/cybersecurite`, sans push.
+
+## 146. 2026-12-19 — Récapitulatif de la branche pour préparer la PR
+
+````text
+Merci pour le bilan et la vérif des migrations. Est-ce que tu peux me faire un récapitulatif propre de toute la branche feat/cybersecurite (commits, migrations appliquées, variables d'environnement à configurer sur Vercel) pour préparer la PR ? Ne pushe pas encore.
+````
+
+**Résumé :** récapitulatif de la branche (4 commits, migrations 0044 à 0047, variables Vercel) fourni dans la réponse, sans push.
+Aucun fichier de code modifié.
+
+## 147. 2026-12-19 — Push de la branche et ouverture de la PR
+
+````text
+On est sur la branche `feat/cybersecurite` (4 commits d’avance sur `origin/main` : Étapes 1 à 4 de la cybersécurité, migrations `0044` à `0047` déjà appliquées sur Supabase). Les tests locaux sont validés.
+
+Fais uniquement ces 3 actions, puis arrête-toi :
+1. Commite `HISTORIQUE_PROMPTS.md`.
+2. Pousse `feat/cybersecurite` sur GitHub.
+3. Ouvre une PR de `feat/cybersecurite` vers `main` avec un résumé clair basé sur les commits (`git log origin/main..HEAD`), en précisant :
+   - Migrations `0044` à `0047` déjà appliquées sur Supabase.
+   - À faire avant merge : ajouter `ENCRYPTION_KEY` sur Vercel (même valeur que `.env.local`), vérifier `SESSION_SECRET` et `DATABASE_URL`, ne pas définir `DEMO_LOGIN` ni `MOT_DE_PASSE_COMMUN`.
+   - Aucune nouvelle dépendance ; module métier touché : uniquement le dossier personnel ADP (NIR/IBAN chiffrés).
+   - Effets au déploiement : reconnexion obligatoire, expiration après 30 min d’inactivité.
+
+Ne fusionne pas la PR.
+````
+
+**Résumé :** commit de l'historique, push de `feat/cybersecurite` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.

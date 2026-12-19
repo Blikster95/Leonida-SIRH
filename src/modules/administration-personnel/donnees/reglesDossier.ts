@@ -69,6 +69,12 @@ export const CHAMPS_DOSSIER = [
   "nom_banque",
 ] as const satisfies readonly (keyof ValeursDossier)[];
 
+/** Champs chiffrés en base et jamais envoyés en clair avec le dossier (voir `revelation.ts`). */
+export const CHAMPS_SENSIBLES = ["numero_secu", "iban"] as const satisfies readonly (keyof ValeursDossier)[];
+export type ChampSensibleDossier = (typeof CHAMPS_SENSIBLES)[number];
+/** Remplace une valeur enregistrée ; renvoyé tel quel au serveur, il signifie « inchangé ». Longueur fixe. */
+export const MASQUE_SENSIBLE = "•".repeat(15);
+
 /** Enfant / personne à charge ; `id` absent = ligne pas encore enregistrée. */
 export type PersonneACharge = { id?: number; cle: string; nom: string; prenom: string; date_naissance: string };
 
@@ -126,12 +132,12 @@ export function erreursDossier(v: ValeursDossier, aujourdhui: string): Partial<R
   if (v.civilite && !(v.civilite in CIVILITES)) e.civilite = "Civilité invalide.";
   if (v.situation_familiale && !(v.situation_familiale in SITUATIONS)) e.situation_familiale = "Situation invalide.";
   if (v.methode_remuneration && !(v.methode_remuneration in METHODES)) e.methode_remuneration = "Méthode invalide.";
-  if (v.numero_secu && !/^[0-9]{15}$/.test(v.numero_secu)) e.numero_secu = "Le numéro de sécurité sociale doit comporter exactement 15 chiffres.";
+  if (v.numero_secu && v.numero_secu !== MASQUE_SENSIBLE && !/^[0-9]{15}$/.test(v.numero_secu)) e.numero_secu = "Le numéro de sécurité sociale doit comporter exactement 15 chiffres.";
   if (v.code_postal && !/^[0-9A-Za-z -]{3,10}$/.test(v.code_postal)) e.code_postal = "Code postal invalide.";
   if (v.telephone_perso && !TELEPHONE.test(v.telephone_perso)) e.telephone_perso = "Numéro de téléphone invalide.";
   if (v.urgence_telephone && !TELEPHONE.test(v.urgence_telephone)) e.urgence_telephone = "Numéro de téléphone invalide.";
   if (v.email_perso && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email_perso)) e.email_perso = "Adresse mail invalide.";
-  if (v.iban && !ibanValide(v.iban)) e.iban = "IBAN invalide (format ou clé de contrôle).";
+  if (v.iban && v.iban !== MASQUE_SENSIBLE && !ibanValide(v.iban)) e.iban = "IBAN invalide (format ou clé de contrôle).";
   if (v.bic && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v.bic)) e.bic = "BIC invalide (8 ou 11 caractères).";
   return e;
 }

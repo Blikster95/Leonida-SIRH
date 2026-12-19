@@ -6,8 +6,11 @@ import { DOSSIERS_PERSONNELS } from "./chemins";
 import { exigerAccesContrats } from "./contrats";
 import { lireDossier } from "./dossiers";
 import { aujourdhuiParis } from "@/core/outils";
+import { encryptSensitive } from "@/core/securite";
 import {
   CHAMPS_DOSSIER,
+  CHAMPS_SENSIBLES,
+  MASQUE_SENSIBLE,
   erreurPersonne,
   erreursDossier,
   normaliserDossier,
@@ -60,12 +63,15 @@ export async function enregistrerDossier(idCollaborateur: number, brut: ValeursD
       return { ok: false, erreur: "Salarié introuvable (dossier peut-être purgé après la rétention de 3 ans)." };
     }
 
-    const nul = (k: keyof ValeursDossier) => v[k] || null;
+    // NIR et IBAN : chiffrés s'ils sont saisis ; masque reçu = valeur en base conservée.
+    const sensible = (k: keyof ValeursDossier) => (CHAMPS_SENSIBLES as readonly string[]).includes(k);
+    const conserve = (k: keyof ValeursDossier) => sensible(k) && v[k] === MASQUE_SENSIBLE;
+    const nul = (k: keyof ValeursDossier) => (!v[k] || conserve(k) ? null : sensible(k) ? encryptSensitive(v[k]) : v[k]);
     await client.query(
       `insert into public.adp_dossiers_personnels (id_collaborateur, ${CHAMPS_DOSSIER.join(", ")}, id_auteur, modifie_le)
        values ($1, ${CHAMPS_DOSSIER.map((_, i) => `$${i + 2}`).join(", ")}, $${CHAMPS_DOSSIER.length + 2}, now())
        on conflict (id_collaborateur) do update set
-         ${CHAMPS_DOSSIER.map((k) => `${k} = excluded.${k}`).join(", ")}, id_auteur = excluded.id_auteur, modifie_le = now()`,
+         ${CHAMPS_DOSSIER.filter((k) => !conserve(k)).map((k) => `${k} = excluded.${k}`).join(", ")}, id_auteur = excluded.id_auteur, modifie_le = now()`,
       [id, ...CHAMPS_DOSSIER.map(nul), u.id],
     );
 

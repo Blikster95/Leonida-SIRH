@@ -20,12 +20,15 @@ export const metadata: Metadata = { title: "Paramétrage" };
  * Accueil du module Paramétrage, réservé aux RH / Admin (tout autre profil est renvoyé vers `/accueil`).
  * 6 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
  * `&annee=` pour les jours fériés), `?onglet=organisation` (Administration du personnel, sous-onglet `&sous=` :
- * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=cybersecurite` (à venir) et `?onglet=historique` (journal, filtres `&section=`,
+ * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=cybersecurite` (`&sous=` : synthèse
+ * par défaut ; journal d'audit filtré par `&action=`, `&utilisateur=`, `&du=`, `&au=`, `&page=`) et `?onglet=historique` (journal, filtres `&section=`,
  * `&q=`, `&page=`). L'ancienne adresse `?onglet=cycles` redirige vers l'onglet GTA.
  */
-export default async function AccueilParametrage({ searchParams }: { searchParams: Promise<{ onglet?: string; sous?: string; annee?: string; section?: string; q?: string; page?: string }> }) {
+export default async function AccueilParametrage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await exigerRhAdmin();
-  const { onglet: demande, sous: sousDemande, annee, section = "", q = "", page } = await searchParams;
+  // Paramètre répété dans l'URL (`?q=a&q=b`) : seul le premier compte.
+  const p: Record<string, string | undefined> = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
+  const { onglet: demande, sous: sousDemande, annee, section = "", q = "", page } = p;
   if (demande === "cycles") redirect("/parametrage?onglet=gta&sous=cycles");
   const sousGta: SousOngletGta = SOUS_ONGLETS_GTA.find((o) => o.cle === sousDemande)?.cle ?? "cycles";
   const sous: SousOngletAdp = SOUS_ONGLETS_ADP.find((o) => o.cle === sousDemande)?.cle ?? "services";
@@ -42,7 +45,7 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
         {onglet === "gta" && <Gta sous={sousGta} annee={annee} />}
         {onglet === "organisation" && <Organisation sous={sous} donnees={await lireDonneesAdp()} />}
         {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
-        {onglet === "cybersecurite" && <Cybersecurite />}
+        {onglet === "cybersecurite" && <Cybersecurite sous={sousDemande} filtres={{ action: p.action, utilisateur: p.utilisateur, du: p.du, au: p.au }} page={page} />}
         {onglet === "historique" && <Historique donnees={await lireHistorique({ section, q, page })} section={section} q={q.slice(0, 100)} />}
       </div>
     </div>

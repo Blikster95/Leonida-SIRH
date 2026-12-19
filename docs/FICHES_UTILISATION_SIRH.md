@@ -16,6 +16,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 ### Actions principales
 
+- Se connecter avec son identifiant prenom.nom ou son adresse e-mail complète.
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
@@ -88,6 +89,8 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.
 - Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.
 - Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.
+- Cliquer sur son nom, en bas du menu, pour changer son mot de passe.
+- RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.
 - Se déconnecter, tout en bas.
 
 ### Règles clés
@@ -96,12 +99,15 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.
 - La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.
 - Sur un petit écran, le menu s'affiche en haut de la page.
+- La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
+- Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.
+- Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.
 
 ### Visite guidée
 
 1. **Le menu principal** : Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.
 
-**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion
+**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy
 
 ## Page d'accueil
 
@@ -218,6 +224,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 - Une pastille orange signale un document demandé ou refusé.
 - Les événements ne comprennent pas le télétravail.
+- Dossier personnel : le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. « Révéler » les affiche 15 secondes et laisse une trace dans le journal d'audit ; « Remplacer » permet d'en saisir un nouveau.
 
 **Mots-clés :** dossier, documents, justificatif, annuaire, contrat, événement, absence, mutuelle, prévoyance
 
@@ -384,17 +391,21 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
-| Cybersécurité | Rubrique à venir. | RH / Admin |
+| Cybersécurité | Synthèse des contrôles actifs, journal d'audit filtrable et exportable, double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
 ### Actions principales
 
 - Choisir une rubrique, modifier un réglage et l'enregistrer.
 - Retrouver une modification dans « Historique ».
+- Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
+- Activer la double authentification de son compte dans « Cybersécurité ».
 
 ### Règles clés
 
 - Espace réservé aux RH / Admin.
 - Un réglage modifié s'applique à tous les espaces qui l'utilisent.
+- Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
+- En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
 
-**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, journal d'audit, double authentification, 2FA
