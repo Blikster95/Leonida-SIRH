@@ -58,6 +58,20 @@ async function formulaire(base, contient, champs) {
   return fetch(base + "/", { method: "POST", body: fd, redirect: "manual", headers: { origin: base } });
 }
 
+/** Production : ni bloc de démonstration, ni session ouverte par l'action en un clic, même avec DEMO_LOGIN=true. */
+async function demoRefusee(base, nom) {
+  const html = await (await fetch(base + "/")).text();
+  verif(`démo absente ${nom}`, html.includes('name="email"') && !html.includes("démonstration") && !html.includes("@leonida.fr"));
+  const id = idAction("seConnecterDemo");
+  for (const role of ["RH_ADMIN", "MANAGER", "COLLABORATEUR", "SUPER"]) {
+    const fd = new FormData();
+    fd.append("1_role", role); fd.append("0", '["$K1"]');
+    const r = await fetch(base + "/", { method: "POST", body: fd, redirect: "manual", headers: { "Next-Action": id ?? "", origin: base } });
+    // La redirection prouve que l'action a bien été exécutée : sans elle, l'absence de cookie ne prouverait rien.
+    verif(`démo refusée ${nom} ${role}`, !!r.headers.get("x-action-redirect") && !r.headers.get("set-cookie"), r.status);
+  }
+}
+
 const srv = await serveur(3120, { VERCEL: "", DEMO_LOGIN: "true" });
 try {
   // 1. Sans session
@@ -67,10 +81,9 @@ try {
       const t = await r.text();
       if (headers.RSC) {
         const suivi = await appel(c, null, { headers, redirect: "follow" });
-        // On aboutit à la page de connexion : seuls les 3 e-mails de démonstration peuvent y figurer.
+        // On aboutit à la page de connexion, où aucun e-mail ne doit figurer.
         const corps = await suivi.text();
-        const demo = [1012, 1043, 1044];
-        const fuite = gens.filter((g) => (!demo.includes(g.id) && corps.includes(g.email)) || corps.includes(g.dn) || corps.includes("mailto:"));
+        const fuite = gens.filter((g) => corps.includes(g.email) || corps.includes(g.dn) || corps.includes("mailto:"));
         verif(`anonyme RSC suivi ${c}`, new URL(suivi.url).pathname === "/" && fuite.length === 0, `${suivi.url} ${fuite.map((g) => g.id)}`);
       }
       verif(`anonyme ${c}`, r.status >= 300 && r.status < 400 && !t.includes("@leonida.fr"), r.status);
@@ -195,11 +208,10 @@ try {
     const r = await formulaire(B, 'name="email"', { email: ident, mot_de_passe: code });
     verif(`refus ${ident}`, !r.headers.get("set-cookie"));
   }
-  for (const role of ["RH_ADMIN", "MANAGER", "COLLABORATEUR"])
-    verif(`démo ${role}`, !!(await formulaire(B, `value="${role}"`, { role }))?.headers.get("set-cookie"));
-  verif("démo rôle inventé", !(await formulaire(B, 'value="RH_ADMIN"', { role: "SUPER" })).headers.get("set-cookie"));
+  await demoRefusee(B, "en production");
 
-  const cookie = (await formulaire(B, 'value="COLLABORATEUR"', { role: "COLLABORATEUR" })).headers.get("set-cookie").match(/leonida_session=([^;]+)/)[1];
+  const connexion = await formulaire(B, 'name="email"', { email: parId.get(1044).email, mot_de_passe: mdp });
+  const cookie = connexion.headers.get("set-cookie")?.match(/leonida_session=([^;]+)/)?.[1];
   verif("session active", (await appel("/administration/mon-dossier", cookie)).status === 200);
   await appel("/administration/mon-dossier", cookie, { method: "POST", body: "[]", headers: { "Next-Action": idAction("seDeconnecter"), "Content-Type": "text/plain;charset=UTF-8", origin: B } });
   verif("cookie volé mort après déconnexion", (await appel("/administration/mon-dossier", cookie)).status === 307);
@@ -219,12 +231,7 @@ try {
 // 7. Démo coupée sur Vercel, même avec DEMO_LOGIN=true
 const v = await serveur(3121, { VERCEL: "1", DEMO_LOGIN: "true" });
 try {
-  const html = await (await fetch("http://localhost:3121/")).text();
-  verif("démo absente sur Vercel", html.includes('name="email"') && !html.includes("démonstration") && !html.includes("@leonida.fr"));
-  const fd = new FormData();
-  fd.append("1_role", "RH_ADMIN"); fd.append("0", '["$K1"]');
-  const r = await fetch("http://localhost:3121/", { method: "POST", body: fd, redirect: "manual", headers: { "Next-Action": idAction("seConnecterDemo"), origin: "http://localhost:3121" } });
-  verif("démo inopérante sur Vercel", !r.headers.get("set-cookie"));
+  await demoRefusee("http://localhost:3121", "sur Vercel");
 } finally {
   v.kill();
   await db.end();

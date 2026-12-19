@@ -3734,3 +3734,48 @@ Vérifie avec `tsc`, `lint` et `build`, puis commite (sans push) et donne-moi le
 
 **Résumé :** `demoActive()` (`src/core/auth/connexion.ts`) renvoie toujours faux en production : bloc masqué et action serveur `seConnecterDemo` refusée.
 Formulaire classique inchangé ; commit sans push.
+
+## 137. 2026-12-19 — Cybersécurité, Étape 1 : socle d'audit et script de sécurité
+
+````text
+Oui, bonne idée d’adapter `scripts/tester-securite.mjs` (`npm run test:securite`) au blocage de la démo pour garder ce filet de sécurité pendant le chantier.
+
+Voici l’**Étape 1 — Socle d’audit (`security_audit_logs`)** + adaptation du script de sécurité (rien d’autre) :
+
+**Règles strictes :**
+- Ne fais **QUE** cette Étape 1 (+ l’adaptation de `scripts/tester-securite.mjs`), puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun autre module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+- En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, puis affiche `git status` et `git diff --stat`.
+
+**À implémenter :**
+1. **Inspection rapide** de `CLAUDE.md`, `src/` et des dernières migrations SQL pour suivre les conventions exactes du projet.
+2. **Création de `src/core/securite/`** avec les types, constantes d’actions et helpers serveur.
+3. **Migration SQL `security_audit_logs` en mode append-only** (aucun `UPDATE` ni `DELETE` autorisé via RLS/policies et/ou trigger) :
+   - `id`, `created_at`
+   - `actor_user_id` (l’utilisateur réel), `effective_user_id` (le compte simulé si mode proxy actif, sinon identique)
+   - `action` (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`, `LOGOUT_IDLE`, `PROXY_START`, `PROXY_STOP`, `SENSITIVE_FIELD_REVEAL`, `ROLE_CHANGED`, `EXPORT_AUDIT_CSV`)
+   - `resource_type`, `resource_id`, `metadata` (JSONB — ne jamais y stocker de mot de passe, ni NIR/IBAN en clair)
+   - `ip_address`, `user_agent`, `severity` (`info` | `warning` | `critical`)
+4. **RLS** : lecture réservée exclusivement à `RH_ADMIN`, aucune modification ni suppression possible.
+5. **Fonction serveur typée** `logSecurityEvent(...)` prête à être appelée par les prochaines étapes.
+6. **Filet de sécurité (`scripts/tester-securite.mjs`)** : adapte le script pour qu’il vérifie que la connexion démo en 1 clic est bien refusée en production et qu’il ouvre la session de test via le formulaire classique.
+
+Stoppe après l’Étape 1 avec le résumé + vérifications + `git status` / `git diff --stat`.
+````
+
+**Résumé :** `src/core/securite/` (`logSecurityEvent`, types, masquage) et migration `0044_security_audit_logs.sql` (ajout seul, lecture `RH_ADMIN`), à appliquer.
+`scripts/tester-securite.mjs` vérifie le refus de la démo en production et ouvre sa session par le formulaire ; `CLAUDE.md` documente le journal.
+
+## 138. 2026-12-19 — Commit de l'Étape 1 et application de la migration 0044
+
+````text
+Feu vert pour les deux :
+1. Commite l’Étape 1 sur `feat/cybersecurite` (sans push).
+2. Applique **uniquement** la migration `0044_security_audit_logs.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite que la table existe bien et que le rôle `securite_lecteur` est en place.
+
+Arrête-toi dès que c’est fait avant de lancer l’Étape 2.
+````
+
+**Résumé :** migration `0044` appliquée seule sur Supabase, dans une transaction ; table, trigger, RLS et rôle `securite_lecteur` contrôlés en base.
+Commit de l'Étape 1 sur `feat/cybersecurite`, sans push.

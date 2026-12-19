@@ -10,7 +10,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`). Ne dépend d'aucun module.
   Helpers partagés : `enTransaction` (`@/core/db`, begin / commit / rollback / release) et, dans `@/core/outils`
   (purs, serveur et client), `aujourdhuiParis`, `idPositif`, `DATE_ISO`. Les réutiliser plutôt que les recopier dans un module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.
@@ -100,6 +100,15 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
   encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
 - La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
+
+## Journal d'audit de sécurité (`src/core/securite/`)
+
+- Table `public.security_audit_logs` (migration `0044_security_audit_logs.sql`), en ajout seul : un trigger refuse
+  `UPDATE`, `DELETE` et `TRUNCATE`, y compris au rôle du serveur. Pas de clé étrangère vers `collaborateurs` (purge à 3 ans).
+- Écrire : `import { logSecurityEvent } from "@/core/securite"` (côté serveur uniquement), jamais d'`insert` direct.
+  Ne jamais y passer de mot de passe, NIR ou IBAN ; le masquage automatique n'est qu'une seconde barrière.
+- Lire : `RH_ADMIN` seulement, sous le rôle SQL `securite_lecteur` (la RLS n'arrête pas le rôle du serveur, voir la migration).
+- Nouvelle action : l'ajouter dans `types.ts` et dans la contrainte SQL, par une nouvelle migration.
 
 ## Règle spécifique au module GTA : accès par rôle
 
