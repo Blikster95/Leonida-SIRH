@@ -13,6 +13,8 @@ export { default as EvenementsRecherchePage, metadata as metadataEvenements } fr
 export { default as EvenementsPage, generateMetadata as generateMetadataEvenements } from "./pages/EvenementsPage";
 export { default as ProtectionSocialeRecherchePage, metadata as metadataProtectionSociale } from "./pages/ProtectionSocialeRecherchePage";
 export { default as ProtectionSocialePage, generateMetadata as generateMetadataProtectionSociale } from "./pages/ProtectionSocialePage";
+// Route /api/administration/donnees-sensibles.
+export { revelerDonneeSensible } from "./donnees/revelation";
 // Mes échanges > Mes tickets (pages servies sous /mes-echanges/tickets).
 export { default as MesTicketsPage, metadata as metadataMesTickets } from "./pages/TicketsPage";
 export { default as MonTicketPage, generateMetadata as generateMetadataTicket } from "./pages/TicketPage";

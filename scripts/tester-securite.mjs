@@ -243,6 +243,22 @@ try {
   verif("prolongation anonyme refusée", (await appel("/api/session/activite", null, { method: "POST" })).status === 401);
   verif("session valide : /session-expiree sans effet", new URL((await appel("/session-expiree", proche)).headers.get("location"), B).pathname === "/accueil");
 
+  // 5 bis 2. NIR / IBAN : révélation réservée aux RH ; en-têtes de sécurité sur toute réponse
+  const reveler = (j, corps) => appel("/api/administration/donnees-sensibles", j, { method: "POST", body: JSON.stringify(corps), headers: { "Content-Type": "application/json" } });
+  const nir = { matricule: 1012, champ: "numero_secu" };
+  verif("révélation anonyme refusée", (await reveler(null, nir)).status === 401);
+  for (const u of testeurs.filter((g) => g.role === "COLLABORATEUR" || g.role === "MANAGER")) {
+    const { rows: [{ rh: estRh }] } = await db.query("select code_service = 'RH' rh from collaborateurs where id_collaborateur = $1", [u.id]);
+    if (!estRh) verif(`révélation refusée ${u.id}`, (await reveler(await jeton(u), { ...nir, matricule: u.id })).status === 403);
+  }
+  for (const corps of [null, {}, { matricule: 1012, champ: "bic" }, { matricule: "1012", champ: "iban" }, { matricule: -1, champ: "iban" }])
+    verif(`révélation invalide ${JSON.stringify(corps)}`, (await reveler(await jeton(rh), corps)).status === 400);
+  for (const [nom, r] of [["connexion", await appel("/")], ["redirection", await appel("/accueil")], ["API", await reveler(null, nir)]]) {
+    const h = (k) => r.headers.get(k) ?? "";
+    verif(`en-têtes ${nom}`, h("x-frame-options") === "DENY" && h("x-content-type-options") === "nosniff" && h("referrer-policy") === "same-origin"
+      && h("content-security-policy").includes("frame-ancestors 'none'") && ["camera=()", "microphone=()", "geolocation=()"].every((p) => h("permissions-policy").includes(p)), JSON.stringify([...r.headers]));
+  }
+
   // 5 ter. Mode proxy : réservé au vrai RH_ADMIN, lié à sa session, entièrement journalisé
   const action = (nom, j, args) => appel("/accueil", j, { method: "POST", body: JSON.stringify(args), headers: { "Next-Action": idAction(nom), "Content-Type": "text/plain;charset=UTF-8", origin: B, referer: `${B}/accueil` } });
   const simulations = async (id) => (await db.query("select id_cible from securite_simulations where id_acteur = $1 and fin_le is null", [id])).rows.map((x) => x.id_cible);

@@ -286,6 +286,7 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Une pastille orange signale un document demandé ou refusé.",
       "Les événements ne comprennent pas le télétravail.",
+      "Dossier personnel : le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. « Révéler » les affiche 15 secondes et laisse une trace dans le journal d'audit ; « Remplacer » permet d'en saisir un nouveau.",
     ],
     motsCles: ["dossier", "documents", "justificatif", "annuaire", "contrat", "événement", "absence", "mutuelle", "prévoyance"],
     visite: [],

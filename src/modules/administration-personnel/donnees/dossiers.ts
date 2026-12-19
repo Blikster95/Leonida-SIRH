@@ -1,7 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { CHAMPS_DOSSIER, type PersonneACharge, type ValeursDossier } from "./reglesDossier";
+import { CHAMPS_DOSSIER, CHAMPS_SENSIBLES, MASQUE_SENSIBLE, type PersonneACharge, type ValeursDossier } from "./reglesDossier";
 
 /**
  * Rétention de 3 ans après la sortie : supprime les salariés sortis depuis plus de 3 ans (fonction SQL de la
@@ -41,7 +41,7 @@ export type Dossier = { salarie: SalarieDossier; valeurs: ValeursDossier; person
 
 /**
  * Dossier d'un salarié, pré-rempli avec ce qui existe en base (table centrale + dossier personnel) ;
- * tout champ absent reste vide.
+ * tout champ absent reste vide. NIR et IBAN ne sortent jamais d'ici : seul leur masque est renvoyé.
  */
 export async function lireDossier(id: number, client?: PoolClient): Promise<Dossier | null> {
   const q = client ?? db();
@@ -59,6 +59,7 @@ export async function lireDossier(id: number, client?: PoolClient): Promise<Doss
   if (!r) return null;
   const valeurs = { nom: r.nom, prenom: r.prenom, date_naissance: r.date_naissance ?? "" } as ValeursDossier;
   for (const k of CHAMPS_DOSSIER) valeurs[k] = r[k] ?? "";
+  for (const k of CHAMPS_SENSIBLES) if (valeurs[k]) valeurs[k] = MASQUE_SENSIBLE;
   const { rows: personnes } = await q.query<PersonneACharge>(
     `select id::int, id::text as cle, nom, prenom, date_naissance::text
        from public.adp_personnes_a_charge where id_collaborateur = $1 order by date_naissance, id`,

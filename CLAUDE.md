@@ -112,6 +112,13 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Utilisateur connecté : écrire avec `journaliserAction` (`@/core/auth/session`), qui remplit toujours le vrai compte (`actor_user_id`)
   et le compte simulé (`effective_user_id`).
 
+## Données sensibles chiffrées (NIR, IBAN)
+
+- `encryptSensitive` / `decryptSensitive` (`@/core/securite`, serveur uniquement, clé `ENCRYPTION_KEY`). Colonnes `numero_secu` et `iban` de
+  `adp_dossiers_personnels` (migration 0046) : toujours chiffrer en écriture ; une valeur ancienne en clair reste lisible.
+- Ne jamais envoyer ces valeurs au navigateur avec une page : `lireDossier` renvoie `MASQUE_SENSIBLE`, qui signifie « inchangé » à l'enregistrement.
+  Seule la route `POST /api/administration/donnees-sensibles` (`revelation.ts`) déchiffre, après contrôle des droits et trace `SENSITIVE_FIELD_REVEAL`.
+
 ## Sessions et mode proxy (`src/core/auth/`)
 
 - `exigerUtilisateur` / `utilisateurCourant` renvoient le compte EFFECTIF (simulé en mode proxy) : c'est ce que les modules utilisent.

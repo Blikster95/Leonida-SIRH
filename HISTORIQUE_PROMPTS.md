@@ -3823,3 +3823,42 @@ Arrête-toi dès que c’est fait avant de passer à l’Étape 3.
 
 **Résumé :** migration `0045` appliquée seule sur Supabase, dans une transaction ; tables `securite_simulations` et `comptes_2fa`, RLS et actions du journal contrôlées.
 Commit de l'Étape 2 sur `feat/cybersecurite`, sans push.
+
+## 141. 2026-12-19 — Cybersécurité, Étape 3 : données sensibles et en-têtes HTTP
+
+````text
+Étape 2 validée et testée en local. On passe uniquement à l’**Étape 3 — SEC-2 : Données sensibles & En-têtes HTTP de sécurité** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 3, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : si tu dois toucher la fiche salarié/ADP pour le masquage NIR/IBAN, indique exactement les fichiers concernés et ne fais que le patch minimal (pas de refactoring).
+- Aucune nouvelle dépendance sans mon accord ; aucun secret/clé en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Chiffrement au repos (`AES-256-GCM`) & masquage NIR / IBAN** :
+   - Crée dans `src/core/securite/` les utilitaires serveur `encryptSensitive(value)` et `decryptSensitive(payload)` en `AES-256-GCM` (IV aléatoire unique + tag d’authentification), pilotés par `ENCRYPTION_KEY` (documentée dans `.env.example`, jamais en dur).
+   - Chiffre NIR et IBAN en écriture (avec compatibilité propre si des valeurs existantes non chiffrées sont encore en base, sans casser la lecture).
+   - Côté UI, affiche NIR et IBAN **masqués par défaut** avec un bouton **« Révéler »**.
+   - Chaque clic appelle une route serveur dédiée qui vérifie les droits, déchiffre, renvoie la valeur (avec remasquage automatique après quelques secondes ou changement de vue) et écrit `SENSITIVE_FIELD_REVEAL` dans `security_audit_logs`.
+2. **En-têtes HTTP de sécurité** (`next.config.*` / middleware) :
+   - Vérifie d’abord les en-têtes déjà présents (en prod on a déjà `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `CSP`).
+   - Complète ou ajuste proprement pour garantir : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (ou plus strict si déjà en `same-origin`), et `Permissions-Policy` restrictif (caméra, micro, géolocalisation désactivés par défaut).
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 4.
+````
+
+**Résumé :** `src/core/securite/chiffrement.ts`, route `POST /api/administration/donnees-sensibles`, migration `0046` à appliquer, `.env.example`, `Permissions-Policy` dans `next.config.ts`.
+ADP, patch limité au dossier personnel : `revelation.ts`, `ChampSensible.tsx`, `GestionDossier.tsx`, `dossiers.ts`, `actionsDossiers.ts`, `reglesDossier.ts`, `index.ts` ; documentation et `tester-securite.mjs` mis à jour.
+
+## 142. 2026-12-19 — Application de la migration 0046 et commit de l'Étape 3
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0046_adp_chiffrement_nir_iban.sql` dans une transaction sur Supabase (sans lancer `npm run db:migrate`). Vérifie ensuite que les contraintes sont bien en place.
+2. Commite l’Étape 3 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 4.
+````
+
+**Résumé :** migration `0046` appliquée seule sur Supabase, dans une transaction ; contraintes de `numero_secu` et `iban` contrôlées en base.
+Commit de l'Étape 3 sur `feat/cybersecurite`, sans push.

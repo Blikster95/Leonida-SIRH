@@ -19,6 +19,7 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | --- | --- | --- |
 | `DATABASE_URL` | Transaction Pooler Supabase (port 6543) | obligatoire |
 | `SESSION_SECRET` | Signature des sessions, 32 caractères minimum | obligatoire |
+| `ENCRYPTION_KEY` | Chiffrement du NIR et de l'IBAN, 32 octets en base64 (génération : voir `.env.example`) | obligatoire, même clé qu'en local |
 | `MOT_DE_PASSE_COMMUN` | Lu uniquement par les scripts de comptes et de test | ne pas définir |
 | `DEMO_LOGIN` | Connexion rapide sans code, ignorée en production (Vercel compris) | ne pas définir |
 
@@ -45,6 +46,15 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 - **Mode proxy** : un `RH_ADMIN` peut tester un autre compte depuis le menu de son profil. Tout est tracé à son nom dans
   `security_audit_logs`.
 - **Migration requise** : `0045_securite_sessions_proxy_2fa.sql`, à appliquer avant de déployer ce code.
+
+## Données sensibles et en-têtes HTTP
+
+- **NIR et IBAN** : chiffrés en base (AES-256-GCM, `src/core/securite/chiffrement.ts`). Une valeur antérieure en clair reste lisible et
+  est chiffrée à sa prochaine saisie. Perdre ou changer `ENCRYPTION_KEY` rend les valeurs chiffrées illisibles : la sauvegarder.
+- **Affichage** : le navigateur ne reçoit qu'un masque. « Révéler » appelle `POST /api/administration/donnees-sensibles` (service RH et
+  `RH_ADMIN`), qui inscrit `SENSITIVE_FIELD_REVEAL` au journal d'audit ; la valeur est remasquée après 15 secondes.
+- **Migration requise** : `0046_adp_chiffrement_nir_iban.sql`, à appliquer avant d'enregistrer un NIR ou un IBAN avec ce code.
+- **En-têtes** : déclarés dans `next.config.ts` ; `Strict-Transport-Security` est ajouté par Vercel.
 
 ## Droits d'accès
 
