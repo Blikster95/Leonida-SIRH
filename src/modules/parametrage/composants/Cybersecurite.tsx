@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { dateActivationDoubleAuth } from "@/core/auth/doubleAuth";
 import type { FiltresJournal } from "@/core/securite";
 import { exigerSecurite } from "../donnees/droitsSecurite";
+import { CriseCyber } from "./CriseCyber";
 import { DoubleAuth } from "./DoubleAuth";
 import { JournalAudit } from "./JournalAudit";
 import { Posture } from "./Posture";
@@ -10,6 +11,7 @@ import { TitreBloc } from "./commun";
 
 const SOUS_ONGLETS = [
   { cle: "synthese", libelle: "Synthèse" },
+  { cle: "crise", libelle: "Gestion de crise" },
   { cle: "journal", libelle: "Journal d'audit" },
   { cle: "double-auth", libelle: "Double authentification" },
 ] as const;
@@ -25,7 +27,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
         id="titre-cybersecurite"
         icone={<ShieldCheck size={20} aria-hidden="true" />}
         titre="Cybersécurité"
-        sousTitre="Contrôles actifs, journal d'audit et protection de votre compte."
+        sousTitre="Contrôles actifs, gestion de crise, journal d'audit et protection de votre compte."
       />
       <nav aria-label="Rubriques de cybersécurité" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
         <ul className="flex min-w-max gap-1.5">
@@ -46,6 +48,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
         </ul>
       </nav>
       {actif === "synthese" && <Posture />}
+      {actif === "crise" && <CriseCyber />}
       {actif === "journal" && <JournalAudit filtres={filtres} page={page} />}
       {/* key : clé et messages du formulaire précédent oubliés dès que l'état change. */}
       {actif === "double-auth" && <DoubleAuth key={activeLe} activeLe={activeLe} simulation={s.simulation} />}

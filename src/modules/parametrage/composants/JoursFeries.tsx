@@ -61,7 +61,7 @@ export async function JoursFeries({ annee }: { annee: (typeof ANNEES)[number] })
         </ul>
       </nav>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div data-tour="param-gta-feries" className="scroll-mt-20 grid gap-4 lg:grid-cols-[1fr_22rem]">
         <CarteVerre>
           <p className="border-b border-bord px-4 py-3 text-sm text-texte-2">
             {lignes.length} jour{lignes.length > 1 ? "s" : ""} en {annee}, dont {nbPonts} pont{nbPonts > 1 ? "s" : ""}, fermeture

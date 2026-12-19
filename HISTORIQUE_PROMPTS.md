@@ -3934,3 +3934,59 @@ Ne fusionne pas la PR.
 
 **Résumé :** commit de l'historique, push de `feat/cybersecurite` et ouverture de la PR vers `main`, sans fusion.
 Aucun fichier de code modifié.
+
+## 148. 2026-12-19 — Visite guidée du module Paramétrage et base de connaissances
+
+````text
+Je souhaite ajouter une visite guidée interactive (mode spotlight étape par étape) sur mon module Paramétrage, exactement sur le même principe et la même charte visuelle que celle déjà présente dans le module GTA (`src/modules/gta/composants/VisiteGuidee.tsx`).
+
+Avant de coder :
+- Crée une nouvelle branche depuis `main` (ex. `feat/parametrage-visite-chatbot`), sans `git push` avant ma validation.
+- Vérifie aussi si la fiche réflexe « gestion de crise cyber » (4 étapes ANSSI, contacts CNIL / CERT-FR / Cybermalveillance.gouv.fr, délais 24h/72h, règle de sauvegarde 3-2-1) est déjà présente dans `Paramétrage > Cybersécurité`. Signale-moi simplement si elle manque (ne l'ajoute pas sans ma validation).
+
+Consignes :
+1. Ne modifie pas le module GTA : inspire-toi uniquement de son fonctionnement et de son design (overlay semi-transparent, mise en surbrillance de l'élément réel via des attributs `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons Précédent / Suivant / Passer, navigation clavier `←`, `→`, `Échap`, compatible mode clair et sombre).
+2. Base de connaissances prête pour le futur chatbot : crée un fichier typé `src/modules/parametrage/donnees/fichesUtilisation.ts` décrivant le rôle du module, de chaque onglet/sous-onglet (Entreprise, GTA, Administration du personnel, Entretiens & Performance, Cybersécurité, Historique), les actions possibles et les étapes clés — et alimente les textes de la visite guidée depuis ce fichier. Génère aussi un miroir lisible dans `docs/FICHES_UTILISATION_PARAMETRAGE.md`.
+3. Adaptation au profil : filtre dynamiquement les étapes de la visite selon le rôle de l'utilisateur connecté (ex. collaborateur simple, manager, `RH_ADMIN`) pour ne montrer que les zones auxquelles il a réellement accès.
+4. Intégration UI : ajoute un bouton discret « ? Visite guidée » en haut du module Paramétrage pour lancer la visite à tout moment.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md` (sans `git push`).
+````
+
+**Résumé :** `src/modules/parametrage/` : `composants/VisiteGuidee.tsx`, `donnees/fichesUtilisation.ts` (23 fiches, visite de 20 étapes filtrée par rôle), repères `data-tour` et bouton dans `AccueilParametrage.tsx`.
+Miroir `docs/FICHES_UTILISATION_PARAMETRAGE.md`, fiches du SIRH complétées. Fiche « gestion de crise cyber » absente : signalée, non ajoutée.
+
+## 149. 2026-12-19 — Fiche réflexe « Gestion de crise cyber »
+
+````text
+Oui, ajoute la fiche réflexe « Gestion de crise cyber » dans Paramétrage > Cybersécurité (sous la Synthèse ou dans un bloc dédié bien lisible, cohérent avec le design actuel) :
+- Les 4 étapes ANSSI (préparation / détection, confinement, éradication & reprise, retour d'expérience)
+- Les contacts officiels : CNIL, CERT-FR et Cybermalveillance.gouv.fr
+- Les délais réglementaires : 24h / 72h (notification NIS2 / RGPD)
+- La règle de sauvegarde 3-2-1
+
+Mets aussi à jour `src/modules/parametrage/donnees/fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_PARAMETRAGE.md` pour que la visite guidée et le futur chatbot incluent cette fiche.
+
+Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`. Toujours sans commit ni `git push` avant ma validation.
+````
+
+**Résumé :** sous-onglet « Gestion de crise » de Paramétrage > Cybersécurité (`composants/CriseCyber.tsx`), contenu unique `CRISE_CYBER` dans `donnees/fichesUtilisation.ts`, visite portée à 22 étapes.
+Miroir du Paramétrage, fiches du SIRH et `README.md` mis à jour.
+
+## 150. 2026-12-19 — Validation et commit de la visite guidée et de la fiche de crise
+
+````text
+J'ai tout vérifié en vidéo (fiche Gestion de crise, visite ciblée Cybersécurité 6 étapes, visite complète Paramétrage 22 étapes) : tout est OK pour moi.
+Tu peux commiter l'ensemble sur `feat/parametrage-visite-chatbot` avec un message clair (sans `git push`).
+````
+
+**Résumé :** commit de la visite guidée, de la base de connaissances et de la fiche « Gestion de crise » sur `feat/parametrage-visite-chatbot`, sans push.
+Aucun autre fichier de code modifié.
+
+## 151. 2026-12-19 — Push et PR de la visite guidée du Paramétrage
+
+````text
+Oui, tu peux pousser la branche `feat/parametrage-visite-chatbot` et ouvrir la PR vers `main`.
+````
+
+**Résumé :** push de `feat/parametrage-visite-chatbot` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.

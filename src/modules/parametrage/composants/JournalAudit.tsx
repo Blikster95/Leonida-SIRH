@@ -62,7 +62,7 @@ export async function JournalAudit({ filtres, page }: { filtres: FiltresJournal;
   return (
     <div>
       {/* key : les champs reprennent les filtres de l'URL quand on les efface. */}
-      <Form key={JSON.stringify(actifs)} action="/parametrage" scroll={false} className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.4fr_1fr_1fr]">
+      <Form data-tour="param-cyber-journal-filtres" key={JSON.stringify(actifs)} action="/parametrage" scroll={false} className="scroll-mt-20 mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.4fr_1fr_1fr]">
         <input type="hidden" name="onglet" value="cybersecurite" />
         <input type="hidden" name="sous" value="journal" />
         <label className="block text-xs text-texte-2">
@@ -95,7 +95,7 @@ export async function JournalAudit({ filtres, page }: { filtres: FiltresJournal;
           <ExportJournal filtres={actifs} vide={d.total === 0} />
         </div>
       </Form>
-      <CarteVerre className="overflow-x-auto">
+      <CarteVerre data-tour="param-cyber-journal" className="scroll-mt-20 overflow-x-auto">
         <table className="w-full min-w-[56rem] text-left text-sm">
           <caption className="sr-only">Journal d&apos;audit de sécurité, du plus récent au plus ancien</caption>
           <thead>

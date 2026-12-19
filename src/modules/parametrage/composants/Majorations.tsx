@@ -25,7 +25,7 @@ export function Majorations({ regles }: { regles: RegleMajoration[] }) {
         titre="Majoration des heures supplémentaires"
         sousTitre="Taux appliqués par tranche d'heures et mode de compensation."
       />
-      <CarteVerre className="overflow-x-auto">
+      <CarteVerre data-tour="param-gta-majorations" className="scroll-mt-20 overflow-x-auto">
         <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Tranches de majoration des heures supplémentaires, modifiables ligne par ligne</caption>
           <thead>

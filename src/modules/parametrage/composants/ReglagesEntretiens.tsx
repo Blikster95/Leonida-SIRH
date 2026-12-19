@@ -59,7 +59,7 @@ export function Echelles({ parametres: p }: Props) {
         sousTitre={`Notes de 1 à ${p.echelleMax}, de la plus basse à la plus haute.`}
       />
       <Formulaire action={enregistrerEchelles}>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div data-tour="param-entretiens-echelles" className="scroll-mt-20 grid gap-4 md:grid-cols-2">
           <ChampsNiveaux titre="Notes de compétence" prefixe="note" libelles={p.libellesNotes} />
           <ChampsNiveaux titre="Évaluation globale" prefixe="eval" libelles={p.libellesEval} />
         </div>
@@ -95,7 +95,7 @@ export function Matrice({ parametres: p }: Props) {
         sousTitre="Correspondance entre les notes et les 3 niveaux de performance et de potentiel."
       />
       <Formulaire action={enregistrerSeuils} invalide={invalide}>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div data-tour="param-entretiens-matrice" className="scroll-mt-20 grid gap-4 md:grid-cols-2">
           <CarteVerre className="space-y-4 p-5">
             <h3 className="font-titre text-base font-semibold">Performance (évaluation globale)</h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -164,7 +164,7 @@ export function Delais({ parametres: p }: Props) {
         sousTitre="C. trav., art. L6315-1 (loi n° 2025-989 du 24/10/2025). Ces délais servent à signaler les entretiens dus dans les campagnes."
       />
       <Formulaire action={enregistrerDelais}>
-        <CarteVerre className="grid gap-5 p-5 md:grid-cols-3">
+        <CarteVerre data-tour="param-entretiens-parcours" className="scroll-mt-20 grid gap-5 p-5 md:grid-cols-3">
           {champs.map((c) => (
             <div key={c.nom}>
               <label htmlFor={`${id}-${c.nom}`} className="mb-1.5 block text-sm font-medium">{c.libelle}</label>
