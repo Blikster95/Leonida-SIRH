@@ -3905,3 +3905,32 @@ Oui, vas-y : applique uniquement la migration 0047 sur Supabase dans une transac
 
 **Résumé :** rejeu de `0044`, `0045` et `0047` vérifié dans un schéma jetable annulé (base neuve et base contenant des lignes 2FA) ; `0047` appliquée seule sur Supabase.
 Commit de l'Étape 4 sur `feat/cybersecurite`, sans push.
+
+## 146. 2026-12-19 — Récapitulatif de la branche pour préparer la PR
+
+````text
+Merci pour le bilan et la vérif des migrations. Est-ce que tu peux me faire un récapitulatif propre de toute la branche feat/cybersecurite (commits, migrations appliquées, variables d'environnement à configurer sur Vercel) pour préparer la PR ? Ne pushe pas encore.
+````
+
+**Résumé :** récapitulatif de la branche (4 commits, migrations 0044 à 0047, variables Vercel) fourni dans la réponse, sans push.
+Aucun fichier de code modifié.
+
+## 147. 2026-12-19 — Push de la branche et ouverture de la PR
+
+````text
+On est sur la branche `feat/cybersecurite` (4 commits d’avance sur `origin/main` : Étapes 1 à 4 de la cybersécurité, migrations `0044` à `0047` déjà appliquées sur Supabase). Les tests locaux sont validés.
+
+Fais uniquement ces 3 actions, puis arrête-toi :
+1. Commite `HISTORIQUE_PROMPTS.md`.
+2. Pousse `feat/cybersecurite` sur GitHub.
+3. Ouvre une PR de `feat/cybersecurite` vers `main` avec un résumé clair basé sur les commits (`git log origin/main..HEAD`), en précisant :
+   - Migrations `0044` à `0047` déjà appliquées sur Supabase.
+   - À faire avant merge : ajouter `ENCRYPTION_KEY` sur Vercel (même valeur que `.env.local`), vérifier `SESSION_SECRET` et `DATABASE_URL`, ne pas définir `DEMO_LOGIN` ni `MOT_DE_PASSE_COMMUN`.
+   - Aucune nouvelle dépendance ; module métier touché : uniquement le dossier personnel ADP (NIR/IBAN chiffrés).
+   - Effets au déploiement : reconnexion obligatoire, expiration après 30 min d’inactivité.
+
+Ne fusionne pas la PR.
+````
+
+**Résumé :** commit de l'historique, push de `feat/cybersecurite` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.
