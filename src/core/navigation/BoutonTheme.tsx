@@ -27,6 +27,7 @@ export function BoutonTheme({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
+      data-tour="theme"
       onClick={basculer}
       aria-label="Basculer entre le mode clair et le mode sombre"
       title="Mode clair / mode sombre"

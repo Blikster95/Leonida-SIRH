@@ -4,6 +4,8 @@
 
 > Journalisation des prompts : À chaque nouvelle demande ou modification fonctionnelle de l'utilisateur, ajoute automatiquement à la fin de `HISTORIQUE_PROMPTS.md` la date, le titre court de la demande, le prompt exact tel qu'il a été envoyé, et un résumé en 2 lignes des fichiers ou fonctionnalités modifiés.
 
+> Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`.
+
 Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
 
 ## Structure

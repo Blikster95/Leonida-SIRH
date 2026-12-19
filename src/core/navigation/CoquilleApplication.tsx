@@ -22,7 +22,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
           <BoutonTheme />
         </div>
       </div>
-      <aside className="flex flex-col border-b border-bord bg-surface px-4 py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6">
+      <aside data-tour="menu-lateral" className="flex flex-col border-b border-bord bg-surface px-4 py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:py-6">
         <div className="mb-4 flex lg:mb-10">
           <Link
             href={ACCUEIL}

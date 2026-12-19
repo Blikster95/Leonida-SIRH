@@ -3555,3 +3555,105 @@ git push
 
 **Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 122 à 128.
 Aucun fichier de code modifié.
+
+## 129. 2026-12-19 — Accueil : visite guidée globale du SIRH
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`exigerUtilisateur()` de `@/core/auth/session`, zéro nouvelle dépendance), crée une **visite guidée interactive globale du SIRH** directement sur la page d'accueil (`/accueil`), sur le même principe et la même charte visuelle que celles déjà présentes dans `src/modules/gta/composants/VisiteGuidee.tsx` et `src/modules/entretiens/composants/VisiteGuidee.tsx` (lecture seule uniquement pour t'en inspirer).
+
+---
+
+### PÉRIMÈTRE STRICT
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/core/home/` *(composant `VisiteGuideeAccueil.tsx`, base de connaissances `fichesUtilisationSirh.ts`, intégration dans `PageTableauBord.tsx`, `BandeauRaccourcis.tsx`, `Widgets.tsx`, `CarteModule.tsx` pour les `data-tour`)*
+  - `src/core/navigation/` *(ajout discret d'attributs `data-tour` uniquement si nécessaire dans la barre latérale / `Navigation.tsx` / `CoquilleApplication.tsx` / `BoutonTheme.tsx`)*
+  - `src/core/alertes/` *(ajout discret d'attributs `data-tour` uniquement sur les pastilles et l'icône boîte mail de `BarreAlertes.tsx`)*
+  - `docs/FICHES_UTILISATION_SIRH.md` *(miroir lisible en Markdown)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - Tout fichier dans `src/modules/` (`gta`, `administration-personnel`, `recrutement`, `communication`, `vue-globale`, `parametrage`, `entretiens`)
+  - `src/core/db/`, `src/core/auth/`, `supabase/migrations/`, `package.json`, `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Base de connaissances prête pour le futur chatbot (`src/core/home/fichesUtilisationSirh.ts`)
+Crée un fichier TypeScript typé décrivant de manière structurée l'ensemble du **SIRH Leonida** (alimentant les textes de la visite guidée ET prêt à être réutilisé par un futur chatbot) :
+- **Vue d'ensemble & architecture** : comment le SIRH est découpé en espaces métier reliés à un socle commun (base salariés unique, droits par rôle `COLLABORATEUR` / `MANAGER` / `RH_ADMIN`, notifications et messagerie transverses).
+- **Navigation globale** :
+  - Logo `LEONIDA PLATFORM` (retour à `/accueil`),
+  - Menu latéral gauche avec modules en accordéon et pastilles orange de suivi,
+  - Barre supérieure centrale : 3 pastilles d'alertes (Rouge = urgence / refus / arrêt, Orange = action requise / en attente, Vert = validation / info) + icône boîte mail à point rouge,
+  - Bouton mode clair / sombre en haut à droite.
+- **Messagerie & notifications (`Mes échanges`)** : distinction entre les vrais e-mails internes (boîte de réception, envoyés, favoris, pièces jointes, corbeille verrouillée 30 j), les notifications automatiques (onglet `Notification` avec redirection directe) et les tickets RH salariés (`Mes tickets`).
+- **Page d'accueil (`/accueil`)** :
+  - `Mes raccourcis rapides` (jusqu'à 6 accès directs personnalisables via « Personnaliser » et sauvegardés dans `localStorage`),
+  - `Mon tableau de bord` (indicateurs temps réel adaptés au rôle),
+  - `Tous les espaces SIRH` (cartes d'accès rapide avec bulle de sous-onglets pour les modules multi-écrans).
+- **Rôle synthétique de chaque module accessible** (filtré selon le rôle connecté) :
+  - `Administration du personnel` (Mon dossier, Annuaire ; et pour RH / `RH_ADMIN` : Dossier personnel, Contrat, Événement, Protection sociale),
+  - `Communication` (`Suivi ticket` et `Suivi document`, RH / `RH_ADMIN`),
+  - `Vue globale` (`Import / Export` en masse `.xlsx`, RH / `RH_ADMIN`),
+  - `Recrutement` (Cooptation, Pilotage recrutement selon le profil),
+  - `GTA` (compteurs CP / RTT / JDR / Récup / CET, planning interactif, validation équipe, variables),
+  - `Entretiens & Performance` (Mes entretiens, Mon équipe, Campagnes, 9-box & Talents),
+  - `Paramétrage` (Entreprise, GTA, Administration du personnel, Historique — `RH_ADMIN` uniquement).
+- Génère le miroir lisible dans `docs/FICHES_UTILISATION_SIRH.md`.
+
+---
+
+### 2. Composant `VisiteGuideeAccueil.tsx` (mode spotlight étape par étape)
+Inspire-toi du design et de la mécanique des visites guidées existantes (`overlay` semi-transparent, mise en surbrillance via `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons **Précédent**, **Suivant**, **Passer**, navigation clavier `←`, `→`, `Échap`, scroll automatique fluide, compatible mode clair/sombre).
+
+**Qualité UX indispensable (évite les défauts déjà rencontrés) :**
+1. **Compteur `Étape X / N` stable** : calcule la liste effective des étapes présentes pour le rôle une seule fois à l'ouverture de la visite (aucun saut de `N` pendant le parcours).
+2. **Garde-fou viewport** : borne toujours `top` et `left` de la carte flottante avec une marge de sécurité de `16px` de tous les bords, même sur un bloc très haut (ex. grille `Tous les espaces SIRH` ou barre latérale).
+3. **Gestion propre des interactions guidées** :
+   - Sur l'étape `Mes raccourcis rapides`, tu peux montrer le bouton `Personnaliser` et expliquer l'ajout/retrait des raccourcis (sans casser l'état de la page à la fermeture).
+   - Sur l'étape `Tous les espaces SIRH`, explique que cliquer sur un module multi-écrans (comme *Administration du personnel* ou *GTA*) ouvre la bulle des sous-onglets.
+   - Si une étape cible un élément qui dépend d'une zone dépliée ou montée, attends qu'elle soit bien présente dans le DOM avant de positionner la carte.
+
+---
+
+### 3. Scénario dynamique adapté au rôle connecté
+N'affiche **jamais** une étape ciblant un élément absent du DOM pour le rôle connecté :
+1. **En-tête d'accueil** (`Bonjour [Prénom]`, badge de rôle, date) : bienvenue et rôle du profil connecté.
+2. **Barre supérieure — Alertes & Messagerie** : explication du code couleur Rouge / Orange / Vert + icône boîte mail à point rouge.
+3. **Mode clair / sombre** : bouton soleil/lune en haut à droite.
+4. **Menu latéral gauche** : navigation principale, accordéons, pastilles orange d'actions à traiter et accès `Mes échanges` (avec compteur) en bas.
+5. **Mes raccourcis rapides** : explication des accès directs en 1 clic et du bouton `Personnaliser` (6 max, sauvegardés localement).
+6. **Mon tableau de bord** : texte adapté dynamiquement au rôle (`COLLABORATEUR` : soldes GTA / dernières demandes / équipe du jour ; `MANAGER` : validations GTA / équipe / suivi recrutement ; `RH_ADMIN` : effectif actif / actions RH en attente / pilotage recrutement).
+7. **Tous les espaces SIRH** : vue d'ensemble des modules autorisés pour le rôle et de la bulle de sous-onglets au clic.
+8. **Dernière étape — Continuer dans les modules (passerelle pédagogique)** :
+   - Explique clairement qu'une fois arrivé sur un module, l'utilisateur peut lancer la **visite guidée dédiée à ce module** via le bouton `? Visite guidée` (ex. disponible dans `GTA` et `Entretiens & Performance`).
+   - Propose deux boutons d'accès direct optionnels dans cette dernière carte : **« Découvrir GTA »** (`/gta`) et **« Découvrir Entretiens »** (`/entretiens`), en plus du bouton **« Terminer »**.
+
+---
+
+### 4. Intégration UI sur `/accueil`
+- Ajoute un bouton discret **`? Visite guidée`** dans l'en-tête de `PageTableauBord.tsx` (à droite, aligné proprement sur la ligne de `Bonjour [Prénom]`).
+- Place les attributs `data-tour="..."` correspondants sur les zones clés de l'accueil et du socle visuel.
+- Ajoute une option discrète **« Ne plus proposer automatiquement »** non bloquante : ne force **pas** l'ouverture automatique intrusive à chaque rechargement — le bouton `? Visite guidée` doit toujours permettre de relancer la visite à tout moment. *(Si tu prévois un bandeau de première visite, qu'il soit discret, fermable et mémorisé dans `localStorage` par `id_collaborateur`.)*
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build` (zéro erreur).
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** visite guidée en 8 étapes sur l'accueil (`src/core/home/VisiteGuideeAccueil.tsx`), textes selon le rôle issus de `fichesUtilisationSirh.ts` (base du futur chatbot, miroir `docs/FICHES_UTILISATION_SIRH.md`).
+Bouton « Visite guidée » et bandeau de première visite dans l'en-tête, repères `data-tour` sur l'accueil, le menu, la barre d'alertes et le bouton de thème.
+
+## 130. 2026-12-19 — Règle de mise à jour des fiches, boutons de fin de visite, commit et push
+
+````text
+1. Ajoute la règle de mise à jour des fiches d'utilisation et visites guidées dans `CLAUDE.md` :
+> "Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`."
+2. Dans `src/core/home/VisiteGuideeAccueil.tsx`, ajoute `whitespace-nowrap` sur les boutons **Découvrir GTA** et **Découvrir Entretiens** de l'étape finale pour qu'ils tiennent sur une seule ligne.
+3. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis fais le `git commit` et `git push` de la visite guidée de l'accueil (en ajoutant l'entrée dans `HISTORIQUE_PROMPTS.md`).
+````
+
+**Résumé :** règle de mise à jour des fiches d'utilisation ajoutée dans `CLAUDE.md` ; boutons « Découvrir GTA » et « Découvrir Entretiens » sur une seule ligne (`VisiteGuideeAccueil.tsx`).
+Vérifications, puis commit et push sur `main` de la visite guidée de l'accueil (entrées 129 et 130).

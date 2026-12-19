@@ -20,7 +20,7 @@ export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number })
   const notifications = reception.filter((a) => !estMail(a) && !a.lu);
   const mailsNonLus = reception.filter((a) => estMail(a) && !a.lu).length;
   return (
-    <div className="flex items-center gap-2">
+    <div data-tour="alertes-messagerie" className="flex items-center gap-2">
       <PastillesAlertes alertes={notifications} />
       <Link
         href={CHEMIN_ECHANGES}

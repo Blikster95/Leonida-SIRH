@@ -16,6 +16,7 @@ import { exigerUtilisateur, type Role, type Utilisateur } from "@/core/auth/sess
 import { nomPropre, service } from "@/core/auth/identite";
 import { BandeauRaccourcis } from "./BandeauRaccourcis";
 import { CartesModules } from "./CarteModule";
+import { construireVisite } from "./fichesUtilisationSirh";
 import {
   CONTRATS,
   lireActionsRh,
@@ -30,6 +31,7 @@ import {
   type MembreEquipe,
   type Soldes,
 } from "./tableauBord";
+import { VisiteGuideeAccueil } from "./VisiteGuideeAccueil";
 import { BadgeEtat, BadgeStatut, Carte, dateCourte, jourCourt, Kpi, nombreFr, Vide } from "./Widgets";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -53,7 +55,8 @@ export default async function PageTableauBord() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
       <header
-        className="relative overflow-hidden rounded-2xl border border-bord bg-surface/70 p-6 backdrop-blur-md sm:p-8"
+        data-tour="accueil-entete"
+        className="relative scroll-mt-20 overflow-hidden rounded-2xl border border-bord bg-surface/70 p-6 backdrop-blur-md sm:p-8"
         style={{
           backgroundImage:
             "radial-gradient(40rem 12rem at 15% 130%, rgb(59 92 205 / 0.22), transparent 70%), radial-gradient(36rem 12rem at 60% 140%, rgb(218 78 198 / 0.18), transparent 70%), radial-gradient(30rem 10rem at 100% 120%, rgb(255 189 98 / 0.16), transparent 70%)",
@@ -61,19 +64,22 @@ export default async function PageTableauBord() {
       >
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: "var(--degrade)" }} />
         <p className="text-sm text-texte-2 first-letter:uppercase">{jour}</p>
-        <h1 className="mt-1 font-titre text-2xl font-semibold">Bonjour {nomPropre(u.prenom)}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="degrade-action rounded-full px-3 py-1 font-medium text-white">{ROLES[u.role]}</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-bord bg-surface-2/70 px-3 py-1 text-texte-2">
-            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: s.couleur }} />
-            {s.libelle}
-          </span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <h1 className="min-w-0 flex-1 font-titre text-2xl font-semibold">Bonjour {nomPropre(u.prenom)}</h1>
+          <VisiteGuideeAccueil idCollaborateur={u.id} etapes={construireVisite(u.role, u.code_service)} />
+          <div className="mt-3 flex basis-full flex-wrap items-center gap-2 text-xs">
+            <span className="degrade-action rounded-full px-3 py-1 font-medium text-white">{ROLES[u.role]}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-bord bg-surface-2/70 px-3 py-1 text-texte-2">
+              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: s.couleur }} />
+              {s.libelle}
+            </span>
+          </div>
         </div>
       </header>
 
       <BandeauRaccourcis idCollaborateur={u.id} role={u.role} />
 
-      <section aria-labelledby="titre-tableau-bord">
+      <section data-tour="tableau-bord" aria-labelledby="titre-tableau-bord" className="scroll-mt-20">
         <h2 id="titre-tableau-bord" className="mb-3 font-titre text-xl font-semibold">
           Mon tableau de bord
         </h2>
@@ -86,7 +92,7 @@ export default async function PageTableauBord() {
         )}
       </section>
 
-      <section aria-labelledby="titre-espaces">
+      <section data-tour="espaces" aria-labelledby="titre-espaces" className="scroll-mt-20">
         <h2 id="titre-espaces" className="mb-3 flex items-center gap-2 font-titre text-base font-semibold">
           <LayoutGrid size={18} className="text-accent" aria-hidden="true" />
           Tous les espaces SIRH

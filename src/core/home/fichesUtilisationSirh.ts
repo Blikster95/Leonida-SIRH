@@ -1,0 +1,451 @@
+/**
+ * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et future base de
+ * connaissances d'un chatbot. Texte seul, sans import ni donnée personnelle, pour être lu tel quel par un autre outil.
+ * Le détail de la GTA et des entretiens se trouve dans les fiches de ces modules.
+ * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
+ */
+
+export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
+export const LIBELLES_ROLE: Record<RoleFiche, string> = {
+  COLLABORATEUR: "Collaborateur",
+  MANAGER: "Manager",
+  RH_ADMIN: "RH / Admin",
+};
+
+export type EtapeVisite = {
+  /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance ; null : carte centrée, sans bloc. */
+  cible: string | null;
+  /** `data-tour` d'un détail à entourer dans le bloc (facultatif). */
+  repere?: string;
+  titre: string;
+  /** Texte commun, ou un texte par rôle. `{espaces}` est remplacé par les espaces ouverts au profil. */
+  texte: string | Record<RoleFiche, string>;
+  /** Accès directs proposés sur la carte. */
+  liens?: { libelle: string; href: string }[];
+};
+
+export type Rubrique = {
+  nom: string;
+  description: string;
+  rolesAutorises: RoleFiche[];
+  /** Services qui y accèdent aussi, quel que soit le rôle (ex. RH). */
+  services?: string[];
+};
+
+export type FicheSirh = {
+  id: string;
+  /** `SOCLE` : commun à tous les espaces ; `MODULE` : espace métier du menu. */
+  type: "SOCLE" | "MODULE";
+  titre: string;
+  /** Adresse de la page, ou null si la fiche décrit un élément présent partout. */
+  route: string | null;
+  rolesAutorises: RoleFiche[];
+  services?: string[];
+  objectif: string;
+  rubriques: Rubrique[];
+  actionsPrincipales: string[];
+  reglesCles: string[];
+  motsCles: string[];
+  /** Étapes de la visite de l'accueil, dans l'ordre ; vide si la fiche n'y figure pas. */
+  visite: EtapeVisite[];
+};
+
+const TOUS: RoleFiche[] = ["COLLABORATEUR", "MANAGER", "RH_ADMIN"];
+const ENCADRANTS: RoleFiche[] = ["MANAGER", "RH_ADMIN"];
+const ADMIN: RoleFiche[] = ["RH_ADMIN"];
+const SERVICE_RH = ["RH"];
+
+/* ---------------------------------------------------------------- Socle commun */
+
+const FICHES_SOCLE: FicheSirh[] = [
+  {
+    id: "sirh",
+    type: "SOCLE",
+    titre: "Vue d'ensemble du SIRH Leonida",
+    route: "/accueil",
+    rolesAutorises: TOUS,
+    objectif: "Réunir dans un même outil les informations et les démarches RH de l'entreprise, dans des espaces métier reliés à un socle commun.",
+    rubriques: [],
+    actionsPrincipales: [
+      "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
+      "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
+      "Suivre ses notifications et ses messages depuis n'importe quelle page.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de la GTA et des Entretiens & Performance.",
+    ],
+    reglesCles: [
+      "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
+      "Trois rôles : Collaborateur, Manager et RH / Admin. Certains espaces s'ouvrent aussi aux salariés du service RH, quel que soit leur rôle.",
+      "Le menu et l'accueil n'affichent que les espaces autorisés, et chaque page vérifie de nouveau les droits.",
+      "Les notifications et la messagerie sont communes à tous les espaces.",
+    ],
+    motsCles: ["SIRH", "Leonida", "accueil", "espaces", "modules", "rôles", "droits", "base salariés", "visite guidée"],
+    visite: [
+      {
+        cible: "accueil-entete",
+        titre: "Bienvenue dans le SIRH Leonida",
+        texte: {
+          COLLABORATEUR: "Votre profil est « Collaborateur » : vous gérez vos congés, votre dossier, vos entretiens et vos échanges avec les RH. Votre service est indiqué à côté de votre profil.",
+          MANAGER: "Votre profil est « Manager » : en plus de vos propres démarches, vous suivez votre équipe et traitez ses demandes. Votre service est indiqué à côté de votre profil.",
+          RH_ADMIN: "Votre profil est « RH / Admin » : vous accédez à tous les espaces, du suivi des salariés au paramétrage. Votre service est indiqué à côté de votre profil.",
+        },
+      },
+    ],
+  },
+  {
+    id: "barre-superieure",
+    type: "SOCLE",
+    titre: "Barre supérieure : alertes, messagerie et thème",
+    route: null,
+    rolesAutorises: TOUS,
+    objectif: "Voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.",
+    rubriques: [
+      { nom: "Pastille rouge", description: "Urgence, refus ou arrêt de travail.", rolesAutorises: TOUS },
+      { nom: "Pastille orange", description: "Action requise ou demande en attente.", rolesAutorises: TOUS },
+      { nom: "Pastille verte", description: "Validation ou simple information.", rolesAutorises: TOUS },
+      { nom: "Icône boîte mail", description: "Ouvre « Mes échanges » ; un point rouge signale un mail non lu.", rolesAutorises: TOUS },
+      { nom: "Bouton soleil / lune", description: "Bascule entre le mode clair et le mode sombre.", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: [
+      "Cliquer sur une pastille pour lister ses notifications non lues.",
+      "Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.",
+      "Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».",
+      "Changer de mode d'affichage avec le bouton en haut à droite.",
+    ],
+    reglesCles: [
+      "Le chiffre d'une pastille compte les notifications non lues de cette couleur.",
+      "Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.",
+      "Le mode clair ou sombre est mémorisé dans le navigateur.",
+    ],
+    motsCles: ["alertes", "notifications", "pastilles", "rouge", "orange", "vert", "boîte mail", "point rouge", "mode sombre", "mode clair", "thème"],
+    visite: [
+      {
+        cible: "alertes-messagerie",
+        titre: "Vos alertes et votre messagerie",
+        texte: "Rouge : urgence, refus ou arrêt de travail. Orange : action requise ou en attente. Vert : validation ou information. Cliquez sur une pastille pour voir ses notifications. Un point rouge sur la boîte mail signale un mail non lu.",
+      },
+      {
+        cible: "theme",
+        titre: "Mode clair ou sombre",
+        texte: "Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.",
+      },
+    ],
+  },
+  {
+    id: "menu-lateral",
+    type: "SOCLE",
+    titre: "Menu latéral",
+    route: null,
+    rolesAutorises: TOUS,
+    objectif: "Passer d'un espace à l'autre depuis toutes les pages.",
+    rubriques: [],
+    actionsPrincipales: [
+      "Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.",
+      "Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.",
+      "Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.",
+      "Se déconnecter, tout en bas.",
+    ],
+    reglesCles: [
+      "Seuls les espaces autorisés pour le profil sont affichés.",
+      "Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.",
+      "La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.",
+      "Sur un petit écran, le menu s'affiche en haut de la page.",
+    ],
+    motsCles: ["menu", "navigation", "logo", "accueil", "accordéon", "pastille orange", "actions à traiter", "déconnexion"],
+    visite: [
+      {
+        cible: "menu-lateral",
+        titre: "Le menu principal",
+        texte: "Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.",
+      },
+    ],
+  },
+  {
+    id: "accueil",
+    type: "SOCLE",
+    titre: "Page d'accueil",
+    route: "/accueil",
+    rolesAutorises: TOUS,
+    objectif: "Retrouver ses accès favoris, ses indicateurs du jour et tous ses espaces.",
+    rubriques: [
+      { nom: "Mes raccourcis rapides", description: "6 accès directs au maximum, à choisir avec « Personnaliser ».", rolesAutorises: TOUS },
+      { nom: "Mon tableau de bord (Collaborateur)", description: "Soldes GTA, 3 dernières demandes, collègues absents ou en télétravail aujourd'hui.", rolesAutorises: ["COLLABORATEUR"] },
+      { nom: "Mon tableau de bord (Manager)", description: "Demandes GTA à valider, équipe du jour, recrutement de son périmètre et ses propres soldes.", rolesAutorises: ["MANAGER"] },
+      { nom: "Mon tableau de bord (RH / Admin)", description: "Effectif actif par type de contrat, actions RH en attente, pilotage du recrutement.", rolesAutorises: ADMIN },
+      { nom: "Tous les espaces SIRH", description: "Une carte par espace autorisé, plus « Mes échanges ».", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: [
+      "Ouvrir un raccourci en un clic.",
+      "Cliquer sur « Personnaliser », cocher ou décocher des raccourcis, puis « Terminer ».",
+      "Revenir à la sélection d'origine avec « Réinitialiser par défaut ».",
+      "Cliquer sur un indicateur du tableau de bord pour ouvrir la page concernée, quand il est cliquable.",
+      "Cliquer sur la carte d'un espace pour l'ouvrir.",
+      "Relancer la « Visite guidée » à tout moment, en haut de la page.",
+    ],
+    reglesCles: [
+      "Les raccourcis sont enregistrés dans le navigateur : ils ne suivent pas le salarié sur un autre appareil.",
+      "Les raccourcis proposés dépendent du rôle.",
+      "Les indicateurs sont relus à chaque ouverture de la page.",
+      "Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».",
+      "La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.",
+    ],
+    motsCles: ["accueil", "raccourcis", "personnaliser", "tableau de bord", "indicateurs", "soldes", "effectif", "espaces", "bulle", "onglets"],
+    visite: [
+      {
+        cible: "raccourcis",
+        repere: "raccourcis-personnaliser",
+        titre: "Mes raccourcis rapides",
+        texte: "Vos accès directs, en un clic. Avec « Personnaliser », cochez ou décochez vos favoris : 6 au maximum, enregistrés sur ce navigateur.",
+      },
+      {
+        cible: "tableau-bord",
+        titre: "Mon tableau de bord",
+        texte: {
+          COLLABORATEUR: "L'essentiel du jour : vos soldes GTA, le statut de vos dernières demandes et les collègues absents ou en télétravail.",
+          MANAGER: "L'essentiel du jour : les demandes GTA à valider, la présence de votre équipe et le suivi de vos recrutements, avec vos propres soldes.",
+          RH_ADMIN: "L'essentiel du jour : l'effectif actif par type de contrat, les actions RH en attente et le pilotage du recrutement. Cliquez sur un compteur pour traiter les demandes.",
+        },
+      },
+      {
+        cible: "espaces",
+        titre: "Tous les espaces SIRH",
+        texte: "Votre profil ouvre : {espaces}. Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.",
+      },
+      {
+        cible: null,
+        titre: "Continuez dans les espaces",
+        texte: "Certains espaces ont leur propre visite. Une fois sur la page, cliquez sur « Visite guidée », en haut : elle détaille chaque bloc selon votre profil. Commencez par la GTA ou les entretiens, ou terminez ici.",
+        liens: [
+          { libelle: "Découvrir GTA", href: "/gta" },
+          { libelle: "Découvrir Entretiens", href: "/entretiens" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "mes-echanges",
+    type: "SOCLE",
+    titre: "Mes échanges",
+    route: "/mes-echanges",
+    rolesAutorises: TOUS,
+    objectif: "Écrire à ses collègues, relire ses notifications et poser ses questions au service RH.",
+    rubriques: [
+      { nom: "Boîte de réception", description: "Mails internes reçus des collègues uniquement.", rolesAutorises: TOUS },
+      { nom: "Notification", description: "Messages automatiques des espaces (GTA, recrutement, documents…).", rolesAutorises: TOUS },
+      { nom: "Envoyés", description: "Mails envoyés.", rolesAutorises: TOUS },
+      { nom: "Corbeille", description: "Messages supprimés, conservés 30 jours en lecture seule.", rolesAutorises: TOUS },
+      { nom: "Favoris", description: "Collègues à qui l'on écrit souvent.", rolesAutorises: TOUS },
+      { nom: "Mes tickets", description: "Questions posées au service RH et suivi des réponses.", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: [
+      "Écrire avec « Nouveau message » : destinataires, copie, copie cachée et pièces jointes.",
+      "Répondre à un collègue, ou à tous.",
+      "Ouvrir une notification, puis cliquer sur son bouton pour aller à la demande, au document ou au ticket.",
+      "Ouvrir un ticket RH dans « Mes tickets » et suivre la réponse.",
+    ],
+    reglesCles: [
+      "On ne peut pas répondre à une notification automatique.",
+      "Depuis une pastille de la barre supérieure, une notification ouvre directement la page concernée ; depuis l'onglet « Notification », elle s'affiche d'abord en lecture.",
+      "Pièces jointes : 25 Mo au maximum par message.",
+      "La recherche de destinataires commence à 3 caractères et ne propose que les salariés présents dans l'entreprise.",
+      "La corbeille ne se vide pas à la main et n'autorise aucune réponse ; elle s'efface automatiquement après 30 jours.",
+    ],
+    motsCles: ["messagerie", "mail", "message", "boîte de réception", "envoyés", "favoris", "pièce jointe", "corbeille", "30 jours", "notification", "ticket", "question RH"],
+    visite: [],
+  },
+];
+
+/* ---------------------------------------------------------------- Espaces métier, dans l'ordre du menu */
+
+const FICHES_MODULES: FicheSirh[] = [
+  {
+    id: "administration-personnel",
+    type: "MODULE",
+    titre: "Administration du personnel",
+    route: "/administration/mon-dossier",
+    rolesAutorises: TOUS,
+    objectif: "Consulter son dossier et, pour les RH, gérer les informations des salariés.",
+    rubriques: [
+      { nom: "Mon dossier", description: "Ses informations, son équipe et sa protection sociale ; ses documents et les demandes du service RH dans « Mes documents ».", rolesAutorises: TOUS },
+      { nom: "Annuaire", description: "Rechercher un salarié et consulter sa fiche.", rolesAutorises: ENCADRANTS },
+      { nom: "Dossier personnel", description: "Gérer la fiche complète d'un salarié.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Contrat", description: "Gérer les périodes de contrat d'un salarié.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Événement", description: "Consulter et corriger les absences d'un salarié, synchronisées avec la GTA.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Protection sociale", description: "Gérer la mutuelle et la prévoyance d'un salarié.", rolesAutorises: ADMIN, services: SERVICE_RH },
+    ],
+    actionsPrincipales: [
+      "Vérifier ses informations dans « Mon dossier ».",
+      "Déposer un justificatif ou répondre à une demande du service RH dans « Mes documents ».",
+      "RH : rechercher un salarié, puis ouvrir son dossier, son contrat, ses événements ou sa protection sociale.",
+    ],
+    reglesCles: [
+      "Une pastille orange signale un document demandé ou refusé.",
+      "Les événements ne comprennent pas le télétravail.",
+    ],
+    motsCles: ["dossier", "documents", "justificatif", "annuaire", "contrat", "événement", "absence", "mutuelle", "prévoyance"],
+    visite: [],
+  },
+  {
+    id: "communication",
+    type: "MODULE",
+    titre: "Communication",
+    route: "/communication",
+    rolesAutorises: ADMIN,
+    services: SERVICE_RH,
+    objectif: "Traiter les questions et les documents des salariés.",
+    rubriques: [
+      { nom: "Suivi ticket", description: "Répondre aux tickets des salariés, changer leur statut et les clôturer.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Suivi document", description: "Demander un document, puis valider ou refuser les justificatifs reçus.", rolesAutorises: ADMIN, services: SERVICE_RH },
+    ],
+    actionsPrincipales: [
+      "Répondre à un ticket ouvert.",
+      "Demander un document à un salarié.",
+      "Valider un justificatif, ou le refuser en indiquant le motif.",
+    ],
+    reglesCles: [
+      "Chacun voit les salariés dont il est RH référent ou RRH référent ; un RH / Admin peut élargir à « Tous ».",
+      "Un membre des RH ne traite jamais son propre ticket : il le suit dans « Mes échanges », « Mes tickets ».",
+    ],
+    motsCles: ["tickets", "questions", "documents", "justificatifs", "validation", "refus", "RH référent"],
+    visite: [],
+  },
+  {
+    id: "vue-globale",
+    type: "MODULE",
+    titre: "Vue globale",
+    route: "/vue-globale",
+    rolesAutorises: ADMIN,
+    services: SERVICE_RH,
+    objectif: "Mettre à jour les fiches salariés en masse, par fichier Excel.",
+    rubriques: [
+      { nom: "Import en masse", description: "Importer des fiches salariés depuis la matrice .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Export de données", description: "Exports des données salariés, bientôt disponibles.", rolesAutorises: ADMIN, services: SERVICE_RH },
+    ],
+    actionsPrincipales: [
+      "Télécharger la matrice .xlsx et la remplir.",
+      "Contrôler le fichier ligne par ligne avant de l'importer.",
+      "Importer les lignes valides et lire le récapitulatif des erreurs.",
+    ],
+    reglesCles: ["Les lignes en erreur n'empêchent pas l'import des lignes valides."],
+    motsCles: ["import", "export", "Excel", "xlsx", "matrice", "masse", "fiches salariés"],
+    visite: [],
+  },
+  {
+    id: "recrutement",
+    type: "MODULE",
+    titre: "Recrutement",
+    route: "/recrutement",
+    rolesAutorises: TOUS,
+    objectif: "Coopter un talent, demander un recrutement et suivre les candidatures.",
+    rubriques: [
+      { nom: "Cooptation", description: "Offres à coopter et suivi de ses cooptations.", rolesAutorises: TOUS },
+      { nom: "Besoin et Mon équipe", description: "Exprimer un besoin de recrutement et suivre les demandes de son équipe.", rolesAutorises: ["MANAGER"] },
+      { nom: "Pilotage recrutement", description: "Demandes, offres, candidatures et indicateurs, pour les membres de l'équipe recrutement.", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: [
+      "Recommander une personne sur une offre ouverte, puis suivre sa cooptation.",
+      "Manager : créer une demande de recrutement.",
+      "Équipe recrutement : traiter les demandes, publier les offres et faire avancer les candidatures.",
+    ],
+    reglesCles: [
+      "Le pilotage est réservé aux membres désignés de l'équipe recrutement : le rôle RH / Admin ne suffit pas.",
+      "La personne cooptée doit être informée avant l'envoi de sa candidature.",
+    ],
+    motsCles: ["recrutement", "cooptation", "coopter", "offre", "candidature", "besoin", "pilotage", "prime"],
+    visite: [],
+  },
+  {
+    id: "gta",
+    type: "MODULE",
+    titre: "GTA",
+    route: "/gta",
+    rolesAutorises: TOUS,
+    objectif: "Gérer les temps et les activités : congés, repos, télétravail, heures supplémentaires et compteurs.",
+    rubriques: [
+      { nom: "Espace Utilisateur", description: "Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes.", rolesAutorises: TOUS },
+      { nom: "Espace Expert", description: "Validation des demandes, planning d'équipe et variables du mois.", rolesAutorises: ENCADRANTS },
+      { nom: "Infos utiles", description: "Règles du temps de travail, des repos et des absences.", rolesAutorises: TOUS },
+    ],
+    actionsPrincipales: [
+      "Cliquer sur un jour libre du planning pour poser une demande.",
+      "Suivre ses soldes et le statut de ses demandes.",
+      "Manager et RH : valider ou refuser les demandes, puis contrôler les variables du mois.",
+      "Lancer la « Visite guidée » en haut de la page.",
+    ],
+    reglesCles: [
+      "Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.",
+      "Les compteurs affichés dépendent du contrat et du cycle de travail.",
+      "Le solde n'est débité qu'à la validation de la demande.",
+    ],
+    motsCles: ["GTA", "congés", "CP", "RTT", "JDR", "récupération", "CET", "télétravail", "planning", "validation", "variables"],
+    visite: [],
+  },
+  {
+    id: "entretiens",
+    type: "MODULE",
+    titre: "Entretiens & Performance",
+    route: "/entretiens",
+    rolesAutorises: TOUS,
+    objectif: "Préparer, mener et signer les entretiens, puis suivre les objectifs et les talents.",
+    rubriques: [
+      { nom: "Mes entretiens", description: "Ses entretiens en cours et passés.", rolesAutorises: TOUS },
+      { nom: "Mon équipe", description: "Entretiens à mener, pour les managers et les évaluateurs désignés.", rolesAutorises: TOUS },
+      { nom: "Campagnes", description: "Lancer et suivre les campagnes d'entretiens.", rolesAutorises: ADMIN },
+      { nom: "9-box & Talents", description: "Situer les salariés selon leur performance et leur potentiel.", rolesAutorises: ADMIN },
+    ],
+    actionsPrincipales: [
+      "Compléter et valider son entretien.",
+      "Évaluateur : remplir l'entretien, le soumettre au collaborateur, puis le finaliser.",
+      "RH / Admin : créer une campagne et relancer les participants.",
+      "Lancer la « Visite guidée » en haut de la page.",
+    ],
+    reglesCles: [
+      "« Mon équipe » ne s'affiche que pour un salarié qui encadre ou évalue quelqu'un, et pour les RH / Admin.",
+      "Un entretien signé par les deux parties est verrouillé.",
+      "Seuls les RH / Admin voient le potentiel et la matrice 9-box.",
+    ],
+    motsCles: ["entretien", "évaluation", "performance", "campagne", "objectifs", "compétences", "9-box", "talents", "signature"],
+    visite: [],
+  },
+  {
+    id: "parametrage",
+    type: "MODULE",
+    titre: "Paramétrage",
+    route: "/parametrage",
+    rolesAutorises: ADMIN,
+    objectif: "Régler les référentiels de l'entreprise, communs à tous les espaces.",
+    rubriques: [
+      { nom: "Entreprise", description: "Fiche de l'entreprise.", rolesAutorises: ADMIN },
+      { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
+      { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
+      { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
+      { nom: "Cybersécurité", description: "Rubrique à venir.", rolesAutorises: ADMIN },
+      { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },
+    ],
+    actionsPrincipales: ["Choisir une rubrique, modifier un réglage et l'enregistrer.", "Retrouver une modification dans « Historique »."],
+    reglesCles: ["Espace réservé aux RH / Admin.", "Un réglage modifié s'applique à tous les espaces qui l'utilisent."],
+    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique"],
+    visite: [],
+  },
+];
+
+/** Toutes les fiches, socle commun en tête. */
+export const FICHES_SIRH: FicheSirh[] = [...FICHES_SOCLE, ...FICHES_MODULES];
+
+/** Fiches utiles au profil connecté, limitées aux rubriques qu'il peut ouvrir (mêmes règles que le menu). */
+export function fichesPour(role: RoleFiche, service?: string): FicheSirh[] {
+  const ouverte = (x: { rolesAutorises: RoleFiche[]; services?: string[] }) =>
+    x.rolesAutorises.includes(role) || (service !== undefined && (x.services ?? []).includes(service));
+  return FICHES_SIRH.filter(ouverte).map((f) => ({ ...f, rubriques: f.rubriques.filter(ouverte) }));
+}
+
+/** Étape prête à afficher : texte du rôle choisi. */
+export type EtapeParcours = Omit<EtapeVisite, "texte"> & { texte: string };
+
+/** Visite de l'accueil pour le profil connecté. Les blocs absents de la page sont écartés au lancement. */
+export function construireVisite(role: RoleFiche, service?: string): EtapeParcours[] {
+  const fiches = fichesPour(role, service);
+  const espaces = fiches.filter((f) => f.type === "MODULE").map((f) => f.titre).join(", ");
+  return fiches.flatMap((f) =>
+    f.visite.map((e) => ({ ...e, texte: (typeof e.texte === "string" ? e.texte : e.texte[role]).replace("{espaces}", espaces) })),
+  );
+}
