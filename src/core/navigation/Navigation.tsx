@@ -32,7 +32,7 @@ export function Navigation({ role, service, pastilles = {} }: { role: Role; serv
   return (
     <nav aria-label="Navigation principale">
       <ul className="space-y-1">
-        {modulesPour(role, service).map(({ id, libelle, icone: Icone, onglets, href: lien }) => {
+        {modulesPour(role, service).map(({ id, libelle, icone: Icone, onglets, href: lien, bientot }) => {
           if (lien) {
             const actif = estActif(lien);
             return (
@@ -49,6 +49,7 @@ export function Navigation({ role, service, pastilles = {} }: { role: Role; serv
                   )}
                   <Icone size={20} className="shrink-0" aria-hidden="true" />
                   <span className="flex-1">{libelle}</span>
+                  {bientot && <span className="shrink-0 rounded-full border border-bord px-2 text-xs font-normal text-texte-2">Bientôt</span>}
                   <Pastille nombre={total(pastilles, lien)} />
                 </Link>
               </li>

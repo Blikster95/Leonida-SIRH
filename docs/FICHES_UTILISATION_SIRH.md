@@ -376,6 +376,32 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 **Mots-clés :** entretien, évaluation, performance, campagne, objectifs, compétences, 9-box, talents, signature
 
+## Formation (bientôt disponible)
+
+- **Identifiant :** `formation`
+- **Adresse :** `/formation`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Présenter la feuille de route du futur espace Formation.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Catalogue Formation & E-learning interne (lot 1) | À venir : formations certifiantes ou non, internes ou externes, et modules e-learning créés par des salariés « experts », validés par le manager et les RH. | Collaborateur, Manager, RH / Admin |
+| Besoins & Suivi (lot 2) | À venir : besoins remontés par le manager, suivi daté (Planifié, En cours, Terminé) et budget par équipe et global. | Collaborateur, Manager, RH / Admin |
+| Référentiel de compétences & Cartographie (lot 3) | À venir : compétences par famille, filtres par niveau de maîtrise et cartographie des forces et des écarts. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Consulter les trois lots prévus.
+
+### Règles clés
+
+- Le module est en cours de développement : la page est en lecture seule, sans donnée ni action.
+
+**Mots-clés :** formation, catalogue, e-learning, besoins, budget, compétences, cartographie, bientôt disponible
+
 ## Paramétrage
 
 - **Identifiant :** `parametrage`

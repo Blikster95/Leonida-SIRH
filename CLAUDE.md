@@ -36,6 +36,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | sous-onglets déclarés dans `menu.ts` |
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
+| Formation (page d'annonce « Bientôt disponible », sans données) | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts`, badge « Bientôt » (`bientot`) |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
 | Vue globale (service RH et `RH_ADMIN`) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
