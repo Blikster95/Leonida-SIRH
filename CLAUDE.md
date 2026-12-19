@@ -6,11 +6,13 @@
 
 > Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`.
 
+> Registre des visites guidées : À chaque ajout, modification ou suppression d'un module avec visite guidée (nom, adresse, rôles), mets à jour `src/core/visiteGuidee/registre.ts` et le `fichesUtilisation.ts` du module. La dernière étape de la visite de l'accueil se construit seule à partir de ce registre.
+
 Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`, `visiteGuidee`). Ne dépend d'aucun module.
   Helpers partagés : `enTransaction` (`@/core/db`, begin / commit / rollback / release) et, dans `@/core/outils`
   (purs, serveur et client), `aujourdhuiParis`, `idPositif`, `DATE_ISO`. Les réutiliser plutôt que les recopier dans un module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.

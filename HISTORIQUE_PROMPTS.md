@@ -3934,3 +3934,28 @@ Ne fusionne pas la PR.
 
 **Résumé :** commit de l'historique, push de `feat/cybersecurite` et ouverture de la PR vers `main`, sans fusion.
 Aucun fichier de code modifié.
+
+
+## 152. 2026-12-19 — Registre des visites guidées
+
+````text
+Crée une branche depuis `main` (ex. `feat/registre-visites-guidees`) pour automatiser l'affichage des visites guidées sur la page d'accueil :
+
+1. Crée un registre central (ex. `src/core/visiteGuidee/registre.ts`) listant les modules ayant une visite guidée (`id`, `label`, `href`, `roles`), avec GTA, Entretiens et Paramétrage (`RH_ADMIN` uniquement).
+2. Branche l'étape 8 / 8 de la visite guidée de la page d'accueil sur ce registre pour qu'elle affiche dynamiquement les boutons « Découvrir [module] → » et adapte son texte selon le rôle de l'utilisateur connecté.
+3. Profites-en pour appliquer le correctif de fermeture immédiate (sans attendre l'événement `close` tardif) sur la visite de l'accueil.
+4. Ajoute une règle courte dans `CLAUDE.md` indiquant de mettre à jour ce registre (et le `fichesUtilisation.ts` concerné) à chaque ajout ou modification d'un module avec visite guidée.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, sans `git push`.
+````
+
+**Résumé :** registre `src/core/visiteGuidee/registre.ts` ; la dernière étape de la visite de l'accueil en tire ses boutons et son texte selon le rôle, et la visite se ferme immédiatement.
+Règle ajoutée dans `CLAUDE.md`, fiches du SIRH et leur miroir mis à jour.
+
+## 153. 2026-12-19 — Commit du registre des visites guidées
+
+````text
+Oui, commite ces changements sur feat/registre-visites-guidees (sans push pour l'instant).
+````
+
+**Résumé :** commit du registre des visites guidées sur `feat/registre-visites-guidees`, sans push.
+Aucun autre fichier de code modifié.
