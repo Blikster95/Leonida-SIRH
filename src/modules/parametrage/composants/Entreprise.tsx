@@ -62,7 +62,7 @@ export function Entreprise({ fiche }: { fiche: FicheEntreprise }) {
         noValidate
         className="space-y-4"
       >
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div data-tour="param-entreprise-fiche" className="scroll-mt-20 grid gap-4 lg:grid-cols-3">
           {GROUPES.map((g) => (
             <CarteVerre key={g.titre} as="div" className="h-fit p-5">
               <h3 className="mb-3 font-titre text-base font-semibold">{g.titre}</h3>
@@ -110,7 +110,7 @@ export function Entreprise({ fiche }: { fiche: FicheEntreprise }) {
         <Retour etat={etat} />
 
         <div className="flex justify-end">
-          <button type="submit" disabled={enCours || !modifiee} className={BOUTON_PRINCIPAL}>
+          <button data-tour="param-entreprise-enregistrer" type="submit" disabled={enCours || !modifiee} className={BOUTON_PRINCIPAL}>
             <Save size={16} aria-hidden="true" />
             {enCours ? "Enregistrement…" : "Enregistrer la fiche"}
           </button>

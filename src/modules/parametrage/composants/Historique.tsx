@@ -36,7 +36,7 @@ export function Historique({ donnees, section, q }: { donnees: PageHistorique | 
       ) : (
         <>
           <FiltresHistorique section={section} q={q} />
-          <CarteVerre className="overflow-hidden">
+          <CarteVerre data-tour="param-historique-liste" className="scroll-mt-20 overflow-hidden">
             <ol className="divide-y divide-bord">
               {donnees.lignes.map((l) => (
                 <li key={l.id} className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:gap-3">

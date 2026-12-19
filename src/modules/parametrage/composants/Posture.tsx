@@ -13,7 +13,7 @@ export async function Posture() {
   const controles = await lirePosture();
   return (
     <div className="space-y-4">
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul data-tour="param-cyber-synthese" className="scroll-mt-20 grid gap-4 md:grid-cols-2">
         {controles.map((c) => (
           <li key={c.titre}>
             <CarteVerre className="h-full p-4">

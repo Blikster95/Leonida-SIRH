@@ -38,7 +38,7 @@ export function Competences({ competences }: { competences: Competence[] }) {
           <option key={f} value={f} />
         ))}
       </datalist>
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div data-tour="param-entretiens-competences" className="scroll-mt-20 grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0">
           {retour && (
             <div className="mb-2">

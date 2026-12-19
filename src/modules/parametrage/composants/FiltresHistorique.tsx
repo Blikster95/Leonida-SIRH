@@ -25,7 +25,7 @@ export function FiltresHistorique({ section, q }: { section: string; q: string }
   }, []);
 
   return (
-    <div className="mb-4 grid gap-3 sm:grid-cols-[16rem_1fr]">
+    <div data-tour="param-historique-filtres" className="mb-4 grid gap-3 sm:grid-cols-[16rem_1fr]">
       <label className="block">
         <span className="sr-only">Section</span>
         <select value={section} onChange={(e) => appliquer(e.target.value, texte)} className={CHAMP} aria-label="Filtrer par section">

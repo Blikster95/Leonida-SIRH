@@ -17,7 +17,7 @@ export function Organisation({ sous, donnees }: { sous: SousOngletAdp; donnees: 
         titre="Administration du personnel"
         sousTitre="Référentiels proposés dans les formulaires de l'Administration du personnel."
       />
-      <nav aria-label="Référentiels de l'Administration du personnel" className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none]">
+      <nav data-tour="param-adp-rubriques" aria-label="Référentiels de l'Administration du personnel" className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none]">
         <ul className="flex min-w-max gap-1.5">
           {SOUS_ONGLETS_ADP.map(({ cle, libelle }) => {
             const actif = cle === sous;
