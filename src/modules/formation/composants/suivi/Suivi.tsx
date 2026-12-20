@@ -4,14 +4,16 @@ import { aujourdhuiParis } from "@/core/outils";
 import { exporterRealisations } from "../../donnees/actionsSuivi";
 import type { AccesFormation } from "../../donnees/droits";
 import type { ParamsFormation } from "../../donnees/liens";
+import { tracerConsultation } from "../../donnees/historique";
 import { libelleService } from "../../donnees/services";
-import { lireIndicateurs, lireOptionsFormations, lirePropositionsEquipe, lireRealisations } from "../../donnees/suivi";
+import { lireBesoins, lireIndicateurs, lireOptionsFormations, lirePropositionsEquipe, lireRealisations } from "../../donnees/suivi";
 import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_REALISATION, STATUTS_REALISATION, type Realisation, type StatutRealisation } from "../../donnees/typesSuivi";
 import { LIBELLES_STATUT_PROPOSITION } from "../../donnees/types";
 import { BadgeStatutRealisation } from "../BadgesSuivi";
 import { BoutonFichier } from "../Telechargement";
 import { CARTE, date, euros, heures } from "../styles";
 import { ChangerEtat, FormulairePlanification, TerminerModule } from "./ActionsRealisation";
+import { ListeBesoins } from "./Besoins";
 import { Barres } from "./Graphiques";
 import { Filtre, SousNav } from "./SousNav";
 
@@ -43,7 +45,7 @@ export async function Suivi({ acces, params }: { acces: AccesFormation; params: 
 }
 
 async function MesFormations({ acces }: { acces: AccesFormation }) {
-  const lignes = await lireRealisations(acces, "mes");
+  const [lignes, besoins] = await Promise.all([lireRealisations(acces, "mes"), lireBesoins(acces, "mes")]);
   const aVenir = lignes.filter((r) => ["A_PLANIFIER", "PLANIFIE", "EN_COURS", "REPORTE"].includes(r.statut));
   const passees = lignes.filter((r) => !aVenir.includes(r));
   return (
@@ -52,6 +54,12 @@ async function MesFormations({ acces }: { acces: AccesFormation }) {
         <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
         Vos formations acceptées, leur planification et votre historique. Une formation terminée ne modifie pas vos notes de compétences.
       </p>
+      <section aria-labelledby="titre-mes-besoins" className="space-y-2">
+        <h2 id="titre-mes-besoins" className="font-titre text-lg font-semibold">
+          Mes besoins et demandes ({besoins.length})
+        </h2>
+        <ListeBesoins besoins={besoins} couts={false} vide="Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." />
+      </section>
       <Bloc titre="En cours et à venir" lignes={aVenir} vide="Aucune formation planifiée. Vos demandes acceptées apparaîtront ici." salarie />
       <Bloc titre="Historique" lignes={passees} vide="Aucune formation terminée pour le moment." salarie />
     </div>
@@ -61,6 +69,7 @@ async function MesFormations({ acces }: { acces: AccesFormation }) {
 async function MonEquipe({ acces, annee }: { acces: AccesFormation; annee: number }) {
   const lignes = await lireRealisations(acces, "equipe", { annee });
   const ids = [...new Set(lignes.map((r) => r.idCollaborateur))];
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: ids, action: "CONSULTATION_FORMATIONS", detail: `Suivi – Mon équipe (${annee})` });
   const [indic, propositions] = await Promise.all([lireIndicateurs(annee, ids.length ? ids : [-1]), lirePropositionsEquipe(acces.utilisateur.id)]);
   return (
     <div className="space-y-6">
@@ -85,6 +94,7 @@ async function Pilotage({ acces, params, annee }: { acces: AccesFormation; param
     lireOptionsFormations(),
     lirePropositionsEquipe(null),
   ]);
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((r) => r.idCollaborateur), action: "CONSULTATION_FORMATIONS", detail: `Suivi – Pilotage RH (${annee})` });
   const sessions = formations.filter((f) => f.sessions.length).map((f) => ({ formation: f.intitule, options: f.sessions }));
   const services = [...new Set(toutes.map((r) => r.codeService))].sort();
   return (

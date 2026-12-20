@@ -2,9 +2,10 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import type { EvenementHistorique } from "./types";
+import { LIBELLES_STATUT_INSCRIPTION, LIBELLES_TYPE_LISTE, type EvenementHistorique, type TypeListe } from "./types";
+import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_NOTE, LIBELLES_STATUT_REALISATION } from "./typesSuivi";
 
-export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE";
+export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE" | "CONSULTATION";
 export type Trace = {
   objet: ObjetHistorique;
   idObjet: number;
@@ -15,13 +16,78 @@ export type Trace = {
   commentaire?: string | null;
 };
 
+/** Codes de statut ou de type traduits en libellés, selon l'objet tracé (historique lisible, CF-22 et CF-59). */
+const LIBELLES_PAR_OBJET: Partial<Record<ObjetHistorique, Record<string, string>>> = {
+  BESOIN: LIBELLES_STATUT_BESOIN,
+  REALISATION: LIBELLES_STATUT_REALISATION,
+  INSCRIPTION: LIBELLES_STATUT_INSCRIPTION,
+  NOTE: LIBELLES_STATUT_NOTE,
+};
+
+/** Valeur lisible : un code de statut devient son libellé ; « TYPE : valeur » d'une liste devient « Type : valeur ». */
+export function valeurLisible(objet: ObjetHistorique, v: string | null | undefined): string | null {
+  if (v === null || v === undefined) return null;
+  const statut = LIBELLES_PAR_OBJET[objet]?.[v];
+  if (statut) return statut;
+  if (objet === "LISTE") {
+    const m = /^([A-Z_]+) : ([\s\S]*)$/.exec(v);
+    if (m && m[1] in LIBELLES_TYPE_LISTE) return `${LIBELLES_TYPE_LISTE[m[1] as TypeListe]} : ${m[2]}`;
+  }
+  return v;
+}
+
 /** Trace une action clé (auteur, date, ancienne et nouvelle valeur, commentaire). */
 export async function tracer(t: Trace, client?: PoolClient) {
   await (client ?? db()).query(
     `insert into public.formation_historique (objet, id_objet, action, id_auteur, ancienne, nouvelle, commentaire)
      values ($1, $2, $3, $4, $5, $6, $7)`,
-    [t.objet, t.idObjet, t.action, t.auteur, t.ancienne ?? null, t.nouvelle ?? null, t.commentaire ?? null],
+    [t.objet, t.idObjet, t.action, t.auteur, valeurLisible(t.objet, t.ancienne), valeurLisible(t.objet, t.nouvelle), t.commentaire ?? null],
   );
+}
+
+/**
+ * Trace la consultation de données personnelles d'un autre salarié (RGPD : CF-60, BS-48, RC-49) : historique des
+ * formations, besoin, notes de compétences. Une consultation de ses propres données n'est pas tracée ; une même
+ * consultation (auteur, objet, salarié) n'est enregistrée qu'une fois par période de 30 minutes. Jamais bloquant.
+ */
+export async function tracerConsultation(c: { auteur: number; idSalaries: number[]; action: ActionConsultation; detail: string }) {
+  const ids = [...new Set(c.idSalaries.filter((id) => Number.isSafeInteger(id) && id > 0 && id !== c.auteur))];
+  if (!ids.length) return;
+  try {
+    await db().query(
+      `insert into public.formation_historique (objet, id_objet, action, id_auteur, nouvelle)
+       select 'CONSULTATION', s.id, $2, $3, $4 from unnest($1::int[]) as s (id)
+        where not exists (select 1 from public.formation_historique h where h.objet = 'CONSULTATION' and h.id_objet = s.id and h.action = $2
+                             and h.id_auteur = $3 and h.cree_le > now() - interval '30 minutes')`,
+      [ids, c.action, c.auteur, c.detail.slice(0, 300)],
+    );
+  } catch (e) {
+    console.error("Consultation Formation non tracée :", e instanceof Error ? e.message : e);
+  }
+}
+
+export type ActionConsultation = "CONSULTATION_FORMATIONS" | "CONSULTATION_BESOIN" | "CONSULTATION_NOTES";
+
+/** Journal des consultations et des exports (lecture réservée à l'équipe formation, contrôle RGPD). */
+export async function lireJournalConsultations(limite = 200): Promise<(EvenementHistorique & { salarie: string | null })[]> {
+  const { rows } = await db().query<{ id: number; objet: string; action: string; prenom: string | null; nom: string | null; sPrenom: string | null; sNom: string | null; nouvelle: string | null; creeLe: string }>(
+    `select h.id::int as id, h.objet, h.action, a.prenom, a.nom, s.prenom as "sPrenom", s.nom as "sNom", h.nouvelle, h.cree_le::text as "creeLe"
+       from public.formation_historique h
+       left join public.collaborateurs a on a.id_collaborateur = h.id_auteur
+       left join public.collaborateurs s on h.objet = 'CONSULTATION' and s.id_collaborateur = h.id_objet
+      where h.objet in ('CONSULTATION', 'EXPORT') order by h.cree_le desc, h.id desc limit $1`,
+    [limite],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    action: r.action,
+    auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système",
+    salarie: r.sPrenom ? `${r.sPrenom} ${nomPropre(r.sNom ?? "")}` : null,
+    ancienne: null,
+    nouvelle: r.nouvelle,
+    commentaire: null,
+    creeLe: r.creeLe,
+  }));
 }
 
 export const LIBELLES_ACTION: Record<string, string> = {
@@ -79,6 +145,10 @@ export const LIBELLES_ACTION: Record<string, string> = {
   COMPETENCE_FUSION: "Compétences fusionnées",
   FAMILLE_AJOUT: "Famille ajoutée",
   FAMILLE_MODIFICATION: "Famille modifiée",
+  // Consultations (RGPD)
+  CONSULTATION_FORMATIONS: "Consultation des formations",
+  CONSULTATION_BESOIN: "Consultation d’un besoin",
+  CONSULTATION_NOTES: "Consultation des notes de compétences",
 };
 
 export async function lireHistorique(objet: ObjetHistorique, idObjet: number): Promise<EvenementHistorique[]> {
@@ -88,5 +158,5 @@ export async function lireHistorique(objet: ObjetHistorique, idObjet: number): P
       where h.objet = $1 and h.id_objet = $2 order by h.cree_le desc, h.id desc limit 100`,
     [objet, idObjet],
   );
-  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système", ancienne: r.ancienne, nouvelle: r.nouvelle, commentaire: r.commentaire, creeLe: r.creeLe }));
+  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système", ancienne: valeurLisible(objet, r.ancienne), nouvelle: valeurLisible(objet, r.nouvelle), commentaire: r.commentaire, creeLe: r.creeLe }));
 }

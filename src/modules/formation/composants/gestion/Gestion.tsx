@@ -3,7 +3,7 @@ import { ArrowLeft, CalendarDays, ListChecks, Plus } from "lucide-react";
 import { SERVICES } from "@/core/auth/identite";
 import { lireCatalogue, lireCompetences, lireDemandesTransmises, lireFiche, lireFiltres, lireListes, estStatutFormation } from "../../donnees/catalogue";
 import type { AccesFormation } from "../../donnees/droits";
-import { lireHistorique } from "../../donnees/historique";
+import { LIBELLES_ACTION, lireHistorique, lireJournalConsultations } from "../../donnees/historique";
 import type { ParamsFormation } from "../../donnees/liens";
 import { lireToutesPropositions } from "../../donnees/propositions";
 import { LIBELLES_STATUT_FORMATION, LIBELLES_STATUT_PROPOSITION, LIBELLES_TYPE_LISTE, STATUTS_FORMATION, STATUTS_PROPOSITION, TYPES_LISTE, type StatutProposition } from "../../donnees/types";
@@ -12,11 +12,11 @@ import { CarteFormation } from "../Catalogue";
 import { Historique } from "../Historique";
 import { TableDemandes } from "../MesDemandes";
 import { ListePropositions } from "../Propositions";
-import { BOUTON, BOUTON_PRINCIPAL, CARTE, date } from "../styles";
+import { BOUTON, BOUTON_PRINCIPAL, CARTE, date, dateHeure } from "../styles";
 import { AnnulationSession, ElementListeForm, Exports, FormulaireSession, StatutFormation } from "./ActionsGestion";
 import { FormulaireFormation } from "./FormulaireFormation";
 
-const VUES = { formations: "Formations", demandes: "Demandes transmises", propositions: "Propositions e-learning", listes: "Listes paramétrables" } as const;
+const VUES = { formations: "Formations", demandes: "Demandes transmises", propositions: "Propositions e-learning", listes: "Listes paramétrables", journal: "Journal des consultations" } as const;
 type Vue = keyof typeof VUES;
 
 /**
@@ -39,6 +39,8 @@ export async function Gestion({ acces, params }: { acces: AccesFormation; params
       </nav>
       {vue === "listes" || !acces.gestion ? (
         <Listes />
+      ) : vue === "journal" ? (
+        <Journal />
       ) : vue === "demandes" ? (
         <Demandes />
       ) : vue === "propositions" ? (
@@ -233,6 +235,50 @@ async function SuiviPropositions({ statut }: { statut?: string }) {
         ))}
       </nav>
       {liste.length ? <ListePropositions liste={liste} auteur /> : <p className={`${CARTE} text-sm text-texte-2`}>Aucune proposition.</p>}
+    </section>
+  );
+}
+
+/** Journal RGPD (CF-60, BS-48, RC-49) : consultations des données d'autres salariés et exports, 200 derniers. */
+async function Journal() {
+  const lignes = await lireJournalConsultations();
+  return (
+    <section aria-labelledby="titre-journal" className="space-y-3">
+      <h2 id="titre-journal" className="font-titre text-lg font-semibold">
+        Journal des consultations et exports ({lignes.length})
+      </h2>
+      <p className="text-sm text-texte-2">
+        Consultations des formations, besoins et notes de compétences d’un autre salarié (une ligne par salarié consulté et par période de 30 minutes) et exports de données.
+      </p>
+      {lignes.length === 0 ? (
+        <p className={`${CARTE} text-sm text-texte-2`}>Aucune consultation enregistrée.</p>
+      ) : (
+        <div className="relative overflow-x-auto rounded-2xl border border-bord">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Journal des consultations et exports</caption>
+            <thead className="bg-surface-2 text-left">
+              <tr>
+                <th scope="col" className="px-3 py-2">Date</th>
+                <th scope="col" className="px-3 py-2">Auteur</th>
+                <th scope="col" className="px-3 py-2">Action</th>
+                <th scope="col" className="px-3 py-2">Salarié consulté</th>
+                <th scope="col" className="px-3 py-2">Détail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lignes.map((l) => (
+                <tr key={l.id} className="border-t border-bord">
+                  <td className="px-3 py-2 whitespace-nowrap">{dateHeure(l.creeLe)}</td>
+                  <td className="px-3 py-2">{l.auteur}</td>
+                  <td className="px-3 py-2">{LIBELLES_ACTION[l.action] ?? l.action}</td>
+                  <td className="px-3 py-2">{l.salarie ?? "—"}</td>
+                  <td className="px-3 py-2 text-texte-2">{l.nouvelle ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

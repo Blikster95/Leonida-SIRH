@@ -1,5 +1,6 @@
 import { lireDemandesEquipe } from "../donnees/catalogue";
-import type { AccesFormation } from "../donnees/droits";
+import { lireEquipe, type AccesFormation } from "../donnees/droits";
+import { tracerConsultation } from "../donnees/historique";
 import { TableDemandes } from "./MesDemandes";
 import { CARTE } from "./styles";
 
@@ -8,7 +9,8 @@ import { CARTE } from "./styles";
  * arbitrage budgétaire) relève du Lot 2 – Besoins et suivi ; le Lot 1 en assure la transmission et la visibilité.
  */
 export async function Equipe({ acces }: { acces: AccesFormation }) {
-  const demandes = await lireDemandesEquipe(acces.utilisateur.id);
+  const [demandes, equipe] = await Promise.all([lireDemandesEquipe(acces.utilisateur.id), lireEquipe(acces.utilisateur.id)]);
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: equipe.map((x) => x.id), action: "CONSULTATION_FORMATIONS", detail: "Demandes d’inscription de mon équipe" });
   return (
     <section aria-labelledby="titre-equipe" className="space-y-3">
       <h2 id="titre-equipe" className="font-titre text-lg font-semibold">

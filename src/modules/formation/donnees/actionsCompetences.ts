@@ -9,7 +9,7 @@ import { idPositif } from "@/core/outils";
 import { lireAcces, lireValideursRh, type AccesFormation } from "./droits";
 import { lireHistoriqueNote, lireImpactCompetence, lireNotes } from "./competences";
 import { fichierTableau, type Fichier } from "./export";
-import { tracer } from "./historique";
+import { tracer, tracerConsultation } from "./historique";
 import { notifier } from "./notifications";
 import { lireParametresFormation } from "./parametres";
 import { echec, RefusMetier, texte, transaction } from "./transaction";
@@ -378,5 +378,6 @@ export async function chargerHistoriqueNote(idCollaborateur: number, competence:
     const cible = await lireCible(id);
     if (!cible || cible.manager !== a.utilisateur.id) return { ok: false as const, erreur: "Hors de votre périmètre." };
   }
+  await tracerConsultation({ auteur: a.utilisateur.id, idSalaries: [id], action: "CONSULTATION_NOTES", detail: `Historique de la note : ${competence.slice(0, 100)}` });
   return { ok: true as const, points: await lireHistoriqueNote(id, competence) };
 }

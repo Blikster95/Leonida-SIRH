@@ -2,7 +2,8 @@
 
 Références : `EB_Lot1_Catalogue_Formation.docx` (F1-01 à F1-32), `EB_Lot2_Besoins_Suivi_Formation.docx` (F2-01 à F2-32),
 `EB_Lot3_Referentiel_Competences.docx` (F3-01 à F3-50) et `EB_Module_Formation.docx`.
-Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formation_besoins_competences.sql` (Lots 2 et 3).
+Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formation_besoins_competences.sql` (Lots 2 et 3),
+`0050_formation_historique_consultation.sql` (traçabilité des consultations, RGPD).
 
 ## Écrans (une seule route `/formation`, sous-onglets en paramètres)
 
@@ -12,9 +13,9 @@ Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formatio
 | Mes demandes (demandes d’inscription, souhaits) | `?onglet=demandes` | tous |
 | Propositions e-learning (proposer, mes propositions, à valider) | `?onglet=propositions[&proposition=ID][&nouvelle=1]` | tous (bouton « Proposer » réservé aux experts) |
 | Mon équipe (demandes des N-1) | `?onglet=equipe` | managers (profil `MANAGER` ou au moins un N-1 présent) |
-| Gestion (formations, demandes transmises, suivi des propositions, listes, export) | `?onglet=gestion[&vue=…][&formation=ID]` | équipe formation (`formation_equipe`) |
-| Besoins (mes besoins, mon équipe, à valider, tous, nouveau ; fiche `&besoin=ID`) | `?onglet=besoins[&vue=…]` | tous ; déclaration réservée aux managers et à l’équipe formation |
-| Suivi (Mes formations sans coût, Mon équipe avec coûts, Pilotage) | `?onglet=suivi[&vue=mes\|equipe\|pilotage]` | tous ; pilotage = équipe formation |
+| Gestion (formations, demandes transmises, suivi des propositions, listes, export, journal des consultations) | `?onglet=gestion[&vue=…][&formation=ID]` | `RESPONSABLE` et `GESTIONNAIRE` ; `PARAMETRAGE` : listes seules ; jamais le rôle `BUDGET` |
+| Besoins (mes besoins, mon équipe, à valider, tous, nouveau ; fiche `&besoin=ID`) | `?onglet=besoins[&vue=…]` | onglet affiché aux managers et à l’équipe formation ; le collaborateur suit ses besoins dans « Mes formations » (fiche ouvrable par lien direct) |
+| Suivi (Mes formations sans coût avec mes besoins, Mon équipe avec coûts, Pilotage) | `?onglet=suivi[&vue=mes\|equipe\|pilotage]` | tous (libellé « Mes formations » pour un collaborateur) ; pilotage = équipe formation |
 | Budget (jauges par équipe, consolidation, enveloppes, exports) | `?onglet=budget[&annee=AAAA]` | managers (leurs équipes), équipe formation et services lecteurs (`COMPTA`) |
 | Compétences (mes compétences, tableau, cartographie, radar, analyses, validations, référentiel) | `?onglet=competences[&vue=…]` | tous (« Mes compétences ») ; managers : leurs N-1 ; RH : toute l’entreprise |
 
@@ -22,7 +23,11 @@ Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formatio
 
 - **Équipe formation** : table `formation_equipe` (À VALIDER n° 6). `RESPONSABLE` et `GESTIONNAIRE` gèrent le catalogue,
   valident et publient ; `PARAMETRAGE` (RRH, chargé SIRH) ne gère que les listes paramétrables. Tous exportent.
-  Démonstration : 1012 Maxime Durand (responsable), 1001, 1003, 1006, 1007 (gestionnaires), 1011 (paramétrage).
+  `BUDGET` lit le budget de toutes les équipes, sans accès à l’onglet Gestion.
+  Démonstration : 1012 Maxime Durand (responsable), 1001, 1003, 1006, 1007 (gestionnaires), 1011 (paramétrage), 1002 (budget).
+- **Traçabilité (RGPD)** : toute action clé est tracée dans `formation_historique` avec des libellés lisibles (thème, organisme,
+  statuts) ; la consultation des formations, besoins ou notes d’un autre salarié est tracée (objet `CONSULTATION`, une ligne
+  par salarié et par période de 30 minutes, `tracerConsultation`), lisible dans Gestion → « Journal des consultations ».
 - **Expert** : niveau validé ≥ `palier_expert` (9) sur au moins une compétence dans `formation_niveaux`, relu à chaque
   enregistrement et à chaque envoi (RG-03). Démonstration : 1044 Pierre Blanc (Prospection 9), 1012 Maxime Durand (Droit social 9).
 - **Circuit** : premier valideur = manager direct présent ; sans manager (directeur général) ou manager absent,

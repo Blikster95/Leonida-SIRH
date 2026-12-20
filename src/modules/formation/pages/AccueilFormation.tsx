@@ -29,21 +29,26 @@ export const metadata: Metadata = { title: "Formation" };
  * Lot 1 – Catalogue Formation :
  *   - tous les salariés (stagiaires, alternants, freelances compris) : Catalogue, Mes demandes, Propositions ;
  *   - managers : + Mon équipe (demandes de leurs collaborateurs directs) ;
- *   - équipe formation (`formation_equipe`) : + Gestion (catalogue, sessions, listes, export, suivi).
- * Lot 2 – Besoins (circuit manager puis RH), Suivi (Mes formations, Mon équipe, Pilotage), Budget (managers, RH, paie, comptabilité).
+ *   - équipe formation habilitée (`formation_equipe` RESPONSABLE, GESTIONNAIRE ; PARAMETRAGE pour les seules listes) : + Gestion.
+ * Lot 2 – Besoins (managers et équipe formation ; le collaborateur suit les siens dans « Mes formations »), Suivi (Mes formations, Mon équipe, Pilotage), Budget (managers, RH, paie, comptabilité).
  * Lot 3 – Compétences (mes compétences, tableau, cartographie, radar, analyses, validations, référentiel).
  * Un onglet non autorisé forcé dans l'adresse renvoie vers le catalogue.
  */
 export default async function AccueilFormation({ searchParams }: { searchParams: Promise<ParamsFormation & { reinit?: string; envoi?: string }> }) {
   const [acces, params] = await Promise.all([lireAcces(), searchParams]);
   const onglet = (params.onglet ?? "catalogue") as OngletFormation;
+  // Matrice des droits (CF-58, BS-01, BS-47) : « Gestion » réservée à l'équipe formation habilitée (gestion du catalogue
+  // ou paramétrage des listes ; le rôle BUDGET n'y a pas accès) ; « Besoins » affiché aux managers et à l'équipe formation.
+  // Le collaborateur suit ses besoins depuis « Mes formations » ; la fiche d'un besoin reste ouvrable par lien direct
+  // (notifications), lireBesoin() n'en montrant que ce que son profil autorise.
+  const pilotageBesoins = acces.manager || acces.gestion;
   const autorises: Record<OngletFormation, boolean> = {
     catalogue: true,
     demandes: true,
     propositions: true,
     equipe: acces.manager,
-    gestion: acces.roleEquipe !== null,
-    besoins: true,
+    gestion: acces.gestion || acces.parametrage,
+    besoins: pilotageBesoins || params.vue === "mes" || Number(params.besoin) > 0,
     suivi: true,
     budget: acces.manager || acces.budget,
     competences: true,
@@ -59,14 +64,14 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
   const onglets = [
     { cle: "catalogue", libelle: "Catalogue", icone: BookOpenCheck },
     { cle: "demandes", libelle: "Mes demandes", icone: ClipboardList },
-    { cle: "besoins", libelle: "Besoins", icone: ListChecks, compteur: besoinsAValider.length },
-    { cle: "suivi", libelle: "Suivi", icone: Route },
+    ...(pilotageBesoins ? [{ cle: "besoins", libelle: "Besoins", icone: ListChecks, compteur: besoinsAValider.length }] : []),
+    { cle: "suivi", libelle: pilotageBesoins ? "Suivi" : "Mes formations", icone: Route },
     ...(autorises.budget ? [{ cle: "budget", libelle: "Budget", icone: Gauge }] : []),
     { cle: "competences", libelle: "Compétences", icone: Radar, compteur: notes.aValider.length },
     { cle: "propositions", libelle: "Propositions e-learning", icone: Lightbulb, compteur: aValider },
     ...(autorises.equipe ? [{ cle: "equipe", libelle: "Mon équipe", icone: Users }] : []),
     ...(autorises.gestion ? [{ cle: "gestion", libelle: "Gestion", icone: Settings2 }] : []),
-  ].map((o) => ({ ...o, href: o.cle === "catalogue" ? "/formation" : `/formation?onglet=${o.cle}`, actif: o.cle === onglet }));
+  ].map((o) => ({ ...o, href: o.cle === "catalogue" ? "/formation" : `/formation?onglet=${o.cle}`, actif: o.cle === onglet || (!pilotageBesoins && onglet === "besoins" && o.cle === "suivi") }));
 
   const idFormation = Number(params.formation);
   const idProposition = Number(params.proposition);

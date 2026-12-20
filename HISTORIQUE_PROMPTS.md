@@ -2908,3 +2908,62 @@ Le dépôt Git en local vient d'être mis à jour avec les expressions de besoin
 
 **Résumé :** module Formation étendu (migration 0049, `donnees/` suivi, besoins, budget, compétences, automatismes, exports ; onglets Besoins, Suivi, Budget, Compétences avec tableaux, carte de chaleur, radar, exports image, README) : double validation manager puis RH, planification avec liste d’attente, budget par équipe à jauge, notes 1-10 avec tiroir, historique et validation RH.
 Recette navigateur avec les comptes de démonstration puis données de test supprimées ; typecheck, lint et build OK ; commit local uniquement, aucun push ni mise en production.
+
+## 111. 2026-12-20 — Formation : recette fonctionnelle des Lots 1, 2 et 3 (162 tests)
+
+**Auteur :** Antoine
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\Recette_Lot1_Catalogue_Formation.xlsx" @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\Recette_Lot2_Besoins_Suivi_Formation.xlsx" @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\Recette_Lot3_Referentiel_Competences.xlsx"
+
+Voici le prompt prêt à envoyer à Claude avec tes trois fichiers Excel (soit 162 cas de test au total : 61 pour le Lot 1, 50 pour le Lot 2 et 51 pour le Lot 3, tous actuellement non renseignés).
+Tu agis en tant que testeur QA / expert recette SIRH sur le projet Leonida-SIRH en local.
+Je te joins mes 3 cahiers de recette Excel du module Formation (en local, sans push Git) :
+
+* Recette_Lot1_Catalogue_Formation.xlsx (onglet « Recette Lot 1 Catalogue », 61 tests, préfixes CF-xx)
+* Recette_Lot2_Besoins_Suivi_Formation.xlsx (onglet « Recette Lot 2 Besoins Suivi », 50 tests, préfixes BS-xx)
+* Recette_Lot3_Referentiel_Competences.xlsx (onglet « Recette Lot 3 Référentiel », 51 tests, préfixes RC-xx)
+
+Ta mission est d'exécuter l'intégralité des 162 lignes de test en local, de renseigner les fichiers Excel selon leur mode d'emploi (un seul « X » par ligne dans OK ou KO, jamais les deux, et explication détaillée dans « Commentaires »), et de me donner un compte rendu clair et factuel.
+
+1. Règles strictes d'exécution
+
+* Exécute les tests lot par lot, ligne par ligne, sur l'application démarrée en local avec les profils/comptes appropriés (collaborateur, manager, RH / formation, comptabilité selon le cas).
+* Interdiction de tricher ou d'inventer des résultats : si un test n'a pas pu être exécuté ou n'est pas couvert, marque-le KO (ou signale-le explicitement dans Commentaires + synthèse) plutôt que de mettre OK par défaut.
+* Ne modifie pas le code applicatif pendant la passe de recette : note chaque anomalie en KO avec la cause exacte (écart attendu vs obtenu, erreur console/API/SQL, route ou composant suspect), puis propose un plan de correction séparé à la fin.
+* Nettoie les données de test créées pendant la recette (ou indique précisément ce qui reste en base).
+
+2. Mise à jour des fichiers Excel
+
+* Remplis les colonnes OK, KO et Commentaires dans chacun des 3 classeurs en conservant la mise en forme et les formules des onglets « Synthèse » (pour que les compteurs OK / KO / taux de réussite se mettent à jour automatiquement).
+* Renseigne aussi l'en-tête si pertinent (environnement local, version testée, date) et fournis-moi les 3 fichiers complétés en téléchargement.
+
+3. Restitution attendue dans la réponse
+
+* Pour chaque lot, liste tous les tests en KO (N°, Réf. exigence, Fonctionnalité, statut KO, pourquoi c'est KO).
+* Donne un tableau récapitulatif global (Lot 1, Lot 2, Lot 3, Total : Tests, OK, KO, Non réalisés).
+* Classe les KO par priorité (bloquants / M vs S) et propose les corrections à faire après recette.
+* Confirme qu'aucun git push n'a été effectué.
+
+Commence par vérifier que le serveur local et la base répondent, puis déroule les 3 cahiers sans sauter de lignes.
+````
+
+**Résumé :** recette exécutée sur localhost:3000 (commit ee63027) avec les comptes de démonstration : Lot 1 49 OK / 12 KO, Lot 2 29 OK / 21 KO, Lot 3 25 OK / 26 KO ; classeurs complétés en copies « _resultats.xlsx » dans EB.RCT/FORMATION, formules de Synthèse conservées.
+Aucun code applicatif modifié ; données de test supprimées (base identique à la sauvegarde d’avant recette, séquences recalées) ; aucun push.
+
+## 112. 2026-12-20 — Formation : corrections bloquantes de recette (droits d’accès et traçabilité)
+
+**Auteur :** Antoine
+
+````text
+Oui, tu peux commencer les corrections bloquantes dans src/modules/formation/, en priorité sur les droits d'accès et la traçabilité, en restant strictement en local (aucun git push).
+Procède par lot de corrections cohérentes :
+
+1. Corrige d'abord les KO bloquants liés aux droits et à la traçabilité.
+2. Vérifie que le typecheck, le lint et le build passent après tes modifications.
+3. Re-teste uniquement les scénarios KO concernés en local pour confirmer qu'ils passent désormais OK.
+4. Fais un point concis avec la liste des fichiers modifiés, les KO résolus et les prochains KO à traiter (avec un commit local si tout est propre).
+````
+
+**Résumé :** droits (onglet Gestion sans le rôle BUDGET, Besoins réservé aux managers et à l’équipe formation, « Mes formations » avec mes besoins) ; historique lisible (libellés de listes, statuts, services) ; consultations tracées (migration 0050, `tracerConsultation`, journal dans Gestion).
+CF-58, BS-01, BS-47, CF-22, CF-59, CF-60, BS-48, RC-49 re-testés OK en local ; typecheck, lint, build OK ; données de test supprimées ; commit local, aucun push.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Info } from "lucide-react";
 import { exporterBesoins } from "../../donnees/actionsBesoins";
 import { lireEquipe, type AccesFormation } from "../../donnees/droits";
-import { lireHistorique } from "../../donnees/historique";
+import { lireHistorique, tracerConsultation } from "../../donnees/historique";
 import type { ParamsFormation } from "../../donnees/liens";
 import { lireSalariesPerimetre } from "../../donnees/competences";
 import { libelleService } from "../../donnees/services";
@@ -42,8 +42,10 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
   let contenu: React.ReactNode;
   if (Number.isSafeInteger(idBesoin) && idBesoin > 0) contenu = <FicheBesoin acces={acces} id={idBesoin} modifier={params.nouvelle === "1"} />;
   else if (demandee === "nouveau") contenu = <NouveauBesoin acces={acces} />;
-  else if (demandee === "avalider") contenu = <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />;
-  else contenu = <ListeFiltree acces={acces} perimetre={demandee as Perimetre} params={params} />;
+  else if (demandee === "avalider") {
+    await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: aValider.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: "Besoins à valider" });
+    contenu = <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />;
+  } else contenu = <ListeFiltree acces={acces} perimetre={demandee as Perimetre} params={params} />;
 
   return (
     <div>
@@ -60,6 +62,7 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
   const statut = STATUTS_BESOIN.includes(params.statut as StatutBesoin) ? (params.statut as StatutBesoin) : null;
   const besoins = await lireBesoins(acces, perimetre, { statut, service: params.service || null, priorite: params.priorite || null, source: params.source || null });
   const couts = perimetre !== "mes" && acces.voirCouts;
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: besoins.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: perimetre === "equipe" ? "Liste des besoins de mon équipe" : "Liste de tous les besoins" });
   return (
     <section aria-labelledby="titre-besoins" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -82,7 +85,7 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
   );
 }
 
-function ListeBesoins({ besoins, couts, vide }: { besoins: BesoinResume[]; couts: boolean; vide: string }) {
+export function ListeBesoins({ besoins, couts, vide }: { besoins: BesoinResume[]; couts: boolean; vide: string }) {
   if (!besoins.length) return <p className={`${CARTE} text-sm text-texte-2`}>{vide}</p>;
   return (
     <div className="relative overflow-x-auto rounded-2xl border border-bord">
@@ -153,6 +156,7 @@ async function NouveauBesoin({ acces }: { acces: AccesFormation }) {
 async function FicheBesoin({ acces, id, modifier }: { acces: AccesFormation; id: number; modifier: boolean }) {
   const b = await lireBesoin(id, acces);
   if (!b) return <p className={`${CARTE} text-sm`}>Besoin introuvable ou hors de votre périmètre.</p>;
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: b.beneficiaires.map((x) => x.id), action: "CONSULTATION_BESOIN", detail: `Fiche du besoin ${b.reference} « ${b.intitule} »` });
   const auteur = b.idDemandeur === acces.utilisateur.id;
   const concerne = b.beneficiaires.some((x) => x.id === acces.utilisateur.id);
   const etapeManager = b.statut === "SOUMIS" && b.idValideurManager === acces.utilisateur.id && !concerne;

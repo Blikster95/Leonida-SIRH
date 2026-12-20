@@ -3,6 +3,7 @@ import { BookOpenCheck, Info, Lightbulb, UserPlus } from "lucide-react";
 import { exporterNotes } from "../../donnees/actionsCompetences";
 import { carteChaleur, couverture, lireDemandesNotes, lireNotes, lireReferentiel, lireSalariesPerimetre, perimetreNotes, profilFamilles } from "../../donnees/competences";
 import type { AccesFormation } from "../../donnees/droits";
+import { tracerConsultation } from "../../donnees/historique";
 import type { ParamsFormation } from "../../donnees/liens";
 import { lireParametresFormation } from "../../donnees/parametres";
 import { lireCompetencesActives } from "../../donnees/suivi";
@@ -52,6 +53,7 @@ export async function Competences({ acces, params }: { acces: AccesFormation; pa
     const lignes = await lireNotes(acces, perimetre);
     if (vue === "mes") contenu = <MesCompetences acces={acces} palierExpert={p.palierExpert} seuil={p.seuilEffectifMin} />;
     else if (vue === "tableau") {
+      await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((l) => l.idCollaborateur), action: "CONSULTATION_NOTES", detail: "Tableau des notes de compétences" });
       const [personnes, competences] = await Promise.all([lireSalariesPerimetre(acces, perimetre), lireCompetencesActives()]);
       contenu = (
         <TableauNotes
@@ -170,6 +172,8 @@ async function Comparaison({ acces, lignes, params, seuil }: { acces: AccesForma
   const salaries = perimetre === "moi" ? [] : [...new Map(lignes.map((l) => [l.idCollaborateur, l.salarie])).entries()].sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const brut = Array.isArray(params.comparer) ? params.comparer : params.comparer ? [params.comparer] : [];
   const choix = (brut.filter(Boolean).length ? brut.filter(Boolean) : perimetre === "moi" ? ["moi", "e"] : ["e", `s:${services[0]?.[0] ?? ""}`]).slice(0, 3);
+  const salariesCompares = choix.filter((c) => c.startsWith("c:")).map((c) => Number(c.slice(2)));
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: salariesCompares.filter((id) => lignes.some((l) => l.idCollaborateur === id)), action: "CONSULTATION_NOTES", detail: "Radar comparatif" });
   const masquees: string[] = [];
   const series = choix
     .map((c) => {

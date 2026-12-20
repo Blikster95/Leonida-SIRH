@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { PoolClient } from "pg";
+import { SERVICES } from "@/core/auth/identite";
 import { db } from "@/core/db";
 import { DATE_ISO, idPositif } from "@/core/outils";
 import { lireCatalogue, lireFiltres } from "./catalogue";
@@ -147,9 +149,22 @@ const valeursSaisie = (s: Saisie) => [
   s.prerequis, s.competences, s.niveauCible, s.idOrganisme, s.formateur, s.coutParticipant, s.servicesCibles, s.contratsCibles,
 ];
 
+/** Champs pointant vers une liste paramétrable : l'historique en garde le libellé, pas l'identifiant (CF-22, CF-59). */
+const CHAMPS_LISTE: (keyof Saisie)[] = ["idTheme", "idLangue", "idOrganisme"];
+
+/** Libellés des éléments de liste cités par une modification (valeurs avant et après). */
+async function lireLibellesListes(c: PoolClient, ids: unknown[]): Promise<Map<number, string>> {
+  const valides = [...new Set(ids.map(Number).filter((x) => Number.isSafeInteger(x) && x > 0))];
+  if (!valides.length) return new Map();
+  const { rows } = await c.query<{ id: number; libelle: string }>("select id::int as id, libelle from public.formation_listes where id = any($1::bigint[])", [valides]);
+  return new Map(rows.map((r) => [r.id, r.libelle]));
+}
+
 /** Valeur lisible d'un champ pour l'historique. */
-const lisible = (k: keyof Saisie, v: unknown) => {
+const lisible = (k: keyof Saisie, v: unknown, listes: Map<number, string> = new Map()) => {
   if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) return "—";
+  if (CHAMPS_LISTE.includes(k)) return listes.get(Number(v)) ?? `Valeur supprimée (n° ${String(v)})`;
+  if (k === "servicesCibles" && Array.isArray(v)) return v.map((x) => SERVICES[String(x)]?.libelle ?? String(x)).join(", ");
   if (k === "origine") return LIBELLES_ORIGINE[v as Origine];
   if (k === "modalite") return LIBELLES_MODALITE[v as Modalite];
   if (typeof v === "boolean") return v ? "Oui" : "Non";
@@ -202,8 +217,9 @@ export async function enregistrerFormation(_p: EtatAction, f: FormData): Promise
               version = version + 1, updated_at = now() where id = $1`,
       [id, ...valeursSaisie(s)],
     );
+    const listes = await lireLibellesListes(c, CHAMPS_LISTE.flatMap((k) => [avant[0][k], s[k]]));
     for (const k of changes)
-      await tracer({ objet: "FORMATION", idObjet: id, action: "MODIFICATION", auteur: a.utilisateur.id, ancienne: `${LIBELLES_CHAMPS[k]} : ${lisible(k, avant[0][k])}`, nouvelle: lisible(k, s[k]) }, c);
+      await tracer({ objet: "FORMATION", idObjet: id, action: "MODIFICATION", auteur: a.utilisateur.id, ancienne: `${LIBELLES_CHAMPS[k]} : ${lisible(k, avant[0][k], listes)}`, nouvelle: lisible(k, s[k], listes) }, c);
     return { ok: true as const, message: `Fiche enregistrée (${changes.length} champ(s) modifié(s)).`, id };
   });
   revalidatePath(CHEMIN);
@@ -273,10 +289,10 @@ export async function enregistrerSession(_p: EtatAction, f: FormData): Promise<E
   if (Object.keys(erreurs).length) return echec("Corrigez les champs signalés.", erreurs);
 
   const r = await transaction(async (c) => {
-    const resume = `${debut}${fin !== debut ? ` au ${fin}` : ""}, ${places} places, ${lieu ?? lien}`;
+    const resume = `${debut}${fin !== debut ? ` au ${fin}` : ""}, ${places} places, ${lieu ?? lien}${cloture ? `, inscriptions jusqu’au ${cloture}` : ""}`;
     if (id) {
       const { rows } = await c.query<{ avant: string; reservees: number }>(
-        `select concat(date_debut, case when date_fin <> date_debut then ' au ' || date_fin end, ', ', places, ' places, ', coalesce(lieu, lien)) as avant,
+        `select concat(date_debut, case when date_fin <> date_debut then ' au ' || date_fin end, ', ', places, ' places, ', coalesce(lieu, lien), case when cloture_inscriptions is not null then ', inscriptions jusqu’au ' || cloture_inscriptions end) as avant,
                 (select count(*)::int from public.formation_demandes_inscription d where d.id_session = s.id and d.statut in ('TRANSMISE', 'VALIDEE_MANAGER', 'ACCEPTEE')) as reservees
            from public.formation_sessions s where id = $1 and id_formation = $2 and not annulee for update`,
         [id, idFormation],
