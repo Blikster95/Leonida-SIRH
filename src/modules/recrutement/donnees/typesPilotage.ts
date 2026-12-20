@@ -170,6 +170,17 @@ export const LIBELLES_SOURCE: Record<SourceCandidature, string> = {
   MANUELLE: "Saisie manuelle",
 };
 
+/** Origine des données (RGPD) : fournies par la personne (art. 13), ou obtenues autrement (art. 14). */
+export const ORIGINES_DONNEES = ["CANDIDAT", "TIERS"] as const;
+export type OrigineDonnees = (typeof ORIGINES_DONNEES)[number];
+export const LIBELLES_ORIGINE: Record<OrigineDonnees, string> = {
+  CANDIDAT: "Fournies par la personne (art. 13)",
+  TIERS: "Obtenues par un tiers ou une recherche (art. 14)",
+};
+export const MOYENS_INFORMATION = ["EMAIL", "FORMULAIRE", "ORAL", "COURRIER"] as const;
+export type MoyenInformation = (typeof MOYENS_INFORMATION)[number];
+export const LIBELLES_MOYEN: Record<MoyenInformation, string> = { EMAIL: "E-mail", FORMULAIRE: "Formulaire ou annonce", ORAL: "Oral", COURRIER: "Courrier" };
+
 export type CandidatureListe = {
   id: number;
   idOffre: number | null;
@@ -237,6 +248,15 @@ export type CandidatureFiche = CandidatureListe & {
   motifRefus: string | null;
   datePrisePoste: string | null;
   informationAttestee: boolean;
+  origineDonnees: OrigineDonnees | null;
+  informationLe: string | null;
+  informationMoyen: MoyenInformation | null;
+  /** Art. 14 : un mois au plus après la collecte. */
+  informationLimite: string;
+  /** Anonymisation automatique le lendemain de cette date. */
+  conserverJusquau: string;
+  decisionValideeLe: string | null;
+  decisionValideePar: string | null;
   fusionneeDans: number | null;
   anonymisee: boolean;
   doublons: { id: number; candidat: string; intituleOffre: string | null; statut: StatutCandidature }[];

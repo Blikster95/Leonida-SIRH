@@ -7,6 +7,7 @@ import {
   ajouterNote,
   changerEtape,
   creerCandidature,
+  enregistrerInformation,
   fusionnerCandidatures,
   lireDocument,
   mettreAJourEntretien,
@@ -14,16 +15,23 @@ import {
   saisirAvis,
   type EtatCreation,
 } from "../../donnees/actionsCandidatures";
+import { aujourdhuiParis } from "@/core/outils";
 import { lienProduction } from "../../donnees/liens";
-import { LIBELLES_STATUT_CANDIDATURE, STATUTS_CANDIDATURE, type StatutCandidature } from "../../donnees/types";
+import { estCloturee, LIBELLES_STATUT_CANDIDATURE, STATUTS_CANDIDATURE, type StatutCandidature } from "../../donnees/types";
 import {
   AVIS,
   LIBELLES_AVIS,
   LIBELLES_ENTRETIEN,
   LIBELLES_MODALITE,
+  LIBELLES_MOYEN,
+  LIBELLES_ORIGINE,
   MODALITES,
+  MOYENS_INFORMATION,
+  ORIGINES_DONNEES,
   TYPES_ENTRETIEN,
   type Avis,
+  type MoyenInformation,
+  type OrigineDonnees,
 } from "../../donnees/typesPilotage";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormAction";
 
@@ -119,9 +127,91 @@ export function ChangerEtape({ id, statut, motifs }: { id: number; statut: Statu
             </label>
             <textarea id={`${uid}-commentaire`} name="commentaire" rows={2} maxLength={2000} className={ZONE} />
           </div>
+          {cible !== statut && estCloturee(cible) && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="validationHumaine" required className="mt-1 size-4" />
+              <span>J’ai examiné ce dossier et je prends cette décision : elle ne résulte pas d’un traitement automatisé (RGPD, art. 22).</span>
+            </label>
+          )}
           <button type="submit" disabled={enCours || cible === statut} className={BOUTON_PRINCIPAL}>
             <Save size={16} aria-hidden="true" />
             Enregistrer l’étape
+          </button>
+        </>
+      )}
+    </FormAction>
+  );
+}
+
+type Information = { origine: OrigineDonnees | null; le: string | null; moyen: MoyenInformation | null };
+
+/** RGPD, art. 13 et 14 : origine des données, puis date et moyen de l'information donnée à la personne. */
+function ChampsInformation({ information, valeurs }: { information: string; valeurs?: Information }) {
+  const uid = useId();
+  const [origine, setOrigine] = useState<string>(valeurs?.origine ?? "");
+  const [informee, setInformee] = useState(Boolean(valeurs?.le));
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-bord p-3">
+      <legend className="px-1 text-sm font-medium">Information de la personne (RGPD)</legend>
+      <div>
+        <label htmlFor={`${uid}-origine`} className="mb-1 block text-sm">
+          Origine des données <span aria-hidden="true" className="text-erreur">*</span>
+        </label>
+        <select id={`${uid}-origine`} name="origineDonnees" required value={origine} onChange={(e) => setOrigine(e.target.value)} className={`${CHAMP} w-full`}>
+          <option value="">Choisir…</option>
+          {ORIGINES_DONNEES.map((o) => (
+            <option key={o} value={o}>
+              {LIBELLES_ORIGINE[o]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="information" required={origine !== "TIERS"} checked={informee} onChange={(e) => setInformee(e.target.checked)} className="mt-1 size-4" />
+        <span>
+          La personne candidate a reçu l’information suivante : <span className="text-texte-2">« {information} »</span>
+        </span>
+      </label>
+      {informee ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`${uid}-le`} className="mb-1 block text-sm">
+              Informée le
+            </label>
+            <input id={`${uid}-le`} name="informationLe" type="date" required max={aujourdhuiParis()} defaultValue={valeurs?.le ?? aujourdhuiParis()} className={`${CHAMP} w-full`} />
+          </div>
+          <div>
+            <label htmlFor={`${uid}-moyen`} className="mb-1 block text-sm">
+              Par
+            </label>
+            <select id={`${uid}-moyen`} name="informationMoyen" required defaultValue={valeurs?.moyen ?? ""} className={`${CHAMP} w-full`}>
+              <option value="">Choisir…</option>
+              {MOYENS_INFORMATION.map((m) => (
+                <option key={m} value={m}>
+                  {LIBELLES_MOYEN[m]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      ) : (
+        origine === "TIERS" && <p className="text-xs text-texte-2">À faire dans le mois qui suit la collecte, et au plus tard au premier contact. La date se consigne ensuite dans la fiche.</p>
+      )}
+    </fieldset>
+  );
+}
+
+/** Complète l'information RGPD d'une candidature déjà enregistrée (cooptation transformée, saisie ancienne). */
+export function InformationRgpd({ id, information, valeurs }: { id: number; information: string; valeurs: Information }) {
+  return (
+    <FormAction action={enregistrerInformation} className="space-y-3">
+      {(enCours) => (
+        <>
+          <input type="hidden" name="id" value={id} />
+          <ChampsInformation information={information} valeurs={valeurs} />
+          <button type="submit" disabled={enCours} className={BOUTON}>
+            <Save size={16} aria-hidden="true" />
+            Enregistrer l’information
           </button>
         </>
       )}
@@ -402,12 +492,7 @@ export function NouvelleCandidature({ offres, information, idOffre }: { offres: 
           <input id={`${uid}-lettre`} name="lettre" type="file" accept=".pdf,.docx" className="text-sm" />
         </div>
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="information" required className="mt-1 size-4" />
-        <span>
-          La personne candidate a reçu l’information suivante : <span className="text-texte-2">« {information} »</span>
-        </span>
-      </label>
+      <ChampsInformation information={information} />
       {etat && (
         <p role={etat.ok ? "status" : "alert"} className={`flex items-start gap-1.5 text-sm ${etat.ok ? (etat.doublon ? "text-alerte" : "text-texte-2") : "text-erreur"}`}>
           {etat.ok ? (

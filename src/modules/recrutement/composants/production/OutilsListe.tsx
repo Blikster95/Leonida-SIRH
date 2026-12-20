@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Download, X } from "lucide-react";
+import { neutraliserFormule } from "@/core/outils";
 import { exporterCooptations } from "../../donnees/actionsProduction";
 import type { FiltresCooptations } from "../../donnees/cooptations";
 import { lienProduction } from "../../donnees/liens";
@@ -99,7 +100,7 @@ const ENTETES = [
 /** Champ CSV : guillemets si nécessaire, formules neutralisées (=, +, -, @) pour Excel. */
 const champ = (v: string | number | boolean | null) => {
   let s = v === null ? "" : typeof v === "boolean" ? (v ? "Oui" : "Non") : typeof v === "number" ? String(v).replace(".", ",") : v;
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (typeof v === "string") s = neutraliserFormule(s);
   return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 

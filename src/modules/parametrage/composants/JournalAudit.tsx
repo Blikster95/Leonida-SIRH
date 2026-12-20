@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { FILTRE_PROXY, LIBELLES_ACTIONS, LIBELLES_SEVERITES, type ActionSecurite, type FiltresJournal, type LigneJournal, type Severite } from "@/core/securite";
+import { MOTIFS_EFFACEMENT, type MotifEffacement } from "@/core/securite/motifsEffacement";
 import { dateParis, lirePageJournal, type Nommer } from "../donnees/journalSecurite";
 import { CarteVerre } from "./CarteVerre";
 import { ExportJournal } from "./ExportJournal";
@@ -25,8 +26,20 @@ const MOTIFS: Record<string, string> = {
   mot_de_passe_incorrect: "mot de passe incorrect",
   code_2fa_incorrect: "code de double authentification incorrect",
   changement_mot_de_passe: "mot de passe actuel incorrect lors d'un changement",
+  effacement_rgpd: "confirmation refusée pour un effacement RGPD",
   gestion_2fa: "confirmation refusée pour la double authentification",
 };
+
+const REFUS_EFFACEMENT: Record<string, string> = {
+  droits: "droits insuffisants ou mode proxy",
+  identite: "mot de passe ou code incorrect",
+  RGPD_INTROUVABLE: "aucun dossier trouvé",
+  RGPD_RECRUTE: "personne recrutée",
+  RGPD_PRESENT: "salarié présent",
+  RGPD_CONSERVATION: "durée de conservation en cours",
+};
+const PERIMETRES: Record<string, string> = { cooptations: "cooptation(s) anonymisée(s)", candidatures: "candidature(s) anonymisée(s)", salaries: "dossier(s) salarié supprimé(s)" };
+const numeros = (v: unknown) => (Array.isArray(v) && v.length ? v.map((n) => `n° ${n}`).join(", ") : "aucune");
 
 /** Phrase lisible d'un événement ; les métadonnées non prévues sont affichées telles quelles. */
 function decrire(l: LigneJournal, nommer: Nommer): string {
@@ -48,6 +61,17 @@ function decrire(l: LigneJournal, nommer: Nommer): string {
       return `${vise} : compte bloqué ${m.minutes} minutes après ${m.echecs} échecs`;
     case "EXPORT_AUDIT_CSV":
       return `${m.lignes} événement(s) exporté(s)`;
+    case "RGPD_EXPORT":
+      if (l.typeRessource === "compte") return `Données du matricule ${l.idRessource}, ${m.demande === "personne_concernee" ? "à la demande de la personne" : "préparées par le service RH"}`;
+      return l.typeRessource === "candidat" ? `Données d'un candidat : ${m.candidatures} candidature(s), ${m.cooptations} cooptation(s)` : `Liste des ${l.typeRessource} : ${m.lignes} ligne(s)`;
+    case "RGPD_ERASURE": {
+      const cible = l.typeRessource === "compte" ? `Matricule ${l.idRessource}` : "Candidat";
+      if (m.resultat !== "efface") return `${cible} : refusé (${REFUS_EFFACEMENT[String(m.cause)] ?? m.cause})`;
+      const detail = l.typeRessource === "compte" ? "" : ` ; candidatures : ${numeros(m.candidatures)} ; cooptations : ${numeros(m.cooptations)} ; ${m.fichiers} fichier(s)`;
+      return `${cible} : effacé (${MOTIFS_EFFACEMENT[m.motif as MotifEffacement] ?? m.motif})${detail}`;
+    }
+    case "RGPD_PURGE":
+      return `Fin de conservation : ${Object.entries(m).filter(([, n]) => n).map(([k, n]) => `${n} ${PERIMETRES[k] ?? k}`).join(", ")}`;
     case "LOGIN_SUCCESS":
       return m.demo ? "Connexion de démonstration" : m.double_auth ? "Avec double authentification" : "Mot de passe seul";
     default:
@@ -116,7 +140,7 @@ export async function JournalAudit({ filtres, page }: { filtres: FiltresJournal;
                   </span>
                 </td>
                 <td className="px-4 py-2.5">
-                  {d.nommer(l.acteur, l.date)}
+                  {l.action === "RGPD_PURGE" ? "Automatique" : d.nommer(l.acteur, l.date)}
                   {l.effectif !== l.acteur && <span className="block text-xs text-texte-2">en tant que {d.nommer(l.effectif, l.date)}</span>}
                 </td>
                 <td className="max-w-sm px-4 py-2.5 break-words">{decrire(l, d.nommer)}</td>

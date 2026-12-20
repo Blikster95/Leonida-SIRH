@@ -125,6 +125,13 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Ne jamais envoyer ces valeurs au navigateur avec une page : `lireDossier` renvoie `MASQUE_SENSIBLE`, qui signifie « inchangé » à l'enregistrement.
   Seule la route `POST /api/administration/donnees-sensibles` (`revelation.ts`) déchiffre, après contrôle des droits et trace `SENSITIVE_FIELD_REVEAL`.
 
+## RGPD (migration 0048)
+
+- Effacement : uniquement par `rgpd_effacer_candidat` / `rgpd_effacer_salarie`. Une nouvelle table contenant des données de personne : FK avec
+  `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`).
+- Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`). Export CSV : `neutraliserFormule` (`@/core/outils`) sur chaque cellule de texte.
+- Décision finale sur une candidature : renseigner `decision_validee_par`, sinon la base refuse (art. 22).
+
 ## Sessions et mode proxy (`src/core/auth/`)
 
 - `exigerUtilisateur` / `utilisateurCourant` renvoient le compte EFFECTIF (simulé en mode proxy) : c'est ce que les modules utilisent.

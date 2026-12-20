@@ -1,5 +1,5 @@
-import { Clock, DatabaseBackup, ExternalLink, LifeBuoy, ListChecks } from "lucide-react";
-import { CRISE_CYBER } from "../donnees/fichesUtilisation";
+import { Clock, DatabaseBackup, ExternalLink, KeyRound, LifeBuoy, ListChecks } from "lucide-react";
+import { CRISE_CYBER, ROTATION_SECRETS } from "../donnees/fichesUtilisation";
 import { CarteVerre } from "./CarteVerre";
 
 const TITRE = "flex items-center gap-2 font-titre text-base font-semibold";
@@ -99,6 +99,18 @@ export function CriseCyber() {
           ))}
         </ul>
         <p className="mt-3 text-sm text-texte-2">{conseilSauvegarde}</p>
+      </CarteVerre>
+
+      <CarteVerre as="section" aria-labelledby="crise-secrets" className="p-5">
+        <h3 id="crise-secrets" className={TITRE}>
+          <KeyRound size={18} aria-hidden="true" />
+          Rotation des secrets du serveur
+        </h3>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-texte-2">
+          {ROTATION_SECRETS.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
       </CarteVerre>
 
       <p className="text-xs text-texte-2">Contacts et délais vérifiés le {verifieLe}. D&apos;après les recommandations de l&apos;ANSSI, de la CNIL et de Cybermalveillance.gouv.fr.</p>

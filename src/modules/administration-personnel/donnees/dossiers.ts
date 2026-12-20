@@ -1,16 +1,16 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { purgerEtTracer } from "@/core/securite";
 import { CHAMPS_DOSSIER, CHAMPS_SENSIBLES, MASQUE_SENSIBLE, type PersonneACharge, type ValeursDossier } from "./reglesDossier";
 
 /**
  * Rétention de 3 ans après la sortie : supprime les salariés sortis depuis plus de 3 ans (fonction SQL de la
- * migration 0021). Appelée au chargement de l'onglet ; un échec n'empêche pas l'affichage.
+ * migration 0048) et l'inscrit au journal d'audit (`RGPD_PURGE`). Appelée au chargement de l'onglet ; un échec n'empêche pas l'affichage.
  */
 export async function purgerDossiersExpires(): Promise<number> {
   try {
-    const { rows } = await db().query<{ n: number }>(`select public.adp_purger_dossiers_expires() as n`);
-    return rows[0]?.n ?? 0;
+    return await purgerEtTracer("salaries");
   } catch (e) {
     console.error("purgerDossiersExpires", e);
     return 0;
@@ -19,6 +19,8 @@ export async function purgerDossiersExpires(): Promise<number> {
 
 /** Prochain matricule attribuable (le plus petit libre à partir de 1001, après la purge). */
 export async function prochainMatricule(): Promise<number | null> {
+  // La fonction SQL purge aussi : le faire d'abord ici laisse une trace.
+  await purgerDossiersExpires();
   try {
     const { rows } = await db().query<{ m: number }>(`select public.adp_prochain_matricule() as m`);
     return rows[0]?.m ?? null;

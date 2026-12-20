@@ -43,6 +43,33 @@ const MODULE = "Paramétrage";
 /** Tout le module est réservé aux RH / Admin (`donnees/droits.ts`). À modifier ici si un onglet s'ouvre à un autre profil. */
 const ADMIN: RoleFiche[] = ["RH_ADMIN"];
 
+/** Règles affichées dans le sous-onglet « RGPD » et reprises par sa fiche. */
+export const RGPD = {
+  exceptions: [
+    "Liberté d'expression et d'information.",
+    "Obligation légale : contrat de travail en cours, registre du personnel, paie, contrôle de l'URSSAF ou du fisc.",
+    "Intérêt public dans le domaine de la santé, comme la médecine du travail.",
+    "Archives d'intérêt public, recherche ou statistiques, si l'effacement les rend impossibles.",
+    "Constatation, exercice ou défense de droits en justice : litige prud'homal, candidat qui conteste un refus.",
+    "Réponse due sous un mois, même pour refuser : indiquez le motif et le droit de réclamation auprès de la CNIL.",
+  ],
+  sauvegardes: [
+    "Les données effacées restent dans les sauvegardes Supabase jusqu'à leur remplacement ; la durée dépend de l'offre (écran Database > Backups).",
+    "Dites-le à la personne, et ne restaurez jamais une sauvegarde pour consulter des données effacées.",
+    "Après chaque effacement, exportez le journal d'audit et gardez-le hors de la base : une restauration ramènerait aussi le journal à une date antérieure.",
+    "Après une restauration, rejouez les effacements (RGPD_ERASURE) postérieurs à la sauvegarde, avec les numéros de dossiers du journal.",
+    "Les fichiers d'import et d'export restés sur un poste ne sont pas effacés par l'application : supprimez-les après usage.",
+  ],
+};
+
+/** Rotation des secrets du serveur, en complément de la crise (`CRISE_CYBER`) ; procédure complète dans README.md. */
+export const ROTATION_SECRETS = [
+  "SESSION_SECRET : générez une nouvelle valeur, remplacez-la dans Vercel, puis redéployez. Toutes les sessions se ferment, et chaque compte avec double authentification doit être réinitialisé en base puis réactivé.",
+  "ENCRYPTION_KEY : ne la remplacez jamais seule, les NIR et IBAN deviendraient illisibles. Coupez les saisies, sauvegardez la base, rechiffrez avec « npm run db:rotation-cle », changez la clé dans Vercel, puis redéployez.",
+  "Gardez l'ancienne ENCRYPTION_KEY dans un coffre jusqu'à la rotation des sauvegardes chiffrées avec elle.",
+  "Après une fuite, changez aussi le mot de passe de la base (DATABASE_URL) et les clés d'API Supabase.",
+];
+
 /**
  * Fiche réflexe « Gestion de crise cyber » : seule source de l'écran (`CriseCyber`) et de la fiche du chatbot.
  * Contacts et délais à revérifier régulièrement sur les sites officiels ; mettre alors `verifieLe` à jour.
@@ -601,9 +628,10 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
       "Vérifier l'état des protections dans « Synthèse ».",
       "Suivre la fiche réflexe en cas de cyberattaque dans « Gestion de crise ».",
       "Rechercher et exporter des événements dans « Journal d'audit ».",
+      "Suivre les garde-fous RGPD, exporter ou effacer les données d'une personne dans « RGPD ».",
       "Protéger son compte dans « Double authentification ».",
     ],
-    processEtapes: ["Ouvrez Paramétrage, puis « Cybersécurité ».", "Choisissez un des 4 sous-onglets."],
+    processEtapes: ["Ouvrez Paramétrage, puis « Cybersécurité ».", "Choisissez un des 5 sous-onglets."],
     reglesCles: ["En mode proxy, cet onglet n'est accessible que si le compte testé est lui aussi RH / Admin."],
     motsCles: ["cybersécurité", "sécurité", "crise", "audit", "2FA", "mode proxy"],
     visite: [],
@@ -655,11 +683,13 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
           ...CRISE_CYBER.delais.map((d) => `${d.cadre} sous ${d.delai}. ${d.obligation}`),
           CRISE_CYBER.noteDelais,
           `Sauvegarde 3-2-1 : ${CRISE_CYBER.sauvegarde.map((s) => `${s.nombre} ${s.texte}`).join(", ")}. ${CRISE_CYBER.conseilSauvegarde}`,
+          ...ROTATION_SECRETS,
           `Contacts et délais vérifiés le ${CRISE_CYBER.verifieLe}.`,
         ],
         motsCles: [
           "crise", "cyberattaque", "incident", "rançongiciel", "piratage", "fuite de données", "ANSSI", "CERT-FR", "3218", "CNIL", "Cybermalveillance",
           "17Cyber", "NIS2", "RGPD", "24 h", "72 h", "sauvegarde", "3-2-1", "confinement", "retour d'expérience",
+          "rotation des secrets", "SESSION_SECRET", "ENCRYPTION_KEY",
         ],
         visite: [
           {
@@ -670,7 +700,7 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
           {
             cible: "param-cyber-crise-etapes",
             titre: "Les 4 étapes de la crise",
-            texte: "Préparer et détecter, confiner, éradiquer et reprendre, puis tirer les leçons. Plus bas, la règle 3-2-1 rappelle comment sauvegarder vos données.",
+            texte: "Préparer et détecter, confiner, éradiquer et reprendre, puis tirer les leçons. Plus bas : la règle de sauvegarde 3-2-1 et la rotation des secrets.",
           },
         ],
       },
@@ -681,7 +711,7 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
         sousOnglet: "Journal d'audit",
         route: "/parametrage?onglet=cybersecurite&sous=journal",
         rolesAutorises: ADMIN,
-        objectif: "Retrouver les événements de sécurité : connexions, comptes bloqués, mode proxy, données sensibles révélées et exports.",
+        objectif: "Retrouver les événements de sécurité : connexions, comptes bloqués, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.",
         actionsPrincipales: ["Filtrer par événement, par utilisateur ou par période.", "Exporter le résultat en CSV."],
         processEtapes: ["Choisissez un ou plusieurs filtres.", "Cliquez sur « Filtrer ».", "Cliquez sur « Exporter en CSV » pour conserver le résultat."],
         reglesCles: [
@@ -700,6 +730,60 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
             cible: "param-cyber-journal",
             titre: "Le journal d'audit",
             texte: "Connexions, comptes bloqués, mode proxy, données sensibles révélées : du plus récent au plus ancien. Personne ne peut modifier ni effacer ce journal.",
+          },
+        ],
+      },
+      rgpd: {
+        id: "parametrage-cybersecurite-rgpd",
+        module: MODULE,
+        onglet: "Cybersécurité",
+        sousOnglet: "RGPD",
+        route: "/parametrage?onglet=cybersecurite&sous=rgpd",
+        rolesAutorises: ADMIN,
+        objectif: "Suivre les garde-fous RGPD et répondre aux demandes d'accès, de portabilité et d'effacement.",
+        actionsPrincipales: [
+          "Vérifier les durées de conservation, l'information des candidats et l'accès direct à la base.",
+          "Exporter les données d'un candidat ou d'un salarié, en PDF ou en JSON.",
+          "Effacer définitivement un candidat, ou un salarié sorti depuis plus de 3 ans.",
+        ],
+        processEtapes: [
+          "Vérifiez l'identité du demandeur, puis les exceptions de l'article 17 §3.",
+          "Choisissez « Candidat » (adresse e-mail) ou « Salarié » (matricule), puis cliquez sur « Rechercher les données ».",
+          "Contrôlez l'aperçu, choisissez le motif, saisissez EFFACER et votre mot de passe, puis cliquez sur « Effacer définitivement ».",
+          "Exportez le journal d'audit et gardez-le hors de la base.",
+        ],
+        reglesCles: [
+          "L'effacement est définitif : base et fichiers joints, en une seule opération. Une personne recrutée, un salarié présent ou sorti depuis moins de 3 ans ne peuvent pas être effacés.",
+          "Exports, effacements, refus et purges sont inscrits au journal d'audit, sans nom, e-mail ni CV.",
+          "Export et effacement sont réservés au vrai compte RH / Admin et bloqués en mode proxy. Chacun peut exporter ses propres données depuis son menu de profil.",
+          "Le NIR et l'IBAN sont masqués dans les exports. Les appréciations internes sont à relire avant remise.",
+          ...RGPD.exceptions.map((e) => `Article 17 §3 : ${e}`),
+          ...RGPD.sauvegardes,
+        ],
+        motsCles: [
+          "RGPD", "effacement", "droit à l'oubli", "article 17", "article 15", "article 20", "droit d'accès", "portabilité", "export", "conservation",
+          "purge", "anonymisation", "exception", "sauvegarde", "RLS", "candidat", "DPO", "CNIL",
+        ],
+        visite: [
+          {
+            cible: "param-cyber-rgpd-etat",
+            titre: "Les garde-fous RGPD",
+            texte: "État lu en base : durées de conservation, candidats à informer, décision humaine obligatoire et accès direct à la base. « À vérifier » signale une action à faire.",
+          },
+          {
+            cible: "param-cyber-rgpd-regles",
+            titre: "Avant d'effacer",
+            texte: "Les cas où l'effacement se refuse, et ce qui reste dans les sauvegardes jusqu'à leur remplacement.",
+          },
+          {
+            cible: "param-cyber-rgpd-export",
+            titre: "Droit d'accès et portabilité",
+            texte: "Préparez la copie des données d'un candidat ou d'un salarié, en PDF ou en JSON. Relisez les appréciations internes avant de la remettre.",
+          },
+          {
+            cible: "param-cyber-rgpd-effacement",
+            titre: "Droit à l'effacement",
+            texte: "La recherche montre ce qui sera supprimé, sans rien effacer. La suppression définitive demande un motif et votre mot de passe, et reste tracée au journal.",
           },
         ],
       },

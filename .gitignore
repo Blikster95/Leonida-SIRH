@@ -46,3 +46,10 @@ next-env.d.ts
 
 # codes de connexion en clair
 acces-initiaux*.csv
+
+# données RH : fichiers d'import et d'export locaux (npm run db:purger-fichiers)
+BDD.xlsx
+*.xlsx
+*.xls
+*.csv
+/exports/

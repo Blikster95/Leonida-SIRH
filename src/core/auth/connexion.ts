@@ -113,13 +113,14 @@ export async function authentifier(
 /**
  * Redemande le mot de passe (et le code 2FA si `code` n'est pas null) d'un compte déjà connecté, avant une opération sensible.
  * Mêmes 5 essais que la connexion : un mot de passe juste avec un code faux compte aussi comme un échec.
+ * `motif` : opération en cours, inscrite au journal en cas d'échec.
  */
-export async function confirmerIdentite(id: number, motDePasse: string, code: string | null): Promise<boolean> {
+export async function confirmerIdentite(id: number, motDePasse: string, code: string | null, motif = "gestion_2fa"): Promise<boolean> {
   const { rows } = await db().query<{ email: string }>("select lower(email) as email from public.collaborateurs where id_collaborateur = $1", [id]);
   if (!rows[0]) return false;
   const { compte, ok } = await controler(rows[0].email, motDePasse);
   if (!compte || !ok || (code !== null && !(await verifierCode(id, code)))) {
-    await journaliserEchec(rows[0].email, "gestion_2fa", compte?.verrouille ?? false);
+    await journaliserEchec(rows[0].email, motif, compte?.verrouille ?? false);
     return false;
   }
   await db().query("update public.comptes_acces set echecs = 0, bloque_jusqua = null where id_collaborateur = $1", [id]);

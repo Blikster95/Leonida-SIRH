@@ -157,6 +157,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.",
       "Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.",
       "Cliquer sur son nom, en bas du menu, pour changer son mot de passe.",
+      "Cliquer sur son nom, puis « Mes données personnelles », pour télécharger une copie de ses données en PDF ou en JSON.",
       "RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.",
       "Se déconnecter, tout en bas.",
     ],
@@ -169,7 +170,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.",
       "Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.",
     ],
-    motsCles: ["menu", "navigation", "logo", "accueil", "accordéon", "pastille orange", "actions à traiter", "déconnexion", "mot de passe", "inactivité", "session", "mode proxy"],
+    motsCles: ["menu", "navigation", "logo", "accueil", "accordéon", "pastille orange", "actions à traiter", "déconnexion", "mot de passe", "inactivité", "session", "mode proxy", "données personnelles", "RGPD"],
     visite: [
       {
         cible: "menu-lateral",
@@ -362,12 +363,14 @@ const FICHES_MODULES: FicheSirh[] = [
       "Recommander une personne sur une offre ouverte, puis suivre sa cooptation.",
       "Manager : créer une demande de recrutement.",
       "Équipe recrutement : traiter les demandes, publier les offres et faire avancer les candidatures.",
+      "Équipe recrutement : consigner l'origine des données et l'information du candidat, et exporter ses données.",
     ],
     reglesCles: [
       "Le pilotage est réservé aux membres désignés de l'équipe recrutement : le rôle RH / Admin ne suffit pas.",
       "La personne cooptée doit être informée avant l'envoi de sa candidature.",
+      "Une décision finale est toujours validée par une personne, dont le nom est conservé (RGPD, art. 22). Les candidatures sans contact depuis la durée de conservation réglée sont anonymisées.",
     ],
-    motsCles: ["recrutement", "cooptation", "coopter", "offre", "candidature", "besoin", "pilotage", "prime"],
+    motsCles: ["recrutement", "cooptation", "coopter", "offre", "candidature", "besoin", "pilotage", "prime", "RGPD"],
     visite: [],
   },
   {
@@ -452,7 +455,7 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
       { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
       { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
-      { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, double authentification de son compte.", rolesAutorises: ADMIN },
+      { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte.", rolesAutorises: ADMIN },
       { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },
     ],
     actionsPrincipales: [
@@ -461,6 +464,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.",
       "Activer la double authentification de son compte dans « Cybersécurité ».",
       "Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».",
+      "Exporter ou effacer les données d'une personne dans « Cybersécurité > RGPD ».",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
@@ -468,8 +472,9 @@ const FICHES_MODULES: FicheSirh[] = [
       "Un réglage modifié s'applique à tous les espaces qui l'utilisent.",
       "Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.",
       "En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.",
+      "L'effacement RGPD est définitif, réservé au vrai compte RH / Admin et confirmé par mot de passe.",
     ],
-    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique", "cybersécurité", "gestion de crise", "cyberattaque", "journal d'audit", "double authentification", "2FA"],
+    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "historique", "cybersécurité", "gestion de crise", "cyberattaque", "journal d'audit", "double authentification", "2FA", "RGPD", "effacement"],
     visite: [],
   },
 ];

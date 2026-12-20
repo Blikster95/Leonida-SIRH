@@ -72,6 +72,7 @@ export const LIBELLES_ACTION: Record<string, string> = {
   STATUT_OFFRE: "Statut de l’offre modifié",
   CHARGE: "Chargé de recrutement modifié",
   ANONYMISATION_RGPD: "Anonymisation (RGPD)",
+  INFORMATION_RGPD: "Information du candidat (RGPD)",
   EXPORT: "Export",
   // Lot 2.
   CREATION: "Création",

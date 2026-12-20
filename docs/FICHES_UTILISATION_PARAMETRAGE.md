@@ -561,12 +561,13 @@ Toute modification se fait d'abord dans ce fichier source.
 - Vérifier l'état des protections dans « Synthèse ».
 - Suivre la fiche réflexe en cas de cyberattaque dans « Gestion de crise ».
 - Rechercher et exporter des événements dans « Journal d'audit ».
+- Suivre les garde-fous RGPD, exporter ou effacer les données d'une personne dans « RGPD ».
 - Protéger son compte dans « Double authentification ».
 
 ### Étapes
 
 1. Ouvrez Paramétrage, puis « Cybersécurité ».
-2. Choisissez un des 4 sous-onglets.
+2. Choisissez un des 5 sous-onglets.
 
 ### Règles clés
 
@@ -637,14 +638,18 @@ Toute modification se fait d'abord dans ce fichier source.
 - RGPD : notification à la CNIL sous 72 h. Violation de données personnelles présentant un risque. Dossier incomplet : notifiez d'abord, complétez ensuite. Si le risque est élevé, prévenez aussi les personnes concernées.
 - Tous ces délais partent du moment où l'entreprise a connaissance de l'incident : les 72 h ne s'ajoutent pas aux 24 h. NIS2 : vérifiez auprès de l'ANSSI si l'entreprise est concernée et la date d'application en France. Toute violation de données se documente en interne, même sans notification.
 - Sauvegarde 3-2-1 : 3 copies des données, 2 supports différents, 1 copie hors ligne, conservée sur un autre site. La copie hors ligne échappe aux rançongiciels. Testez régulièrement la restauration : une sauvegarde jamais testée n'est pas une garantie.
+- SESSION_SECRET : générez une nouvelle valeur, remplacez-la dans Vercel, puis redéployez. Toutes les sessions se ferment, et chaque compte avec double authentification doit être réinitialisé en base puis réactivé.
+- ENCRYPTION_KEY : ne la remplacez jamais seule, les NIR et IBAN deviendraient illisibles. Coupez les saisies, sauvegardez la base, rechiffrez avec « npm run db:rotation-cle », changez la clé dans Vercel, puis redéployez.
+- Gardez l'ancienne ENCRYPTION_KEY dans un coffre jusqu'à la rotation des sauvegardes chiffrées avec elle.
+- Après une fuite, changez aussi le mot de passe de la base (DATABASE_URL) et les clés d'API Supabase.
 - Contacts et délais vérifiés le 19/12/2026.
 
 #### Visite guidée
 
 1. **En cas de cyberattaque** : Qui contacter et dans quels délais : 24 h et 72 h à partir de la découverte de l'incident. Imprimez cette fiche, car le SIRH peut être indisponible pendant une crise.
-2. **Les 4 étapes de la crise** : Préparer et détecter, confiner, éradiquer et reprendre, puis tirer les leçons. Plus bas, la règle 3-2-1 rappelle comment sauvegarder vos données.
+2. **Les 4 étapes de la crise** : Préparer et détecter, confiner, éradiquer et reprendre, puis tirer les leçons. Plus bas : la règle de sauvegarde 3-2-1 et la rotation des secrets.
 
-**Mots-clés :** crise, cyberattaque, incident, rançongiciel, piratage, fuite de données, ANSSI, CERT-FR, 3218, CNIL, Cybermalveillance, 17Cyber, NIS2, RGPD, 24 h, 72 h, sauvegarde, 3-2-1, confinement, retour d'expérience
+**Mots-clés :** crise, cyberattaque, incident, rançongiciel, piratage, fuite de données, ANSSI, CERT-FR, 3218, CNIL, Cybermalveillance, 17Cyber, NIS2, RGPD, 24 h, 72 h, sauvegarde, 3-2-1, confinement, retour d'expérience, rotation des secrets, SESSION_SECRET, ENCRYPTION_KEY
 
 ### Cybersécurité > Journal d'audit
 
@@ -652,7 +657,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Adresse :** `/parametrage?onglet=cybersecurite&sous=journal`
 - **Accès :** RH / Admin
 
-**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, mode proxy, données sensibles révélées et exports.
+**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.
 
 #### Actions principales
 
@@ -677,6 +682,54 @@ Toute modification se fait d'abord dans ce fichier source.
 2. **Le journal d'audit** : Connexions, comptes bloqués, mode proxy, données sensibles révélées : du plus récent au plus ancien. Personne ne peut modifier ni effacer ce journal.
 
 **Mots-clés :** journal d'audit, événement, connexion, échec, compte bloqué, mode proxy, export, CSV, adresse IP
+
+### Cybersécurité > RGPD
+
+- **Identifiant :** `parametrage-cybersecurite-rgpd`
+- **Adresse :** `/parametrage?onglet=cybersecurite&sous=rgpd`
+- **Accès :** RH / Admin
+
+**Objectif :** Suivre les garde-fous RGPD et répondre aux demandes d'accès, de portabilité et d'effacement.
+
+#### Actions principales
+
+- Vérifier les durées de conservation, l'information des candidats et l'accès direct à la base.
+- Exporter les données d'un candidat ou d'un salarié, en PDF ou en JSON.
+- Effacer définitivement un candidat, ou un salarié sorti depuis plus de 3 ans.
+
+#### Étapes
+
+1. Vérifiez l'identité du demandeur, puis les exceptions de l'article 17 §3.
+2. Choisissez « Candidat » (adresse e-mail) ou « Salarié » (matricule), puis cliquez sur « Rechercher les données ».
+3. Contrôlez l'aperçu, choisissez le motif, saisissez EFFACER et votre mot de passe, puis cliquez sur « Effacer définitivement ».
+4. Exportez le journal d'audit et gardez-le hors de la base.
+
+#### Règles clés
+
+- L'effacement est définitif : base et fichiers joints, en une seule opération. Une personne recrutée, un salarié présent ou sorti depuis moins de 3 ans ne peuvent pas être effacés.
+- Exports, effacements, refus et purges sont inscrits au journal d'audit, sans nom, e-mail ni CV.
+- Export et effacement sont réservés au vrai compte RH / Admin et bloqués en mode proxy. Chacun peut exporter ses propres données depuis son menu de profil.
+- Le NIR et l'IBAN sont masqués dans les exports. Les appréciations internes sont à relire avant remise.
+- Article 17 §3 : Liberté d'expression et d'information.
+- Article 17 §3 : Obligation légale : contrat de travail en cours, registre du personnel, paie, contrôle de l'URSSAF ou du fisc.
+- Article 17 §3 : Intérêt public dans le domaine de la santé, comme la médecine du travail.
+- Article 17 §3 : Archives d'intérêt public, recherche ou statistiques, si l'effacement les rend impossibles.
+- Article 17 §3 : Constatation, exercice ou défense de droits en justice : litige prud'homal, candidat qui conteste un refus.
+- Article 17 §3 : Réponse due sous un mois, même pour refuser : indiquez le motif et le droit de réclamation auprès de la CNIL.
+- Les données effacées restent dans les sauvegardes Supabase jusqu'à leur remplacement ; la durée dépend de l'offre (écran Database > Backups).
+- Dites-le à la personne, et ne restaurez jamais une sauvegarde pour consulter des données effacées.
+- Après chaque effacement, exportez le journal d'audit et gardez-le hors de la base : une restauration ramènerait aussi le journal à une date antérieure.
+- Après une restauration, rejouez les effacements (RGPD_ERASURE) postérieurs à la sauvegarde, avec les numéros de dossiers du journal.
+- Les fichiers d'import et d'export restés sur un poste ne sont pas effacés par l'application : supprimez-les après usage.
+
+#### Visite guidée
+
+1. **Les garde-fous RGPD** : État lu en base : durées de conservation, candidats à informer, décision humaine obligatoire et accès direct à la base. « À vérifier » signale une action à faire.
+2. **Avant d'effacer** : Les cas où l'effacement se refuse, et ce qui reste dans les sauvegardes jusqu'à leur remplacement.
+3. **Droit d'accès et portabilité** : Préparez la copie des données d'un candidat ou d'un salarié, en PDF ou en JSON. Relisez les appréciations internes avant de la remettre.
+4. **Droit à l'effacement** : La recherche montre ce qui sera supprimé, sans rien effacer. La suppression définitive demande un motif et votre mot de passe, et reste tracée au journal.
+
+**Mots-clés :** RGPD, effacement, droit à l'oubli, article 17, article 15, article 20, droit d'accès, portabilité, export, conservation, purge, anonymisation, exception, sauvegarde, RLS, candidat, DPO, CNIL
 
 ### Cybersécurité > Double authentification
 

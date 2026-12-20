@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { nomPropre } from "@/core/auth/identite";
 import { journaliserAction } from "@/core/auth/session";
 import { db } from "@/core/db";
-import { aujourdhuiParis } from "@/core/outils";
+import { aujourdhuiParis, neutraliserFormule } from "@/core/outils";
 import { LIBELLES_ACTIONS, LIBELLES_SEVERITES, lireJournal, type FiltresJournal, type LigneJournal } from "@/core/securite";
 import { exigerSecurite, sessionSecurite } from "./droitsSecurite";
 
@@ -40,10 +40,7 @@ export async function lirePageJournal(filtres: FiltresJournal, page?: string) {
 }
 
 /** Cellule CSV. Navigateur et métadonnées viennent de l'extérieur : un début de formule est neutralisé pour Excel. */
-const cellule = (v: string | number | null) => {
-  const t = String(v ?? "");
-  return `"${(/^[\s]*[=+\-@]/.test(t) ? `'${t}` : t).replaceAll('"', '""')}"`;
-};
+const cellule = (v: string | number | null) => `"${neutraliserFormule(String(v ?? "")).replaceAll('"', '""')}"`;
 
 const ENTETES = ["N°", "Date (Paris)", "Matricule", "Utilisateur réel", "Matricule simulé", "Compte simulé", "Événement", "Code", "Gravité", "Type de ressource", "Ressource", "Détails", "Adresse IP", "Navigateur"];
 
@@ -65,7 +62,7 @@ export async function exporterJournal(request: NextRequest) {
     const corps = lignes.map((l) => {
       const simule = l.effectif !== l.acteur;
       return [
-        l.id, dateParis(l.date), l.acteur, nommer(l.acteur, l.date), simule ? l.effectif : null, simule ? nommer(l.effectif, l.date) : null,
+        l.id, dateParis(l.date), l.acteur, l.action === "RGPD_PURGE" ? "Automatique" : nommer(l.acteur, l.date), simule ? l.effectif : null, simule ? nommer(l.effectif, l.date) : null,
         LIBELLES_ACTIONS[l.action], l.action, LIBELLES_SEVERITES[l.severite], l.typeRessource, l.idRessource, JSON.stringify(l.metadata), l.ip, l.agent,
       ];
     });

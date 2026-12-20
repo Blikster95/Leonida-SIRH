@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
-import { ChevronUp, KeyRound, LoaderCircle, Search, UserCog, X } from "lucide-react";
+import { ChevronUp, FileDown, KeyRound, LoaderCircle, Search, UserCog, X } from "lucide-react";
 import { changerMotDePasse, type EtatMotDePasse } from "@/core/auth/actions";
 import { nomPropre, PROFILS, service } from "@/core/auth/identite";
 import { RESUME_POLITIQUE } from "@/core/auth/politiqueMotDePasse";
 import { chercherComptes, demarrerSimulation, type CompteSimulable } from "@/core/auth/simulation";
+import { telechargerExportRgpd } from "@/core/securite/exportRgpd";
 import { Avatar } from "./Avatar";
 
 type Props = {
@@ -18,12 +19,14 @@ type Props = {
   simulation: boolean;
 };
 
+type Dialogue = "proxy" | "motDePasse" | "donnees";
+
 const ENTREE = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2";
 
-/** Profil connecté, en bas du menu latéral : au clic, mot de passe et mode proxy. */
+/** Profil connecté, en bas du menu latéral : au clic, mot de passe, données personnelles et mode proxy. */
 export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation }: Props) {
   const [ouvert, setOuvert] = useState(false);
-  const [fenetre, setFenetre] = useState<"proxy" | "motDePasse" | null>(null);
+  const [fenetre, setFenetre] = useState<Dialogue | null>(null);
   const bloc = useRef<HTMLDivElement>(null);
   const idMenu = useId();
 
@@ -39,7 +42,7 @@ export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation 
     };
   }, [ouvert]);
 
-  const ouvrir = (f: "proxy" | "motDePasse") => {
+  const ouvrir = (f: Dialogue) => {
     setOuvert(false);
     setFenetre(f);
   };
@@ -56,6 +59,11 @@ export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation 
           {!simulation && (
             <button type="button" className={ENTREE} onClick={() => ouvrir("motDePasse")}>
               <KeyRound size={16} aria-hidden="true" className="shrink-0" /> Changer mon mot de passe
+            </button>
+          )}
+          {!simulation && (
+            <button type="button" className={ENTREE} onClick={() => ouvrir("donnees")}>
+              <FileDown size={16} aria-hidden="true" className="shrink-0" /> Mes données personnelles
             </button>
           )}
         </div>
@@ -84,6 +92,11 @@ export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation 
       {fenetre === "motDePasse" && (
         <Fenetre titre="Changer mon mot de passe" fermer={() => setFenetre(null)}>
           <FormulaireMotDePasse />
+        </Fenetre>
+      )}
+      {fenetre === "donnees" && (
+        <Fenetre titre="Mes données personnelles" fermer={() => setFenetre(null)}>
+          <MesDonnees />
         </Fenetre>
       )}
     </div>
@@ -115,6 +128,39 @@ function Fenetre({ titre, fermer, children }: { titre: string; fermer: () => voi
       </div>
       {children}
     </dialog>
+  );
+}
+
+/** Droit d'accès et à la portabilité (RGPD, art. 15 et 20) : chacun n'exporte que ses propres données. */
+function MesDonnees() {
+  const [message, setMessage] = useState<{ erreur: boolean; texte: string } | null>(null);
+  const [enCours, demarrer] = useTransition();
+  const exporter = (format: "json" | "pdf") =>
+    demarrer(async () => {
+      const erreur = await telechargerExportRgpd({ type: "MOI" }, format);
+      setMessage(erreur ? { erreur: true, texte: erreur } : { erreur: false, texte: "Fichier téléchargé. Gardez-le en lieu sûr : il contient vos données personnelles." });
+    });
+  return (
+    <div className="space-y-3 text-sm">
+      <p>Téléchargez une copie des données que l&apos;application conserve sur vous : dossier, contrats, absences, entretiens, tickets et messages.</p>
+      <p className="text-xs text-texte-2">
+        Le numéro de sécurité sociale et l&apos;IBAN y sont masqués : demandez-les au service RH. Pour rectifier ou effacer une donnée, ouvrez un
+        ticket RH. Chaque export est inscrit au journal d&apos;audit.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(["pdf", "json"] as const).map((f) => (
+          <button key={f} type="button" disabled={enCours} onClick={() => exporter(f)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-bord px-4 hover:bg-surface-2 disabled:opacity-60">
+            {f === "pdf" ? "PDF (à lire)" : "JSON (à réutiliser)"}
+          </button>
+        ))}
+        {enCours && <LoaderCircle size={16} aria-label="Préparation" className="animate-spin self-center text-accent" />}
+      </div>
+      {message && (
+        <p role={message.erreur ? "alert" : "status"} className={message.erreur ? "text-erreur" : ""}>
+          {message.texte}
+        </p>
+      )}
+    </div>
   );
 }
 

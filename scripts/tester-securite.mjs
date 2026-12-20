@@ -1,11 +1,12 @@
 // Tentatives de contournement contre le build de production (npm run build avant).
-// Ne modifie aucune donnée RH ; remet à zéro le compteur d'échecs du compte testé. Ses connexions et simulations
+// Ne modifie aucune donnée RH (un candidat fictif est créé puis effacé pour l'article 17) ; remet à zéro le compteur d'échecs du compte testé. Ses connexions et simulations
 // s'inscrivent au journal d'audit, avec le navigateur « leonida-test-securite ».
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { SignJWT } from "jose";
 import { connecter } from "./db.mjs";
+import { verifierAccesDirect, verifierEffacement, verifierMigrations } from "./tester-rgpd.mjs";
 
 const db = await connecter();
 const { rows: gens } = await db.query(
@@ -77,6 +78,9 @@ async function demoRefusee(base, nom) {
     verif(`démo refusée ${nom} ${role}`, !!r.headers.get("x-action-redirect") && !r.headers.get("set-cookie"), r.status);
   }
 }
+
+await verifierMigrations(verif);
+await verifierAccesDirect(db, verif);
 
 const srv = await serveur(3120, { VERCEL: "", DEMO_LOGIN: "true" });
 try {
@@ -270,7 +274,7 @@ try {
     verif(`export refusé ${u.id}`, (await exporter(j)).status === 403);
   }
   const jCyber = await jeton(rh);
-  for (const [sous, contient] of [["synthese", "Verrouillage des comptes"], ["journal", "Échec de connexion"], ["double-auth", "usage unique"]]) {
+  for (const [sous, contient] of [["synthese", "Verrouillage des comptes"], ["journal", "Échec de connexion"], ["rgpd", "Effacer les données"], ["double-auth", "usage unique"]]) {
     const r = await appel(CYBER + sous, jCyber);
     const t = await r.text();
     verif(`onglet ${sous}`, r.status === 200 && t.includes(contient), r.status);
@@ -282,6 +286,9 @@ try {
   const { rows: [tr] } = await db.query("select metadata from security_audit_logs where action = 'EXPORT_AUDIT_CSV' and actor_user_id = 1012 and user_agent = $1 order by id desc limit 1", [AGENT]);
   verif("export journalisé", tr?.metadata.lignes === lignesCsv.length - 1, JSON.stringify(tr));
   for (const nom of ["preparer2fa", "activer2fa", "desactiver2fa"]) verif(`action ${nom} présente`, !!idAction(nom));
+
+  // 5 bis 4. RGPD : accès, portabilité, effacement et décision humaine
+  await verifierEffacement(db, verif, { appel, jeton, parId, idAction, base: B, agent: AGENT, mdp });
 
   // 5 ter. Mode proxy : réservé au vrai RH_ADMIN, lié à sa session, entièrement journalisé
   const action = (nom, j, args) => appel("/accueil", j, { method: "POST", body: JSON.stringify(args), headers: { "Next-Action": idAction(nom), "Content-Type": "text/plain;charset=UTF-8", origin: B, referer: `${B}/accueil` } });

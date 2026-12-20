@@ -4379,3 +4379,79 @@ Rends-moi un résumé concis avec le SHA final et l'état de `git status`.
 
 **Résumé :** commit du lot sur `feat/palette-commandes`, puis fusion dans `main`, vérifications et push demandés dans la foulée.
 Aucun autre fichier modifié.
+
+## 174. 2026-12-20 — Journal de prompts L3 (Excel) : sessions de Maxime
+
+````text
+@"C:\Users\Maxime\Downloads\Journal_de_Prompts_Leonida_L3-v7_export (1).xlsx"
+A partir de l'historique des prompts, je veux que tu mettes à jour mon journal de prompt ; garde la mise en forme et reprends ma façon de parler ; juste fait attention à la colonne où on doit reprendre le prompt précis.
+````
+
+**Résumé :** `Journal_de_Prompts_Leonida_L3-v9.xlsx` (hors dépôt) : 5 lignes JP-93 à JP-97 ajoutées au nom de Maxime (entrées 157 à 173 de ce journal), prompts copiés mot pour mot, mise en forme conservée.
+Synthèse, titre et filtre étendus à 97 entrées ; aucun fichier du projet modifié hormis ce journal.
+
+## 175. 2026-12-20 — Cybersécurité étape 6 : RGPD et imports
+
+````text
+Contexte : projet SIRH Leonida (L3, Next.js / Supabase / région Vercel dub1, scripts Node dans scripts/).
+Les étapes 1 à 5 du module Paramétrage & Cybersécurité sont déjà en place. On passe maintenant uniquement à l'Étape 6 (RGPD & Imports) et ses garde-fous complémentaires (réf. CNIL / Art. 13-14-15-17-20-22).
+
+1. Dans Paramétrage & Cybersécurité (src/core/securite/ + /parametrage, réservé RH_ADMIN) :
+- Journaliser les événements RGPD (export, purge Art. 17) dans security_audit_logs via logSecurityEvent(...) sans donnée personnelle (pas de nom, e-mail ni CV).
+- Exposer le statut des garde-fous RGPD (rétention/archivage, exceptions Art. 17 §3, note sauvegardes) et la fiche/visite guidée associée.
+- Implémenter l'action d'effacement Art. 17 (suppression en cascade base + pièces jointes) avec contrôle RBAC strict.
+
+2. Hors onglet Cybersécurité (dépôt, scripts & modules métier) :
+- .gitignore : exclure BDD.xlsx et les imports/exports CSV/XLSX locaux.
+- scripts/ : ajouter une purge/suppression explicite après import-collaborateurs.mjs / verifier-import.mjs (sans écrire de lignes sensibles dans les logs).
+- Recrutement / candidats : champs de traçabilité origine/info (Art. 13/14), échéance d'archivage/purge, et validation humaine obligatoire (Art. 22).
+- scripts/tester-securite.mjs : ajouter un test dédié Art. 17 + vérifier la cohérence avec supabase/migrations/*.sql.
+
+3. Garde-fous complémentaires à intégrer / vérifier :
+- Droit d'accès et de portabilité (Art. 15 et 20) : export JSON/PDF limité au concerné ou RH_ADMIN.
+- Isolation directe en base : vérifier les règles RLS Supabase en complément des contrôles Next.js.
+- Protection CSV : neutraliser les cellules commençant par =, +, - ou @ à l'export (journal d'audit et exports RH).
+- Rotation des secrets : documenter la procédure de rotation de SESSION_SECRET et ENCRYPTION_KEY en complément de la fiche crise cyber.
+
+Consigne : liste d'abord les écarts sur cette Étape 6 dans le dépôt actuel (sans toucher à la v7 ni à la v9 du journal), propose un plan court, puis applique les changements par diff ciblé.
+````
+
+**Résumé :** migration `0048_rgpd.sql`, sous-onglet « Cybersécurité > RGPD » (état, export, effacement art. 17), « Mes données personnelles » dans le profil, traçabilité et décision humaine pour les candidats, CSV protégés.
+`BDD.xlsx` retiré du suivi git, scripts `purger-fichiers-import`, `rotation-cle` et `tester-rgpd`, imports sans valeur dans les messages ; fiches, miroirs, `README.md` et `CLAUDE.md` mis à jour.
+
+## 176. 2026-12-20 — Migration 0048 seule et blocage formation_*
+
+````text
+N'applique pas encore db:migrate sur toute la base.
+1. Vérifie d'abord si tu peux n'exécuter que la migration 0048_rgpd.sql (sans rejouer les 47 précédentes), mais attends ma confirmation après que j'aie fait une sauvegarde / prévenu l'équipe.
+2. Pour les tables formation_* absentes du dépôt, documente simplement le point dans le README (blocage connu pour l'effacement Art. 17 d'un salarié).
+3. On laisse BDD.xlsx dans les anciens commits pour ne pas réécrire l'historique Git (données fictives L3).
+4. Ne fais ni commit ni push pour l'instant, mais donne-moi la commande exacte pour lancer uniquement la 0048 quand je serai prêt.
+````
+
+**Résumé :** `scripts/migrate.mjs` accepte un nom de fichier pour n'appliquer que cette migration ; prérequis de la 0048 contrôlés en lecture seule, rien n'est appliqué à la base partagée.
+`README.md` : commande ajoutée et blocage connu des tables `formation_*` pour l'effacement d'un salarié (art. 17).
+
+## 177. 2026-12-20 — Application de la migration 0048
+
+````text
+node scripts/migrate.mjs 0048_rgpd.sql
+````
+
+**Résumé :** migration `0048_rgpd.sql` appliquée seule à la base Supabase partagée, puis contrôlée en lecture seule.
+Aucun autre fichier du projet modifié.
+
+## 178. 2026-12-20 — Commit et push de l'étape 6 (RGPD & Imports)
+
+````text
+La migration `0048_rgpd.sql` est déjà appliquée sur Supabase et mes vérifications visuelles sont OK.
+
+Prépare le commit et pousse la branche pour déployer sur Vercel :
+1. Vérifie avec `git status` que `BDD.xlsx` est bien retiré du suivi Git (sans le supprimer de mon poste) et qu'aucun `.env.local` ni export temporaire `.csv`/`.xlsx` n'est inclus.
+2. Fais un commit propre regroupant toute l'Étape 6 (RGPD & Imports) et ses garde-fous, ainsi que la mise à jour de `README.md`, `scripts/migrate.mjs` et `HISTORIQUE_PROMPTS.md`.
+3. Pousse la branche (`git push`) pour déclencher le déploiement et rétablir la compatibilité avec la base sur le module Recrutement.
+4. Donne-moi le hash du commit et la confirmation du push (et un court message prêt à envoyer à l'équipe pour leur dire de faire un `git pull` avant tout `npm run db:migrate`).
+````
+
+**Résumé :** commit de toute l'étape 6 (RGPD, imports, garde-fous, documentation) et push demandé pour le déploiement Vercel.
+`BDD.xlsx` retiré du suivi git et conservé sur le poste ; aucun fichier `.env`, CSV ou Excel inclus.

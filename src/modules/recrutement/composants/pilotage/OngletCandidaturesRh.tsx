@@ -13,16 +13,18 @@ import {
   LIBELLES_AVIS,
   LIBELLES_ENTRETIEN,
   LIBELLES_MODALITE,
+  LIBELLES_MOYEN,
+  LIBELLES_ORIGINE,
   LIBELLES_SOURCE,
   SOURCES_CANDIDATURE,
   type CandidatureListe,
 } from "../../donnees/typesPilotage";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
-import { AjouterNote, ChangerEtape, CompteRenduEntretien, Fusionner, NouvelleCandidature, ProgrammerEntretien, SaisirAvis } from "./ActionsCandidature";
+import { AjouterNote, ChangerEtape, CompteRenduEntretien, Fusionner, InformationRgpd, NouvelleCandidature, ProgrammerEntretien, SaisirAvis } from "./ActionsCandidature";
 import { ExportCsv } from "./ExportCsv";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeDoublon, BadgeEtape, BadgeRetard, Carte, dateFr, dateHeureFr, ICONES_ETAPE, Info, Vide } from "./Statuts";
-import { idPositif } from "@/core/outils";
+import { aujourdhuiParis, idPositif } from "@/core/outils";
 
 /** Onglet Candidatures (L2-C01 à C07) : espace unique, parcours en colonnes ou liste, fiche candidat. */
 export async function OngletCandidaturesRh({ acces, params }: { acces: AccesRecrutement; params: ParamsRecrutement }) {
@@ -374,8 +376,39 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
               <Info terme="RGPD" large>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck size={14} aria-hidden="true" />
-                  Information du candidat {k.informationAttestee ? "attestée" : "non attestée"} · conservation {p.retentionCandidaturesMois} mois après le dernier contact, puis anonymisation
+                  Conservation jusqu’au {dateFr(k.conserverJusquau)} ({p.retentionCandidaturesMois} mois après le dernier contact), puis anonymisation automatique
                 </span>
+                <span className="block">Données : {k.origineDonnees ? LIBELLES_ORIGINE[k.origineDonnees].toLowerCase() : "origine à renseigner"}</span>
+                <span className="block">
+                  {k.informationLe ? (
+                    `Personne informée le ${dateFr(k.informationLe)}${k.informationMoyen ? ` (${LIBELLES_MOYEN[k.informationMoyen].toLowerCase()})` : ""}`
+                  ) : k.informationAttestee ? (
+                    "Information de la personne attestée, date à renseigner"
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-alerte">
+                      <AlertTriangle size={14} aria-hidden="true" />
+                      Personne à informer {k.informationLimite < aujourdhuiParis() ? "sans attendre : délai dépassé depuis le" : "avant le"} {dateFr(k.informationLimite)}
+                    </span>
+                  )}
+                </span>
+                {k.decisionValideeLe && (
+                  <span className="block">
+                    Décision validée par {k.decisionValideePar ?? "un ancien salarié"} le {dateHeureFr(k.decisionValideeLe)}
+                  </span>
+                )}
+                {actif && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-accent">Consigner l’information de la personne</summary>
+                    <div className="mt-2 max-w-xl">
+                      <InformationRgpd
+                        key={`${k.origineDonnees}-${k.informationLe}-${k.informationMoyen}`}
+                        id={k.id}
+                        information={p.informationCandidat}
+                        valeurs={{ origine: k.origineDonnees, le: k.informationLe, moyen: k.informationMoyen }}
+                      />
+                    </div>
+                  </details>
+                )}
               </Info>
             </dl>
             <PiecesJointesObjet objet="CANDIDATURE" id={k.id} acces={acces} titre="Documents de la candidature" />

@@ -1,4 +1,4 @@
-/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0047). */
+/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0048). */
 export const ACTIONS_SECURITE = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -13,6 +13,9 @@ export const ACTIONS_SECURITE = [
   "SENSITIVE_FIELD_REVEAL",
   "ROLE_CHANGED",
   "EXPORT_AUDIT_CSV",
+  "RGPD_EXPORT",
+  "RGPD_ERASURE",
+  "RGPD_PURGE",
 ] as const;
 export type ActionSecurite = (typeof ACTIONS_SECURITE)[number];
 
@@ -34,6 +37,9 @@ export const SEVERITE_PAR_DEFAUT: Record<ActionSecurite, Severite> = {
   SENSITIVE_FIELD_REVEAL: "warning",
   ROLE_CHANGED: "critical",
   EXPORT_AUDIT_CSV: "warning",
+  RGPD_EXPORT: "warning",
+  RGPD_ERASURE: "critical",
+  RGPD_PURGE: "info",
 };
 
 export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
@@ -50,6 +56,9 @@ export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
   SENSITIVE_FIELD_REVEAL: "Donnée sensible révélée",
   ROLE_CHANGED: "Rôle modifié",
   EXPORT_AUDIT_CSV: "Export du journal",
+  RGPD_EXPORT: "RGPD : export de données",
+  RGPD_ERASURE: "RGPD : effacement (art. 17)",
+  RGPD_PURGE: "RGPD : purge de conservation",
 };
 export const LIBELLES_SEVERITES: Record<Severite, string> = { info: "Information", warning: "Attention", critical: "Critique" };
 

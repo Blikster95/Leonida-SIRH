@@ -172,7 +172,7 @@ const VUES: Record<string, Vue[]> = {
       libelle: "Cybersécurité",
       href: "/parametrage?onglet=cybersecurite",
       icone: ShieldCheck,
-      motsCles: "journal audit export crise cyberattaque double authentification 2fa sécurité",
+      motsCles: "journal audit export crise cyberattaque double authentification 2fa sécurité rgpd effacement données personnelles",
     },
     { libelle: "Historique", href: "/parametrage?onglet=historique", icone: History, motsCles: "journal modifications" },
   ],

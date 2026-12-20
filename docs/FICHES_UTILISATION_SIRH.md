@@ -96,6 +96,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.
 - Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.
 - Cliquer sur son nom, en bas du menu, pour changer son mot de passe.
+- Cliquer sur son nom, puis « Mes données personnelles », pour télécharger une copie de ses données en PDF ou en JSON.
 - RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.
 - Se déconnecter, tout en bas.
 
@@ -113,7 +114,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 1. **Le menu principal** : Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.
 
-**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy
+**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy, données personnelles, RGPD
 
 ## Page d'accueil
 
@@ -311,13 +312,15 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Recommander une personne sur une offre ouverte, puis suivre sa cooptation.
 - Manager : créer une demande de recrutement.
 - Équipe recrutement : traiter les demandes, publier les offres et faire avancer les candidatures.
+- Équipe recrutement : consigner l'origine des données et l'information du candidat, et exporter ses données.
 
 ### Règles clés
 
 - Le pilotage est réservé aux membres désignés de l'équipe recrutement : le rôle RH / Admin ne suffit pas.
 - La personne cooptée doit être informée avant l'envoi de sa candidature.
+- Une décision finale est toujours validée par une personne, dont le nom est conservé (RGPD, art. 22). Les candidatures sans contact depuis la durée de conservation réglée sont anonymisées.
 
-**Mots-clés :** recrutement, cooptation, coopter, offre, candidature, besoin, pilotage, prime
+**Mots-clés :** recrutement, cooptation, coopter, offre, candidature, besoin, pilotage, prime, RGPD
 
 ## GTA
 
@@ -424,7 +427,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
-| Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, double authentification de son compte. | RH / Admin |
+| Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
 ### Actions principales
@@ -434,6 +437,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
 - Activer la double authentification de son compte dans « Cybersécurité ».
 - Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».
+- Exporter ou effacer les données d'une personne dans « Cybersécurité > RGPD ».
 - Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
@@ -442,5 +446,6 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Un réglage modifié s'applique à tous les espaces qui l'utilisent.
 - Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
 - En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
+- L'effacement RGPD est définitif, réservé au vrai compte RH / Admin et confirmé par mot de passe.
 
-**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA, RGPD, effacement

@@ -7,12 +7,14 @@ import { CriseCyber } from "./CriseCyber";
 import { DoubleAuth } from "./DoubleAuth";
 import { JournalAudit } from "./JournalAudit";
 import { Posture } from "./Posture";
+import { Rgpd } from "./Rgpd";
 import { TitreBloc } from "./commun";
 
 const SOUS_ONGLETS = [
   { cle: "synthese", libelle: "Synthèse" },
   { cle: "crise", libelle: "Gestion de crise" },
   { cle: "journal", libelle: "Journal d'audit" },
+  { cle: "rgpd", libelle: "RGPD" },
   { cle: "double-auth", libelle: "Double authentification" },
 ] as const;
 
@@ -20,14 +22,14 @@ const SOUS_ONGLETS = [
 export async function Cybersecurite({ sous, filtres, page }: { sous?: string; filtres: FiltresJournal; page?: string }) {
   const s = await exigerSecurite();
   const actif = SOUS_ONGLETS.find((o) => o.cle === sous)?.cle ?? "synthese";
-  const activeLe = actif === "double-auth" ? ((await dateActivationDoubleAuth(s.reel.id))?.toISOString() ?? null) : null;
+  const activeLe = actif === "double-auth" || actif === "rgpd" ? ((await dateActivationDoubleAuth(s.reel.id))?.toISOString() ?? null) : null;
   return (
     <section aria-labelledby="titre-cybersecurite">
       <TitreBloc
         id="titre-cybersecurite"
         icone={<ShieldCheck size={20} aria-hidden="true" />}
         titre="Cybersécurité"
-        sousTitre="Contrôles actifs, gestion de crise, journal d'audit et protection de votre compte."
+        sousTitre="Contrôles actifs, gestion de crise, journal d'audit, RGPD et protection de votre compte."
       />
       <nav aria-label="Rubriques de cybersécurité" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
         <ul className="flex min-w-max gap-1.5">
@@ -50,6 +52,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
       {actif === "synthese" && <Posture />}
       {actif === "crise" && <CriseCyber />}
       {actif === "journal" && <JournalAudit filtres={filtres} page={page} />}
+      {actif === "rgpd" && <Rgpd simulation={s.simulation} doubleAuth={activeLe !== null} />}
       {/* key : clé et messages du formulaire précédent oubliés dès que l'état change. */}
       {actif === "double-auth" && <DoubleAuth key={activeLe} activeLe={activeLe} simulation={s.simulation} />}
     </section>

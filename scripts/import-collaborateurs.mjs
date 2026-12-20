@@ -1,5 +1,6 @@
 // Importe BDD.xlsx dans public.collaborateurs. Tout ou rien (transaction unique).
 // Relançable : les collaborateurs déjà présents ne sont jamais écrasés.
+// Les messages citent la ligne et la colonne, jamais une valeur : ils finissent dans des journaux ou des captures.
 import ExcelJS from "exceljs";
 import { connecter } from "./db.mjs";
 
@@ -28,12 +29,12 @@ function convertir(colonne, brut, ligne) {
   }
   if (colonne.startsWith("date_")) {
     // Excel fournit des dates UTC : on garde le jour, sans décalage de fuseau.
-    if (!(brut instanceof Date)) throw new Error(`Ligne ${ligne}, ${colonne} : date invalide (${brut})`);
+    if (!(brut instanceof Date)) throw new Error(`Ligne ${ligne}, ${colonne} : date invalide`);
     return brut.toISOString().slice(0, 10);
   }
   if (NOMBRES.has(colonne)) {
     const n = Number(brut);
-    if (!Number.isFinite(n)) throw new Error(`Ligne ${ligne}, ${colonne} : nombre invalide (${brut})`);
+    if (!Number.isFinite(n)) throw new Error(`Ligne ${ligne}, ${colonne} : nombre invalide`);
     return n;
   }
   if (colonne === "competences_cles") {
@@ -49,11 +50,13 @@ feuille.eachRow((row, n) => {
 });
 
 const db = await connecter();
+let ligne = null;
 try {
   await db.query("begin");
   const params = COLONNES.map((_, i) => `$${i + 1}`).join(", ");
   let inseres = 0;
-  for (const valeurs of lignes) {
+  for (const [i, valeurs] of lignes.entries()) {
+    ligne = i + 2;
     const r = await db.query(
       `insert into public.collaborateurs (${COLONNES.join(", ")}) values (${params})
        on conflict (id_collaborateur) do nothing`,
@@ -63,9 +66,13 @@ try {
   }
   await db.query("commit");
   console.log(`${lignes.length} lignes lues, ${inseres} insérées, ${lignes.length - inseres} déjà présentes.`);
+  console.log("Après vérification (npm run db:verify), supprimez le fichier de ce poste : npm run db:purger-fichiers");
 } catch (e) {
   await db.query("rollback");
-  throw e;
+  // Ni message ni détail PostgreSQL : ils peuvent contenir la ligne refusée.
+  const contexte = [ligne && `ligne ${ligne}`, e.column && `colonne ${e.column}`, e.constraint && `contrainte ${e.constraint}`].filter(Boolean).join(", ");
+  console.error(`Import annulé, rien n'a été enregistré : erreur ${e.code ?? "inconnue"}${contexte ? ` (${contexte})` : ""}.`);
+  process.exitCode = 1;
 } finally {
   await db.end();
 }

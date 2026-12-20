@@ -7,11 +7,17 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `npm run dev` | Serveur de développement |
 | `npm run build` | Build de production |
 | `npm run db:check` | Teste la connexion (lecture seule) |
-| `npm run db:migrate` | Applique `supabase/migrations` |
+| `npm run db:migrate` | Applique (rejoue) toutes les migrations de `supabase/migrations` |
+| `node scripts/migrate.mjs 0048_rgpd.sql` | Applique seulement la migration nommée |
 | `npm run db:import` | Importe `BDD.xlsx` sans écraser l'existant |
 | `npm run db:comptes` | Crée les comptes manquants (`-- --reinitialiser` : réapplique le mot de passe commun à tous) |
 | `npm run db:verify` | Compare la base au fichier Excel |
-| `npm run test:securite` | Tente de contourner les droits (après `npm run build`) |
+| `npm run db:purger-fichiers` | Liste les fichiers Excel et CSV laissés sur le poste (`-- --confirmer` : les supprime) |
+| `npm run db:rotation-cle` | Contrôle le rechiffrement du NIR et de l'IBAN avec une nouvelle clé (`-- --confirmer` : l'applique) |
+| `npm run test:securite` | Tente de contourner les droits (après `npm run build`) ; crée puis efface un candidat fictif |
+
+`BDD.xlsx` et tous les fichiers Excel ou CSV sont exclus du dépôt. Après `db:import` puis `db:verify`, les supprimer avec `db:purger-fichiers`.
+Les scripts d'import ne citent que des lignes et des colonnes, jamais une valeur.
 
 ## Variables d'environnement
 
@@ -66,6 +72,37 @@ Réservé au vrai compte `RH_ADMIN`. En mode proxy, il disparaît si le compte s
 - **Journal d'audit** : `security_audit_logs`, lu sous le rôle SQL `securite_lecteur`, filtré par événement, utilisateur et dates (heure de Paris).
 - **Export CSV** : `POST /api/parametrage/journal-audit`, 50 000 événements au plus, inscrit au journal (`EXPORT_AUDIT_CSV`).
 - **Double authentification** : activation et désactivation de son propre compte, hors mode proxy. Migration requise : `0047_securite_actions_2fa.sql`.
+- **RGPD** : durées de conservation, exceptions de l'article 17 §3, sauvegardes, export et effacement. Migration requise : `0048_rgpd.sql`.
+
+### RGPD
+
+- **Accès et portabilité (art. 15 et 20)** : `POST /api/rgpd/export`. Chacun exporte ses données depuis son menu de profil ; seul le vrai `RH_ADMIN` exporte
+  celles d'un autre. NIR et IBAN masqués.
+- **Effacement (art. 17)** : fonctions SQL `rgpd_effacer_candidat` et `rgpd_effacer_salarie` (base et fichiers joints, en une transaction). Refusé pour une
+  personne recrutée, un salarié présent ou sorti depuis moins de 3 ans. Cette durée est à valider avec le DPO : certaines pièces (paie) se gardent plus longtemps.
+- **Blocage connu (tables `formation_*`)** : présentes dans Supabase, absentes des migrations de ce dépôt. `formation_demandes_inscription`,
+  `formation_equipe`, `formation_formations`, `formation_historique`, `formation_propositions` et `formation_supports` référencent `collaborateurs`
+  sans `on delete` : un salarié qu'elles citent ne peut être ni effacé (art. 17) ni purgé. L'opération est annulée en entier, sans effacement partiel.
+  À régler avec l'arrivée du module Formation : `on delete cascade` ou `set null`, ou ajout à `rgpd_supprimer_salarie`.
+- **Candidats** : origine et information (art. 13 et 14) ; aucune décision finale sans la personne qui l'a validée (art. 22, trigger).
+- **Journal** : `RGPD_EXPORT`, `RGPD_ERASURE`, `RGPD_PURGE`, sans nom, e-mail ni CV.
+- **Accès direct** : RLS active et droits retirés à `anon` et `authenticated` sur toutes les tables ; une nouvelle table doit activer la RLS dans sa migration.
+- **CSV** : toute cellule commençant par `=`, `+`, `-` ou `@` est neutralisée (`neutraliserFormule`, `@/core/outils`).
+
+### Rotation des secrets
+
+À faire après une fuite, au départ d'une personne qui y avait accès, ou à intervalle régulier.
+
+**`SESSION_SECRET`** : générer une valeur aléatoire, la remplacer dans Vercel et `.env.local`, puis redéployer. Toutes les sessions se ferment. Les secrets de
+double authentification en dépendent : supprimer les lignes de `comptes_2fa`, puis chacun réactive la sienne.
+
+**`ENCRYPTION_KEY`** (jamais remplacée seule : les NIR et IBAN deviendraient illisibles) :
+
+1. Prévenir les RH de ne plus saisir de NIR ni d'IBAN, et sauvegarder la base.
+2. Générer la clé (commande dans `.env.example`) et l'ajouter à `.env.local` sous le nom `NOUVELLE_ENCRYPTION_KEY`, sans toucher à `ENCRYPTION_KEY`.
+3. `npm run db:rotation-cle` (contrôle), puis `npm run db:rotation-cle -- --confirmer`.
+4. Remplacer `ENCRYPTION_KEY` dans Vercel et `.env.local`, redéployer, retirer `NOUVELLE_ENCRYPTION_KEY`. Entre les étapes 3 et 4, « Révéler » échoue.
+5. Révéler un NIR pour vérifier, puis garder l'ancienne clé dans un coffre tant que des sauvegardes chiffrées avec elle existent.
 
 ## Droits d'accès
 

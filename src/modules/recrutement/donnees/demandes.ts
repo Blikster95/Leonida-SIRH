@@ -35,15 +35,17 @@ const COLONNES = `d.id::int as id, d.reference, d.intitule, d.code_service as "c
   ${JOURS("d.derniere_action_le")} as "joursSansAction",
   (select o.id::int from public.recrutement_offres o where o.id_demande = d.id order by o.id desc limit 1) as "idOffre"`;
 
-const JOINTURES = `join public.collaborateurs de on de.id_collaborateur = d.id_demandeur
-  join public.collaborateurs me on me.id_collaborateur = d.id_manager_equipe
+// Auteur ou manager absents : salarié effacé après sa durée de conservation (RGPD).
+const ANCIEN = "Ancien salarié";
+const JOINTURES = `left join public.collaborateurs de on de.id_collaborateur = d.id_demandeur
+  left join public.collaborateurs me on me.id_collaborateur = d.id_manager_equipe
   left join public.collaborateurs ch on ch.id_collaborateur = d.id_charge`;
 
 type Ligne = Omit<DemandeResume, "demandeur" | "managerEquipe" | "charge" | "enRetard"> & {
-  prenomDemandeur: string;
-  nomDemandeur: string;
-  prenomEquipe: string;
-  nomEquipe: string;
+  prenomDemandeur: string | null;
+  nomDemandeur: string | null;
+  prenomEquipe: string | null;
+  nomEquipe: string | null;
   prenomCharge: string | null;
   nomCharge: string | null;
 };
@@ -52,8 +54,8 @@ function versResume(l: Ligne, seuil: number): DemandeResume {
   const { prenomDemandeur, nomDemandeur, prenomEquipe, nomEquipe, prenomCharge, nomCharge, ...r } = l;
   return {
     ...r,
-    demandeur: nom(prenomDemandeur, nomDemandeur)!,
-    managerEquipe: nom(prenomEquipe, nomEquipe)!,
+    demandeur: nom(prenomDemandeur, nomDemandeur) ?? ANCIEN,
+    managerEquipe: nom(prenomEquipe, nomEquipe) ?? ANCIEN,
     charge: nom(prenomCharge, nomCharge),
     enRetard: (["SOUMISE", "EN_ATTENTE_VALIDATION", "ANALYSE_RH"] as StatutDemande[]).includes(r.statut) && r.joursSansAction >= seuil,
   };
@@ -145,8 +147,8 @@ export async function lireDemande(id: number, a: AccesRecrutement, rh: boolean):
   return {
     ...versResume(reste as Ligne, seuilDemandeJours),
     ...(reste as unknown as DemandeDetail),
-    demandeur: nom(l.prenomDemandeur, l.nomDemandeur)!,
-    managerEquipe: nom(l.prenomEquipe, l.nomEquipe)!,
+    demandeur: nom(l.prenomDemandeur, l.nomDemandeur) ?? ANCIEN,
+    managerEquipe: nom(l.prenomEquipe, l.nomEquipe) ?? ANCIEN,
     charge: nom(l.prenomCharge, l.nomCharge),
     enRetard: versResume(reste as Ligne, seuilDemandeJours).enRetard,
     decideur: nom(prenomDecideur, nomDecideur),

@@ -18,14 +18,20 @@ import {
   AVIS,
   LIBELLES_ENTRETIEN,
   LIBELLES_SOURCE,
+  LIBELLES_ORIGINE,
   MODALITES,
+  MOYENS_INFORMATION,
+  ORIGINES_DONNEES,
   TYPES_ENTRETIEN,
   type Avis,
   type Modalite,
+  type MoyenInformation,
+  type OrigineDonnees,
   type TypeDocument,
   type TypeEntretien,
 } from "./typesPilotage";
-import { idPositif } from "@/core/outils";
+import { journaliserAction } from "@/core/auth/session";
+import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 
 /*
  * Actions des candidatures (L2-C) : saisie manuelle avec détection de doublons non bloquante, fusion,
@@ -83,6 +89,24 @@ async function enregistrerDocument(c: PoolClient, idCandidature: number, type: T
 // Création et doublons (L2-C01, L2-C03).
 // ------------------------------------------------------------------------------------------------
 
+/**
+ * Origine des données et information de la personne (RGPD, art. 13 et 14). Données fournies par elle : elle est informée au
+ * moment de la collecte, donc avant l'enregistrement. Données obtenues autrement : elle peut l'être plus tard, dans le mois.
+ */
+function lireInformation(f: FormData): { origine: OrigineDonnees; le: string | null; moyen: MoyenInformation | null } | { erreur: string } {
+  const origine = ORIGINES_DONNEES.find((o) => o === texte(f, "origineDonnees"));
+  if (!origine) return { erreur: "Indiquez l’origine des données (RGPD)." };
+  if (f.get("information") !== "on") {
+    if (origine === "CANDIDAT") return { erreur: "Confirmez que la personne candidate a reçu l’information sur l’usage de ses données (RGPD)." };
+    return { origine, le: null, moyen: null };
+  }
+  const le = texte(f, "informationLe");
+  const moyen = MOYENS_INFORMATION.find((m) => m === texte(f, "informationMoyen"));
+  if (!DATE_ISO.test(le) || Number.isNaN(Date.parse(le)) || le > aujourdhuiParis()) return { erreur: "Indiquez la date à laquelle la personne a été informée (aujourd’hui au plus tard)." };
+  if (!moyen) return { erreur: "Indiquez le moyen utilisé pour informer la personne." };
+  return { origine, le, moyen };
+}
+
 export type EtatCreation = { ok: true; message: string; idCandidature: number; doublon: boolean } | { ok: false; erreur: string } | null;
 
 /** Saisie manuelle d'une candidature (rattachée à une offre ou spontanée). Doublon : alerte, jamais blocage. */
@@ -104,7 +128,8 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
   if (!["SITE_CARRIERE", "PLATEFORME", "MANUELLE"].includes(source)) return echec("Origine invalide : une cooptation se transforme depuis l’onglet Cooptations reçues.");
   if (source === "PLATEFORME" && !plateforme) return echec("Précisez la plateforme (LinkedIn, Indeed…).");
   if (texte(f, "idOffre") && !idOffre) return echec("Offre invalide.");
-  if (f.get("information") !== "on") return echec("Confirmez que la personne candidate a reçu l’information sur l’usage de ses données (RGPD).");
+  const info = lireInformation(f);
+  if ("erreur" in info) return echec(info.erreur);
 
   const p = await lireParametres();
   const { cv, erreur: e1 } = await lireCv(f, p.cvTailleMaxKo, ["PDF", "DOCX"], "cv", "Le CV");
@@ -135,9 +160,10 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
     const doublon = doublons.rowCount! > 0;
     const ins = await c.query<{ id: string }>(
       `insert into public.recrutement_candidatures
-         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, plateforme, statut, doublon_signale, information_attestee, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'RECUE', $10, true, $11) returning id`,
-      [idOffre, nom, prenom, email, cle, telephone, linkedin, source, source === "PLATEFORME" ? plateforme : null, doublon, a.utilisateur.id],
+         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, plateforme, statut, doublon_signale, created_by,
+          information_attestee, origine_donnees, information_le, information_moyen)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'RECUE', $10, $11, $12, $13, $14, $15) returning id`,
+      [idOffre, nom, prenom, email, cle, telephone, linkedin, source, source === "PLATEFORME" ? plateforme : null, doublon, a.utilisateur.id, info.le !== null, info.origine, info.le, info.moyen],
     );
     const id = Number(ins.rows[0].id);
     await tracer({ objet: "CANDIDATURE", idObjet: id, action: "CREATION", auteur: a.utilisateur.id, nouvelle: `${LIBELLES_SOURCE[source as "MANUELLE"]} · ${intitule ?? "spontanée"}` }, c);
@@ -157,6 +183,28 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
     };
   });
   for (const n of apres) await n();
+  revalidatePath(CHEMIN);
+  return r;
+}
+
+/** Consigne l'origine des données et l'information donnée à la personne, après l'enregistrement de la candidature. */
+export async function enregistrerInformation(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const a = await exigerProduction();
+  const id = idPositif(texte(f, "id"));
+  if (!id) return echec("Candidature invalide.");
+  const info = lireInformation(f);
+  if ("erreur" in info) return echec(info.erreur);
+  const r = await transaction(async (c) => {
+    await verrouiller(c, id, a);
+    // Pas de `dernier_contact_le` : informer la personne ne prolonge pas la conservation de ses données.
+    await c.query(
+      `update public.recrutement_candidatures set origine_donnees = $2, information_le = $3, information_moyen = $4, information_attestee = $3::date is not null, updated_at = now()
+        where id = $1`,
+      [id, info.origine, info.le, info.moyen],
+    );
+    await tracer({ objet: "CANDIDATURE", idObjet: id, action: "INFORMATION_RGPD", auteur: a.utilisateur.id, nouvelle: `${LIBELLES_ORIGINE[info.origine]} · ${info.le ? `informée le ${info.le.split("-").reverse().join("/")}` : "pas encore informée"}` }, c);
+    return { ok: true as const, message: "Information RGPD enregistrée." };
+  });
   revalidatePath(CHEMIN);
   return r;
 }
@@ -219,6 +267,10 @@ export async function changerEtape(_p: EtatAction, f: FormData): Promise<EtatAct
     if (motifCode === "Autre" && !motifPrecision) return echec("Précisez le motif de refus.");
   }
 
+  // RGPD, art. 22 : aucune décision finale automatique. La base refuse aussi une décision sans auteur (migration 0048).
+  const finale = estCloturee(statut);
+  if (finale && f.get("validationHumaine") !== "on") return echec("Confirmez que la décision a été prise après examen de la candidature par une personne (RGPD, art. 22).");
+
   const apres: Notif[] = [];
   const r = await transaction(async (c) => {
     const k = await verrouiller(c, id, a);
@@ -230,9 +282,10 @@ export async function changerEtape(_p: EtatAction, f: FormData): Promise<EtatAct
           set statut = $2, etape_changee_le = now(), dernier_contact_le = now(), updated_at = now(),
               motif_refus_code = case when $2 = 'REFUSEE' then $3 else null end,
               motif_refus = case when $2 = 'REFUSEE' then nullif($4, '') else null end,
-              date_prise_poste = case when $2 = 'FINALISEE' then $5::date else date_prise_poste end
+              date_prise_poste = case when $2 = 'FINALISEE' then $5::date else date_prise_poste end,
+              decision_validee_par = $6, decision_validee_le = case when $6::int is not null then now() end
         where id = $1`,
-      [id, statut, motifCode, motifPrecision, datePrisePoste],
+      [id, statut, motifCode, motifPrecision, datePrisePoste, finale ? a.utilisateur.id : null],
     );
     await tracer(
       {
@@ -423,7 +476,10 @@ export async function exporterCandidatures(p: { offre?: string; etape?: string; 
   const a = await exigerProduction();
   const f = lireFiltresCandidatures(p ?? {});
   const lignes = await lireCandidaturesRh(f, a);
-  await tracer({ objet: "EXPORT", idObjet: null, action: "EXPORT", auteur: a.utilisateur.id, nouvelle: `Candidatures : ${lignes.length} ligne(s)`, commentaire: JSON.stringify(f) });
+  // Le texte recherché est souvent un nom ou un e-mail : il n'est pas conservé.
+  const { q, ...filtres } = f;
+  await tracer({ objet: "EXPORT", idObjet: null, action: "EXPORT", auteur: a.utilisateur.id, nouvelle: `Candidatures : ${lignes.length} ligne(s)`, commentaire: JSON.stringify({ ...filtres, recherche: Boolean(q) }) });
+  if (!(await journaliserAction({ action: "RGPD_EXPORT", ressource: { type: "candidatures" }, metadata: { lignes: lignes.length } }))) return { ok: false, erreur: "Journal d’audit indisponible : export annulé." };
   return {
     ok: true,
     entetes: ["N°", "Candidat", "E-mail", "Offre", "Réf. offre", "Origine", "Coopteur", "Étape", "Reçue le", "Étape depuis le", "Jours sans action", "Doublon"],

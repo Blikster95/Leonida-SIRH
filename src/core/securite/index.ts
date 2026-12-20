@@ -7,4 +7,5 @@
 export { logSecurityEvent, type EvenementSecurite } from "./journal";
 export { chiffrementConfigure, decryptSensitive, encryptSensitive } from "./chiffrement";
 export { FILTRE_PROXY, lireJournal, type FiltresJournal, type LigneJournal } from "./lecture";
+export { purgerEtTracer } from "./purge";
 export * from "./types";
