@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementGta as default } from "@/modules/gta";

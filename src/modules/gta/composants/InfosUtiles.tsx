@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock,
   ExternalLink,
+  Factory,
   FileWarning,
   MessagesSquare,
   Search,
@@ -30,6 +31,7 @@ import {
 } from "../donnees/infosUtiles";
 import { justificatifPour, type Justificatif } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
+import { BandeauLoiCcn } from "./ReperesIdcc";
 
 const ICONES: Record<CleRubrique, LucideIcon> = {
   duree: Clock,
@@ -40,6 +42,7 @@ const ICONES: Record<CleRubrique, LucideIcon> = {
   arret: FileWarning,
   alertes: Bell,
   echanges: MessagesSquare,
+  convention: Factory,
 };
 
 /** Badge du justificatif, aux couleurs normalisées des statuts (rouge, orange, gris). */
@@ -223,6 +226,8 @@ export function InfosUtiles({ horaire }: { horaire: string | null }) {
           </div>
         )}
       </div>
+
+      {!actif && <BandeauLoiCcn />}
 
       <div role="search" data-tour="infos-recherche" className="relative">
         <label htmlFor={idRecherche} className="sr-only">

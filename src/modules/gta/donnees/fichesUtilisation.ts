@@ -66,6 +66,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Les onglets visibles dépendent du rôle : un collaborateur voit l'Espace Utilisateur et Infos utiles ; un manager et les RH / Admin voient aussi l'Espace Expert.",
     "Un manager ne voit et ne traite que ses subordonnés directs.",
     "Les congés sont décomptés en jours ouvrés, du lundi au vendredi, hors jours fériés, ponts et fermetures.",
+    "L'IDCC 1513 (brochure 3247) vise les eaux embouteillées, les boissons sans alcool et la bière, pas tout l'agroalimentaire : son application à l'entreprise est à confirmer. Tous les repères sont dans Infos utiles.",
   ],
   motsCles: ["GTA", "temps", "activités", "congés", "absences", "onglets", "rôles", "droits", "visite guidée"],
   visite: [],
@@ -113,6 +114,7 @@ const FICHES_ONGLETS = {
       "Transfert vers le CET : ouvert après 1 an d'ancienneté, 10 jours au plus par an dont 5 jours de congés payés, hors stagiaires et freelances.",
       "Stagiaires et freelances : suivi déclaratif, sans compteur de congés payés ni de RTT.",
       "Dans le planning d'équipe, les absences personnelles ou médicales des autres s'affichent « Absent ».",
+      "Le relevé GTA (PDF) indique aussi les hypothèses de simulation IDCC 1513 du mois : des volumes sans taux, qui ne modifient aucun compteur. Elles ne s'affichent pas à l'écran.",
     ],
     motsCles: ["compteurs", "solde", "CP", "RTT", "JDR", "CET", "transfert", "planning", "poser un congé", "annuler", "demande d'annulation", "justificatif", "horaire collectif", "relevé"],
     visite: [
@@ -196,6 +198,7 @@ const FICHES_ONGLETS = {
       "Contrôler les variables et les soldes du mois par collaborateur.",
       "Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif.",
       "Exporter les données en CSV ou en PDF.",
+      "Dans « Variables », contrôler les « Hypothèses de simulation IDCC 1513 » du mois, reprises dans les exports CSV et PDF pour la simulation Paie.",
     ],
     processEtapes: [
       "Ouvrez la file de validation et vérifiez la période, le solde et le justificatif éventuel.",
@@ -211,8 +214,10 @@ const FICHES_ONGLETS = {
       "Une demande d'annulation retirée par le salarié disparaît de la file de validation.",
       "Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».",
       "Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.",
+      "Hypothèses IDCC 1513 : volumes sans taux, hors totaux et hors compteurs. Les heures sup déclarées sur plusieurs jours dont un dimanche ou un férié sont signalées « à vérifier » ; les heures de nuit restent à saisir en Paie.",
+      "Loi > CCN : les congés acquis pendant un arrêt maladie s'ajoutent par une régularisation du solde.",
     ],
-    motsCles: ["validation", "refus", "équipe", "manager", "planning d'équipe", "variables", "régularisation", "demande d'annulation", "export", "CSV", "PDF", "paie"],
+    motsCles: ["validation", "refus", "équipe", "manager", "planning d'équipe", "variables", "régularisation", "demande d'annulation", "export", "CSV", "PDF", "paie", "IDCC 1513", "hypothèses"],
     visite: [
       {
         cible: "expert-validation",
@@ -231,6 +236,12 @@ const FICHES_ONGLETS = {
         titre: "Espace Expert : les exports",
         texte: "Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.",
       },
+      {
+        cible: "hypotheses-idcc",
+        vue: "variables",
+        titre: "Espace Expert : les hypothèses IDCC 1513",
+        texte: "Les volumes du mois à reprendre dans la simulation Paie, sans taux ni montant. Les heures de nuit, non suivies dans la GTA, sont à saisir en Paie.",
+      },
     ],
   },
   infos: {
@@ -245,6 +256,7 @@ const FICHES_ONGLETS = {
       "Ouvrir l'article de loi correspondant sur Légifrance, dans un nouvel onglet.",
       "Vérifier le justificatif attendu et la durée de référence de chaque absence.",
       "Voir le rappel de son horaire collectif ou de son forfait annuel.",
+      "Consulter les repères IDCC 1513 (brochure 3247, code NAF 1089Z, production et transport externalisé), les pauses en horaire ininterrompu et les congés acquis pendant un arrêt maladie (« Loi > CCN »).",
     ],
     processEtapes: [
       "Saisissez un mot-clé (ex. repos, forfait, CET), ou choisissez une rubrique du sommaire.",
@@ -256,7 +268,7 @@ const FICHES_ONGLETS = {
       "Ce guide résume les règles : le texte officiel et les accords de l'entreprise font foi.",
       "Pour une question personnelle, écrivez aux RH dans « Mes échanges ».",
     ],
-    motsCles: ["guide", "règles", "loi", "Code du travail", "Légifrance", "durée du travail", "repos", "absences", "justificatifs"],
+    motsCles: ["guide", "règles", "loi", "Code du travail", "Légifrance", "durée du travail", "repos", "absences", "justificatifs", "pause", "IDCC 1513", "convention collective"],
     visite: [
       {
         cible: "infos-recherche",

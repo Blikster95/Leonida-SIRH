@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileDown } from "lucide-react";
 import { decrirePeriode, decrireVolume, formaterDate } from "../donnees/calendrier";
+import { NOTE_HYPOTHESES, type HypothesesIdcc } from "../donnees/idcc1513";
 import { formaterNombre, LIBELLES_STATUT, LIBELLES_TYPE, type Demande } from "../donnees/types";
 import { creerDocument, MARGE, txt } from "./pdf/miseEnPage";
 
@@ -27,6 +28,8 @@ export type DonneesReleve = {
   tempsTravail: string;
   dateEntree: string | null;
   compteurs: CompteurReleve[];
+  /** Hypothèses de simulation IDCC 1513 du mois en cours ; null pour un stagiaire ou un freelance. */
+  hypotheses: { periode: string; valeurs: HypothesesIdcc } | null;
   /** Tranches RTT / JDR : libellé, solde, validité. */
   tranches: { libelle: string; solde: number; validite: string }[];
 };
@@ -93,7 +96,25 @@ export function ReleveGta({ releve, demandes }: { releve: DonneesReleve; demande
         });
       }
 
-      // 3. Historique des demandes.
+      // 3. Hypothèses IDCC 1513, séparées des compteurs.
+      if (releve.hypotheses) {
+        const { periode, valeurs } = releve.hypotheses;
+        y = g.section(`Hypothèses de simulation IDCC 1513 (${periode})`, y);
+        y = g.tableau({
+          startY: y,
+          head: [["Hypothèse", "Volume du mois"]],
+          body: [
+            ["Heures de nuit", "Non suivi dans la GTA"],
+            ["Dimanche / férié occasionnel", `${n(valeurs.dimancheFerie)} h`],
+            ...(valeurs.aVerifier > 0 ? [["Dimanche / férié à vérifier (déclaration sur plusieurs jours)", `${n(valeurs.aVerifier)} h`]] : []),
+            ["Option repos compensateur (jours pris)", `${n(valeurs.reposCompensateur)} j`],
+          ],
+          foot: [[{ content: txt(NOTE_HYPOTHESES), colSpan: 2, styles: { fontStyle: "normal", fontSize: 7.5 } }]],
+          showFoot: "lastPage",
+        });
+      }
+
+      // 4. Historique des demandes.
       y = g.section(`Historique des demandes (${demandes.length})`, y);
       if (demandes.length === 0) {
         g.doc.setFont("helvetica", "normal");
