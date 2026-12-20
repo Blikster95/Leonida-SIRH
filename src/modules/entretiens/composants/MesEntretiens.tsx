@@ -1,17 +1,29 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardList } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
+import { lireAcces } from "../donnees/droits";
 import { lireMesEntretiens } from "../donnees/lecture";
 import { formaterDate, lienDossier, STATUTS_CAMPAGNE, TYPES_CAMPAGNE } from "../donnees/types";
 import { BadgeStatut, BOUTON_SECONDAIRE, CARTE, EtatVide } from "./commun";
 
 /** « Mes entretiens » : dossiers du collaborateur connecté, campagnes ouvertes d'abord. */
 export async function MesEntretiens() {
-  const dossiers = await lireMesEntretiens();
+  const [dossiers, acces] = await Promise.all([lireMesEntretiens(), lireAcces()]);
   if (dossiers.length === 0)
     return (
       <EtatVide icone={<ClipboardList size={26} aria-hidden="true" />} titre="Aucun entretien">
         Vos entretiens s&apos;afficheront ici dès l&apos;ouverture d&apos;une campagne qui vous concerne.
+        {acces.campagnes && (
+          <>
+            {" "}
+            Cet onglet ne montre que les vôtres : aucune campagne ne vous compte dans sa population. Ceux de toute l&apos;entreprise se
+            suivent dans{" "}
+            <Link href="/entretiens?onglet=campagnes" className="text-accent underline underline-offset-2">
+              Campagnes
+            </Link>
+            .
+          </>
+        )}
       </EtatVide>
     );
   return (

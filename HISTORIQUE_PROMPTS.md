@@ -4075,3 +4075,45 @@ Git & Push :
 
 **Résumé :** module `src/modules/formation/` (page d'annonce des 3 lots, sans données), route `/formation` et entrée de menu avec le badge « Bientôt ».
 Fiches du SIRH, leur miroir et `CLAUDE.md` mis à jour ; commit et push de `feat/formation-placeholder`.
+
+## 163. 2026-12-20 — Commit local du lot GTA
+
+````text
+Commit local GTA sans push
+````
+
+**Résumé :** commit local du lot GTA sur la branche `feat/gta-idcc1513-visite-guidee`, sans push.
+Aucun fichier modifié.
+
+## 164. 2026-12-20 — Finitions du module Entretiens & Performance
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et les conventions du dépôt, fais un lot de finition léger sur le module Entretiens & Performance (sans toucher à src/core/, src/modules/gta/, src/modules/administration-personnel/, src/modules/recrutement/, src/modules/communication/, src/modules/vue-globale/ ou src/modules/parametrage/).
+
+### Périmètre autorisé
+- `src/modules/entretiens/`, documentation associée si pertinent, `README.md`, `HISTORIQUE_PROMPTS.md` (aucune migration SQL sauf manque bloquant).
+- Règle d'or : aucun `git commit`, aucun `git push`, aucun navigateur automatique.
+
+### Ajustements ciblés (retour recette Admin RH)
+1. Campagnes : allège la lecture de « Entretiens restant à signer » (regroupement/filtrage ou densité plus sobre des lignes « Relancer » / brouillons) sans perdre les actions.
+2. 9-Box & Talents : garde le bloc « À positionner » lisible et vérifie la cohérence des états clair/sombre (pas de régression sur la visite guidée multi-onglets).
+3. Mes entretiens / Mon équipe : vérifie que l'état vide reste clair pour un compte Admin RH (rappel du périmètre de campagne).
+4. Contexte CCN : pas de bandeau intrusif ; garde toute note éventuelle discrète ou documentée.
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends un résumé concis.
+````
+
+**Résumé :** Campagnes : entretiens restants repliés par évaluateur, avec filtres (`RestantsASigner.tsx`) ; 9-box : « À positionner » en deux blocs expliqués ; états vides précisés pour les RH / Admin.
+Fiches d'utilisation, miroir et `README.md` mis à jour (note sur la convention collective dans le README seulement).
+
+## 165. 2026-12-20 — Branche dédiée et visite guidée des Entretiens
+
+````text
+1. Garde `feat/gta-idcc1513-visite-guidee` (commit 5c51b22) intacte, puis déplace/isole les modifications Entretiens & Performance en cours sur une nouvelle branche dédiée `feat/entretiens-finition` créée depuis `main` (sans `git push`).
+2. Applique à la visite guidée d'Entretiens & Performance le correctif de placement de la GTA (défilement immédiat avant positionnement, cadre arrêté au-dessus de la bulle pour les blocs hauts comme la 9-Box, recalcul au scroll/resize/changement de hauteur).
+3. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis fais un commit local propre sur `feat/entretiens-finition`.
+````
+
+**Résumé :** lot Entretiens isolé sur `feat/entretiens-finition` (les entrées 158 à 162 sont sur la branche GTA).
+`src/modules/entretiens/composants/VisiteGuidee.tsx` : placement repris de la GTA.
