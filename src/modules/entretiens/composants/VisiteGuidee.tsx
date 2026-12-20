@@ -95,33 +95,55 @@ export function VisiteGuidee({ etapes, ongletParDefaut }: { etapes: EtapeParcour
   );
 }
 
+type Cadre = { x: number; y: number; l: number; h: number };
 type Mesure = {
   /** Étape mesurée : une mesure de l'étape précédente ne sert jamais à placer la suivante. */
   n: number;
-  /** Bloc surligné, en pixels dans la fenêtre ; null tant qu'il n'est pas à l'écran. */
-  cadre: { x: number; y: number; l: number; h: number } | null;
-  fenetre: { l: number; h: number };
-  carte: { l: number; h: number };
+  /** Surbrillance, en pixels dans la fenêtre ; null tant que le bloc n'est pas à l'écran. */
+  cadre: Cadre | null;
+  bulle: { top: number; left: number };
+  /** Le bloc existe dans la page, même défilé hors de l'écran. */
+  trouve: boolean;
 };
 
 const MARGE = 8;
 const ECART = 12;
 const BORD = 16;
+/** Hauteur minimale surlignée d'un bloc trop grand pour l'écran ; en dessous, la bulle recouvre le bloc. */
+const CADRE_MIN = 96;
 const borner = (v: number, min: number, max: number) => Math.max(min, Math.min(v, Math.max(min, max)));
 
+/** Bas de la barre supérieure fixe, qui masque le haut de la page (plus bas en mode proxy). */
+const basBarre = () =>
+  Math.max(0, document.querySelector('[data-tour="alertes-messagerie"]')?.closest(".sticky")?.getBoundingClientRect().bottom ?? 0);
+
+/** Défilement qui montre le bloc et sa bulle : l'ensemble centré s'il tient à l'écran, sinon le haut du bloc sous la barre. */
+function destination(r: DOMRect, hCarte: number, haut: number): number {
+  const hFenetre = document.documentElement.clientHeight;
+  const ensemble = r.height + 2 * MARGE + ECART + hCarte;
+  const libre = Math.max(0, hFenetre - BORD - (haut + BORD) - ensemble);
+  const y = r.y + window.scrollY - MARGE - haut - BORD - libre / 2;
+  return Math.round(borner(y, 0, document.documentElement.scrollHeight - hFenetre));
+}
+
 /**
- * Sous le bloc, sinon au-dessus, sinon en bas à droite de l'écran (bloc plus haut que la fenêtre). Dans tous les cas, la
- * carte reste entière dans la fenêtre, à `BORD` pixels au moins de chaque bord, même si le bloc en dépasse.
+ * Bulle et surbrillance d'un bloc. Sous le bloc, sinon au-dessus, sinon en bas de l'écran : la surbrillance s'arrête
+ * alors au-dessus de la bulle, qui ne cache pas la zone montrée.
  */
-function placer(c: NonNullable<Mesure["cadre"]>, { fenetre: f, carte }: Mesure): { top: number; left: number } {
+function placer(r: DOMRect, carte: { l: number; h: number }, f: { l: number; h: number }, haut: number) {
   const basMax = f.h - carte.h - BORD;
-  const dessous = c.y + c.h + MARGE + ECART;
-  const dessus = c.y - MARGE - ECART - carte.h;
-  const aCote = dessous <= basMax || dessus >= BORD;
-  return {
-    top: borner(dessous <= basMax ? dessous : dessus >= BORD ? dessus : basMax, BORD, basMax),
-    left: borner(aCote ? c.x + c.l / 2 - carte.l / 2 : c.x + c.l - carte.l - BORD, BORD, f.l - carte.l - BORD),
+  const dessous = r.bottom + MARGE + ECART;
+  const dessus = r.y - MARGE - ECART - carte.h;
+  const tient = dessous >= BORD && dessous <= basMax ? dessous : dessus >= BORD && dessus <= basMax ? dessus : null;
+  const bulle = {
+    top: tient ?? Math.max(BORD, basMax),
+    left: borner(tient === null ? r.x + r.width - carte.l - BORD : r.x + r.width / 2 - carte.l / 2, BORD, f.l - carte.l - BORD),
   };
+  const y = tient === null ? Math.max(r.y - MARGE, haut) : r.y - MARGE;
+  const bas = r.bottom + MARGE;
+  const limite = bulle.top - ECART;
+  const h = (tient === null && limite - y >= CADRE_MIN ? Math.min(bas, limite) : bas) - y;
+  return { bulle, cadre: h > 0 ? { x: r.x - MARGE, y, l: r.width + 2 * MARGE, h } : null };
 }
 
 /** Voile, surbrillance et bulle. <dialog> natif : premier plan, page inerte et touche Échap inclus. */
@@ -163,35 +185,38 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
     return () => window.removeEventListener("keydown", touche);
   }, [aller, n]);
 
-  // Suivi image par image : la surbrillance reste calée pendant le défilement, un redimensionnement ou un rechargement.
+  // Suivi image par image : défilement de l'utilisateur, redimensionnement, bloc qui grandit, contenu rechargé.
   // Première mesure avant l'affichage : d'une étape à l'autre du même onglet, la carte ne clignote pas.
   useLayoutEffect(() => {
     let image = 0;
-    let defile = false;
     let precedente = "";
+    let disposition = "";
     let absentDepuis: number | null = null;
     const suivre = (maintenant: number) => {
       const bloc = ici ? cibler(etape) : null;
+      const page = document.documentElement;
+      const fenetre = { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 };
+      const dims = { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 };
       // Bloc disparu depuis le lancement : étape voisine, dans le même sens, sans changer le total.
       if (!ici || bloc) absentDepuis = null;
       else if (maintenant - (absentDepuis ??= maintenant) > ATTENTE_MS) {
         aller(n === 0 ? 1 : n + sens);
         return;
       }
-      const r = bloc?.getBoundingClientRect();
-      if (bloc && r && !defile) {
-        defile = true;
-        bloc.scrollIntoView({
-          block: r.height > window.innerHeight * 0.5 ? "start" : "center",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        });
+      let m: Mesure = { n, trouve: false, cadre: null, bulle: { top: 0, left: 0 } };
+      if (bloc) {
+        const haut = basBarre();
+        let r = bloc.getBoundingClientRect();
+        // Nouvelle étape ou mise en page modifiée : le bloc est ramené à l'écran. Un simple défilement ne déclenche rien.
+        const mesures = [r.width, r.height, page.scrollHeight, page.clientWidth, page.clientHeight, dims.h, haut].map(Math.round).join();
+        if (mesures !== disposition) {
+          disposition = mesures;
+          // Sans animation : la surbrillance et la bulle sont justes dès la première image.
+          window.scrollTo({ top: destination(r, dims.h, haut), behavior: "instant" });
+          r = bloc.getBoundingClientRect();
+        }
+        if (r.width > 0) m = { n, trouve: true, ...placer(r, dims, fenetre, haut) };
       }
-      const m: Mesure = {
-        n,
-        cadre: r && r.width > 0 ? { x: r.x, y: r.y, l: r.width, h: r.height } : null,
-        fenetre: { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 },
-        carte: { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 },
-      };
       const cle = JSON.stringify(m);
       if (cle !== precedente) {
         precedente = cle;
@@ -203,11 +228,13 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
     return () => cancelAnimationFrame(image);
   }, [aller, etape, ici, n, sens]);
 
-  // Carte et surbrillance : uniquement une fois l'onglet ouvert et le bloc de cette étape mesuré.
-  const c = ici && mesure?.n === n ? mesure.cadre : null;
-  const visible = c !== null;
+  // Carte et surbrillance : uniquement une fois l'onglet ouvert et le bloc de cette étape mesuré. La bulle reste affichée si
+  // l'utilisateur fait défiler le bloc hors de l'écran.
+  const courante = ici && mesure?.n === n && mesure.trouve ? mesure : null;
+  const c = courante?.cadre;
+  const visible = courante !== null;
   useEffect(() => {
-    if (visible && !carte.current?.contains(document.activeElement)) suivant.current?.focus();
+    if (visible && !carte.current?.contains(document.activeElement)) suivant.current?.focus({ preventScroll: true });
   }, [visible]);
 
   return (
@@ -222,7 +249,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
         <div
           aria-hidden="true"
           className="pointer-events-none absolute rounded-2xl shadow-[0_0_0_200vmax_rgb(5_8_22/0.72)] outline-2 outline-accent"
-          style={{ top: c.y - MARGE, left: c.x - MARGE, width: c.l + 2 * MARGE, height: c.h + 2 * MARGE }}
+          style={{ top: c.y, left: c.x, width: c.l, height: c.h }}
         />
       ) : (
         <div aria-hidden="true" className="absolute inset-0 bg-[rgb(5_8_22/0.72)]" />
@@ -230,7 +257,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
       <div
         ref={carte}
         className="absolute max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-2xl border border-bord bg-surface/95 shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl"
-        style={mesure && c ? placer(c, mesure) : { visibility: "hidden" }}
+        style={courante?.bulle ?? { visibility: "hidden" }}
       >
         <div aria-hidden="true" className="h-1 bg-surface-2">
           <div className="h-full bg-(image:--degrade) transition-[width] motion-reduce:transition-none" style={{ width: `${((n + 1) / etapes.length) * 100}%` }} />

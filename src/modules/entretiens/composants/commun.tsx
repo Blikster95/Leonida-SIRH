@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { STATUTS_DOSSIER, STATUTS_OBJECTIF, type EtatAction, type StatutDossier, type StatutObjectif } from "../donnees/types";
+import { nomPropre, service } from "@/core/auth/identite";
+import { lienDossier, STATUTS_DOSSIER, STATUTS_OBJECTIF, type DossierSuivi, type EtatAction, type StatutDossier, type StatutObjectif } from "../donnees/types";
 
 /** Éléments communs du module (serveur et navigateur). */
 
@@ -75,5 +77,17 @@ export function EtatVide({ icone, titre, children }: { icone: React.ReactNode; t
       <p className="mt-4 font-titre text-base font-semibold">{titre}</p>
       <p className="mx-auto mt-1 max-w-md text-sm text-texte-2">{children}</p>
     </div>
+  );
+}
+
+/** Salarié d'une ligne de suivi de campagne, lien vers son dossier. */
+export function LienSalarie({ dossier: d }: { dossier: DossierSuivi }) {
+  return (
+    <p className="min-w-40 grow text-sm">
+      <Link href={lienDossier(d.id)} className="underline-offset-2 hover:underline">
+        {d.prenom} {nomPropre(d.nom)}
+      </Link>{" "}
+      <span className="text-xs text-texte-2">· {service(d.service).libelle}</span>
+    </p>
   );
 }

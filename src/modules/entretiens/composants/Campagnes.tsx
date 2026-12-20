@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { CalendarRange, CheckCircle2, Megaphone, Users } from "lucide-react";
-import { nomPropre, service } from "@/core/auth/identite";
+import { service } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";
 import { lireCampagnes, lireChoixPopulation, lireDossiers, lireEvaluateurs } from "../donnees/lecture";
 import {
   avancement,
   formaterDate,
-  lienDossier,
   ORDRE_STATUTS,
   pluriel,
   STATUTS_CAMPAGNE,
@@ -15,19 +14,11 @@ import {
   type Campagne,
   type ChoixEvaluateur,
   type DossierSuivi,
-  type MotifParcours,
 } from "../donnees/types";
-import { AssignerEvaluateur } from "./AssignerEvaluateur";
 import { BoutonCloturer } from "./BoutonCloturer";
-import { BoutonRelancer } from "./BoutonRelancer";
 import { NouvelleCampagne } from "./NouvelleCampagne";
-import { BadgeRetard, BadgeStatut, CARTE, EtatVide, PointStatut } from "./commun";
-
-const PARCOURS: Record<MotifParcours, { libelle: string; detail: string }> = {
-  PREMIERE_ANNEE: { libelle: "Parcours pro dû : 1re année", detail: "Premier entretien à mener dans l'année qui suit l'embauche" },
-  PERIODIQUE: { libelle: "Parcours pro dû : périodicité dépassée", detail: "Le dernier entretien dépasse la périodicité réglée dans le Paramétrage" },
-  JAMAIS: { libelle: "Parcours pro dû : aucun enregistré", detail: "Aucun entretien de parcours professionnel signé dans Leonida" },
-};
+import { RestantsASigner } from "./RestantsASigner";
+import { BadgeRetard, BadgeStatut, CARTE, EtatVide, LienSalarie, PointStatut } from "./commun";
 
 const population = (c: Campagne) =>
   c.population === "TOUS"
@@ -136,8 +127,6 @@ function Suivi({
   retard: boolean;
 }) {
   const restants = dossiers.filter((d) => d.statut !== "SIGNE");
-  const groupes = new Map<number | null, DossierSuivi[]>();
-  for (const d of restants) groupes.set(d.idEvaluateur, [...(groupes.get(d.idEvaluateur) ?? []), d]);
   const signes = dossiers.filter((d) => d.statut === "SIGNE");
   const dus = restants.filter((d) => d.parcours).length;
 
@@ -200,13 +189,14 @@ function Suivi({
                 : "Dossiers non signés à la clôture."}
             {dus > 0 && ` ${pluriel(dus, "entretien de parcours professionnel est dû", "entretiens de parcours professionnel sont dus")} d'ici la clôture.`}
           </p>
-          <ul className="space-y-3">
-            {[...groupes].map(([idEvaluateur, liste]) => (
-              <li key={idEvaluateur ?? "aucun"}>
-                <Groupe campagne={c} idEvaluateur={idEvaluateur} dossiers={liste} evaluateurs={evaluateurs} />
-              </li>
-            ))}
-          </ul>
+          <RestantsASigner
+            key={c.id}
+            campagne={c.id}
+            ouverte={c.statut === "OUVERTE"}
+            dossiers={restants}
+            aAssigner={restants.filter(estOrphelin).map((d) => d.id)}
+            evaluateurs={evaluateurs}
+          />
         </div>
       )}
 
@@ -226,69 +216,5 @@ function Suivi({
         </details>
       )}
     </section>
-  );
-}
-
-/** Salarié d'une ligne de suivi, lien vers son dossier. */
-function LienSalarie({ dossier: d }: { dossier: DossierSuivi }) {
-  return (
-    <p className="min-w-40 grow text-sm">
-      <Link href={lienDossier(d.id)} className="underline-offset-2 hover:underline">
-        {d.prenom} {nomPropre(d.nom)}
-      </Link>{" "}
-      <span className="text-xs text-texte-2">· {service(d.service).libelle}</span>
-    </p>
-  );
-}
-
-/**
- * Dossiers non signés d'un évaluateur, avec sa relance (campagne ouverte, évaluateur encore présent) ou, pour un dossier
- * orphelin, le choix d'un évaluateur (`evaluateurs` : null hors campagne ouverte).
- */
-function Groupe({
-  campagne,
-  idEvaluateur,
-  dossiers,
-  evaluateurs,
-}: {
-  campagne: Campagne;
-  idEvaluateur: number | null;
-  dossiers: DossierSuivi[];
-  evaluateurs: ChoixEvaluateur[] | null;
-}) {
-  const { nomEvaluateur, prenomEvaluateur, evaluateurPresent } = dossiers[0];
-  const nom = idEvaluateur === null ? "Sans évaluateur" : `${prenomEvaluateur} ${nomPropre(nomEvaluateur ?? "")}`;
-  return (
-    <div className={`${CARTE} overflow-hidden`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bord bg-surface-2/40 px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{nom}</p>
-          <p className="text-xs text-texte-2">
-            {pluriel(dossiers.length, "entretien")}
-            {idEvaluateur === null && " · aucun évaluateur n'est désigné"}
-            {idEvaluateur !== null && !evaluateurPresent && " · cet évaluateur a quitté l'entreprise"}
-          </p>
-        </div>
-        {idEvaluateur !== null && evaluateurPresent && campagne.statut === "OUVERTE" && (
-          <BoutonRelancer key={`${campagne.id}-${idEvaluateur}`} campagne={campagne.id} evaluateur={idEvaluateur} nom={nom} />
-        )}
-      </div>
-      <ul className="divide-y divide-bord">
-        {dossiers.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5">
-            <LienSalarie dossier={d} />
-            {d.parcours && (
-              <span title={PARCOURS[d.parcours].detail} className="rounded-full border border-alerte/50 px-2 py-0.5 text-xs font-medium text-alerte">
-                {PARCOURS[d.parcours].libelle}
-              </span>
-            )}
-            <BadgeStatut statut={d.statut} />
-            {evaluateurs && estOrphelin(d) && (
-              <AssignerEvaluateur dossier={d.id} idSalarie={d.idCollaborateur} salarie={`${d.prenom} ${nomPropre(d.nom)}`} choix={evaluateurs} />
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

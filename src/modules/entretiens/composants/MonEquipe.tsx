@@ -2,17 +2,29 @@ import Link from "next/link";
 import { ChevronRight, Users } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";
+import { lireAcces } from "../donnees/droits";
 import { lireEquipe } from "../donnees/lecture";
 import { formaterDate, lienDossier, pluriel, STATUTS_CAMPAGNE, TYPES_CAMPAGNE, type DossierEquipe } from "../donnees/types";
 import { BadgeRetard, BadgeStatut, CARTE, EtatVide } from "./commun";
 
 /** « Mon équipe » : entretiens à évaluer et des subordonnés directs, une carte par campagne (campagnes ouvertes d'abord). */
 export async function MonEquipe() {
-  const dossiers = await lireEquipe();
+  const [dossiers, acces] = await Promise.all([lireEquipe(), lireAcces()]);
   if (dossiers.length === 0)
     return (
       <EtatVide icone={<Users size={26} aria-hidden="true" />} titre="Aucun entretien dans votre équipe">
-        Les entretiens de vos collaborateurs directs s&apos;afficheront ici dès l&apos;ouverture d&apos;une campagne.
+        Les entretiens de vos collaborateurs directs, et ceux dont vous êtes l&apos;évaluateur désigné, s&apos;afficheront ici dès
+        l&apos;ouverture d&apos;une campagne.
+        {acces.campagnes && (
+          <>
+            {" "}
+            Votre profil RH / Admin n&apos;élargit pas cette liste : ceux de toute l&apos;entreprise se suivent dans{" "}
+            <Link href="/entretiens?onglet=campagnes" className="text-accent underline underline-offset-2">
+              Campagnes
+            </Link>
+            .
+          </>
+        )}
       </EtatVide>
     );
 

@@ -64,6 +64,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Règles clés
 
 - Les campagnes ouvertes s'affichent en premier.
+- L'onglet ne montre que ses propres entretiens, même pour un RH / Admin : il reste vide si aucune campagne ne le compte dans sa population.
 - L'évaluation du manager reste masquée tant qu'il ne l'a pas soumise.
 - Après « Vu et pris connaissance », le collaborateur ne peut plus modifier ses réponses.
 
@@ -99,6 +100,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - L'onglet s'affiche pour un manager, pour tout salarié qui encadre au moins une personne et pour un évaluateur désigné.
 - L'évaluateur d'un dossier reste le même si le salarié change de manager : le nouveau manager voit la ligne sans pouvoir l'ouvrir.
 - Seuls les salariés encore présents sont listés.
+- Un profil RH / Admin n'élargit pas cette liste : les entretiens de toute l'entreprise se suivent dans « Campagnes ».
 
 ### Visite guidée
 
@@ -119,6 +121,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Créer une campagne avec « Nouvelle campagne » : nom, type, dates et population concernée (tous, un service ou un type de contrat).
 - Choisir une campagne pour afficher son avancement et le nombre de dossiers par statut.
 - Relancer un évaluateur : il reçoit une notification qui liste ses entretiens non signés.
+- Filtrer les entretiens restants (statut, à assigner, parcours professionnel dû) et déplier un évaluateur pour voir ses dossiers.
 - Assigner un évaluateur à un dossier qui n'en a pas, ou dont l'évaluateur a quitté l'entreprise.
 - Ouvrir n'importe quel dossier en cliquant sur le nom du salarié.
 - Clôturer une campagne ouverte.
@@ -143,7 +146,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Créer une campagne** : Choisissez le type, les dates et la population : un dossier est généré pour chaque salarié concerné, avec son manager comme évaluateur.
 2. **Vos campagnes** : Chaque carte montre la part de dossiers signés. Cliquez sur une campagne pour afficher son suivi détaillé.
 3. **Suivre l'avancement** : Le nombre de dossiers par statut. Une campagne ouverte se clôture ici ; c'est définitif : ses dossiers non signés sont alors figés.
-4. **Relancer et assigner** : Les entretiens à signer, regroupés par évaluateur. Relancez un évaluateur en un clic, ou assignez-en un aux dossiers qui n'en ont plus.
+4. **Relancer et assigner** : Les entretiens à signer, une ligne par évaluateur : dépliez-la pour voir ses dossiers. Relancez un évaluateur en un clic, ou assignez-en un aux dossiers qui n'en ont plus.
 
 **Mots-clés :** campagne, créer, population, avancement, relance, retardataires, sans évaluateur, assigner, clôturer, parcours professionnel
 
@@ -173,6 +176,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - La performance (Faible, Moyen, Élevé) est calculée à partir de l'évaluation globale signée, selon les seuils du Paramétrage.
 - Le potentiel est saisi par les RH / Admin ; il n'apparaît pas dans le dossier d'entretien et seuls les RH / Admin le voient.
 - Un salarié sans note signée ou sans potentiel n'est pas dans la grille : il figure dans « À positionner ».
+- « À positionner » sépare les salariés notés dont le potentiel reste à définir et ceux qui n'ont pas encore de note signée.
 - Avec un filtre de campagne, seuls les salariés qui ont un dossier dans cette campagne sont affichés.
 
 ### Visite guidée

@@ -223,3 +223,14 @@ En haut de l'Espace Expert, quelle que soit la rubrique :
 La rubrique « Variables & soldes » affiche, pour chaque collaborateur, une colonne **Total absences (j)** sur le mois
 sélectionné : jours ouvrés d'absence validés, tous motifs confondus, hors télétravail et heures supplémentaires.
 Un manager ne voit que ses subordonnés directs (`id_manager`). RH_ADMIN voit toute l'entreprise.
+
+## Module Entretiens & Performance (`/entretiens`)
+
+Onglets selon le profil : Mes entretiens, Mon équipe, puis Campagnes et 9-box & Talents pour les RH / Admin.
+Fonctionnement détaillé : `docs/FICHES_UTILISATION_ENTRETIENS.md`.
+
+- **Campagnes > Entretiens restant à signer** (`composants/RestantsASigner.tsx`) : une ligne par évaluateur, avec le nombre de dossiers par
+  statut et « Relancer ». Les dossiers se déplient ; seuls ceux à assigner le sont d'emblée. Les filtres ne changent pas la relance, qui
+  porte toujours sur tous les dossiers non signés de l'évaluateur.
+- **Convention collective** : aucune règle conventionnelle n'est codée dans ce module. Les entretiens de parcours professionnel suivent le
+  Code du travail (art. L6315-1), avec des délais réglables dans le Paramétrage. L'application de l'IDCC 1513 à Leonida reste à confirmer.

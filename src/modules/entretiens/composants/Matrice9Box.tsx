@@ -112,8 +112,20 @@ export function Matrice9Box({ matrice: m }: { matrice: Matrice }) {
           <p className="text-sm text-texte-2">Il faut une évaluation globale signée et un potentiel pour figurer dans la matrice.</p>
         </div>
         {sansPotentiel.length + sansNote.length === 0 && <p className="text-sm">Tous les salariés affichés sont positionnés.</p>}
-        <ListeAttente titre="Potentiel à définir" salaries={sansPotentiel} onChoisir={ouvrir} />
-        <ListeAttente titre="Sans note signée" salaries={sansNote} onChoisir={ouvrir} />
+        <div className={`grid items-start gap-4 ${sansPotentiel.length > 0 && sansNote.length > 0 ? "lg:grid-cols-2" : ""}`}>
+          <ListeAttente
+            titre="Potentiel à définir"
+            aide="Note déjà signée : cliquez sur un nom pour définir son potentiel et le placer dans la matrice."
+            salaries={sansPotentiel}
+            onChoisir={ouvrir}
+          />
+          <ListeAttente
+            titre="Sans note signée"
+            aide="En attente d'une évaluation globale signée. Le potentiel peut déjà être saisi."
+            salaries={sansNote}
+            onChoisir={ouvrir}
+          />
+        </div>
       </section>
 
       {salarie && (
@@ -156,7 +168,7 @@ function Case({
         <span className="font-titre text-xl font-semibold tabular-nums">{salaries.length}</span>
       </p>
       {salaries.length > 0 && (
-        <ul className="flex max-h-44 flex-wrap content-start gap-1.5 overflow-y-auto p-0.5">
+        <ul className="flex max-h-44 flex-wrap content-start gap-1.5 overflow-y-auto p-1">
           {salaries.map((s) => (
             <li key={s.id} className="max-w-full">
               <Badge salarie={s} onChoisir={onChoisir} />
@@ -182,14 +194,26 @@ function Badge({ salarie: s, onChoisir }: { salarie: SalarieMatrice; onChoisir: 
   );
 }
 
-function ListeAttente({ titre, salaries, onChoisir }: { titre: string; salaries: SalarieMatrice[]; onChoisir: (s: SalarieMatrice) => void }) {
+function ListeAttente({
+  titre,
+  aide,
+  salaries,
+  onChoisir,
+}: {
+  titre: string;
+  aide: string;
+  salaries: SalarieMatrice[];
+  onChoisir: (s: SalarieMatrice) => void;
+}) {
   if (salaries.length === 0) return null;
   return (
-    <div>
-      <h3 className="mb-2 text-sm font-semibold">
+    <div className="min-w-0 rounded-xl border border-bord bg-surface-2/40 p-4">
+      <h3 className="text-sm font-semibold">
         {titre} <span className="font-normal text-texte-2">({salaries.length})</span>
       </h3>
-      <ul className="flex max-h-72 flex-wrap gap-1.5 overflow-y-auto p-0.5">
+      <p className="mb-3 text-xs text-texte-2">{aide}</p>
+      {/* Marge intérieure : le contour de focus n'est pas coupé par la zone défilante. */}
+      <ul className="-mx-1 flex max-h-60 flex-wrap gap-1.5 overflow-y-auto p-1">
         {salaries.map((s) => (
           <li key={s.id} className="max-w-full">
             <Badge salarie={s} onChoisir={onChoisir} />

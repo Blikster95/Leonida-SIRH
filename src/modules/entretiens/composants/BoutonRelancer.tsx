@@ -19,9 +19,9 @@ export function BoutonRelancer({ campagne, evaluateur, nom }: { campagne: number
         disabled={enCours}
         onClick={() => demarrer(async () => setEtat(await relancerEvaluateur(campagne, evaluateur)))}
         aria-label={`Relancer ${nom}`}
-        className="inline-flex h-9 items-center gap-2 rounded-xl border border-bord-champ px-3 text-sm hover:bg-surface-2 disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs text-texte-2 hover:border-bord-champ hover:bg-surface-2 hover:text-texte disabled:opacity-50"
       >
-        <BellRing size={16} aria-hidden="true" className="text-alerte" />
+        <BellRing size={14} aria-hidden="true" className="text-alerte" />
         {enCours ? "Envoi…" : "Relancer"}
       </button>
     </div>
