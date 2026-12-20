@@ -1,0 +1,328 @@
+import {
+  Bell,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  CalendarPlus,
+  CalendarRange,
+  CircleHelp,
+  ClipboardCheck,
+  ClipboardList,
+  FileCheck2,
+  FileDown,
+  FileUp,
+  FolderOpen,
+  Grid3x3,
+  History,
+  House,
+  LifeBuoy,
+  Mail,
+  Megaphone,
+  Network,
+  ShieldCheck,
+  SunMoon,
+  TableProperties,
+  Target,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@/core/auth/session";
+import { modulesPour } from "./menu";
+import type { Theme } from "./theme";
+
+/*
+ * Commandes de la palette (Ctrl + K). Aucune lecture en base : tout vient du menu (`modulesPour`) et des listes ci-dessous,
+ * filtrés par rôle et service. Confort d'affichage uniquement : chaque page revérifie les droits côté serveur.
+ */
+
+export type Groupe = "Actions rapides" | "Navigation";
+export type Commande = {
+  id: string;
+  groupe: Groupe;
+  libelle: string;
+  /** Espace auquel appartient la commande, affiché à droite. */
+  espace: string;
+  motsCles: string;
+  icone: LucideIcon;
+  /** Page principale du profil (`PRINCIPALES`), action rapide ou module : première à pertinence égale. */
+  principale: boolean;
+  /** Entrée portant le nom d'un module dont les vues sont aussi proposées : trouvée par ce nom seulement. */
+  titreModule?: true;
+  action: { href: string } | "theme" | "visite";
+};
+
+/** `espace` : remplace le nom du module affiché à droite. */
+type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[] };
+
+const ENCADRANTS: Role[] = ["MANAGER", "RH_ADMIN"];
+const ADMIN: Role[] = ["RH_ADMIN"];
+const EXPERT = "GTA · Espace Expert";
+
+/**
+ * Pages principales par rôle, premières à pertinence égale ; celles que le profil n'a pas sont ignorées. Les `MAX_PRINCIPALES`
+ * premières s'affichent à l'ouverture, avant toute saisie.
+ */
+const MAX_PRINCIPALES = 7;
+const PRINCIPALES: Record<Role, string[]> = {
+  COLLABORATEUR: [
+    "/accueil",
+    "/gta",
+    "/administration/mon-dossier",
+    "/communication/tickets", // Service RH seulement.
+    "/entretiens?onglet=mes-entretiens",
+    "/mes-echanges",
+    "/gta?onglet=infos",
+    "/recrutement",
+  ],
+  MANAGER: ["/accueil", "/gta", "/gta?onglet=expert", "/gta?onglet=expert&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges"],
+  RH_ADMIN: [
+    "/gta",
+    "/gta?onglet=expert",
+    "/gta?onglet=expert&vue=variables",
+    "/communication/tickets",
+    "/entretiens?onglet=campagnes",
+    "/vue-globale",
+    "/parametrage?onglet=entreprise",
+    "/gta?onglet=expert&vue=planning",
+  ],
+};
+
+/** Mots-clés des onglets de `menu.ts`, par adresse. */
+const MOTS_ONGLETS: Record<string, string> = {
+  "/administration/mon-dossier": "profil coordonnées adresse informations personnelles mon équipe organigramme",
+  "/administration/annuaire": "salarié collaborateur collègue recherche fiche",
+  "/administration/dossiers-personnels": "salarié fiche coordonnées nir iban rib",
+  "/administration/contrats": "salarié cdi cdd avenant période",
+  "/administration/evenements": "salarié absence arrêt maladie correction",
+  "/administration/protection-sociale": "salarié mutuelle prévoyance santé",
+};
+
+/** Pages communes à tous les profils, hors modules. */
+const SOCLE: (Vue & { espace: string })[] = [
+  { libelle: "Accueil", espace: "SIRH", href: "/accueil", icone: House, motsCles: "tableau de bord raccourcis espaces" },
+  { libelle: "Boîte de réception", espace: "Mes échanges", href: "/mes-echanges", icone: Mail, motsCles: "messagerie mail message collègue" },
+  { libelle: "Notifications", espace: "Mes échanges", href: "/mes-echanges?vue=notifications", icone: Bell, motsCles: "alertes pastilles" },
+  { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question rh aide support" },
+];
+
+/**
+ * Vues internes des modules, par identifiant de `menu.ts`. Elles remplacent l'entrée unique du module ; un module absent
+ * de cette liste garde son entrée de menu. `roles` absent : tous ceux qui voient le module. Une seule entrée par écran :
+ * les rubriques voisines se trouvent par leurs mots-clés.
+ */
+const VUES: Record<string, Vue[]> = {
+  "administration-personnel": [
+    { libelle: "Mes documents", href: "/administration/mon-dossier?onglet=documents", icone: FolderOpen, motsCles: "justificatif pièce dépôt" },
+  ],
+  communication: [
+    { libelle: "Suivi ticket", href: "/communication/tickets", icone: LifeBuoy, motsCles: "questions salariés réponse" },
+    { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation demande" },
+  ],
+  "vue-globale": [
+    { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés" },
+    { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés" },
+  ],
+  gta: [
+    {
+      libelle: "Espace Utilisateur",
+      href: "/gta",
+      icone: UserRound,
+      motsCles: "absence abs congé vacances soldes compteurs cp rtt jdr cet récupération télétravail ttv maladie mon planning calendrier mes demandes",
+    },
+    { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "valider refuser demandes absence congé équipe manager", roles: ENCADRANTS },
+    { libelle: "Planning d'équipe", espace: EXPERT, href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, motsCles: "calendrier absence présence manager", roles: ENCADRANTS },
+    {
+      libelle: "Variables & soldes",
+      espace: EXPERT,
+      href: "/gta?onglet=expert&vue=variables",
+      icone: TableProperties,
+      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs idcc 1513 simulation",
+      roles: ENCADRANTS,
+    },
+    {
+      libelle: "Infos utiles",
+      href: "/gta?onglet=infos",
+      icone: BookOpen,
+      motsCles: "règles idcc 1513 ccn convention collective absence congé repos arrêt maladie durée du travail",
+    },
+  ],
+  entretiens: [
+    { libelle: "Mes entretiens", href: "/entretiens?onglet=mes-entretiens", icone: ClipboardList, motsCles: "évaluation annuel objectifs signature" },
+    { libelle: "Mon équipe", href: "/entretiens?onglet=equipe", icone: Users, motsCles: "évaluer collaborateurs manager", roles: ENCADRANTS },
+    { libelle: "Campagnes", href: "/entretiens?onglet=campagnes", icone: Megaphone, motsCles: "lancer relancer suivi", roles: ADMIN },
+    { libelle: "9-box & Talents", href: "/entretiens?onglet=9box", icone: Grid3x3, motsCles: "matrice potentiel performance", roles: ADMIN },
+  ],
+  parametrage: [
+    { libelle: "Entreprise", href: "/parametrage?onglet=entreprise", icone: Building2, motsCles: "siren siret naf convention collective idcc adresse" },
+    {
+      libelle: "Réglages GTA",
+      href: "/parametrage?onglet=gta",
+      icone: CalendarClock,
+      motsCles: "cycles horaires collectifs temps de travail majorations heures supplémentaires jours fériés ponts fermeture",
+    },
+    {
+      libelle: "Réglages Administration du personnel",
+      href: "/parametrage?onglet=organisation",
+      icone: Network,
+      motsCles: "adp services postes sites types de documents catégories tickets mutuelle prévoyance",
+    },
+    { libelle: "Réglages Entretiens & Performance", href: "/parametrage?onglet=entretiens", icone: Target, motsCles: "compétences échelles matrice 9-box parcours" },
+    {
+      libelle: "Cybersécurité",
+      href: "/parametrage?onglet=cybersecurite",
+      icone: ShieldCheck,
+      motsCles: "journal audit export crise cyberattaque double authentification 2fa sécurité",
+    },
+    { libelle: "Historique", href: "/parametrage?onglet=historique", icone: History, motsCles: "journal modifications" },
+  ],
+};
+
+/** Commandes du profil connecté. `visite` : la page affichée propose une visite guidée. */
+export function commandesPour(role: Role, service: string, { theme, visite }: { theme: Theme; visite: boolean }): Commande[] {
+  const actions: Commande[] = [
+    {
+      id: "nouvelle-demande",
+      groupe: "Actions rapides",
+      libelle: "Nouvelle demande",
+      espace: "GTA",
+      motsCles: "poser demander absence abs congé vacances télétravail ttv cp rtt jdr récupération arrêt maladie",
+      icone: CalendarPlus,
+      principale: true,
+      action: { href: "/gta" },
+    },
+    {
+      id: "theme",
+      groupe: "Actions rapides",
+      libelle: theme === "clair" ? "Passer en mode sombre" : "Passer en mode clair",
+      espace: "Affichage",
+      motsCles: "thème clair sombre dark light basculer",
+      icone: SunMoon,
+      principale: true,
+      action: "theme",
+    },
+  ];
+  if (visite)
+    actions.push({
+      id: "visite",
+      groupe: "Actions rapides",
+      libelle: "Lancer la visite guidée",
+      espace: "Cette page",
+      motsCles: "aide tutoriel découvrir",
+      icone: CircleHelp,
+      principale: true,
+      action: "visite",
+    });
+
+  const principales = PRINCIPALES[role];
+  const versCommande = ({ libelle, href, icone, motsCles, espace: precise }: Vue, espace: string): Commande => ({
+    id: href,
+    groupe: "Navigation",
+    libelle,
+    espace: precise ?? espace,
+    motsCles,
+    icone,
+    principale: principales.includes(href),
+    action: { href },
+  });
+  const modules = modulesPour(role, service).flatMap((m) => {
+    const vues = (VUES[m.id] ?? []).filter((v) => !v.roles || v.roles.includes(role));
+    const entrees: Vue[] = m.href && !vues.length ? [{ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: m.description }] : [];
+    const onglets: Vue[] = m.onglets.map(({ libelle, href, icone }) => ({ libelle, href, icone, motsCles: MOTS_ONGLETS[href] ?? "" }));
+    const commandes = [...entrees, ...onglets, ...vues].map((v) => versCommande(v, v.libelle === m.libelle ? (m.bientot ? "Bientôt" : "Espace") : m.libelle));
+    if (!m.href) return commandes;
+    if (!vues.length) return commandes.map((c) => ({ ...c, principale: true }));
+    const titre = versCommande({ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: "" }, "Espace");
+    return [{ ...titre, id: `module:${m.id}`, principale: true, titreModule: true as const }, ...commandes];
+  });
+  return [...actions, ...SOCLE.map((v) => versCommande(v, v.espace)), ...modules];
+}
+
+/* ---------------------------------------------------------------- Recherche floue */
+
+/** Minuscules, sans accents ni pluriel ; tout autre signe sépare les mots. */
+const mots = (texte: string) =>
+  texte
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m));
+
+/**
+ * Lettres de `saisie` présentes dans l'ordre dans `mot`, même initiale, et au moins la part `min` du mot :
+ * « cpgn » trouve « campagnes », « planing » trouve « planning ».
+ */
+function abrege(saisie: string, mot: string, min: number): boolean {
+  if (saisie.length < 3 || saisie[0] !== mot[0] || saisie.length < mot.length * min) return false;
+  let i = 0;
+  for (const lettre of mot) if (lettre === saisie[i]) i++;
+  return i === saisie.length;
+}
+
+const PARTIEL = 5;
+const ABREGE = 6;
+
+/**
+ * Rang d'un mot saisi, ou null s'il ne correspond à rien. Dans l'ordre : mot entier du libellé ou de l'espace (0), début du libellé (1),
+ * début d'un de ses mots (2), mot-clé entier (3), début d'un mot-clé (4), milieu d'un mot (5), abréviation (6).
+ * Les mots se lisent aussi collés : « 9box » trouve « 9-box ».
+ */
+function rang(saisie: string, libelle: string[], espace: string[], motsCles: string[]): number | null {
+  const entier = (liste: string[]) => liste.some((m, i) => m === saisie || m + (liste[i + 1] ?? "") === saisie);
+  const debute = (liste: string[]) => liste.some((_, i) => liste.slice(i).join("").startsWith(saisie));
+  const autres = [...espace, ...motsCles];
+  if (entier(libelle) || entier(espace)) return 0;
+  if (libelle.join("").startsWith(saisie)) return 1;
+  if (debute(libelle)) return 2;
+  if (entier(autres)) return 3;
+  if (debute(autres)) return 4;
+  const tous = [...libelle, ...autres];
+  if (saisie.length >= 3 && tous.some((m) => m.includes(saisie))) return PARTIEL;
+  // Mots-clés plus stricts : ils ne sont pas affichés, une réponse approchée y serait incompréhensible.
+  return libelle.some((m) => abrege(saisie, m, 0.5)) || autres.some((m) => abrege(saisie, m, 0.75)) ? ABREGE : null;
+}
+
+/**
+ * Saisie d'une seule lettre : seuls les titres comptent. D'abord les modules et les pages principales qui commencent par elle, puis les
+ * autres titres (pages, puis actions), puis les titres dont un autre mot commence par elle. Mots-clés en dernier recours.
+ */
+function rangLettre(lettre: string, c: Commande): number | null {
+  const [premier = "", ...suite] = mots(c.libelle);
+  if (premier.startsWith(lettre)) return c.groupe !== "Navigation" ? 2 : c.principale ? 0 : 1;
+  // « d' », « de », « du » ne comptent pas.
+  if (suite.some((m) => m.length > 2 && m.startsWith(lettre))) return 3;
+  return mots(`${c.espace} ${c.motsCles}`).some((m) => m.startsWith(lettre)) ? PARTIEL : null;
+}
+
+/**
+ * Commandes qui contiennent tous les mots saisis, de la plus proche à la moins proche ; à égalité, les pages principales d'abord.
+ * Les correspondances partielles ou abrégées ne s'affichent qu'à défaut de mieux. Les groupes restent d'un seul tenant, celui de la
+ * meilleure réponse en premier. Sans saisie : actions rapides et pages principales seulement, dans l'ordre de `PRINCIPALES`.
+ */
+export function filtrer(commandes: Commande[], saisie: string, role: Role): Commande[] {
+  if (!saisie.trim()) {
+    const pages = PRINCIPALES[role].flatMap((href) => commandes.filter((c) => c.id === href)).slice(0, MAX_PRINCIPALES);
+    return [...commandes.filter((c) => c.groupe === "Actions rapides"), ...pages];
+  }
+  const cherches = mots(saisie);
+  if (!cherches.length) return [];
+  const lettre = cherches.length === 1 && cherches[0].length === 1 ? cherches[0] : null;
+  const trouvees = commandes
+    .flatMap((c) => {
+      const libelle = mots(c.libelle);
+      const espace = mots(c.espace);
+      const motsCles = mots(c.motsCles);
+      const rangs = lettre ? [rangLettre(lettre, c)] : cherches.map((m) => rang(m, libelle, espace, motsCles));
+      if (rangs.includes(null)) return [];
+      const connus = rangs.map((r) => r ?? 0);
+      return [{ c, pire: Math.max(...connus), score: connus.reduce((n, r) => n + r, 0) }];
+    })
+    .sort((a, b) => a.score - b.score || Number(b.c.principale) - Number(a.c.principale));
+  const nettes = trouvees.filter((t) => t.pire < PARTIEL);
+  const partielles = trouvees.filter((t) => t.pire === PARTIEL);
+  const retenues = (nettes.length ? nettes : partielles.length ? partielles : trouvees).map((t) => t.c);
+  const premier = retenues[0]?.groupe;
+  return [...retenues.filter((c) => c.groupe === premier), ...retenues.filter((c) => c.groupe !== premier)];
+}

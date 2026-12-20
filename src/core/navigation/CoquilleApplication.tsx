@@ -8,6 +8,7 @@ import { GardienSession } from "./GardienSession";
 import { Logo } from "./Logo";
 import { MenuProfil } from "./MenuProfil";
 import { Navigation } from "./Navigation";
+import { PaletteCommandes } from "./PaletteCommandes";
 import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "./pastilles";
 import { resteS } from "@/core/auth/jeton";
 import { ACCUEIL, exigerUtilisateur, sessionCourante } from "@/core/auth/session";
@@ -22,8 +23,11 @@ export default async function CoquilleApplication({ children }: { children: Reac
     {session && <GardienSession reste={resteS(session.jeton)} identite={`${session.reel.id}:${u.id}`} />}
     {session && simulation && <BandeauSimulation session={session} />}
     <div className="min-h-dvh lg:pl-72">
-      {/* Barre supérieure globale : alertes au centre, mode clair/sombre à droite. */}
+      {/* Barre supérieure globale : recherche à gauche, alertes au centre, mode clair/sombre à droite. */}
       <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-center border-b border-bord bg-fond px-4 py-2 lg:border-b-0`}>
+        <div className="absolute top-1/2 left-4 -translate-y-1/2">
+          <PaletteCommandes role={u.role} service={u.code_service} />
+        </div>
         <BarreAlertes idUtilisateur={u.id} />
         <div className="absolute top-1/2 right-4 -translate-y-1/2">
           <BoutonTheme />

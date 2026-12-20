@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { appliquerTheme, CLE_THEME, lireTheme } from "./theme";
+import { appliquerTheme, basculerTheme, CLE_THEME } from "./theme";
 
 /** Icône fusionnée : moitié soleil, moitié lune. */
 export function BoutonTheme({ className = "" }: { className?: string }) {
@@ -14,21 +14,11 @@ export function BoutonTheme({ className = "" }: { className?: string }) {
     return () => window.removeEventListener("storage", suivre);
   }, []);
 
-  const basculer = () => {
-    const theme = lireTheme() === "clair" ? "sombre" : "clair";
-    appliquerTheme(theme);
-    try {
-      localStorage.setItem(CLE_THEME, theme);
-    } catch {
-      // Stockage bloqué par le navigateur : le thème vaut pour cette page.
-    }
-  };
-
   return (
     <button
       type="button"
       data-tour="theme"
-      onClick={basculer}
+      onClick={basculerTheme}
       aria-label="Basculer entre le mode clair et le mode sombre"
       title="Mode clair / mode sombre"
       className={`grid size-10 place-items-center rounded-xl border border-bord-champ bg-surface text-texte hover:bg-surface-2 ${className}`}

@@ -74,6 +74,24 @@ La règle est appliquée dans chaque requête SQL de
 MANAGER se voit et voit ses subordonnés directs, COLLABORATEUR ne voit que soi. Toute nouvelle
 lecture ou écriture doit passer par ce fichier.
 
+## Palette de commandes (`Ctrl + K`, `⌘ + K` sur Mac)
+
+Pilule « Rechercher… » de la barre du haut, ou raccourci clavier, depuis toutes les pages : `src/core/navigation/PaletteCommandes.tsx`.
+Les commandes sont dans `commandes.ts` (même dossier), sans lecture en base : les modules viennent de `menu.ts`, filtrés par rôle et service ;
+ajouter la vue interne d'un module dans `VUES`, avec ses mots-clés. Chaque page revérifie les droits.
+Sans saisie, seules les actions rapides et les pages de `PRINCIPALES` (7 au plus par rôle) s'affichent.
+
+À vérifier en local après une modification :
+
+1. `Ctrl + K` ouvre puis referme la palette ; `Échap` la ferme et rend le focus à l'élément précédent.
+2. `↑` / `↓` bouclent et gardent l'élément actif visible ; `Entrée` ouvre la page.
+3. Un clic sur le voile ferme ; un texte sélectionné dans le champ et relâché au-dehors ne ferme pas.
+4. Fenêtre « Nouvelle demande » ou visite guidée ouverte : `Ctrl + K` ne fait rien.
+5. Mobile (375 px) : la pilule devient une icône sans toucher les pastilles ; la palette garde 16 px de marge et tient au-dessus du clavier virtuel ;
+   au doigt, la liste défile sans changer la sélection ni ouvrir de page, et toucher le voile ferme.
+6. `Entrée` gardée enfoncée : la palette se ferme une fois, sans se rouvrir.
+7. Recherches : « p » (Paramétrage et Planning en tête), « abs », « congés », « paie », « export », « 9box », en mode clair et sombre, avec un compte de chaque rôle.
+
 ## Module GTA (absences et congés)
 
 Code : `src/modules/gta/`, route `/gta`. Le module lit les salariés, leur manager et leurs soldes CP et RTT dans la
