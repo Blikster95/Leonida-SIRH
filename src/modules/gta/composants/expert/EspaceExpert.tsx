@@ -4,6 +4,7 @@ import { estMois, moisCourant } from "../../donnees/calendrier";
 import { lireFileAttente, lireServices } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
 import { synchroniserReposSeul } from "../../donnees/repos";
+import { BandeauLoiCcn } from "../ReperesIdcc";
 import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
 import { SyntheseEquipe } from "./SyntheseEquipe";
@@ -63,7 +64,8 @@ export async function EspaceExpert({ params, idManager }: { params: ParamsExpert
       </nav>
 
       {vue === "validation" && (
-        <div data-tour="expert-validation" className="scroll-mt-6">
+        <div data-tour="expert-validation" className="scroll-mt-6 space-y-3">
+          <BandeauLoiCcn court />
           <FileValidation demandes={file} fermetures={fermetures} />
         </div>
       )}

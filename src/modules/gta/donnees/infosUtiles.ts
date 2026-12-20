@@ -1,3 +1,4 @@
+import { NOTE_HYPOTHESES, VIGILANCE_IDCC } from "./idcc1513";
 import type { TypeDemande } from "./types";
 
 /*
@@ -25,7 +26,7 @@ const CET = article("L3151-2", "LEGIARTI000033022629");
 /** Ligne du tableau récapitulatif des absences : le justificatif se lit sur le motif (`justificatifPour`). */
 export type LigneAbsence = { famille: string; motif: string; types: TypeDemande[]; duree: string };
 
-export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret" | "alertes" | "echanges";
+export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret" | "alertes" | "echanges" | "convention";
 
 export type Rubrique = {
   cle: CleRubrique;
@@ -75,9 +76,9 @@ export const RUBRIQUES: Rubrique[] = [
   },
   {
     cle: "repos",
-    titre: "Temps de repos obligatoires",
-    resume: "Repos minimal entre deux journées et repos hebdomadaire.",
-    motsCles: "repos quotidien hebdomadaire dimanche pause amplitude",
+    titre: "Temps de repos et pauses obligatoires",
+    resume: "Repos minimal entre deux journées, repos hebdomadaire et pauses.",
+    motsCles: "repos quotidien hebdomadaire dimanche pause amplitude coupure ininterrompu continu poste équipe production",
     points: [
       {
         libelle: "Repos quotidien",
@@ -90,6 +91,19 @@ export const RUBRIQUES: Rubrique[] = [
         valeur: "35 h consécutives",
         detail: "24 h de repos hebdomadaire + 11 h de repos quotidien, en principe le dimanche.",
         lienLegifrance: recherche("L3132-2"),
+      },
+      {
+        libelle: "Pause minimale",
+        valeur: "20 min dès 6 h",
+        detail: "Au moins 20 minutes consécutives dès que le travail quotidien atteint 6 heures. Un accord collectif peut prévoir davantage.",
+        lienLegifrance: recherche("L3121-16"),
+      },
+      {
+        libelle: "Horaire ininterrompu (travail posté)",
+        detail:
+          "La pause reste due même sans coupure déjeuner. Elle compte comme temps de travail si le salarié reste à la disposition de l'employeur ; " +
+          "sinon, son paiement dépend de la convention ou de l'accord applicable. Les pauses ne changent pas le décompte des absences en jours ouvrés.",
+        lienLegifrance: recherche("L3121-2"),
       },
     ],
   },
@@ -256,13 +270,30 @@ export const RUBRIQUES: Rubrique[] = [
     cle: "arret",
     titre: "Procédure en cas d'arrêt de travail",
     resume: "Les bons réflexes dès le premier jour d'absence.",
-    motsCles: "maladie arrêt médecin avis volet employeur 48 heures cerfa accident",
+    motsCles: "maladie arrêt médecin avis volet employeur 48 heures cerfa accident congés payés acquisition report loi CCN convention",
     points: [
       {
         libelle: "Délai d'envoi",
         valeur: "48 h",
         detail: "Le volet employeur de l'avis d'arrêt de travail doit être déposé sous 48 heures.",
         lienLegifrance: recherche("L1226-1"),
+      },
+      {
+        libelle: "Congés acquis pendant un arrêt maladie",
+        valeur: "2 j ouvrables / mois",
+        detail:
+          "Pour un arrêt non professionnel, dans la limite de 24 jours ouvrables par période de référence. Un accident du travail ou une maladie " +
+          "professionnelle ouvre droit à 2,5 jours ouvrables par mois. La loi s'applique même si une ancienne clause conventionnelle l'exclut ; " +
+          "une clause plus favorable reste applicable.",
+        lienLegifrance: recherche("L3141-5-1"),
+      },
+      {
+        libelle: "Report des congés non pris",
+        valeur: "15 mois",
+        detail:
+          "Les congés qui n'ont pas pu être pris à cause de l'arrêt sont reportés pendant 15 mois. Après la reprise, l'employeur informe le salarié " +
+          "de ses droits. La GTA ne calcule ni ces droits ni ce report : les RH régularisent le solde.",
+        lienLegifrance: recherche("L3141-19-1"),
       },
     ],
     etapes: [
@@ -323,6 +354,33 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Question RH",
         detail:
           "Toute question RH qui ne correspond pas à un changement de statut automatique (dépôt, validation, refus, régularisation) passe par la messagerie interne.",
+      },
+    ],
+  },
+  {
+    cle: "convention",
+    titre: "Convention collective : repères IDCC 1513",
+    resume: "Périmètre à confirmer, code NAF, transport externalisé et hypothèses pour la simulation Paie.",
+    motsCles: "CCN NAF 1089Z brochure 3247 eaux boissons bière agroalimentaire site production transport externalisé rattachement nuit dimanche férié paie",
+    points: [
+      { libelle: "Périmètre", valeur: "Brochure 3247", detail: VIGILANCE_IDCC },
+      {
+        libelle: "Code NAF et convention",
+        valeur: "NAF 1089Z",
+        detail:
+          "Ce code désigne la fabrication d'autres produits alimentaires. Il ne correspond pas aux activités visées par l'IDCC 1513 et n'a " +
+          "qu'une valeur indicative : la convention applicable est à confirmer par les RH.",
+      },
+      {
+        libelle: "Production et transport externalisé",
+        detail:
+          "Les salariés d'un transporteur externe relèvent de la convention de leur propre employeur. Pour un salarié Leonida, le rattachement se " +
+          "vérifie auprès des RH.",
+      },
+      {
+        libelle: "Hypothèses de simulation",
+        valeur: "Volumes seuls",
+        detail: `Heures de nuit (non suivies dans la GTA), dimanche ou férié occasionnel et option repos compensateur. ${NOTE_HYPOTHESES}`,
       },
     ],
   },

@@ -163,6 +163,25 @@ Son manager et les RH / Admin sont notifiés et décident dans Espace Expert > V
 - Si les dates ou les jours fermés ont changé depuis la demande, l'acceptation est bloquée : elle est à refuser, puis à redemander.
 - Calcul : `src/modules/gta/donnees/annulation.ts`.
 
+### Repères IDCC 1513 et hypothèses pour la Paie
+
+L'IDCC 1513 (brochure 3247) vise les eaux embouteillées, les boissons rafraîchissantes sans alcool et la bière, pas tout l'agroalimentaire.
+Son application à Leonida (NAF 1089Z) est à confirmer d'après l'activité principale réelle. **Infos utiles est la source de référence** : périmètre,
+code NAF, production et transport externalisé, pauses et congés pendant un arrêt maladie. L'Espace Utilisateur n'affiche aucun de ces repères,
+pour garder les compteurs et le planning en haut de page.
+
+- **Hypothèses de simulation IDCC 1513** (`src/modules/gta/donnees/idcc1513.ts`) : volumes du mois lus dans les demandes validées, affichés
+  dans Espace Expert > Variables et repris dans le relevé GTA (PDF) et les exports CSV et PDF des variables. Aucun taux conventionnel n'est écrit dans le code.
+  - Dimanche / férié occasionnel : heures sup déclarées sur une seule date, un dimanche ou un férié légal. Une déclaration sur plusieurs
+    jours dont un dimanche ou un férié est comptée à part, « à vérifier ».
+  - Option repos compensateur : jours de repos compensateur et de RCE pris.
+  - Heures de nuit : non suivies dans la GTA ; la colonne du CSV est vide, à saisir en Paie.
+  - CSV : 4 colonnes ajoutées en fin de ligne, les colonnes existantes gardent leur position.
+- **Loi > CCN** : rappel des congés acquis pendant un arrêt maladie (art. L3141-5 et L3141-5-1), complet dans
+  Infos utiles et sur une ligne au-dessus de la file de validation. La GTA ne calcule pas ces droits, les RH
+  régularisent le solde.
+- **Pauses** : rappel dans Infos utiles (20 min dès 6 h, horaire ininterrompu), sans effet sur le décompte en jours ouvrés.
+
 ### Visite guidée et fiches d'utilisation
 
 Le bouton « Visite guidée » de chaque onglet met en surbrillance, étape par étape, les blocs de la page (attributs `data-tour`).

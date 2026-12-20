@@ -4075,3 +4075,111 @@ Git & Push :
 
 **Résumé :** module `src/modules/formation/` (page d'annonce des 3 lots, sans données), route `/formation` et entrée de menu avec le badge « Bientôt ».
 Fiches du SIRH, leur miroir et `CLAUDE.md` mis à jour ; commit et push de `feat/formation-placeholder`.
+
+## 158. 2026-12-20 — Synchronisation de l'environnement local
+
+````text
+Avant de coder, synchronise l'environnement local :
+0. Vérifie `git status`, assure-toi d'être sur `main` avec un dossier propre, exécute `git pull origin main` (et `npm install` uniquement si `package.json` / `package-lock.json` a changé).
+````
+
+**Résumé :** `main` déjà à jour avec `origin/main`, dossier propre, `npm install` inutile.
+Aucun fichier modifié.
+
+## 159. 2026-12-20 — Ajustements IDCC 1513 du module GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, requêtes SQL paramétrées `$1, $2`), applique les ajustements **IDCC 1513 (agroalimentaire)** sur le module **GTA**.
+
+### Périmètre strict
+- **Fichiers/dossiers AUTORISÉS uniquement :** `src/modules/gta/`, `docs/FICHES_UTILISATION_GTA.md`, `README.md`, `HISTORIQUE_PROMPTS.md` (et une nouvelle migration SQL `supabase/migrations/0048_...` uniquement si une colonne/contrainte manquante l'exige).
+- **INTERDICTION ABSOLUE :** ne modifie aucun fichier dans `src/core/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/` ou `src/modules/entretiens/`.
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+### Besoins fonctionnels GTA (IDCC 1513)
+1. **Contexte & périmètre / rattachement (lecture seule des données déjà chargées) :**
+   - Affiche un tag/rappel discret de périmètre (site de production vs transport externalisé / rattachement) dans l'en-tête de l'Espace Utilisateur et de l'Espace Expert, avec la vigilance documentaire : l'IDCC 1513 vise officiellement les eaux embouteillées, boissons sans alcool et bière (brochure 3247), pas une convention générique de tout l'agroalimentaire.
+2. **Cycles, pauses & compteurs exportables vers la simulation Paie :**
+   - Dans l'Espace Utilisateur et l'Espace Expert (`Variables.tsx` / exports CSV & PDF), conserve les compteurs existants (CP, RTT/JDR, Récupération, CET) et isole un encart/bandeau **« Hypothèses de simulation IDCC 1513 »** (heures de nuit, dimanche/férié occasionnel, option repos compensateur) sans figer de taux conventionnels en dur dans le calcul métier.
+   - Rappelle les pauses/coupures en horaire ininterrompu dans `InfosUtiles.tsx` sans casser les règles de calcul des jours ouvrés.
+3. **Conformité absences / maladie :**
+   - Ajoute un bandeau discret **« Loi > CCN »** sur les règles d'acquisition de congés pendant arrêt maladie (rappel de l'articulation légale au-delà d'anciennes clauses conventionnelles) dans `InfosUtiles.tsx` et dans le contexte absences de l'Espace Utilisateur / Expert.
+
+### Documentation & vérifications
+- Mets à jour `src/modules/gta/donnees/fichesUtilisation.ts` et régénère `docs/FICHES_UTILISATION_GTA.md` (conformément à `CLAUDE.md`).
+- Mets à jour `README.md` et ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends-moi un résumé concis sans commiter ni pousser.
+````
+
+**Résumé :** GTA : rappel de périmètre, encart « Hypothèses de simulation IDCC 1513 » (écrans, relevé PDF, exports CSV et PDF), bandeau « Loi > CCN », pauses et repères IDCC 1513 dans Infos utiles.
+Fiches d'utilisation, leur miroir et `README.md` mis à jour ; aucune migration, aucun compteur ni calcul de jours ouvrés modifié.
+
+## 160. 2026-12-20 — Vérification locale du module GTA
+
+````text
+Ouvre l'environnement local (ou donne-moi la commande exacte pour lancer `npm run dev` sur `http://localhost:3000`) afin que je vérifie le module GTA :
+1. En-têtes Espace Utilisateur et Espace Expert (`IDCC 1513 · à confirmer`, rattachement, vigilance brochure 3247) en modes clair et sombre.
+2. Bandeau `Loi > CCN` et rubriques pauses / horaire ininterrompu / maladie dans `Infos utiles`.
+3. Encart « Hypothèses de simulation IDCC 1513 » et téléchargement d'un export CSV + d'un export PDF (relevé salarié et variables).
+
+Ne fais ni `git commit` ni `git push` tant que je n'ai pas validé le rendu.
+````
+
+**Résumé :** serveur de développement lancé sur `http://localhost:3000` pour la vérification du rendu.
+Aucun fichier modifié.
+
+## 161. 2026-12-20 — Allègement de l'UX du module GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (#0C1127, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt, revois l'UX du module GTA pour prioriser la lisibilité et l'accès immédiat au Planning.
+
+### Périmètre strict
+- Fichiers/dossiers AUTORISÉS uniquement : `src/modules/gta/`, `docs/FICHES_UTILISATION_GTA.md`, `README.md`, `HISTORIQUE_PROMPTS.md`.
+- INTERDICTION ABSOLUE : ne modifie aucun fichier dans `src/core/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/` ou `src/modules/entretiens/`.
+- Règle d'or : ne fais aucun `git commit`, aucun `git push`, ne crée pas de migration SQL et ne lance pas de navigateur automatique.
+
+### Objectifs UX & allègement IDCC 1513
+1. Espace Utilisateur (`/gta`) — strict minimum (voire rien) :
+   - Retire de l'en-tête et du flux principal de l'Espace Utilisateur la phrase de vigilance brochure 3247 / NAF 1089Z, les pills de rattachement/périmètre superflues et le bandeau « Loi > CCN » au-dessus de « Mes demandes ».
+   - Garde uniquement, si nécessaire, un micro-badge ultra-discret (ou supprime-le complètement si cela n'apporte rien au quotidien) afin que « Mes compteurs », le bouton « Télécharger mon relevé GTA (PDF) » et le « Planning » soient immédiatement lisibles au-dessus de la ligne de flottaison.
+   - Retire l'encart déplié « Hypothèses de simulation IDCC 1513 » du flux principal de l'Espace Utilisateur (déplace-le dans un accordéon fermé par défaut ou conserve-le uniquement dans l'export PDF / Variables).
+
+2. Espace Expert (`/gta?onglet=expert`) — sobre et actionnable :
+   - Allège l'en-tête (pas de pavé explicatif long ; garde au plus un rappel compact du périmètre si utile) et conserve un bandeau « Loi > CCN » court sur une ligne uniquement au-dessus de la file de validation si cela ne surcharge pas l'écran.
+   - Garde l'encart « Hypothèses de simulation IDCC 1513 » dans la vue `Variables` et dans les exports CSV/PDF (+4 colonnes en fin de ligne CSV inchangées, relevé PDF salarié inchangé).
+
+3. `Infos utiles` (`/gta?onglet=infos`) — source de référence complète :
+   - Centralise ici les repères IDCC 1513 (brochure 3247, vigilance NAF 1089Z, distinction production / transport externalisé), les pauses / horaire ininterrompu, l'acquisition de congés en arrêt maladie et le bandeau « Loi > CCN ».
+
+### Documentation & vérifications
+- Mets à jour `src/modules/gta/donnees/fichesUtilisation.ts` et régénère `docs/FICHES_UTILISATION_GTA.md` (conformément à `CLAUDE.md`).
+- Mets à jour `README.md` et ajoute une entrée dans `HISTORIQUE_PROMPTS.md`.
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends-moi un résumé concis sans commiter ni pousser.
+````
+
+**Résumé :** GTA : repères IDCC 1513 retirés de l'Espace Utilisateur et de l'en-tête de l'Espace Expert, bandeau « Loi > CCN » sur une ligne au-dessus de la file de validation, repères centralisés dans Infos utiles (dont NAF 1089Z).
+Encart des hypothèses limité à « Variables », exports et relevé PDF inchangés ; fiches, miroir et `README.md` mis à jour.
+
+## 162. 2026-12-20 — Visite guidée et écran de chargement de la GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et le périmètre GTA uniquement (`src/modules/gta/`), corrige les problèmes constatés en recette vidéo (sans faire de `git commit`, de `git push` ni de migration SQL) :
+
+### 1. Visite guidée GTA (positionnement & scroll)
+- Vérifie le composant de visite guidée et les ancres/sélecteurs `data-tour` utilisés sur `EspaceUtilisateur.tsx` et `EspaceExpert.tsx`.
+- Corrige l'étape « Votre planning cliquable » (notamment visible sur le profil Collaborateur, étape 5/7) : l'infobulle et le surlignage se placent au mauvais endroit quand la page change de section.
+- Assure-toi que chaque changement d'étape :
+  1. Fait défiler la cible (`scrollIntoView({ behavior: 'smooth', block: 'center' })` ou recalcul immédiat après scroll) avant de positionner le spotlight et l'infobulle.
+  2. Recalcule la position au `scroll` / `resize` et si la hauteur du bloc change, afin que la bulle reste toujours collée à la bonne zone sur petit et grand écran.
+  3. Garde le parcours cohérent pour les deux profils (Collaborateur : 7 étapes ; Manager / RH : 11 étapes avec l'étape hypothèses IDCC 1513 dans Variables).
+
+### 2. Écran de chargement GTA
+- Améliore le fallback/skeleton de `/gta` (transition entre onglets ou ouverture en mode Proxy) pour éviter le flash de grands blocs vides.
+
+### Vérifications
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Rends-moi un résumé concis des correctifs appliqués sans commiter ni pousser.
+````
+
+**Résumé :** `VisiteGuidee.tsx` : défilement et position recalculés à chaque étape et à chaque changement de taille, surbrillance limitée à la zone visible pour un bloc plus haut que l'écran.
+Nouveau squelette GTA (`composants/Chargement.tsx`), utilisé entre les onglets et par `src/app/(app)/gta/loading.tsx` (réexport).

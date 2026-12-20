@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ChargementContenu } from "@/core/navigation/Chargement";
+import { ChargementOnglet } from "../composants/Chargement";
 import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpert";
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
 import { InfosUtiles } from "../composants/InfosUtiles";
@@ -58,7 +58,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
       <Onglets actif={onglet} visibles={autorises} />
       <div className="pt-6">
         {/* Clé : changer d'onglet affiche le squelette ; changer de mois ou de rubrique garde l'écran en place. */}
-        <Suspense key={onglet} fallback={<ChargementContenu />}>
+        <Suspense key={onglet} fallback={<ChargementOnglet onglet={onglet} />}>
           {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
           {onglet === "expert" && <EspaceExpert params={params} idManager={acces.idManager} />}
           {onglet === "infos" && <InfosUtiles horaire={rappelHoraire(horaire)} />}
