@@ -4225,3 +4225,157 @@ Fiches d'utilisation, miroir et `README.md` mis à jour (note sur la convention 
 
 **Résumé :** lot Entretiens isolé sur `feat/entretiens-finition` (les entrées 158 à 162 sont sur la branche GTA).
 `src/modules/entretiens/composants/VisiteGuidee.tsx` : placement repris de la GTA.
+
+## 166. 2026-12-20 — Push des branches GTA et Entretiens
+
+````text
+Pousse les deux branches locales déjà commitées sur le dépôt distant, sans modifier le code et sans toucher à `main` :
+1. `git push -u origin feat/gta-idcc1513-visite-guidee` (commit `5c51b22`)
+2. `git push -u origin feat/entretiens-finition` (commit `49c14d3`)
+
+Vérifie ensuite `git status` et confirme-moi les deux branches poussées ainsi que les liens de création de PR si GitHub les affiche.
+````
+
+**Résumé :** demande de push des branches `feat/gta-idcc1513-visite-guidee` (5c51b22) et `feat/entretiens-finition` (49c14d3).
+Aucun fichier modifié. Entrée ajoutée après coup, comme les trois suivantes.
+
+## 167. 2026-12-20 — Demande de PR et de fusion avec gh
+
+````text
+Si `gh` (GitHub CLI) est disponible et authentifié, crée puis fusionne les deux PRs dans l'ordre :
+1. `feat/gta-idcc1513-visite-guidee` (commit `5c51b22`) -> `main`
+2. `feat/entretiens-finition` (commit `49c14d3`) -> `main`
+Lors du conflit prévu dans `HISTORIQUE_PROMPTS.md`, garde les deux blocs consécutifs (entrées 158 à 162, puis 163 à 165).
+
+Si `gh` n'est pas disponible, ne force rien : dis-moi simplement de les fusionner sur GitHub, puis resynchronise `main` en local (`git checkout main && git pull origin main`).
+````
+
+**Résumé :** fusion faite finalement en local avec git (entrée suivante).
+Aucun fichier modifié.
+
+## 168. 2026-12-20 — Fusion locale des deux branches dans main et push
+
+````text
+Fais les deux fusions directement en local avec git (sans utiliser gh) et pousse `main` :
+
+1. Passe sur `main` et récupère l'état distant :
+   `git checkout main && git pull origin main`
+2. Fusionne d'abord la branche GTA dans `main` :
+   `git merge --no-ff feat/gta-idcc1513-visite-guidee`
+3. Fusionne ensuite la branche Entretiens dans `main` :
+   `git merge --no-ff feat/entretiens-finition`
+4. Résous le conflit attendu dans `HISTORIQUE_PROMPTS.md` en gardant les deux blocs consécutifs dans l'ordre : entrées 158 à 162, puis entrées 163 à 165 (sans aucune ligne <<<<<<<, ======= ni >>>>>>>).
+5. Termine le commit de merge.
+6. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build` pour vérifier que tout passe après fusion.
+7. Si tout est vert, pousse `main` sur GitHub (`git push origin main`).
+
+Confirme-moi le résultat de chaque étape et l'état de `git status`.
+````
+
+**Résumé :** `main` réunit les lots GTA (2aec2d8) et Entretiens (9316684) ; `origin/main` est au même commit.
+`HISTORIQUE_PROMPTS.md` : entrées 158 à 162, puis 163 à 165.
+
+## 169. 2026-12-20 — Suppression des branches fusionnées
+
+````text
+git branch -d feat/gta-idcc1513-visite-guidee feat/entretiens-finition
+git push origin --delete feat/gta-idcc1513-visite-guidee feat/entretiens-finition
+````
+
+**Résumé :** nettoyage des deux branches fusionnées, en local et sur GitHub.
+Aucun fichier modifié.
+
+## 170. 2026-12-20 — Palette de commandes globale (Ctrl + K)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (#0C1127, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt, implémente une palette de commandes globale (`Ctrl + K` / `⌘ + K`) sur une nouvelle branche dédiée `feat/palette-commandes` créée depuis `main` (9316684).
+
+### Périmètre & garde-fous
+- Crée d'abord la branche : `git checkout -b feat/palette-commandes`.
+- Ajoute un composant client isolé (ex. dans `src/core/ui/` ou `src/components/`, selon la structure existante du dépôt) et monte-le proprement dans le layout applicatif `(app)`.
+- INTERDICTION ABSOLUE : ne modifie pas la logique métier de `src/modules/gta/`, `src/modules/entretiens/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/` ou `src/modules/parametrage/`.
+- Aucune migration SQL, aucun `git commit`, aucun `git push`, aucun navigateur automatique.
+
+### Fonctionnalités attendues
+1. **Ouverture / fermeture & UX** :
+   - Raccourci clavier global `Ctrl + K` (Windows/Linux) et `⌘ + K` (Mac), plus fermeture par `Échap` ou clic extérieur.
+   - Navigation au clavier complète (`↑`, `↓`, `Entrée`), surbrillance claire de l'élément actif, compatibilité mode clair/sombre et responsive.
+   - Bouton discret d'accès (ex. petite pilule « Rechercher… Ctrl+K ») dans la barre du haut si elle existe et ne casse pas l'alignement.
+
+2. **Commandes groupées (sans appels BDD lourds)** :
+   - **Navigation** : liens directs vers les modules et vues clés (Vue globale, GTA — Espace Utilisateur / Expert / Infos utiles / Variables, Entretiens & Performance — Mes entretiens / Mon équipe / Campagnes / 9-Box, Paramétrage — Entreprise, etc.) filtrés selon le rôle de l'utilisateur courant si l'info est déjà disponible dans le layout.
+   - **Actions rapides** : basculer le thème clair/sombre, lancer la visite guidée si présente, ou accéder aux pages existantes (`Nouvelle demande` GTA via l'URL/onglet déjà prévu).
+   - **Recherche floue côté client** : filtre instantané sur les libellés et mots-clés (ex. taper « 9box », « export », « idcc », « congés »).
+
+3. **Respect de l'existant** :
+   - Ne duplique pas de système de raccourcis existant (vérifie d'abord si un listener global `keydown` existe déjà).
+   - Mets à jour `HISTORIQUE_PROMPTS.md` (en ajoutant aussi les entrées de push/fusion précédentes si nécessaire, sans supprimer l'existant).
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Rends-moi un résumé concis des fichiers créés/modifiés et confirme que rien n'est commité ni poussé.
+````
+
+**Résumé :** nouvelle palette (`src/core/navigation/PaletteCommandes.tsx`, `commandes.ts`), ouverte par `Ctrl + K` / `⌘ + K` ou la pilule de la barre du haut : pages par rôle, actions rapides, recherche floue.
+`theme.ts` et `BoutonTheme.tsx` partagent la bascule du thème ; fiche « Barre supérieure », son miroir, la visite de l'accueil et `README.md` mis à jour. Aucun module modifié.
+
+## 171. 2026-12-20 — Affinage de la palette de commandes
+
+````text
+En restant strictement sur `feat/palette-commandes` et sans toucher à `src/modules/`, affine l'UX de `PaletteCommandes.tsx` et `commandes.ts` suite au test vidéo :
+
+1. Recherche & classement :
+   - Enrichis les synonymes/mots-clés (ex. `abs` / `absence` / `congé` -> GTA & Nouvelle demande, `paie` / `export` / `variables` -> Variables & soldes).
+   - Priorise les correspondances exactes/préfixes avant les correspondances partielles et déduplique ou regroupe les sous-entrées trop proches.
+
+2. Densité à l'ouverture :
+   - Limite la vue sans filtre aux actions rapides clés et aux pages principales (avec un plafond visible raisonnable pour éviter un long scroll initial).
+
+3. Clavier & transitions :
+   - Garde `↑` / `↓` / `Entrée` / `Échap` réactifs, conserve le verrou si une modale est déjà ouverte, et vérifie la fermeture au clic extérieur.
+   - Ajoute un court rappel de test à vérifier en local (dont le repli mobile et le clic extérieur).
+
+Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`, sans commit ni push.
+````
+
+**Résumé :** `commandes.ts` : synonymes, pluriels, classement en 7 rangs, entrées voisines regroupées, pages principales par rôle ; `PaletteCommandes.tsx` : ouverture allégée, fondu, liste adaptée au mobile.
+Fiche « Barre supérieure », son miroir et `README.md` (liste de vérification locale) mis à jour.
+
+## 172. 2026-12-20 — Finitions de la palette de commandes
+
+````text
+En restant strictement sur `feat/palette-commandes` et sans toucher à `src/modules/`, peaufine `PaletteCommandes.tsx` et `commandes.ts` (sans commit ni push) :
+
+1. Pertinence sur les préfixes très courts (1 lettre) :
+   - Lorsqu'un seul caractère est saisi (ex. `p`), priorise strictement les titres de modules et pages principales commençant par cette lettre (ex. `Paramétrage`, `Planning`) avant les entrées secondaires ou mots-clés internes (comme `Date limite`, `Boîte de réception`, `Mes tickets`).
+
+2. Transitions de navigation :
+   - Ferme la palette immédiatement au déclenchement d'une navigation (sans bloquer l'affichage) et évite tout saccade ou flash pendant le changement de vue.
+
+3. Responsive & mobile (375 px) :
+   - Vérifie que la pilule de recherche se réduit bien en simple icône loupe dans la barre du haut sans chevaucher les pastilles d'alertes.
+   - Vérifie que la modale s'adapte proprement à un écran de 375 px (marges latérales, hauteur max compatible avec le clavier virtuel, zone de clic confortable sur les résultats, fermeture propre en touchant le voile extérieur, et défilement tactile fluide sans changer la sélection).
+
+4. Vérifications :
+   - Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+   - Rends-moi un résumé concis des ajustements effectués.
+````
+
+**Résumé :** `commandes.ts` : classement propre à une seule lettre, entrées au nom des modules ; `PaletteCommandes.tsx` : préchargement de la page choisie, Entrée maintenue neutralisée, hauteur calée sur le clavier virtuel, lignes de 48 px sur mobile.
+Fiche « Barre supérieure », son miroir et `README.md` mis à jour.
+
+## 173. 2026-12-20 — Commit, fusion et push de la palette de commandes
+
+````text
+Finalise et pousse le lot palette de commandes (`feat/palette-commandes`) en local avec git (sans utiliser `gh`) :
+
+1. Vérifie `git status` sur `feat/palette-commandes` et fais un commit local propre avec les modifications en cours (dont `HISTORIQUE_PROMPTS.md` / `README.md` si non encore inclus).
+2. Passe sur `main`, récupère l'état distant (`git pull --rebase origin main`), puis fusionne `feat/palette-commandes` dans `main` (`git merge --no-ff feat/palette-commandes`).
+3. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+4. Si tout est vert, pousse `main` (`git push origin main`), puis supprime `feat/palette-commandes` en local et sur `origin` une fois la fusion confirmée.
+
+Rends-moi un résumé concis avec le SHA final et l'état de `git status`.
+````
+
+**Résumé :** commit du lot sur `feat/palette-commandes`, puis fusion dans `main`, vérifications et push demandés dans la foulée.
+Aucun autre fichier modifié.

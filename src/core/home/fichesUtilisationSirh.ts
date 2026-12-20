@@ -98,11 +98,12 @@ const FICHES_SOCLE: FicheSirh[] = [
   {
     id: "barre-superieure",
     type: "SOCLE",
-    titre: "Barre supérieure : alertes, messagerie et thème",
+    titre: "Barre supérieure : recherche, alertes, messagerie et thème",
     route: null,
     rolesAutorises: TOUS,
-    objectif: "Voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.",
+    objectif: "Ouvrir une page en quelques lettres et voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.",
     rubriques: [
+      { nom: "Rechercher", description: "Ouvre la palette de commandes, aussi avec Ctrl + K (⌘ + K sur Mac) : pages autorisées et actions rapides.", rolesAutorises: TOUS },
       { nom: "Pastille rouge", description: "Urgence, refus ou arrêt de travail.", rolesAutorises: TOUS },
       { nom: "Pastille orange", description: "Action requise ou demande en attente.", rolesAutorises: TOUS },
       { nom: "Pastille verte", description: "Validation ou simple information.", rolesAutorises: TOUS },
@@ -110,6 +111,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       { nom: "Bouton soleil / lune", description: "Bascule entre le mode clair et le mode sombre.", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [
+      "Appuyer sur Ctrl + K, taper un mot (« congés », « 9box », « export »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.",
       "Cliquer sur une pastille pour lister ses notifications non lues.",
       "Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.",
       "Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».",
@@ -119,9 +121,17 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Le chiffre d'une pastille compte les notifications non lues de cette couleur.",
       "Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.",
       "Le mode clair ou sombre est mémorisé dans le navigateur.",
+      "À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.",
+      "La palette de commandes ne propose que les espaces ouverts au profil ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.",
+      "« Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.",
     ],
-    motsCles: ["alertes", "notifications", "pastilles", "rouge", "orange", "vert", "boîte mail", "point rouge", "mode sombre", "mode clair", "thème"],
+    motsCles: ["recherche", "palette de commandes", "Ctrl + K", "raccourci clavier", "alertes", "notifications", "pastilles", "rouge", "orange", "vert", "boîte mail", "point rouge", "mode sombre", "mode clair", "thème"],
     visite: [
+      {
+        cible: "recherche",
+        titre: "Rechercher une page ou une action",
+        texte: "Cliquez ici ou appuyez sur Ctrl + K (⌘ + K sur Mac), puis tapez un mot : « congés », « ticket », « thème ». Les flèches choisissent, Entrée ouvre, Échap ferme.",
+      },
       {
         cible: "alertes-messagerie",
         titre: "Vos alertes et votre messagerie",

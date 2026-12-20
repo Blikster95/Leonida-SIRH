@@ -38,18 +38,19 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 **Mots-clés :** SIRH, Leonida, accueil, espaces, modules, rôles, droits, base salariés, visite guidée
 
-## Barre supérieure : alertes, messagerie et thème
+## Barre supérieure : recherche, alertes, messagerie et thème
 
 - **Identifiant :** `barre-superieure`
 - **Adresse :** présent sur toutes les pages
 - **Accès :** Collaborateur, Manager, RH / Admin
 
-**Objectif :** Voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.
+**Objectif :** Ouvrir une page en quelques lettres et voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
+| Rechercher | Ouvre la palette de commandes, aussi avec Ctrl + K (⌘ + K sur Mac) : pages autorisées et actions rapides. | Collaborateur, Manager, RH / Admin |
 | Pastille rouge | Urgence, refus ou arrêt de travail. | Collaborateur, Manager, RH / Admin |
 | Pastille orange | Action requise ou demande en attente. | Collaborateur, Manager, RH / Admin |
 | Pastille verte | Validation ou simple information. | Collaborateur, Manager, RH / Admin |
@@ -58,6 +59,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 ### Actions principales
 
+- Appuyer sur Ctrl + K, taper un mot (« congés », « 9box », « export »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.
 - Cliquer sur une pastille pour lister ses notifications non lues.
 - Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.
 - Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».
@@ -68,13 +70,17 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Le chiffre d'une pastille compte les notifications non lues de cette couleur.
 - Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.
 - Le mode clair ou sombre est mémorisé dans le navigateur.
+- À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.
+- La palette de commandes ne propose que les espaces ouverts au profil ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.
+- « Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.
 
 ### Visite guidée
 
-1. **Vos alertes et votre messagerie** : Rouge : urgence, refus ou arrêt de travail. Orange : action requise ou en attente. Vert : validation ou information. Cliquez sur une pastille pour voir ses notifications. Un point rouge sur la boîte mail signale un mail non lu.
-2. **Mode clair ou sombre** : Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.
+1. **Rechercher une page ou une action** : Cliquez ici ou appuyez sur Ctrl + K (⌘ + K sur Mac), puis tapez un mot : « congés », « ticket », « thème ». Les flèches choisissent, Entrée ouvre, Échap ferme.
+2. **Vos alertes et votre messagerie** : Rouge : urgence, refus ou arrêt de travail. Orange : action requise ou en attente. Vert : validation ou information. Cliquez sur une pastille pour voir ses notifications. Un point rouge sur la boîte mail signale un mail non lu.
+3. **Mode clair ou sombre** : Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.
 
-**Mots-clés :** alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, mode sombre, mode clair, thème
+**Mots-clés :** recherche, palette de commandes, Ctrl + K, raccourci clavier, alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, mode sombre, mode clair, thème
 
 ## Menu latéral
 
