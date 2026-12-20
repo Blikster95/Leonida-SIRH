@@ -266,6 +266,15 @@ export type ParametresFormation = {
   retentionHistoriqueMois: number;
   pjTailleMaxKo: number;
   pjFormats: FormatFichier[];
+  // Lots 2 et 3
+  budgetDefaut: number;
+  budgetSeuilAlerte: number;
+  budgetReportSolde: boolean;
+  budgetServicesLecture: string[];
+  rappelDebutJours: number;
+  seuilEffectifMin: number;
+  seuilDependance: number;
+  seuilVigilance: number;
 };
 
 /** Repères de l'échelle de compétences sur 10 (précisions métier). */

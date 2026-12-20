@@ -5,11 +5,11 @@ import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { idPositif } from "@/core/outils";
 import { lireFiche, STATUTS_RESERVANT } from "./catalogue";
-import { lireAcces, lireValideursRh } from "./droits";
+import { lireAcces, lireValideurManager, lireValideursRh } from "./droits";
 import { tracer } from "./historique";
 import { notifier } from "./notifications";
 import { lireProposition } from "./propositions";
-import { echec, RefusMetier, texte, transaction } from "./transaction";
+import { echec, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import type { EtatAction } from "./types";
 
 /*
@@ -34,6 +34,9 @@ export async function demanderInscription(_p: EtatAction, f: FormData): Promise<
     if (s.etat !== "OUVERTE" || s.inscriptionsCloses) return echec("Cette session n’accepte plus de demande (complète, terminée, annulée ou inscriptions closes).");
   }
 
+  // Lot 2 : la demande devient un besoin (source « Demande d’inscription ») validé par le manager direct puis les RH.
+  const valideur = await lireValideurManager(a.utilisateur.id);
+  let idBesoin = 0;
   const r = await transaction(async (c) => {
     // Verrou sur la session : deux demandes simultanées ne dépassent pas le nombre de places.
     if (idSession) {
@@ -56,19 +59,28 @@ export async function demanderInscription(_p: EtatAction, f: FormData): Promise<
       [a.utilisateur.id, idFormation, idSession, commentaire],
     );
     await tracer({ objet: "INSCRIPTION", idObjet: rows[0].id, action: "INSCRIPTION_DEMANDE", auteur: a.utilisateur.id, nouvelle: fiche.intitule, commentaire }, c);
+    const reference = await prochaineReference(c, "BES", "formation_besoins");
+    const { rows: besoin } = await c.query<{ id: number }>(
+      `insert into public.formation_besoins (reference, source, statut, id_demandeur, id_formation, id_session, motif, justification, id_valideur_manager, soumis_le)
+       values ($1, 'INSCRIPTION', 'SOUMIS', $2, $3, $4, 'MONTEE_COMPETENCE', $5, $6, now()) returning id::int as id`,
+      [reference, a.utilisateur.id, idFormation, idSession, commentaire ?? "Demande d’inscription depuis le catalogue", valideur],
+    );
+    await c.query("insert into public.formation_besoins_beneficiaires values ($1, $2)", [besoin[0].id, a.utilisateur.id]);
+    await c.query("update public.formation_demandes_inscription set id_besoin = $2 where id = $1", [rows[0].id, besoin[0].id]);
+    await tracer({ objet: "BESOIN", idObjet: besoin[0].id, action: "BESOIN_SOUMISSION", auteur: a.utilisateur.id, nouvelle: "SOUMIS", commentaire: fiche.intitule }, c);
+    idBesoin = besoin[0].id;
     return { ok: true as const, message: "Demande transmise. Votre manager et l’équipe formation la traiteront (suivi dans « Mes demandes »)." };
   });
 
   if (r.ok) {
     // Le manager direct est informé (périmètre N-1) ; à défaut (directeur général), l'équipe formation.
-    const { rows } = await db().query<{ id: number | null }>("select id_manager as id from public.collaborateurs where id_collaborateur = $1", [a.utilisateur.id]);
-    const destinataires = rows[0]?.id ? [rows[0].id] : (await lireValideursRh()).map((v) => v.id);
+    const destinataires = valideur ? [valideur] : (await lireValideursRh()).map((v) => v.id);
     await notifier(
       destinataires,
       "VERT",
       `Demande de formation : ${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)}`,
-      rows[0]?.id ? "/formation?onglet=equipe" : "/formation?onglet=gestion&vue=demandes",
-      `${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)} demande à suivre « ${fiche.intitule} ».${commentaire ? `\n\nCommentaire : ${commentaire}` : ""}\n\nCette demande sera traitée dans le suivi des besoins de formation (Lot 2).`,
+      `/formation?onglet=besoins&besoin=${idBesoin}`,
+      `${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)} demande à suivre « ${fiche.intitule} ».${commentaire ? `\n\nCommentaire : ${commentaire}` : ""}\n\nElle est à valider dans « Besoins » (manager puis RH).`,
     );
   }
   revalidatePath(CHEMIN);
@@ -81,10 +93,13 @@ export async function annulerDemande(_p: EtatAction, f: FormData): Promise<EtatA
   const id = idPositif(texte(f, "demande"));
   if (!id) return echec("Demande invalide.");
   const r = await transaction(async (c) => {
-    const { rowCount } = await c.query(
-      "update public.formation_demandes_inscription set statut = 'ANNULEE', updated_at = now() where id = $1 and id_collaborateur = $2 and statut = 'TRANSMISE'",
+    const { rows: maj } = await c.query<{ besoin: number | null }>(
+      "update public.formation_demandes_inscription set statut = 'ANNULEE', updated_at = now() where id = $1 and id_collaborateur = $2 and statut = 'TRANSMISE' returning id_besoin::int as besoin",
       [id, a.utilisateur.id],
     );
+    const rowCount = maj.length;
+    if (maj[0]?.besoin)
+      await c.query("update public.formation_besoins set statut = 'ANNULE', updated_at = now() where id = $1 and statut in ('SOUMIS', 'A_COMPLETER')", [maj[0].besoin]);
     if (!rowCount) throw new RefusMetier("Cette demande ne peut plus être annulée.");
     await tracer({ objet: "INSCRIPTION", idObjet: id, action: "INSCRIPTION_ANNULATION", auteur: a.utilisateur.id, ancienne: "TRANSMISE", nouvelle: "ANNULEE" }, c);
     return { ok: true as const, message: "Demande annulée." };

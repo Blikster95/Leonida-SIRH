@@ -38,7 +38,7 @@ import {
 import { PASTILLE } from "./styles";
 
 /** Pastille icône + libellé : le statut ne repose jamais sur la couleur seule (RGAA 3.1). */
-function Pastille({ icone: Icone, libelle, ton = "neutre", titre }: { icone: LucideIcon; libelle: string; ton?: "neutre" | "ok" | "attente" | "ko"; titre?: string }) {
+export function Pastille({ icone: Icone, libelle, ton = "neutre", titre }: { icone: LucideIcon; libelle: string; ton?: "neutre" | "ok" | "attente" | "ko"; titre?: string }) {
   const couleur = { neutre: "text-texte-2", ok: "text-accent", attente: "text-alerte", ko: "text-erreur" }[ton];
   return (
     <span className={PASTILLE} title={titre}>

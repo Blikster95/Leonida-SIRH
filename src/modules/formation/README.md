@@ -1,7 +1,8 @@
-# Module Formation – Lot 1 : Catalogue Formation
+# Module Formation – Lots 1, 2 et 3
 
-Références : `EB_Lot1_Catalogue_Formation.docx` (F1-01 à F1-15, F1-20 à F1-32, RG-01 à RG-08) et `EB_Module_Formation.docx`.
-Migration : `supabase/migrations/0037_formation_catalogue.sql` (rejouable).
+Références : `EB_Lot1_Catalogue_Formation.docx` (F1-01 à F1-32), `EB_Lot2_Besoins_Suivi_Formation.docx` (F2-01 à F2-32),
+`EB_Lot3_Referentiel_Competences.docx` (F3-01 à F3-50) et `EB_Module_Formation.docx`.
+Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formation_besoins_competences.sql` (Lots 2 et 3).
 
 ## Écrans (une seule route `/formation`, sous-onglets en paramètres)
 
@@ -12,6 +13,10 @@ Migration : `supabase/migrations/0037_formation_catalogue.sql` (rejouable).
 | Propositions e-learning (proposer, mes propositions, à valider) | `?onglet=propositions[&proposition=ID][&nouvelle=1]` | tous (bouton « Proposer » réservé aux experts) |
 | Mon équipe (demandes des N-1) | `?onglet=equipe` | managers (profil `MANAGER` ou au moins un N-1 présent) |
 | Gestion (formations, demandes transmises, suivi des propositions, listes, export) | `?onglet=gestion[&vue=…][&formation=ID]` | équipe formation (`formation_equipe`) |
+| Besoins (mes besoins, mon équipe, à valider, tous, nouveau ; fiche `&besoin=ID`) | `?onglet=besoins[&vue=…]` | tous ; déclaration réservée aux managers et à l’équipe formation |
+| Suivi (Mes formations sans coût, Mon équipe avec coûts, Pilotage) | `?onglet=suivi[&vue=mes\|equipe\|pilotage]` | tous ; pilotage = équipe formation |
+| Budget (jauges par équipe, consolidation, enveloppes, exports) | `?onglet=budget[&annee=AAAA]` | managers (leurs équipes), équipe formation et services lecteurs (`COMPTA`) |
+| Compétences (mes compétences, tableau, cartographie, radar, analyses, validations, référentiel) | `?onglet=competences[&vue=…]` | tous (« Mes compétences ») ; managers : leurs N-1 ; RH : toute l’entreprise |
 
 ## Droits (recalculés côté serveur à chaque lecture et action : `donnees/droits.ts`)
 
@@ -38,14 +43,65 @@ Migration : `supabase/migrations/0037_formation_catalogue.sql` (rejouable).
 | `retention_historique_mois` | 60 | conservation de l’historique (DPO, non encore purgé automatiquement) |
 | `pj_taille_max_ko`, `pj_formats` | 900, PDF/DOCX/PPTX/XLSX/PNG/JPG | supports (format vérifié sur le contenu réel) |
 
-## Fondations des lots suivants
+## Lot 2 : besoins, suivi et budget
 
-- **Lot 2** : `formation_demandes_inscription` (statut `TRANSMISE`) reçoit les demandes ; le traitement (validation,
-  budget par équipe, convocation) reste à construire. Les statuts `VALIDEE_MANAGER`, `ACCEPTEE`, `REFUSEE` sont prévus.
-- **Lot 3** : `formation_competences` (famille des 63 compétences de `collaborateurs.competences_cles`) et
-  `formation_niveaux` (niveau 1 à 10, validé ou non, source). Les niveaux actuels sont des données de démonstration.
+- **Besoins** (`formation_besoins`, `formation_besoins_beneficiaires`, référence `BES-AAAA-NNN`) : sources `MANAGER`,
+  `RH`, `INSCRIPTION` (« Demander à m’inscrire » du catalogue crée le besoin et le relie par `id_besoin`).
+  Double validation manager puis RH. Le manager qui déclare pour son équipe vaut première validation ; pour lui-même,
+  son N+1 valide ; le directeur général passe directement aux RH. Refus et complément : commentaire obligatoire.
+  Coût par participant obligatoire à l’étape RH ; case « hors enveloppe » pour une urgence financée autrement.
+  Alertes de cohérence (formation déjà suivie ou planifiée, budget de l’équipe) affichées sans bloquer.
+- **Réalisations** (`formation_realisations`) : une ligne par participant. États datés `A_PLANIFIER`, `PLANIFIE`,
+  `EN_COURS`, `TERMINE`, `ANNULE`, `REPORTE` (motif obligatoire pour les deux derniers). Regroupement de plusieurs lignes
+  sur une session ; session complète → liste d’attente visible de l’équipe formation seulement ; une annulation
+  promeut automatiquement le premier en attente. Fin : présence et coût réel.
+- **Automatismes** (`donnees/automatismes.ts`, lancés au chargement de `/formation`, sans planificateur externe) :
+  module e-learning interne planifié → en cours à la date, rappel de début au salarié, relance de clôture à l’équipe formation.
+- **Budget** (`formation_budgets`) : enveloppe par équipe et par année (défaut 100 000 €), report du solde positif,
+  jauge Normal / Attention (≥ 80 %) / Dépassé (> 100 %, rouge mais non bloquant). Consommé = planifié + en cours + réalisé
+  (coût réel s’il est connu). Exports Excel et CSV (formules neutralisées).
+- **Propositions e-learning** des experts : affichées pour information dans le suivi d’équipe.
+
+## Lot 3 : référentiel de compétences
+
+- **Référentiel** : familles (`formation_familles`) et 63 compétences (`formation_competences`) : ajout, renommage propagé,
+  archivage, fusion (la note la plus haute est conservée) après contrôle d’impact.
+- **Échelle entière 1 à 10** : Junior 1-3, Confirmé 4-5, Senior 6-8, Expert 9-10 (icône + libellé, jamais la couleur seule).
+  Aucun niveau attendu par poste.
+- **Notes** (`formation_niveaux`) : tiroir latéral (curseur + clavier), source et motif obligatoires, historique
+  (`formation_notes_historique`) et retour arrière. RH : application directe ; manager : proposition validée par les RH
+  (`formation_notes_demandes`) ; personne ne note ses propres compétences.
+- **Analyses** : tableau multi-colonnes (tri multiple par Maj+clic, filtres croisés, compteurs en direct, vue matrice),
+  carte de chaleur services × familles (cellule → tableau filtré), radar comparatif (familles communes uniquement),
+  forces, vigilance et dépendance. Chaque graphique a son tableau de données et un export image (PNG) ;
+  toute agrégation sous `seuil_effectif_min` personnes est masquée. Exports Excel et CSV.
+- **Perte du palier Expert** : les propositions e-learning en cours de l’expert sont abandonnées (statut `RETIREE`,
+  notification) ; un module déjà publié reste en ligne.
+- **Passerelles** : liens vers le catalogue (Lot 1) et vers le module Recrutement, sans écriture croisée.
+
+## Paramètres « À VALIDER » des Lots 2 et 3
+
+| Clé | Défaut | Rôle |
+| --- | --- | --- |
+| `budget_defaut` | 100 000 | enveloppe annuelle par équipe ; repère de cadrage : 1 % de la masse salariale ≈ 5 000 € par équipe |
+| `budget_seuil_alerte` | 80 | pourcentage déclenchant l’état « Attention » |
+| `budget_report_solde` | true | report du solde positif sur l’année suivante (jamais d’un dépassement) |
+| `budget_services_lecture` | ["COMPTA"] | services en lecture du budget de toutes les équipes |
+| `rappel_debut_jours` | 3 | jours avant le début pour le rappel au salarié |
+| `seuil_effectif_min` | 5 | effectif minimal d’une analyse agrégée |
+| `seuil_dependance` | 2 | dépendance : au moins 1 expert mais moins que ce seuil |
+| `seuil_vigilance` | 3 | vigilance : aucun expert, ou moins de N salariés notés 6 ou plus |
+
+Rôle `BUDGET` ajouté à `formation_equipe` (lecture du budget, démonstration : 1002).
+
+## Limites connues
+
+- Intégration des entretiens annuels et professionnels (sources de note) à brancher quand ces modules existeront.
+- `collaborateurs.competences_cles` n’est pas synchronisé avec `formation_niveaux` (le référentiel du module fait foi).
+- Données de démonstration générées (notes déterministes) ; automatismes déclenchés au chargement de page.
 
 ## Notifications (centre existant, origine `FORMATION`)
 
-Demande d’inscription (manager), proposition à valider, validations, complément, refus, contenu livré, correction,
+Demande d’inscription (manager), besoin à valider ou décidé, planification, liste d’attente, rappel de début,
+clôture en retard, note proposée ou décidée, perte du palier expert, proposition à valider, validations, complément, refus, contenu livré, correction,
 publication, annulation de session, relance en retard. Liens internes vers `/formation?…`.

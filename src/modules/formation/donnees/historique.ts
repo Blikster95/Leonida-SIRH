@@ -4,7 +4,7 @@ import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import type { EvenementHistorique } from "./types";
 
-export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT";
+export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE";
 export type Trace = {
   objet: ObjetHistorique;
   idObjet: number;
@@ -50,6 +50,35 @@ export const LIBELLES_ACTION: Record<string, string> = {
   LISTE_AJOUT: "Valeur ajoutée",
   LISTE_MODIFICATION: "Valeur modifiée",
   EXPORT: "Export du catalogue",
+  // Lot 2
+  BESOIN_BROUILLON: "Besoin enregistré en brouillon",
+  BESOIN_SOUMISSION: "Besoin soumis",
+  BESOIN_VALIDATION_MANAGER: "Besoin validé par le manager",
+  BESOIN_ACCEPTATION: "Besoin validé par les RH (accepté)",
+  BESOIN_COMPLEMENT: "Complément demandé",
+  BESOIN_REFUS: "Besoin refusé",
+  BESOIN_ANNULATION: "Besoin annulé",
+  REALISATION_ETAT: "Changement d’état",
+  REALISATION_PLANIFICATION: "Planifiée",
+  REALISATION_ATTENTE: "Placée en liste d’attente",
+  REALISATION_PROMOTION: "Sortie de la liste d’attente",
+  RAPPEL: "Rappel envoyé",
+  BUDGET: "Enveloppe modifiée",
+  EXPORT_SUIVI: "Export du suivi",
+  // Lot 3
+  NOTE_PROPOSITION: "Note proposée",
+  NOTE_VALIDATION: "Note validée",
+  NOTE_REFUS: "Note refusée",
+  NOTE_COMPLEMENT: "Complément demandé",
+  NOTE_RETOUR: "Retour à une note antérieure",
+  NOTE_PERTE_EXPERT: "Perte du niveau Expert",
+  COMPETENCE_AJOUT: "Compétence ajoutée",
+  COMPETENCE_MODIFICATION: "Compétence modifiée",
+  COMPETENCE_ARCHIVAGE: "Compétence archivée",
+  COMPETENCE_REACTIVATION: "Compétence réactivée",
+  COMPETENCE_FUSION: "Compétences fusionnées",
+  FAMILLE_AJOUT: "Famille ajoutée",
+  FAMILLE_MODIFICATION: "Famille modifiée",
 };
 
 export async function lireHistorique(objet: ObjetHistorique, idObjet: number): Promise<EvenementHistorique[]> {

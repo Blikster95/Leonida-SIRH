@@ -26,7 +26,7 @@ export async function transaction<T>(travail: (c: PoolClient) => Promise<T>): Pr
 }
 
 /** Prochaine référence « PREFIXE-AAAA-NNN » (verrou transactionnel : pas de doublon en cas d'envois simultanés). */
-export async function prochaineReference(c: PoolClient, prefixe: "FOR" | "ELP", table: "formation_formations" | "formation_propositions") {
+export async function prochaineReference(c: PoolClient, prefixe: "FOR" | "ELP" | "BES", table: "formation_formations" | "formation_propositions" | "formation_besoins") {
   const annee = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric" }).format(new Date());
   await c.query("select pg_advisory_xact_lock(hashtext($1))", [`formation-ref-${prefixe}`]);
   const { rows } = await c.query<{ n: number }>(

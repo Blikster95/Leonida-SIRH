@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import { nomPropre } from "@/core/auth/identite";
 import { lireParametresFormation } from "./parametres";
 import type { CompetenceExpert } from "./types";
 
@@ -14,16 +15,21 @@ import type { CompetenceExpert } from "./types";
  *   - expert : au moins une compétence au niveau validé ≥ palier (Lot 3), relu à chaque proposition (RG-03).
  */
 
-export type RoleEquipe = "RESPONSABLE" | "GESTIONNAIRE" | "PARAMETRAGE";
+export type RoleEquipe = "RESPONSABLE" | "GESTIONNAIRE" | "PARAMETRAGE" | "BUDGET";
 export type AccesFormation = {
   utilisateur: Utilisateur;
   typeContrat: string | null;
   roleEquipe: RoleEquipe | null;
   /** Gestion des formations et sessions, seconde validation, contrôle et publication des modules. */
   gestion: boolean;
-  /** Listes paramétrables. */
+  /** Listes paramétrables et référentiel de compétences (chargés de formation, RRH, chargé SIRH). */
   parametrage: boolean;
+  /** Enveloppes budgétaires (Responsable RH et chargé de SIRH, F2-20). */
+  enveloppes: boolean;
+  /** Lecture du budget détaillé de toutes les équipes et exports (RH, équipe paie, comptabilité, F2-26). */
+  budget: boolean;
   manager: boolean;
+  codeService: string | null;
   voirCouts: boolean;
   expertises: CompetenceExpert[];
 };
@@ -31,8 +37,8 @@ export type AccesFormation = {
 export const lireAcces = cache(async (): Promise<AccesFormation> => {
   const utilisateur = await exigerUtilisateur();
   const [{ rows }, p] = await Promise.all([
-    db().query<{ typeContrat: string | null; role: RoleEquipe | null; subordonnes: boolean }>(
-      `select c.type_contrat as "typeContrat",
+    db().query<{ typeContrat: string | null; role: RoleEquipe | null; subordonnes: boolean; codeService: string | null }>(
+      `select c.type_contrat as "typeContrat", c.code_service as "codeService",
               (select e.role from public.formation_equipe e where e.id_collaborateur = c.id_collaborateur) as role,
               exists (select 1 from public.collaborateurs c2 where c2.id_manager = c.id_collaborateur
                          and (c2.date_fin_contrat is null or c2.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)) as subordonnes
@@ -50,9 +56,12 @@ export const lireAcces = cache(async (): Promise<AccesFormation> => {
     typeContrat: r?.typeContrat ?? null,
     roleEquipe,
     gestion,
-    parametrage: roleEquipe !== null,
+    parametrage: roleEquipe === "RESPONSABLE" || roleEquipe === "GESTIONNAIRE" || roleEquipe === "PARAMETRAGE",
+    enveloppes: roleEquipe === "RESPONSABLE" || roleEquipe === "PARAMETRAGE",
+    budget: roleEquipe !== null || p.budgetServicesLecture.includes(r?.codeService ?? ""),
     manager,
-    voirCouts: roleEquipe !== null || (manager && p.coutsVisiblesManagers),
+    codeService: r?.codeService ?? null,
+    voirCouts: roleEquipe !== null || (manager && p.coutsVisiblesManagers) || p.budgetServicesLecture.includes(r?.codeService ?? ""),
     expertises: await lireExpertises(utilisateur.id, p.palierExpert),
   };
 });
@@ -97,4 +106,14 @@ export async function lireValideurManager(idAuteur: number): Promise<number | nu
   );
   const id = rows[0]?.id ?? null;
   return id && id !== idAuteur ? id : null;
+}
+
+/** Collaborateurs directs présents d'un manager (périmètre N-1, RG-01). */
+export async function lireEquipe(idManager: number): Promise<{ id: number; nom: string; codeService: string; contrat: string }[]> {
+  const { rows } = await db().query<{ id: number; prenom: string; nom: string; codeService: string; contrat: string }>(
+    `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as "codeService", c.type_contrat as contrat
+       from public.collaborateurs c where c.id_manager = $1 and ${PRESENT} order by c.nom, c.prenom`,
+    [idManager],
+  );
+  return rows.map((r) => ({ id: r.id, nom: `${r.prenom} ${nomPropre(r.nom)}`, codeService: r.codeService, contrat: r.contrat }));
 }

@@ -2,6 +2,8 @@
  * Adresses internes du module, toutes sous `/formation` (une seule route Next.js, sous-onglets en paramètres) :
  *   /formation[?onglet=catalogue|demandes|propositions|equipe|gestion][&formation=ID][&proposition=ID]
  *             [&vue=formations|propositions|listes][&nouvelle=1][filtres du catalogue…][&retour=…]
+ *   Lot 2 : ?onglet=besoins[&vue=mes|equipe|avalider|tous|nouveau][&besoin=ID] ; ?onglet=suivi[&vue=mes|equipe|pilotage] ; ?onglet=budget[&annee=AAAA]
+ *   Lot 3 : ?onglet=competences[&vue=mes|tableau|carte|radar|analyses|validations|referentiel][&service][&famille][&competence][&comparer=…]
  */
 
 export type ParamsFormation = {
@@ -25,10 +27,21 @@ export type ParamsFormation = {
   tri?: string;
   affichage?: string;
   liste?: string;
+  // Lots 2 et 3
+  besoin?: string;
+  service?: string;
+  annee?: string;
+  priorite?: string;
+  source?: string;
+  attente?: string;
+  collaborateur?: string;
+  comparer?: string | string[];
+  palier?: string;
+  min?: string;
 };
 
 export const BASE = "/formation";
-export type OngletFormation = "catalogue" | "demandes" | "propositions" | "equipe" | "gestion";
+export type OngletFormation = "catalogue" | "demandes" | "propositions" | "equipe" | "gestion" | "besoins" | "suivi" | "budget" | "competences";
 
 type Valeur = string | number | boolean | null | undefined;
 export const lienFormation = (p: { onglet?: OngletFormation } & Record<string, Valeur> = {}) => {

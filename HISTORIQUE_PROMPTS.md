@@ -2866,3 +2866,45 @@ Donne-moi simplement le message du commit effectué et confirme-moi que je peux 
 
 **Résumé :** commit local du module Formation Lot 1 (module, route, migration 0037, entrée de menu, origine d’alerte FORMATION, CLAUDE.md, journal) ; aucun push.
 Serveur de développement de l’assistant arrêté pour libérer le port 3000 avant la recette locale d’Antoine.
+
+## 110. 2026-12-20 — Formation : Lots 2 (besoins et suivi) et 3 (référentiel de compétences) en local
+
+**Auteur :** Antoine
+
+````text
+@"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\EB_Lot2_Besoins_Suivi_Formation.docx" @"D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\EB_Lot3_Referentiel_Competences.docx"
+
+Tu agis en tant qu'architecte logiciel full-stack, expert SIRH et UI/UX designer senior sur le projet Leonida-SIRH.
+Le dépôt Git en local vient d'être mis à jour avec les expressions de besoin détaillées du Lot 2 – Besoins et suivi (EB_Lot2_Besoins_Suivi_Formation.docx) et du Lot 3 – Référentiel de compétences (EB_Lot3_Referentiel_Competences.docx), en continuité du Lot 1 – Catalogue Formation déjà développé juste avant dans le module Formation. Règle Git impérative : on garde tout en local (commits locaux autorisés), mais on ne fait AUCUN git push sur le dépôt distant ni aucune mise en production (ni le Lot 1 fait juste avant, ni les Lots 2 et 3). Ta mission est d'intégrer ces deux lots en local de manière cohérente, modulaire et testable.
+
+1. Audit de l'existant et préparation locale
+
+* Vérifie l'état du dépôt (git status, branche, historique local incluant le Lot 1 non poussé, .env.local / port Supabase actif, migration 0037 déjà appliquée et module src/modules/formation/ existant).
+* Reprends les briques partagées de Leonida (design system sombre par défaut, RGAA / WCAG 2.1 AA, centre de notifications, recherche globale, statuts avec icône + libellé, référentiel des 100 salariés / 9 services / 18 managers / DG / 63 compétences) et fais évoluer les tables/stubs du Lot 1 si nécessaire sans casser ce qui fonctionne.
+* Respecte la règle d'isolement et de cloisonnement : pas de module d'auto-évaluation / entretiens annuels complet (hors périmètre, à connecter plus tard), pas de comptabilité/paie/facturation.
+
+2. Intégration du Lot 2 – Besoins et suivi (F2-01 à F2-32)
+
+* Remontée et double validation des besoins (manager puis RH ; pour une demande d'un manager pour lui-même : N+1 + RH ; pour le DG : RH ; refus/complément avec commentaire obligatoire ; suivi des statuts et historique tracé).
+* Intégration avec le Lot 1 : « Demander à m'inscrire » crée un besoin rattaché au circuit ; alertes de cohérence (déjà inscrit/suivi, seuil budgétaire) ; visibilité informative des propositions e-learning d'experts.
+* Planification et suivi de réalisation : regroupement de besoins en sessions, gestion des places et listes d'attente (visibles Formation), états datés et historisés (À planifier / Planifié / En cours / Terminé, Annulé, Reporté avec motif obligatoire), passage auto pour l'e-learning interne et mise à jour RH pour le présentiel/externe ; une formation terminée ne modifie pas directement les points de compétence.
+* Budget de formation : enveloppe annuelle par équipe (paramétrable, défaut 100 000 € à l'init et repères de cadrage à documenter), jauge visuelle avec message d'alerte à 80 % (configurable) et alerte rouge non bloquante au-delà de 100 % (dérogation/financement autre), pilotage manager sur son équipe, suivi RH global, profil Comptabilité en lecture sur le détail de toutes les équipes, exports Excel/CSV.
+* Vues : « Mes formations » (salarié, sans coût), « Mon équipe » (manager, avec coûts par participant selon cadrage), pilotage RH et tableaux de bord.
+
+3. Intégration du Lot 3 – Référentiel de compétences (F3-01 à F3-50)
+
+* Référentiel structuré par familles (rattachement des 63 compétences, édition/ajout/archivage/fusion avec contrôle d'impact) et échelle entière de 1 à 10 (Junior 1–3, Confirmé 4–5, Senior 6–8, Expert 9–10, icône + libellé) applicable à tous les contrats (CDI, CDD, alternance, stage, freelance).
+* Édition rapide des notes côté RH (tiroir latéral / curseur / saisie clavier, motif et source obligatoires, historique et retour arrière tracés) et gestion du circuit de validation des entretiens.
+* Visualisations interactives et accessibles : tableau salariés × compétences triable (mono et multi-colonnes), filtres croisés avec compteurs en direct (ex. >= 8), carte de chaleur interactive services × familles, diagrammes de Kiviat (radar) comparatifs, alternative tableau pour chaque graphique, masquage sous seuil d'effectif minimal, exports Excel/CSV et image.
+* Analyses (forces, vigilances/dépendances, écarts), règle de perte exceptionnelle du palier Expert (e-learning en cours abandonné/supprimé, module déjà publié maintenu en ligne) et passerelles vers le Lot 1 et le module Recrutement.
+
+4. Livrable attendu
+
+* Résume le plan de migration/intégration et les points « À VALIDER » conservés comme paramètres.
+* Implémente le code, les migrations/requêtes et les tests/vérifications (typecheck, lint, build).
+* Confirme explicitement que le Lot 1 (ainsi que les ajouts des Lots 2 et 3) reste uniquement en local et qu'aucun git push n'a été exécuté.
+* Indique les fichiers créés/modifiés, les commandes pour lancer et recetter les Lots 2 et 3 en local sur /formation, ainsi que les éventuels écarts restants.
+````
+
+**Résumé :** module Formation étendu (migration 0049, `donnees/` suivi, besoins, budget, compétences, automatismes, exports ; onglets Besoins, Suivi, Budget, Compétences avec tableaux, carte de chaleur, radar, exports image, README) : double validation manager puis RH, planification avec liste d’attente, budget par équipe à jauge, notes 1-10 avec tiroir, historique et validation RH.
+Recette navigateur avec les comptes de démonstration puis données de test supprimées ; typecheck, lint et build OK ; commit local uniquement, aucun push ni mise en production.

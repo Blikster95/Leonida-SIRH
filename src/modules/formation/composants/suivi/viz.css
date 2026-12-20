@@ -1,0 +1,49 @@
+/*
+ * Palette des graphiques du module Formation (méthode dataviz, validée sur les surfaces de la charte :
+ * sombre #131a36, clair #ffffff). 3 séries maximum (radar comparatif), séquentiel bleu (carte de chaleur),
+ * statuts réservés aux jauges (toujours avec icône + libellé).
+ */
+.viz-formation {
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+  --seq-0: #1b2346;
+  --seq-1: #0f4a96;
+  --seq-2: #1757ac;
+  --seq-3: #2370cd;
+  --seq-4: #338ced;
+  --seq-5: #6aabf1;
+  --seq-6: #9dc8f7;
+  --seq-texte-clair: #0c1127;
+  --statut-ok: #0aac23;
+  --statut-attention: #fbb315;
+  --statut-depasse: #dc3c3d;
+  --grille: #2b3561;
+}
+:root[data-theme="clair"] .viz-formation {
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
+  --seq-0: #e9edfb;
+  --seq-1: #cce3fd;
+  --seq-2: #9dc8f7;
+  --seq-3: #6aabf1;
+  --seq-4: #338ced;
+  --seq-5: #2370cd;
+  --seq-6: #0f4a96;
+  --grille: #d3daf0;
+}
+.viz-formation .marque:hover,
+.viz-formation .marque:focus-visible {
+  opacity: 0.8;
+  outline: 2px solid var(--texte);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .viz-formation .marque {
+    forced-color-adjust: none;
+  }
+}
+/* Texte lisible sur chaque palier de la rampe séquentielle (contraste ≥ 4,5:1). */
+.viz-formation { --seq-txt-1: #ffffff; --seq-txt-2: #ffffff; --seq-txt-3: #ffffff; --seq-txt-4: #0c1127; --seq-txt-5: #0c1127; --seq-txt-6: #0c1127; }
+:root[data-theme="clair"] .viz-formation { --seq-txt-1: #0c1127; --seq-txt-2: #0c1127; --seq-txt-3: #0c1127; --seq-txt-4: #0c1127; --seq-txt-5: #ffffff; --seq-txt-6: #ffffff; }

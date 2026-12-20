@@ -13,12 +13,15 @@ export function FormAction({
   children,
   className = "",
   confirmer,
+  id,
 }: {
   action: (p: EtatAction, f: FormData) => Promise<EtatAction>;
   children: (enCours: boolean, erreurs: Record<string, string>) => React.ReactNode;
   className?: string;
   /** Question de confirmation avant un envoi irréversible. */
   confirmer?: string;
+  /** Identifiant du formulaire (champs rattachés ailleurs via l’attribut `form`). */
+  id?: string;
 }) {
   const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(action, null);
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
@@ -31,7 +34,7 @@ export function FormAction({
   };
   const erreurs = etat && !etat.ok ? (etat.erreursChamps ?? {}) : {};
   return (
-    <form onSubmit={soumettre} className={className} noValidate>
+    <form id={id} onSubmit={soumettre} className={className} noValidate>
       {children(enCours, erreurs)}
       {etat && (
         <p

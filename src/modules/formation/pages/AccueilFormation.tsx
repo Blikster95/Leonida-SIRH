@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BookOpenCheck, ClipboardList, Lightbulb, Settings2, Users } from "lucide-react";
+import { BookOpenCheck, ClipboardList, Gauge, Lightbulb, ListChecks, Radar, Route, Settings2, Users } from "lucide-react";
+import { synchroniserSuivi } from "../donnees/automatismes";
+import { lireDemandesNotes } from "../donnees/competences";
+import { lireBesoinsAValider } from "../donnees/suivi";
+import { Besoins } from "../composants/suivi/Besoins";
+import { Budget } from "../composants/suivi/Budget";
+import { Suivi } from "../composants/suivi/Suivi";
+import { Competences } from "../composants/competences/Competences";
 import { relancerPropositions } from "../donnees/actionsPropositions";
 import { lireFiche } from "../donnees/catalogue";
 import { lireAcces } from "../donnees/droits";
@@ -18,10 +25,13 @@ import { CARTE } from "../composants/styles";
 export const metadata: Metadata = { title: "Formation" };
 
 /**
- * Accueil du module Formation (une seule route, `/formation`), Lot 1 – Catalogue Formation :
+ * Accueil du module Formation (une seule route, `/formation`).
+ * Lot 1 – Catalogue Formation :
  *   - tous les salariés (stagiaires, alternants, freelances compris) : Catalogue, Mes demandes, Propositions ;
  *   - managers : + Mon équipe (demandes de leurs collaborateurs directs) ;
  *   - équipe formation (`formation_equipe`) : + Gestion (catalogue, sessions, listes, export, suivi).
+ * Lot 2 – Besoins (circuit manager puis RH), Suivi (Mes formations, Mon équipe, Pilotage), Budget (managers, RH, paie, comptabilité).
+ * Lot 3 – Compétences (mes compétences, tableau, cartographie, radar, analyses, validations, référentiel).
  * Un onglet non autorisé forcé dans l'adresse renvoie vers le catalogue.
  */
 export default async function AccueilFormation({ searchParams }: { searchParams: Promise<ParamsFormation & { reinit?: string; envoi?: string }> }) {
@@ -33,15 +43,26 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
     propositions: true,
     equipe: acces.manager,
     gestion: acces.roleEquipe !== null,
+    besoins: true,
+    suivi: true,
+    budget: acces.manager || acces.budget,
+    competences: true,
   };
   if (!(onglet in autorises) || !autorises[onglet]) redirect("/formation");
   // Une relance qui échoue ne bloque jamais l’affichage du module.
   if (acces.gestion) await relancerPropositions().catch((e) => console.error("Relance Formation impossible :", e instanceof Error ? e.message : e));
-  const aValider = (await lirePropositionsAValider(acces)).length;
+  // Automatismes du Lot 2 (démarrage e-learning, rappels) : idempotents, jamais bloquants.
+  await synchroniserSuivi().catch((e) => console.error("Suivi Formation non synchronisé :", e instanceof Error ? e.message : e));
+  const [propositions, besoinsAValider, notes] = await Promise.all([lirePropositionsAValider(acces), lireBesoinsAValider(acces), lireDemandesNotes(acces)]);
+  const aValider = propositions.length;
 
   const onglets = [
     { cle: "catalogue", libelle: "Catalogue", icone: BookOpenCheck },
     { cle: "demandes", libelle: "Mes demandes", icone: ClipboardList },
+    { cle: "besoins", libelle: "Besoins", icone: ListChecks, compteur: besoinsAValider.length },
+    { cle: "suivi", libelle: "Suivi", icone: Route },
+    ...(autorises.budget ? [{ cle: "budget", libelle: "Budget", icone: Gauge }] : []),
+    { cle: "competences", libelle: "Compétences", icone: Radar, compteur: notes.aValider.length },
     { cle: "propositions", libelle: "Propositions e-learning", icone: Lightbulb, compteur: aValider },
     ...(autorises.equipe ? [{ cle: "equipe", libelle: "Mon équipe", icone: Users }] : []),
     ...(autorises.gestion ? [{ cle: "gestion", libelle: "Gestion", icone: Settings2 }] : []),
@@ -58,11 +79,15 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
     contenu = <Propositions acces={acces} idProposition={Number.isSafeInteger(idProposition) && idProposition > 0 ? idProposition : null} nouvelle={params.nouvelle === "1"} envoi={params.envoi} />;
   else if (onglet === "equipe") contenu = <Equipe acces={acces} />;
   else if (onglet === "gestion") contenu = <Gestion acces={acces} params={params} />;
+  else if (onglet === "besoins") contenu = <Besoins acces={acces} params={params} />;
+  else if (onglet === "suivi") contenu = <Suivi acces={acces} params={params} />;
+  else if (onglet === "budget") contenu = <Budget acces={acces} params={params} />;
+  else if (onglet === "competences") contenu = <Competences acces={acces} params={params} />;
   else contenu = <Catalogue acces={acces} params={params} />;
 
   return (
-    <div className="max-w-7xl">
-      <EnTete sousTitre="Catalogue des formations, demandes d’inscription et modules e-learning internes" />
+    <div className="max-w-7xl min-w-0">
+      <EnTete sousTitre="Catalogue, besoins et suivi des formations, budget et référentiel de compétences" />
       <Onglets onglets={onglets} />
       {contenu}
     </div>

@@ -14,6 +14,14 @@ export const DEFAUTS: ParametresFormation = {
   retentionHistoriqueMois: 60,
   pjTailleMaxKo: 900,
   pjFormats: [...FORMATS_FICHIER],
+  budgetDefaut: 100000,
+  budgetSeuilAlerte: 80,
+  budgetReportSolde: true,
+  budgetServicesLecture: ["COMPTA"],
+  rappelDebutJours: 3,
+  seuilEffectifMin: 5,
+  seuilDependance: 2,
+  seuilVigilance: 3,
 };
 
 const entier = (v: unknown, defaut: number, min: number, max: number) => {
@@ -39,5 +47,15 @@ export const lireParametresFormation = cache(async (): Promise<ParametresFormati
     // Plafond technique : 950 Ko (limite d'envoi des actions serveur, 1 Mo).
     pjTailleMaxKo: entier(p.pj_taille_max_ko, d.pjTailleMaxKo, 50, 950),
     pjFormats: formats.length ? formats : d.pjFormats,
+    budgetDefaut: entier(p.budget_defaut, d.budgetDefaut, 0, 100000000),
+    budgetSeuilAlerte: entier(p.budget_seuil_alerte, d.budgetSeuilAlerte, 1, 100),
+    budgetReportSolde: booleen(p.budget_report_solde, d.budgetReportSolde),
+    budgetServicesLecture: Array.isArray(p.budget_services_lecture)
+      ? (p.budget_services_lecture as unknown[]).filter((x): x is string => typeof x === "string")
+      : d.budgetServicesLecture,
+    rappelDebutJours: entier(p.rappel_debut_jours, d.rappelDebutJours, 0, 60),
+    seuilEffectifMin: entier(p.seuil_effectif_min, d.seuilEffectifMin, 1, 100),
+    seuilDependance: entier(p.seuil_dependance, d.seuilDependance, 1, 20),
+    seuilVigilance: entier(p.seuil_vigilance, d.seuilVigilance, 1, 50),
   };
 });
