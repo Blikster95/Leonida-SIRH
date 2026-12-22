@@ -1,4 +1,10 @@
 /**
+ * Mise en valeur unique d'une ligne ou d'un encart dont la notification « pastille » n'est pas lue (tickets, documents,
+ * demandes, côté RH et côté salarié) : fond orange léger et barre orange à gauche. Lue → apparence neutre.
+ */
+export const miseEnValeur = (nonLu: boolean | undefined) => (nonLu ? "bg-orange-400/10 shadow-[inset_4px_0_0_var(--color-orange-400)]" : "");
+
+/**
  * Pastille orange « action attendue », même teinte que les pastilles d'alerte orange de la barre supérieure
  * (`bg-orange-400`) : point seul, ou compteur si `nombre` est fourni.
  */

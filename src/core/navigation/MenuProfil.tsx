@@ -1,13 +1,16 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
-import { ChevronUp, FileDown, KeyRound, LoaderCircle, Search, UserCog, X } from "lucide-react";
+import { ChevronUp, FileDown, KeyRound, LoaderCircle, Search, UserCog, UserRound, X } from "lucide-react";
 import { changerMotDePasse, type EtatMotDePasse } from "@/core/auth/actions";
 import { nomPropre, PROFILS, service } from "@/core/auth/identite";
 import { RESUME_POLITIQUE } from "@/core/auth/politiqueMotDePasse";
 import { chercherComptes, demarrerSimulation, type CompteSimulable } from "@/core/auth/simulation";
 import { telechargerExportRgpd } from "@/core/securite/exportRgpd";
 import { Avatar } from "./Avatar";
+import { LienSurvol as Link } from "./LienSurvol";
+import { MON_DOSSIER } from "./menu";
+import { Pastille } from "./Pastille";
 
 type Props = {
   prenom: string;
@@ -17,14 +20,16 @@ type Props = {
   /** Le VRAI compte connecté est RH_ADMIN (le serveur le revérifie à chaque action). */
   proxyAutorise: boolean;
   simulation: boolean;
+  /** Actions attendues dans « Mon dossier » (documents demandés ou refusés) : pastille orange. */
+  aTraiter: number;
 };
 
 type Dialogue = "proxy" | "motDePasse" | "donnees";
 
 const ENTREE = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2";
 
-/** Profil connecté, en bas du menu latéral : au clic, mot de passe, données personnelles et mode proxy. */
-export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation }: Props) {
+/** Profil connecté, en bas du menu latéral : au clic, « Mon dossier », mot de passe, données personnelles et mode proxy. */
+export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation, aTraiter }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [fenetre, setFenetre] = useState<Dialogue | null>(null);
   const bloc = useRef<HTMLDivElement>(null);
@@ -51,6 +56,10 @@ export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation 
     <div ref={bloc} className="relative min-w-0 flex-1 lg:basis-full">
       {ouvert && (
         <div id={idMenu} className="absolute bottom-full left-0 z-20 mb-2 w-64 max-w-full rounded-xl border border-bord bg-surface p-1 shadow-lg">
+          <Link href={MON_DOSSIER} className={ENTREE} onClick={() => setOuvert(false)}>
+            <UserRound size={16} aria-hidden="true" className="shrink-0" /> <span className="flex-1">Mon dossier</span>
+            <Pastille nombre={aTraiter} />
+          </Link>
           {proxyAutorise && (
             <button type="button" className={ENTREE} onClick={() => ouvrir("proxy")}>
               <UserCog size={16} aria-hidden="true" className="shrink-0" /> Mode Proxy (Tester un compte)
@@ -82,6 +91,7 @@ export function MenuProfil({ prenom, nom, code, role, proxyAutorise, simulation 
           </span>
           <span className="block truncate text-xs text-texte-2">{PROFILS[role]}</span>
         </span>
+        <Pastille nombre={aTraiter} />
         <ChevronUp size={16} aria-hidden="true" className={`shrink-0 text-texte-2 transition-transform ${ouvert ? "rotate-180" : ""}`} />
       </button>
       {fenetre === "proxy" && (

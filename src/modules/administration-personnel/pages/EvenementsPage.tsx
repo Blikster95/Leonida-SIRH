@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
+import { EVENEMENTS } from "../donnees/chemins";
+import { CadreAdp } from "./CadreAdp";
 import { SuiviEvenements } from "../composants/SuiviEvenements";
 import { chercherPeriodes } from "../donnees/actionsRecherche";
 import { analyserId } from "../donnees/collaborateurs";
@@ -31,12 +33,14 @@ export default async function EvenementsPage({ params, searchParams }: Props) {
   ]);
   const periode = periodes.find((p) => String(p.numero) === brut) ?? null;
   return (
-    <SuiviEvenements
-      key={`${salarie.id_collaborateur}-${periode?.numero ?? "toutes"}`}
-      salarie={salarie}
-      periodes={periodes}
-      periode={periode}
-      evenements={evenements.map((e) => ({ ...e, nb_jours: undefined }))}
-    />
+    <CadreAdp actif={EVENEMENTS} id={salarie.id_collaborateur} periode={brut}>
+      <SuiviEvenements
+        key={`${salarie.id_collaborateur}-${periode?.numero ?? "toutes"}`}
+        salarie={salarie}
+        periodes={periodes}
+        periode={periode}
+        evenements={evenements.map((e) => ({ ...e, nb_jours: undefined }))}
+      />
+    </CadreAdp>
   );
 }

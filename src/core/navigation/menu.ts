@@ -1,13 +1,12 @@
-import { BookUser, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, UserRound, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
 export type Onglet = { href: string; libelle: string; icone: LucideIcon; roles: Role[]; services?: string[] };
 /**
- * Deux formes de module :
- * - avec `onglets` : pas de page propre, le menu latéral et l'accueil listent ses sous-onglets ;
- * - avec `href` : une entrée unique vers la page d'accueil du module, qui gère elle-même
- *   ses sous-onglets internes dans `src/modules/<module>/` (sans toucher à `src/core/`).
+ * Chaque module a une entrée unique (`href`) dans le menu latéral, vers sa page d'accueil, et gère lui-même ses
+ * sous-onglets dans `src/modules/<module>/` (sans toucher à `src/core/`). `onglets` (ADP seulement) : ses onglets
+ * horizontaux, déclarés ici car la carte de l'accueil et la palette de commandes les proposent aussi.
  */
 export type Module = {
   id: string;
@@ -15,7 +14,7 @@ export type Module = {
   description: string;
   icone: LucideIcon;
   onglets: Onglet[];
-  href?: string;
+  href: string;
   roles?: Role[];
   /** Entrée `href` visible aussi pour tout salarié de ces services (ex. service RH), quel que soit son rôle. */
   services?: string[];
@@ -25,15 +24,22 @@ export type Module = {
 
 const TOUS: Role[] = ["RH_ADMIN", "MANAGER", "COLLABORATEUR"];
 
+/** Écrans personnels ou transverses, servis par l'ADP mais hors de son menu : « Mon dossier » (menu du profil, tous). */
+export const MON_DOSSIER = "/administration/mon-dossier";
+/** « Annuaire » : barre supérieure, à droite de la recherche. Un collaborateur n'y a pas accès (il voit « Mon dossier »). */
+export const ANNUAIRE = "/administration/annuaire";
+export const ROLES_ANNUAIRE: Role[] = ["MANAGER", "RH_ADMIN"];
+
 const MODULES: Module[] = [
   {
     id: "administration-personnel",
     libelle: "Administration du personnel",
     description: "Dossiers et informations des salariés",
     icone: FolderLock,
+    href: "/administration",
+    roles: ["RH_ADMIN"],
+    services: ["RH"],
     onglets: [
-      { href: "/administration/mon-dossier", libelle: "Mon dossier", icone: UserRound, roles: TOUS },
-      { href: "/administration/annuaire", libelle: "Annuaire", icone: BookUser, roles: ["RH_ADMIN", "MANAGER"] },
       { href: "/administration/dossiers-personnels", libelle: "Dossier personnel", icone: IdCard, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/contrats", libelle: "Contrat", icone: FileSignature, roles: ["RH_ADMIN"], services: ["RH"] },
       { href: "/administration/evenements", libelle: "Événement", icone: CalendarX2, roles: ["RH_ADMIN"], services: ["RH"] },
@@ -112,8 +118,4 @@ export const modulesPour = (role: Role, service?: string): Module[] =>
   MODULES.map((m) => ({
     ...m,
     onglets: m.onglets.filter((o) => o.roles.includes(role) || (service !== undefined && (o.services ?? []).includes(service))),
-  })).filter((m) =>
-    m.href
-      ? (m.roles ?? TOUS).includes(role) || (service !== undefined && (m.services ?? []).includes(service))
-      : m.onglets.length > 0,
-  );
+  })).filter((m) => (m.roles ?? TOUS).includes(role) || (service !== undefined && (m.services ?? []).includes(service)));

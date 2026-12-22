@@ -12,7 +12,9 @@ import { accesDocuments, controlerTeleversement, lireDocuments, lireReferents } 
 import {
   FILE_DOCUMENTS,
   lienDemandeRh,
+  lienDemandeSalarie,
   lienDocumentRh,
+  lienDocumentSalarie,
   formaterJour,
   libelleCategorie,
   LONGUEUR_LIBELLE,
@@ -197,6 +199,8 @@ export async function supprimerDocument(id: number): Promise<ResultatDocuments> 
     [idd, u.id],
   );
   if (!rowCount) return { ok: false, erreur: "Ce document ne peut pas être supprimé (déjà validé, joint à une demande du service RH ou introuvable)." };
+  // Document disparu : plus rien à consulter, ni pour le salarié (refus) ni pour les RH (dépôt à vérifier).
+  await acquitterPourTous("ADP", [lienDocumentSalarie(idd), lienDocumentRh(idd)]);
   actualiser();
   return liste(u.id, "Document supprimé.");
 }
@@ -236,7 +240,8 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
   const r = rows[0];
   if (!r) return { ok: false, erreur: "Ce document n'est plus en attente de vérification (ou il vous concerne)." };
   // Document traité : sa notification « à vérifier » passe en lu pour tous les RH notifiés.
-  await acquitterPourTous("ADP", [lienDocumentRh(idd), ...(r.id_demande ? [lienDemandeRh(r.id_demande)] : [])]);
+  // De même pour une ancienne notification du salarié sur ce document ou cette demande, remplacée par la décision.
+  await acquitterPourTous("ADP", [lienDocumentRh(idd), lienDocumentSalarie(idd), ...(r.id_demande ? [lienDemandeRh(r.id_demande), lienDemandeSalarie(r.id_demande)] : [])]);
   actualiser();
   // Alerte au salarié : verte si validé, rouge (avec le motif) si refusé.
   const objet = `Votre document ${libelleCategorie(r, (await lireReferentiels()).documents)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
@@ -244,7 +249,7 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
     await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, MES_DOCUMENTS,
       `${objet} a été validé par le service RH.\nVous le retrouvez dans Mon dossier > Mes documents administratifs.`);
   } else {
-    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, MES_DOCUMENTS,
+    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, r.id_demande ? lienDemandeSalarie(r.id_demande) : lienDocumentSalarie(idd),
       `${objet} a été refusé.\nMotif : ${raison}\n\nVous pouvez déposer un nouveau document dans Mon dossier > Mes documents administratifs.`);
   }
   return liste(r.matricule, decision === "VALIDE" ? "Document validé." : "Document refusé : le motif est visible par le salarié.");

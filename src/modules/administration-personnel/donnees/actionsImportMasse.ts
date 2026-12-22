@@ -4,22 +4,25 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { nomPropre } from "@/core/auth/identite";
 import { db, enTransaction } from "@/core/db";
+import { aujourdhuiParis } from "@/core/outils";
+import { chiffrementConfigure, decryptSensitive, encryptSensitive } from "@/core/securite";
+import { CHAMPS_IMPORT, type ChampModifiable } from "./configImportMasse";
 import { exigerAccesContrats, synchroniserSalarie } from "./contrats";
-import { formaterEuros, normaliser } from "./formats";
+import { formaterDateCourte, formaterEuros, normaliser } from "./formats";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
+import { finEssaiPrevue, lireSalaire, type Categorie } from "./reglesContrat";
+import { CHAMPS_DOSSIER, MASQUE_SENSIBLE, erreursDossier, normaliserDossier, type ValeursDossier } from "./reglesDossier";
 import { libelleDe } from "./reglesReferentiels";
-import { CATEGORIES, STATUTS, TYPES_CONTRAT, lireSalaire } from "./reglesContrat";
 import {
   CELLULE_MAX,
-  CLES_IMPORT,
-  COLONNES_IMPORT,
+  CLE_MATRICULE,
   LIGNES_MAX,
+  champsModifiables,
   estVide,
+  lireDate,
   type Analyse,
-  type CelluleAnalysee,
   type Changement,
   type CleImport,
-  type CleModifiable,
   type LigneAnalysee,
   type LigneFichier,
   type ResultatAnalyse,
@@ -27,67 +30,58 @@ import {
 } from "./reglesImportMasse";
 
 /*
- * Import en masse (service RH et RH_ADMIN, comme la gestion des contrats).
+ * Import en masse (service RH et RH_ADMIN, comme la gestion des contrats). Colonnes, contrôles et destinations viennent de
+ * `configImportMasse.ts` ; ce moteur ne traite que les colonnes présentes dans le fichier.
  * 1. analyserImport : contrôle à blanc (aucune écriture), comparaison cellule par cellule avec la base.
  * 2. enregistrerImport : refait toute l'analyse dans une transaction (import partiel) : seules les lignes vertes
  *    sont écrites, et seulement leurs colonnes renseignées ET différentes de la base ; les lignes en erreur sont
  *    rejetées et listées dans le bilan, les lignes inchangées ne sont pas réécrites.
- * Les valeurs portent sur la période de contrat en vigueur, recopiée ensuite dans la table centrale
- * (synchroniserSalarie) ; salaire et ETP sont aussi écrits dans la table centrale, qui les expose (dossier, GTA).
+ * Les valeurs contractuelles portent sur la période en vigueur, recopiée ensuite dans la table centrale (synchroniserSalarie).
+ * NIR et IBAN : chiffrés à l'écriture ; ni leur valeur en base ni celle du fichier ne figurent dans les résultats.
  */
 
 type Requeteur = Pick<PoolClient, "query">;
+type Valeur = string | number | null;
 
-/** Colonne SQL de adp_periodes_contrat écrite pour chaque colonne de la matrice. */
-const COLONNE_SQL: Record<CleModifiable, string> = {
-  poste: "intitule_poste",
-  service: "code_service",
-  type_contrat: "type_contrat",
-  categorie: "categorie",
-  statut_cadre: "statut_cadre",
-  cycle_travail: "cycle_travail",
-  etp: "etp",
-  salaire_brut: "salaire_brut",
-  lieu_travail: "lieu_travail",
-  manager_email: "manager_id",
-  rh_referent_email: "rh_referent_id",
-  rrh_referent_email: "rrh_referent_id",
-};
-const LIBELLES = Object.fromEntries(COLONNES_IMPORT.map((c) => [c.cle, c.libelle])) as Record<CleImport, string>;
+const PAR_ID = new Map(champsModifiables.map((c) => [c.id, c]));
+const ALIAS = { salarie: "c", dossier: "d", periode: "p" } as const;
 
 type Salarie = {
   id: number;
   nom: string;
   prenom: string;
-  taux: number;
-  salaire_central: number;
+  date_embauche: string;
+  methode_remuneration: string | null;
   id_periode: number | null;
+  date_debut: string | null;
   type_contrat: string | null;
   date_fin: string | null;
   code_service: string | null;
   intitule_poste: string | null;
-  categorie: string | null;
-  statut_cadre: string | null;
-  cycle_travail: string | null;
-  etp: number | null;
-  salaire_brut: number | null;
-  lieu_travail: string | null;
-  manager_id: number | null;
-  rh_referent_id: number | null;
-  rrh_referent_id: number | null;
+  /** Début de la période qui suit celle en vigueur. */
+  suivante: string | null;
+  /** Première période du salarié (celle de l'embauche), et début de la deuxième. */
+  premiere: { id: number; debut: string; fin: string | null; categorie: Categorie; conserve: boolean; essai: string | null; deuxieme: string | null } | null;
+  /** Valeur en base de chaque champ de la configuration (sensible : déchiffrée, jamais renvoyée au navigateur). */
+  actuelles: Map<CleImport, Valeur>;
+  /** Valeur de sa copie dans la fiche centrale (`destination.copie`). */
+  copies: Map<CleImport, Valeur>;
 };
 type Personne = { id: number; nom: string; prenom: string; email: string; code_service: string; present: boolean };
-type Valeur = string | number | null;
-type Ecriture = { idc: number; idPeriode: number; colonnes: Partial<Record<CleModifiable, Valeur>> };
+type Colonnes = Record<string, Valeur>;
+type Ecriture = {
+  idc: number;
+  idPeriode: number | null;
+  periode: Colonnes;
+  salarie: Colonnes;
+  dossier: Colonnes;
+  /** Date d'embauche corrigée : le premier contrat, qui commençait ce jour-là, suit (s'il n'est pas celui en vigueur). */
+  premiere: { id: number; debut: string; essai: string | null } | null;
+};
 
 /** Comparaison des libellés d'énumérations : sans casse, accents, espaces, tirets ni soulignés. */
 const cle = (s: string) => normaliser(s).replace(/[\s_\-’'.]+/g, "");
-const trouver = (texte: string, choix: [code: string, ...libelles: string[]][]) =>
-  choix.find(([code, ...libelles]) => [code, ...libelles].some((l) => cle(l) === cle(texte)))?.[0] ?? null;
-
 const fr2 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nomPersonne = (p: Pick<Personne, "prenom" | "nom" | "id"> | undefined, id: number | null) =>
-  id === null ? "—" : p ? `${p.prenom} ${nomPropre(p.nom)} (${p.id})` : `Matricule ${id}`;
 
 /** Lit et nettoie les lignes envoyées par le navigateur (jamais de confiance a priori). */
 function lireLignes(brut: unknown): LigneFichier[] | string {
@@ -100,26 +94,50 @@ function lireLignes(brut: unknown): LigneFichier[] | string {
     const cellules = (l as LigneFichier)?.cellules;
     if (!Number.isSafeInteger(numero) || numero < 2 || !cellules || typeof cellules !== "object") return "Fichier illisible.";
     const propres: LigneFichier["cellules"] = {};
-    for (const c of CLES_IMPORT) {
-      const v = (cellules as Record<string, unknown>)[c];
+    for (const { id, columnKey } of CHAMPS_IMPORT) {
+      const v = (cellules as Record<string, unknown>)[id];
       if (v === undefined || v === null) continue;
-      if (typeof v !== "string" || v.length > CELLULE_MAX) return `Ligne ${numero} : cellule « ${c} » trop longue ou invalide.`;
-      propres[c] = v;
+      if (typeof v !== "string" || v.length > CELLULE_MAX) return `Ligne ${numero} : cellule « ${columnKey} » trop longue ou invalide.`;
+      propres[id] = v;
     }
     lignes.push({ numero, cellules: propres });
   }
   return lignes;
 }
 
+/** Valeur lue en base (texte SQL) dans le type comparé à celle du fichier. */
+function depuisBase(c: ChampModifiable, texte: string | null): Valeur {
+  if (texte === null) return null;
+  if (c.sensible) {
+    try {
+      return decryptSensitive(texte);
+    } catch {
+      return null; // Illisible (clé absente ou changée) : toute valeur du fichier est alors une modification.
+    }
+  }
+  return ["nombre", "montant", "personne"].includes(c.controle.type) ? Number(texte) : texte;
+}
+
 /** Données actuelles des matricules du fichier, avec la période en vigueur (même choix que synchroniserSalarie). */
-async function lireSalaries(q: Requeteur, ids: number[]): Promise<Map<number, Salarie>> {
-  const { rows } = await q.query<Salarie>(
-    `select c.id_collaborateur as id, c.nom, c.prenom, c.taux_temps_travail::float8 as taux,
-            c.salaire_brut_mensuel::float8 as salaire_central,
-            p.id::int as id_periode, p.type_contrat, p.date_fin::text, p.code_service, p.intitule_poste, p.categorie,
-            p.statut_cadre, p.cycle_travail, p.etp::float8, p.salaire_brut::float8, p.lieu_travail,
-            p.manager_id, p.rh_referent_id, p.rrh_referent_id
+async function lireSalaries(q: Requeteur, ids: number[], champs: ChampModifiable[]): Promise<Map<number, Salarie>> {
+  // Noms de colonnes issus de la configuration, jamais du fichier.
+  const lues = champs.flatMap((c, i) => [
+    `${ALIAS[c.destination.table]}.${c.destination.colonne}::text as v${i}`,
+    ...(c.destination.copie ? [`c.${c.destination.copie}::text as k${i}`] : []),
+  ]);
+  const { rows } = await q.query<Omit<Salarie, "actuelles" | "copies"> & Record<string, string | null>>(
+    `select c.id_collaborateur as id, c.nom, c.prenom, c.date_embauche::text, d.methode_remuneration,
+            p.id::int as id_periode, p.date_debut::text, p.type_contrat, p.date_fin::text, p.code_service, p.intitule_poste,
+            (select min(s.date_debut)::text from public.adp_periodes_contrat s
+              where s.id_collaborateur = c.id_collaborateur and s.date_debut > p.date_debut) as suivante,
+            (select json_build_object('id', f.id, 'debut', f.date_debut, 'fin', f.date_fin, 'categorie', f.categorie,
+                                      'conserve', f.essai_conserve, 'essai', f.essai_fin_prevue,
+                                      'deuxieme', lead(f.date_debut) over (order by f.date_debut, f.id))
+               from public.adp_periodes_contrat f where f.id_collaborateur = c.id_collaborateur
+              order by f.date_debut, f.id limit 1) as premiere
+            ${lues.map((l) => `, ${l}`).join("")}
        from public.collaborateurs c
+       left join public.adp_dossiers_personnels d on d.id_collaborateur = c.id_collaborateur
        left join lateral (
          select pc.* from public.adp_periodes_contrat pc, (select (now() at time zone 'Europe/Paris')::date as jour) j
           where pc.id_collaborateur = c.id_collaborateur
@@ -129,7 +147,16 @@ async function lireSalaries(q: Requeteur, ids: number[]): Promise<Map<number, Sa
       where c.id_collaborateur = any($1::int[])`,
     [ids],
   );
-  return new Map(rows.map((r) => [r.id, r]));
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        ...r,
+        actuelles: new Map(champs.map((c, i) => [c.id, depuisBase(c, r[`v${i}`])])),
+        copies: new Map(champs.filter((c) => c.destination.copie).map((c) => [c.id, depuisBase(c, r[`k${champs.indexOf(c)}`])])),
+      },
+    ]),
+  );
 }
 
 /** Salariés cités (e-mail ou matricule de rattachement, rattachements actuels pour l'affichage « Avant »). */
@@ -144,240 +171,306 @@ async function lirePersonnes(q: Requeteur, ids: number[], emails: string[]) {
   return { parId: new Map(rows.map((r) => [r.id, r])), parEmail: new Map(rows.map((r) => [r.email, r])) };
 }
 
+type Contexte = {
+  personnes: Awaited<ReturnType<typeof lirePersonnes>>;
+  refs: Awaited<ReturnType<typeof lireReferentiels>>;
+  migre: boolean;
+  postes: { code_service: string; intitule: string; actif: boolean }[];
+  cycles: { code: string; actif: boolean }[];
+  chiffrement: boolean;
+  aujourdhui: string;
+};
+
 const matriculeValide = (t: string) => (/^[1-9]\d{0,8}$/.test(t) ? Number(t) : null);
+const estPersonne = (c: ChampModifiable) => c.controle.type === "personne";
+
+/** Contrôle d'un champ avec les règles de l'écran Dossier personnel, sans exiger les autres champs du dossier. */
+function controlerDossier(champ: keyof ValeursDossier, texte: string, aujourdhui: string): { valeur: string } | { erreur: string } {
+  const vierge = Object.fromEntries(["nom", "prenom", "date_naissance", ...CHAMPS_DOSSIER].map((k) => [k, ""])) as ValeursDossier;
+  // Numéro saisi comme un nombre dans Excel : le zéro initial est perdu.
+  const v = champ === "telephone_perso" && /^[1-9]\d{8}$/.test(texte) ? `0${texte}` : texte;
+  // RIB et PACS : contexte dans lequel IBAN, BIC, banque et conjoint sont conservés par la normalisation.
+  const n = normaliserDossier({ ...vierge, methode_remuneration: "RIB", situation_familiale: "PACSE", [champ]: v });
+  const erreur = n[champ] === MASQUE_SENSIBLE ? "Valeur masquée : saisissez le numéro complet." : erreursDossier(n, aujourdhui)[champ];
+  return erreur ? { erreur } : { valeur: n[champ] };
+}
+
+/** Contrôle et conversion d'une cellule renseignée, selon le `controle` de la configuration. */
+function controler(c: ChampModifiable, v: string, salarie: Salarie | undefined, idc: number | null, ctx: Contexte): { valeur: Valeur } | { erreur: string } {
+  const k = c.controle;
+  switch (k.type) {
+    case "dossier":
+      return controlerDossier(k.champ, v, ctx.aujourdhui);
+    case "texte":
+      return v.length > k.max ? { erreur: `${k.max} caractères au maximum.` } : { valeur: v };
+    case "liste": {
+      const code = Object.entries(k.choix).find(([code, libelles]) => [code, ...libelles].some((l) => cle(l) === cle(v)))?.[0];
+      return code ? { valeur: code } : { erreur: `Valeur invalide « ${v} » : ${Object.keys(k.choix).join(", ")}.` };
+    }
+    case "nombre": {
+      const pourcent = Boolean(k.pourcentage) && v.endsWith("%");
+      const texte = (pourcent ? v.slice(0, -1) : v).replace(/\s/g, "").replace(",", ".");
+      const n = Number(texte) / (pourcent ? 100 : 1);
+      const arrondi = Number(n.toFixed(k.decimales));
+      return !texte || !Number.isFinite(n) || n < k.min || n > k.max || Math.abs(arrondi - n) > 1e-9
+        ? { erreur: `Nombre attendu entre ${k.min.toLocaleString("fr-FR")} et ${k.max.toLocaleString("fr-FR")}, ${k.decimales} décimale(s) au plus.` }
+        : { valeur: arrondi };
+    }
+    case "montant": {
+      const s = lireSalaire(v.replace(/€/g, ""));
+      return s === null ? { erreur: "Montant non numérique ou négatif (ex. 2850 ou 2 850,50)." } : { valeur: s };
+    }
+    case "date": {
+      const d = lireDate(v);
+      return d ? { valeur: d } : { erreur: `Date invalide « ${v} » : JJ/MM/AAAA attendu.` };
+    }
+    case "referentiel": {
+      // Un élément désactivé n'est accepté que s'il est déjà celui du salarié.
+      const actuel = salarie?.actuelles.get(c.id) ?? null;
+      switch (k.source) {
+        case "postes":
+          return { valeur: v }; // Contrôlé avec le service final (`controlerPoste`).
+        case "services": {
+          const s = ctx.refs.services.find((x) => cle(x.code) === cle(v)) ?? ctx.refs.services.find((x) => cle(x.libelle) === cle(v));
+          if (!s) return { erreur: `Service inconnu « ${v} » : codes attendus ${ctx.refs.services.filter((x) => x.actif).map((x) => x.code).join(", ")}.` };
+          return s.actif || s.code === actuel ? { valeur: s.code } : { erreur: `Le service ${s.code} est désactivé dans le Paramétrage.` };
+        }
+        case "cycles": {
+          const cy = ctx.cycles.find((x) => cle(x.code) === cle(v));
+          if (!cy) return { erreur: `Cycle de travail inconnu de la GTA « ${v} » : ${ctx.cycles.map((x) => x.code).join(", ")}.` };
+          return cy.actif || cy.code === actuel ? { valeur: cy.code } : { erreur: `Le cycle ${cy.code} est inactif dans la GTA.` };
+        }
+        case "sites": {
+          // Depuis la migration 0035 : un site actif du Paramétrage (ou le lieu actuel du salarié).
+          const site = ctx.refs.sites.find((x) => cle(x.libelle) === cle(v) && (x.actif || x.libelle === actuel));
+          if (v.length > 120) return { erreur: "120 caractères au maximum." };
+          if (ctx.migre && !site && v !== actuel) {
+            return { erreur: `Site inconnu ou désactivé « ${v} » : sites actifs ${ctx.refs.sites.filter((x) => x.actif).map((x) => x.libelle).join(", ") || "aucun"}.` };
+          }
+          return { valeur: site?.libelle ?? v };
+        }
+      }
+    }
+    case "personne": {
+      const id = matriculeValide(v);
+      const p = id !== null ? ctx.personnes.parId.get(id) : ctx.personnes.parEmail.get(v.toLowerCase());
+      if (id === null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { erreur: `${c.label} : e-mail invalide « ${v} ».` };
+      if (!p) return { erreur: `${c.label} introuvable : « ${v} » ne correspond à aucun salarié.` };
+      if (idc !== null && p.id === idc) return { erreur: `Le salarié ne peut pas être son propre ${c.label}.` };
+      if (!p.present) return { erreur: `${c.label} : ${p.prenom} ${nomPropre(p.nom)} a quitté l'entreprise.` };
+      if (k.serviceRh && p.code_service !== "RH") return { erreur: `${c.label} : ${p.prenom} ${nomPropre(p.nom)} n'appartient pas au service RH.` };
+      return { valeur: p.id };
+    }
+  }
+}
+
+/** Valeur lisible dans l'écran de contrôle. */
+function afficher(c: ChampModifiable, v: Valeur, ctx: Contexte): string {
+  if (v === null) return "—";
+  const k = c.controle;
+  switch (k.type) {
+    case "liste":
+      return k.choix[String(v)]?.[0] ?? String(v);
+    case "nombre":
+      return fr2(Number(v));
+    case "montant":
+      return formaterEuros(Number(v));
+    case "date":
+      return formaterDateCourte(String(v));
+    case "referentiel":
+      return k.source === "services" ? `${libelleDe(ctx.refs.services, String(v))} (${v})` : String(v);
+    case "personne": {
+      const p = ctx.personnes.parId.get(Number(v));
+      return p ? `${p.prenom} ${nomPropre(p.nom)} (${p.id})` : `Matricule ${v}`;
+    }
+    default:
+      return String(v);
+  }
+}
+
+type Nouvelles = Map<CleImport, Valeur>;
+type Signaler = (id: CleImport, message: string) => void;
+
+/** Poste et service doivent former un couple du référentiel (ou celui déjà en place) ; l'intitulé est repris tel qu'au référentiel. */
+function controlerPoste(s: Salarie, nouvelles: Nouvelles, enErreur: (id: CleImport) => boolean, dansFichier: (id: CleImport) => boolean, signaler: Signaler, ctx: Contexte) {
+  if (!nouvelles.has("poste") && !nouvelles.has("service")) return;
+  if (enErreur("service")) return; // Le poste se juge dans un service valide.
+  const service = String(nouvelles.get("service") ?? s.code_service);
+  const voulu = String(nouvelles.get("poste") ?? s.intitule_poste);
+  const poste = ctx.postes.find(
+    (p) => p.code_service === service && cle(p.intitule) === cle(voulu) && (p.actif || (p.code_service === s.code_service && p.intitule === s.intitule_poste)),
+  );
+  if (poste) {
+    if (nouvelles.has("poste")) nouvelles.set("poste", poste.intitule);
+  } else if (dansFichier("poste")) {
+    signaler("poste", `Poste « ${voulu} » absent ou désactivé dans le référentiel du service ${libelleDe(ctx.refs.services, service)} (${service}).`);
+  } else {
+    signaler("service", `Le poste actuel « ${voulu} » n'existe pas dans le service ${service} : renseignez aussi la colonne poste.`);
+  }
+}
+
+/** Cohérence des dates et du type de contrat. Renvoie le premier contrat à déplacer avec la date d'embauche, s'il y a lieu. */
+function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): Ecriture["premiere"] {
+  const type = nouvelles.get("type_contrat") ?? s.type_contrat;
+  const finVoulue = nouvelles.get("date_fin") as string | undefined;
+  const embauche = nouvelles.get("date_embauche") as string | undefined;
+  const date = formaterDateCourte;
+
+  if (nouvelles.get("type_contrat") === "CDI" && s.date_fin && s.type_contrat !== "CDI") {
+    signaler("type_contrat", `Un CDI n'a pas de date de fin (contrat actuel jusqu'au ${date(s.date_fin)}) : utilisez « Embauche CDI » dans l'écran Contrats.`);
+  }
+
+  let premiere: Ecriture["premiere"] = null;
+  if (embauche && embauche !== s.date_embauche && s.premiere) {
+    const p = s.premiere;
+    if (p.debut !== s.date_embauche) {
+      if (embauche > p.debut) signaler("date_embauche", `Postérieure au début du premier contrat (${date(p.debut)}) : corrigez d'abord ce contrat dans l'écran Contrats.`);
+    } else {
+      const fin = p.id === s.id_periode && finVoulue ? finVoulue : p.fin;
+      if (fin && embauche > fin) signaler("date_embauche", `Postérieure à la fin du premier contrat (${date(fin)}).`);
+      else if (p.deuxieme && embauche >= p.deuxieme) signaler("date_embauche", `Postérieure au début du deuxième contrat (${date(p.deuxieme)}).`);
+      else {
+        const categorie = ((p.id === s.id_periode && nouvelles.get("categorie")) || p.categorie) as Categorie;
+        const essai = p.essai && finEssaiPrevue({ date_debut: embauche, categorie, essai_conserve: p.conserve, essai_fin_prevue: p.essai });
+        premiere = { id: p.id, debut: embauche, essai };
+      }
+    }
+  }
+
+  if (finVoulue) {
+    const debut = premiere?.id === s.id_periode && premiere ? premiere.debut : s.date_debut!;
+    if (type === "CDI") signaler("date_fin", "Un CDI n'a pas de date de fin.");
+    else if (finVoulue < debut) signaler("date_fin", `Antérieure au début du contrat en vigueur (${date(debut)}).`);
+    else if (s.suivante && finVoulue >= s.suivante) signaler("date_fin", `Chevauche le contrat suivant, qui commence le ${date(s.suivante)}.`);
+  }
+  return premiere;
+}
 
 /** Analyse complète, sans écriture. Renvoie aussi, côté serveur uniquement, les mises à jour à appliquer. */
 async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse: Analyse; ecritures: Ecriture[] }> {
-  const t = (l: LigneFichier, c: CleImport) => String(l.cellules[c] ?? "").trim();
+  const t = (l: LigneFichier, id: CleImport) => String(l.cellules[id] ?? "").trim();
+  const presents = champsModifiables.filter((c) => lignes.some((l) => !estVide(l.cellules[c.id])));
 
   // Matricules du fichier, doublons compris.
   const occurrences = new Map<number, number[]>();
   for (const l of lignes) {
-    const id = matriculeValide(t(l, "matricule"));
+    const id = matriculeValide(t(l, CLE_MATRICULE));
     if (id !== null) occurrences.set(id, [...(occurrences.get(id) ?? []), l.numero]);
   }
-  const salaries = await lireSalaries(q, [...occurrences.keys()]);
+  const salaries = await lireSalaries(q, [...occurrences.keys()], presents);
 
   // Rattachements cités dans le fichier et rattachements actuels (libellés « Avant »).
-  const cles = ["manager_email", "rh_referent_email", "rrh_referent_email"] as const;
   const idsCites = new Set<number>();
   const emailsCites = new Set<string>();
-  for (const l of lignes) {
-    for (const c of cles) {
-      const v = t(l, c);
+  for (const c of presents.filter(estPersonne)) {
+    for (const l of lignes) {
+      const v = t(l, c.id);
       if (!v) continue;
       const id = matriculeValide(v);
       if (id !== null) idsCites.add(id);
       else emailsCites.add(v.toLowerCase());
     }
+    for (const s of salaries.values()) {
+      const id = s.actuelles.get(c.id);
+      if (typeof id === "number") idsCites.add(id);
+    }
   }
-  for (const s of salaries.values()) for (const id of [s.manager_id, s.rh_referent_id, s.rrh_referent_id]) if (id) idsCites.add(id);
-  const personnes = await lirePersonnes(q, [...idsCites], [...emailsCites]);
 
-  // Référentiels du Paramétrage : un élément désactivé n'est accepté que s'il est déjà celui du salarié.
   const migre = await referentielsMigres();
-  const refs = await lireReferentiels();
-  const { rows: postes } = await q.query<{ code_service: string; intitule: string; actif: boolean }>(
-    `select code_service, intitule, ${migre ? "actif" : "true as actif"} from public.adp_postes`,
-  );
-  const sites = refs.sites;
-  const { rows: cycles } = await q.query<{ code: string; actif: boolean }>("select code, actif from public.gta_cycles_travail");
-
-  const services = refs.services.map((s) => [s.code, s.libelle] as [string, string]);
-  const libelleService = (code: string) => libelleDe(refs.services, code);
-  const types = TYPES_CONTRAT.map((tc) => [tc] as [string]);
-  const categories = Object.entries(CATEGORIES).map(([code, l]) => [code, l, l.split(" (")[0]] as [string, ...string[]]);
-  const statuts = Object.entries(STATUTS).map(([code, l]) => [code, l] as [string, string]);
+  const ctx: Contexte = {
+    personnes: await lirePersonnes(q, [...idsCites], [...emailsCites]),
+    refs: await lireReferentiels(),
+    migre,
+    postes: (await q.query<Contexte["postes"][number]>(`select code_service, intitule, ${migre ? "actif" : "true as actif"} from public.adp_postes`)).rows,
+    cycles: (await q.query<Contexte["cycles"][number]>("select code, actif from public.gta_cycles_travail")).rows,
+    chiffrement: chiffrementConfigure(),
+    aujourdhui: aujourdhuiParis(),
+  };
 
   const resultat: LigneAnalysee[] = [];
   const ecritures: Ecriture[] = [];
 
   for (const l of lignes) {
     const cellules: LigneAnalysee["cellules"] = {};
-    for (const c of CLES_IMPORT) if (!estVide(l.cellules[c])) cellules[c] = { valeur: t(l, c) };
-    const erreur = (c: CleImport, message: string) => {
-      cellules[c] = { valeur: t(l, c), erreur: message };
+    const montrer = (id: CleImport) => (PAR_ID.get(id)?.sensible ? MASQUE_SENSIBLE : t(l, id));
+    for (const { id } of CHAMPS_IMPORT) if (!estVide(l.cellules[id])) cellules[id] = { valeur: montrer(id) };
+    const erreur: Signaler = (id, message) => {
+      cellules[id] = { valeur: montrer(id), erreur: message };
     };
+    const enErreur = (id: CleImport) => Boolean(cellules[id]?.erreur);
 
-    // 1. Matricule : obligatoire, unique dans le fichier, connu en base, avec une période de contrat.
-    const brutMatricule = t(l, "matricule");
+    // 1. Matricule : obligatoire, unique dans le fichier, connu en base.
+    const brutMatricule = t(l, CLE_MATRICULE);
     const idc = matriculeValide(brutMatricule);
     const salarie = idc === null ? undefined : salaries.get(idc);
-    if (!brutMatricule) erreur("matricule", "Matricule obligatoire : c'est la clé de recherche du salarié.");
-    else if (idc === null) erreur("matricule", "Matricule invalide : nombre entier attendu.");
+    const renseignees = presents.filter((c) => !estVide(l.cellules[c.id]));
+    if (!brutMatricule) erreur(CLE_MATRICULE, "Matricule obligatoire : c'est la clé de recherche du salarié.");
+    else if (idc === null) erreur(CLE_MATRICULE, "Matricule invalide : nombre entier attendu.");
     else if ((occurrences.get(idc) ?? []).length > 1)
-      erreur("matricule", `Matricule présent plusieurs fois dans le fichier (lignes ${occurrences.get(idc)!.join(", ")}).`);
-    else if (!salarie) erreur("matricule", "Matricule introuvable en base.");
-    else if (salarie.id_periode === null)
-      erreur("matricule", "Ce salarié n'a aucune période de contrat (Freelance) : créez d'abord son contrat dans l'écran Contrats.");
+      erreur(CLE_MATRICULE, `Matricule présent plusieurs fois dans le fichier (lignes ${occurrences.get(idc)!.join(", ")}).`);
+    else if (!salarie) erreur(CLE_MATRICULE, "Matricule introuvable en base.");
+    else if (renseignees.length === 0) erreur(CLE_MATRICULE, "Aucune donnée à modifier sur cette ligne : seul le matricule est renseigné.");
 
-    const renseignees = CLES_IMPORT.filter((c) => c !== "matricule" && !estVide(l.cellules[c])) as CleModifiable[];
-    if (brutMatricule && renseignees.length === 0 && !cellules.matricule?.erreur) {
-      erreur("matricule", "Aucune donnée à modifier sur cette ligne : seul le matricule est renseigné.");
-    }
-
-    // 2. Formats, indépendamment du salarié.
-    const nouvelles: Partial<Record<CleModifiable, Valeur>> = {};
+    // 2. Format de chaque cellule renseignée.
+    const nouvelles: Nouvelles = new Map();
     for (const c of renseignees) {
-      const v = t(l, c);
-      switch (c) {
-        case "service": {
-          const code = trouver(v, services);
-          if (!code) erreur(c, `Service inconnu « ${v} » : codes attendus ${refs.services.filter((x) => x.actif).map((x) => x.code).join(", ")}.`);
-          else if (!refs.services.find((x) => x.code === code)?.actif && code !== salarie?.code_service)
-            erreur(c, `Le service ${code} est désactivé dans le Paramétrage.`);
-          else nouvelles.service = code;
-          break;
-        }
-        case "type_contrat": {
-          const code = trouver(v, types);
-          if (code) nouvelles.type_contrat = code;
-          else erreur(c, `Type de contrat invalide « ${v} » : CDI, CDD, Alternance ou Stage.`);
-          break;
-        }
-        case "categorie": {
-          const code = trouver(v, categories);
-          if (code) nouvelles.categorie = code;
-          else erreur(c, `Catégorie invalide « ${v} » : EMPLOYE, TAM ou CADRE.`);
-          break;
-        }
-        case "statut_cadre": {
-          const code = trouver(v, statuts);
-          if (code) nouvelles.statut_cadre = code;
-          else erreur(c, `Statut invalide « ${v} » : CADRE ou NON_CADRE.`);
-          break;
-        }
-        case "cycle_travail": {
-          const cycle = cycles.find((cy) => cle(cy.code) === cle(v));
-          if (!cycle) erreur(c, `Cycle de travail inconnu de la GTA « ${v} » : ${cycles.map((cy) => cy.code).join(", ")}.`);
-          else if (!cycle.actif && cycle.code !== salarie?.cycle_travail) erreur(c, `Le cycle ${cycle.code} est inactif dans la GTA.`);
-          else nouvelles.cycle_travail = cycle.code;
-          break;
-        }
-        case "etp": {
-          const pourcent = v.endsWith("%");
-          const n = Number(v.replace("%", "").replace(/\s/g, "").replace(",", "."));
-          const etp = pourcent ? n / 100 : n;
-          const arrondi = Math.round(etp * 100) / 100;
-          if (!v.replace("%", "").trim() || !Number.isFinite(etp) || etp <= 0 || etp > 1 || Math.abs(arrondi - etp) > 1e-9) {
-            erreur(c, "ETP non numérique ou hors bornes : nombre entre 0,01 et 1 (deux décimales au plus), ou pourcentage.");
-          } else nouvelles.etp = arrondi;
-          break;
-        }
-        case "salaire_brut": {
-          const s = lireSalaire(v.replace(/€/g, ""));
-          if (s === null) erreur(c, "Salaire brut non numérique ou négatif (ex. 2850 ou 2 850,50).");
-          else nouvelles.salaire_brut = s;
-          break;
-        }
-        case "lieu_travail": {
-          // Depuis la migration 0035 : un site actif du Paramétrage (ou le lieu actuel du salarié).
-          const site = sites.find((x) => cle(x.libelle) === cle(v) && (x.actif || x.libelle === salarie?.lieu_travail));
-          if (v.length > 120) erreur(c, "Lieu de travail trop long (120 caractères au plus).");
-          else if (migre && !site && v !== salarie?.lieu_travail)
-            erreur(c, `Site inconnu ou désactivé « ${v} » : sites actifs ${sites.filter((x) => x.actif).map((x) => x.libelle).join(", ") || "aucun"}.`);
-          else nouvelles.lieu_travail = site?.libelle ?? v;
-          break;
-        }
-          break;
-        case "poste":
-          nouvelles.poste = v; // Contrôlé avec le service final ci-dessous.
-          break;
-        case "manager_email":
-        case "rh_referent_email":
-        case "rrh_referent_email": {
-          const id = matriculeValide(v);
-          const p = id !== null ? personnes.parId.get(id) : personnes.parEmail.get(v.toLowerCase());
-          const rh = c !== "manager_email";
-          const qui = LIBELLES[c];
-          if (id === null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) erreur(c, `${qui} : e-mail invalide « ${v} ».`);
-          else if (!p) erreur(c, `${qui} introuvable : « ${v} » ne correspond à aucun salarié.`);
-          else if (idc !== null && p.id === idc) erreur(c, `Le salarié ne peut pas être son propre ${qui.toLowerCase()}.`);
-          else if (!p.present) erreur(c, `${qui} : ${p.prenom} ${nomPropre(p.nom)} a quitté l'entreprise.`);
-          else if (rh && p.code_service !== "RH") erreur(c, `${qui} : ${p.prenom} ${nomPropre(p.nom)} n'appartient pas au service RH.`);
-          else nouvelles[c] = p.id;
-          break;
-        }
+      if (c.sensible && !ctx.chiffrement) {
+        erreur(c.id, "Chiffrement non configuré sur ce serveur (ENCRYPTION_KEY) : cette donnée ne peut pas être enregistrée.");
+        continue;
       }
+      if (c.destination.table === "periode" && salarie && salarie.id_periode === null) {
+        erreur(c.id, "Ce salarié n'a aucune période de contrat (Freelance) : créez d'abord son contrat dans l'écran Contrats.");
+        continue;
+      }
+      const r = controler(c, t(l, c.id), salarie, idc, ctx);
+      if ("erreur" in r) erreur(c.id, r.erreur);
+      else nouvelles.set(c.id, r.valeur);
     }
 
-    // 3. Cohérence avec la période en vigueur, puis comparaison avec la base.
+    // 3. Cohérence avec la situation du salarié, puis comparaison avec la base.
     const changements: Changement[] = [];
-    const ecriture: Ecriture["colonnes"] = {};
-    if (salarie && salarie.id_periode !== null && !cellules.matricule?.erreur) {
-      const serviceFinal = (nouvelles.service as string | undefined) ?? salarie.code_service!;
-      if ("poste" in nouvelles || "service" in nouvelles) {
-        const voulu = (nouvelles.poste as string | undefined) ?? salarie.intitule_poste!;
-        const poste = postes.find(
-          (p) =>
-            p.code_service === serviceFinal &&
-            cle(p.intitule) === cle(voulu) &&
-            (p.actif || (p.code_service === salarie.code_service && p.intitule === salarie.intitule_poste)),
-        );
-        if (poste) nouvelles.poste = poste.intitule;
-        else if (cellules.poste)
-          erreur("poste", `Poste « ${voulu} » absent ou désactivé dans le référentiel du service ${libelleService(serviceFinal)} (${serviceFinal}).`);
-        else if (!cellules.service?.erreur)
-          erreur("service", `Le poste actuel « ${voulu} » n'existe pas dans le service ${serviceFinal} : renseignez aussi la colonne poste.`);
-      }
-      if (nouvelles.type_contrat === "CDI" && salarie.date_fin && salarie.type_contrat !== "CDI") {
-        erreur("type_contrat", `Un CDI n'a pas de date de fin (contrat actuel jusqu'au ${salarie.date_fin.split("-").reverse().join("/")}) : utilisez « Embauche CDI » dans l'écran Contrats.`);
+    const e: Ecriture = { idc: idc ?? 0, idPeriode: salarie?.id_periode ?? null, periode: {}, salarie: {}, dossier: {}, premiere: null };
+    if (salarie && !enErreur(CLE_MATRICULE)) {
+      controlerPoste(salarie, nouvelles, enErreur, (id) => !estVide(l.cellules[id]), erreur, ctx);
+      const premiere = controlerDates(salarie, nouvelles, erreur);
+      if (nouvelles.has("iban")) {
+        // Coordonnées bancaires réservées au paiement par RIB (contrainte de la base).
+        const methode = salarie.methode_remuneration;
+        if (methode === null) e.dossier.methode_remuneration = "RIB";
+        else if (methode !== "RIB") erreur("iban", "Le mode de rémunération du salarié n'est pas RIB : modifiez-le d'abord dans son dossier personnel.");
       }
 
-      const personne = (id: number | null) => nomPersonne(id === null ? undefined : personnes.parId.get(id), id);
-      const affichage: Record<CleModifiable, (v: Valeur) => string> = {
-        poste: (v) => String(v ?? "—"),
-        service: (v) => (v ? `${libelleService(String(v))} (${v})` : "—"),
-        type_contrat: (v) => String(v ?? "—"),
-        categorie: (v) => (v ? CATEGORIES[v as keyof typeof CATEGORIES] ?? String(v) : "—"),
-        statut_cadre: (v) => (v ? STATUTS[v as keyof typeof STATUTS] ?? String(v) : "—"),
-        cycle_travail: (v) => String(v ?? "—"),
-        etp: (v) => (v === null ? "—" : fr2(Number(v))),
-        salaire_brut: (v) => (v === null ? "—" : formaterEuros(Number(v))),
-        lieu_travail: (v) => String(v ?? "—"),
-        manager_email: (v) => personne(v as number | null),
-        rh_referent_email: (v) => personne(v as number | null),
-        rrh_referent_email: (v) => personne(v as number | null),
-      };
-      const actuelles: Record<CleModifiable, Valeur> = {
-        poste: salarie.intitule_poste,
-        service: salarie.code_service,
-        type_contrat: salarie.type_contrat,
-        categorie: salarie.categorie,
-        statut_cadre: salarie.statut_cadre,
-        cycle_travail: salarie.cycle_travail,
-        // ETP et salaire : la période peut être vide, la table centrale fait alors foi.
-        etp: salarie.etp ?? salarie.taux,
-        salaire_brut: salarie.salaire_brut ?? salarie.salaire_central,
-        lieu_travail: salarie.lieu_travail,
-        manager_email: salarie.manager_id,
-        rh_referent_email: salarie.rh_referent_id,
-        rrh_referent_email: salarie.rrh_referent_id,
-      };
       for (const c of renseignees) {
-        if (cellules[c]?.erreur || !(c in nouvelles)) continue;
-        const apres = nouvelles[c]!;
-        let change = apres !== actuelles[c];
-        // Salaire et ETP sont aussi lus dans la table centrale : un écart avec elle est une modification.
-        if (c === "etp") change = apres !== salarie.etp || apres !== salarie.taux;
-        if (c === "salaire_brut") change = apres !== salarie.salaire_brut || apres !== salarie.salaire_central;
-        if (!change) continue;
-        ecriture[c] = apres;
-        changements.push({ cle: c, libelle: LIBELLES[c], avant: affichage[c](actuelles[c]), apres: affichage[c](apres) });
-        cellules[c] = { ...(cellules[c] as CelluleAnalysee), modifiee: true };
+        if (enErreur(c.id) || !nouvelles.has(c.id)) continue;
+        const apres = nouvelles.get(c.id)!;
+        const enBase = salarie.actuelles.get(c.id) ?? null;
+        // Un écart avec la copie de la fiche centrale est aussi une modification. La date de fin n'y est tenue que par le dernier contrat.
+        const copie = c.id === "date_fin" && salarie.suivante ? undefined : c.destination.copie;
+        const avant = enBase ?? (copie ? salarie.copies.get(c.id) ?? null : null);
+        if (apres === enBase && (!copie || apres === salarie.copies.get(c.id))) continue;
+        const { table, colonne } = c.destination;
+        e[table][colonne] = c.sensible ? encryptSensitive(String(apres)) : apres;
+        if (copie) e.salarie[copie] = apres;
+        if (c.id === "date_embauche" && premiere) {
+          // Même contrat que celui en vigueur : une seule écriture, pour que ses deux dates changent ensemble.
+          if (premiere.id === salarie.id_periode) Object.assign(e.periode, { date_debut: premiere.debut, essai_fin_prevue: premiere.essai });
+          else e.premiere = premiere;
+        }
+        changements.push({
+          cle: c.id,
+          libelle: c.label,
+          avant: c.sensible ? (enBase === null ? "—" : "Valeur enregistrée") : afficher(c, avant, ctx),
+          apres: c.sensible ? "Nouvelle valeur (masquée)" : afficher(c, apres, ctx),
+        });
+        cellules[c.id] = { valeur: montrer(c.id), modifiee: true };
       }
+      // Dates lues comme numéros de série Excel : affichées en clair.
+      for (const c of renseignees) if (c.controle.type === "date" && nouvelles.has(c.id)) cellules[c.id] = { ...cellules[c.id]!, valeur: afficher(c, nouvelles.get(c.id)!, ctx) };
     }
 
-    const enErreur = Object.values(cellules).some((c) => c?.erreur);
-    const etat = enErreur ? "ERREUR" : changements.length ? "MODIFIEE" : "IDENTIQUE";
-    if (etat === "MODIFIEE") ecritures.push({ idc: idc!, idPeriode: salarie!.id_periode!, colonnes: ecriture });
-    resultat.push({
-      numero: l.numero,
-      salarie: salarie ? `${salarie.prenom} ${nomPropre(salarie.nom)}` : null,
-      etat,
-      cellules,
-      changements,
-    });
+    const etat = Object.values(cellules).some((c) => c?.erreur) ? "ERREUR" : changements.length ? "MODIFIEE" : "IDENTIQUE";
+    if (etat === "MODIFIEE") ecritures.push(e);
+    resultat.push({ numero: l.numero, salarie: salarie ? `${salarie.prenom} ${nomPropre(salarie.nom)}` : null, etat, cellules, changements });
   }
 
   return {
@@ -390,6 +483,38 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
     },
     ecritures,
   };
+}
+
+/** Écrit les seules colonnes modifiées d'un salarié. Les noms de colonnes viennent de la configuration. */
+async function ecrire(client: PoolClient, e: Ecriture, idAuteur: number) {
+  const affectations = (colonnes: Colonnes, decalage: number) => Object.keys(colonnes).map((c, i) => `${c} = $${i + decalage}`).join(", ");
+  if (Object.keys(e.salarie).length) {
+    await client.query(`update public.collaborateurs set ${affectations(e.salarie, 2)}, updated_at = now() where id_collaborateur = $1`, [e.idc, ...Object.values(e.salarie)]);
+  }
+  if (Object.keys(e.periode).length) {
+    await client.query(
+      `update public.adp_periodes_contrat set ${affectations(e.periode, 3)}, modifie_le = now() where id = $1 and id_collaborateur = $2`,
+      [e.idPeriode, e.idc, ...Object.values(e.periode)],
+    );
+  }
+  if (e.premiere) {
+    await client.query(
+      `update public.adp_periodes_contrat set date_debut = $3::date, essai_fin_prevue = $4::date, modifie_le = now() where id = $1 and id_collaborateur = $2`,
+      [e.premiere.id, e.idc, e.premiere.debut, e.premiere.essai],
+    );
+  }
+  const dossier = Object.keys(e.dossier);
+  if (dossier.length) {
+    await client.query(
+      `insert into public.adp_dossiers_personnels (id_collaborateur, id_auteur, modifie_le, ${dossier.join(", ")})
+       values ($1, $2, now(), ${dossier.map((_, i) => `$${i + 3}`).join(", ")})
+       on conflict (id_collaborateur) do update set
+         ${dossier.map((c) => `${c} = excluded.${c}`).join(", ")}, id_auteur = excluded.id_auteur, modifie_le = now()`,
+      [e.idc, idAuteur, ...Object.values(e.dossier)],
+    );
+  }
+  // Poste, service, type de contrat, manager, ancienneté… de la fiche centrale : recopiés de la période en vigueur.
+  if (Object.keys(e.periode).length || "date_embauche" in e.salarie) await synchroniserSalarie(client, e.idc);
 }
 
 /** Étape 2 : contrôle à blanc. Aucune écriture en base. */
@@ -405,7 +530,7 @@ export async function analyserImport(brut: unknown): Promise<ResultatAnalyse> {
  * les mises à jour des seules lignes vertes, même si d'autres lignes sont en erreur (import partiel).
  */
 export async function enregistrerImport(brut: unknown): Promise<ResultatEnregistrement> {
-  await exigerAccesContrats();
+  const u = await exigerAccesContrats();
   const lignes = lireLignes(brut);
   if (typeof lignes === "string") return { ok: false, erreur: lignes };
 
@@ -415,43 +540,26 @@ export async function enregistrerImport(brut: unknown): Promise<ResultatEnregist
     if (ecritures.length === 0) {
       return { ok: false as const, erreur: "Aucune ligne valide à enregistrer : corrigez les lignes en erreur ou les données sont déjà à jour.", analyse };
     }
-    for (const e of ecritures) {
-      const cles = Object.keys(e.colonnes) as CleModifiable[];
-      const valeurs = cles.map((c) => e.colonnes[c]);
-      await client.query(
-        `update public.adp_periodes_contrat
-            set ${cles.map((c, i) => `${COLONNE_SQL[c]} = $${i + 3}`).join(", ")}, modifie_le = now()
-          where id = $1 and id_collaborateur = $2`,
-        [e.idPeriode, e.idc, ...valeurs],
-      );
-      if ("salaire_brut" in e.colonnes || "etp" in e.colonnes) {
-        await client.query(
-          `update public.collaborateurs
-              set salaire_brut_mensuel = coalesce($2::numeric, salaire_brut_mensuel),
-                  taux_temps_travail = coalesce($3::numeric, taux_temps_travail), updated_at = now()
-            where id_collaborateur = $1`,
-          [e.idc, e.colonnes.salaire_brut ?? null, e.colonnes.etp ?? null],
-        );
-      }
-      await synchroniserSalarie(client, e.idc);
-    }
+    for (const e of ecritures) await ecrire(client, e, u.id);
     return { ok: true as const, analyse, misAJour: ecritures.length };
+  }).catch((e: unknown) => {
+    // Le code seul : le détail d'une erreur SQL peut contenir la ligne refusée.
+    console.error("enregistrerImport", (e as { code?: string })?.code ?? (e as Error)?.name);
+    return { ok: false as const, erreur: "Enregistrement impossible : erreur technique, aucune ligne n'a été modifiée." };
   });
   if (!r.ok) return r;
   revalidatePath("/administration", "layout");
   const { analyse, misAJour } = r;
-  const enErreur = analyse.lignes.filter((l) => l.etat === "ERREUR");
+  const rejetees = analyse.lignes.filter((l) => l.etat === "ERREUR");
   return {
     ok: true,
     misAJour,
     inchanges: analyse.identiques,
-    lignesRejetees: enErreur.map((l) => l.numero),
-    rejets: enErreur.flatMap((l) =>
-      CLES_IMPORT.flatMap((c) => {
-        const cellule = l.cellules[c];
-        return cellule?.erreur
-          ? [{ numero: l.numero, matricule: l.cellules.matricule?.valeur ?? "", colonne: c, motif: cellule.erreur }]
-          : [];
+    lignesRejetees: rejetees.map((l) => l.numero),
+    rejets: rejetees.flatMap((l) =>
+      CHAMPS_IMPORT.flatMap(({ id, columnKey }) => {
+        const cellule = l.cellules[id];
+        return cellule?.erreur ? [{ numero: l.numero, matricule: l.cellules[CLE_MATRICULE]?.valeur ?? "", colonne: columnKey, motif: cellule.erreur }] : [];
       }),
     ),
   };

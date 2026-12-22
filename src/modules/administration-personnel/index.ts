@@ -3,7 +3,7 @@ export { default as AnnuaireLayout, metadata as metadataAnnuaire } from "./pages
 export { default as DossierPage, generateMetadata as generateMetadataDossier } from "./pages/DossierPage";
 export { default as DossierIntrouvable } from "./pages/DossierIntrouvable";
 export { default as MonDossierPage, metadata as metadataMonDossier } from "./pages/MonDossierPage";
-export { VersAnnuaire, VersDossier, VersMonDossier } from "./pages/Redirections";
+export { AccueilAdministration, VersDossier, VersMonDossier } from "./pages/Redirections";
 export { Panneau as DossierLayout } from "./composants/Panneau";
 export { default as ContratsRecherchePage, metadata as metadataContrats } from "./pages/ContratsRecherchePage";
 export { default as ContratPage, generateMetadata as generateMetadataContrat } from "./pages/ContratPage";

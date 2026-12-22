@@ -4746,3 +4746,92 @@ Ensuite :
 
 **Résumé :** fusion de `origin/main` (conflits résolus comme validé, historique Formation renuméroté 179 à 188) ; fiches d'utilisation Formation à jour (code et `docs/`), badge « Bientôt » retiré via `menu.ts` ;
 0048 ne bloque pas `formation_*`, mais 22 clés étrangères `formation_*` sans `on delete` bloquent l'effacement art. 17 (noté dans le README du module, à arbitrer) ; typecheck, lint, build OK, puis push de `main`. Piste CF-02 / RC-33 : palette Ctrl + K (`4f1098a`).
+
+## 191. 2026-12-22 — ADP : onglets horizontaux à la place du menu déroulant
+
+**Auteur :** Naoufel
+
+````text
+Revois la navigation du module ADP pour adopter exactement le même visuel et fonctionnement d'onglets horizontaux que le module Paramétrage (et Communication / Mon dossier).
+
+À faire :
+1. Barre latérale gauche :
+   - Remplace la liste déroulante (sous-menu accordéon) du module ADP par une entrée de menu directe simple qui ouvre la page principale d'ADP.
+2. Page principale ADP :
+   - Affiche en haut de page tous les anciens sous-éléments de la liste déroulante d'ADP sous forme d'onglets horizontaux cliquables, en réutilisant strictement le même composant / style d'onglets que dans Paramétrage (mêmes espacements, état actif, responsive et pastilles de notification si présentes).
+   - Conserve intégralement le contenu, les formulaires, les droits d'accès et la logique métier de chaque vue.
+3. Routage & URL :
+   - Fais en sorte que l'URL ou le paramètre d'onglet soit synchronisé avec l'onglet actif (comme dans Paramétrage), et que les anciens liens/redirections vers les sous-pages d'ADP continuent d'ouvrir automatiquement le bon onglet.
+   - Vérifie qu'au rechargement de la page (F5), l'utilisateur reste bien sur l'onglet ADP sélectionné.
+
+Ne modifie aucune autre brique du SIRH. À la fin, fais-moi un court résumé des fichiers modifiés et des onglets migrés.
+````
+
+**Résumé :** ADP en entrée simple du menu latéral (`menu.ts`, `Navigation.tsx`) ; ses 6 onglets passent en haut de page (`AdministrationLayout`, `OngletsAdp`, composant partagé `OngletsHorizontaux`), adresses et droits inchangés.
+Titres des vues ADP au niveau 2 sous le titre du module ; carte de l'accueil, fiches d'utilisation SIRH (code et `docs/`) et `CLAUDE.md` à jour.
+
+## 192. 2026-12-22 — ADP : recherche unique, récapitulatif du salarié, Annuaire et Mon dossier hors du module
+
+**Auteur :** Naoufel
+
+````text
+Fais les évolutions suivantes sur la navigation globale et sur le module ADP :
+
+### 1. Sortir "Annuaire" et "Mon dossier" du module ADP
+- Retire les onglets/entrées "Annuaire" et "Mon dossier" du module ADP.
+- **Annuaire :** Place l'accès à l'Annuaire dans le bandeau supérieur (header), juste à droite de la barre de recherche globale (avec un style cohérent avec le header, icône + infobulle ou libellé court).
+- **Mon dossier :** Ajoute l'entrée "Mon dossier" dans le menu déroulant qui s'ouvre au clic sur son propre profil (avec "Mode proxy", "Changer mdp", "Mes données perso"). Conserve intégralement son contenu (sous-onglets Informations / Mes documents), ses droits et ses pastilles de notification existantes.
+- Assure-toi que toutes les anciennes routes/redirections vers ces deux écrans restent fonctionnelles.
+
+### 2. Recherche unifiée dès l'ouverture du module ADP
+- Au clic sur "ADP", affiche directement la recherche salarié en haut du module (commune à tous les onglets restants : Dossier personnel, Contrat, Événement, Protection sociale).
+- Utilise le même composant de recherche classique que pour les 3 autres onglets : **Période + Matricule + Nom / Prénom**.
+- **Comportement universel pour Dossier personnel :** puisque le dossier personnel n'est pas lié à une période spécifique, il reste accessible quelle que soit la période. Pour un salarié sorti, la recherche doit afficher/sélectionner automatiquement sa **dernière période** d'activité.
+- Une fois un salarié sélectionné, cette sélection reste partagée lorsqu'on navigue entre les onglets d'ADP (sans avoir à le rechercher de nouveau).
+
+### 3. Bandeau récapitulatif du salarié sélectionné (sous "Dossier et informations des salariés")
+Une fois un salarié sélectionné dans la recherche, affiche un bloc récapitulatif bien lisible juste en dessous du titre **"Dossier et informations des salariés"** avec la hiérarchie suivante :
+- **En gros :** Nom et Prénom du salarié.
+- **Juste en dessous du nom :** le Matricule.
+- **À droite du matricule (taille moyenne) :** la **date d'embauche sans coupure** (la date de début de la période d'emploi continue actuelle : si un salarié est parti puis revenu, prendre la date de sa dernière embauche ; s'il a eu une succession de contrats sans coupure, prendre la date de début du tout premier contrat de cette séquence continue).
+- **À côté de la date d'embauche (conditionnel) :** afficher la **date de fin** uniquement si le salarié possède réellement une date de fin de sortie renseignée. **S'il n'a pas de date de fin, n'affiche absolument rien** (aucun texte, pas de tiret, pas de "date de fin : 0" ni "null").
+
+Ne casse aucune règle métier, aucun droit d'accès et aucune pastille de notification existante. À la fin, fais-moi un court résumé des fichiers modifiés et de la logique utilisée pour calculer la date d'embauche sans coupure.
+````
+
+**Résumé :** Annuaire dans la barre supérieure et « Mon dossier » (avec pastille) dans le menu du profil (`src/core/navigation/`), adresses conservées ; ADP réservée au service RH et RH_ADMIN, avec 4 onglets, une recherche commune et la sélection portée par l'adresse (`CadreAdp`, `RechercheSalarie`).
+Récapitulatif du salarié avec date d'embauche sans coupure et date de fin (`emploiContinu`) ; fiches d'utilisation SIRH, `CLAUDE.md` et test de sécurité à jour.
+
+## 193. 2026-12-22 — Mise en valeur des éléments non lus et matrice d'import à la carte
+
+**Auteur :** Naoufel
+
+````text
+Fais les deux évolutions suivantes :
+
+### 1. Harmonisation visuelle des éléments avec pastille (Tickets & Documents)
+Actuellement, les réponses du salarié sur une demande de document ressortent visuellement avec une couleur de fond / mise en valeur différente dans la liste.
+- Applique **exactement le même traitement visuel** (couleur de fond / bordure / indicateur de ligne) à **tous les éléments concernés par une pastille orange non lue**, afin que l'utilisateur repère immédiatement sur la page quel ticket ou document a reçu une nouvelle action :
+  - **Côté RH / Admin RH (`Communication > Suivi ticket` et `Communication > Suivi document`) :** nouveaux tickets, réponses salariés sur un ticket, nouveaux dépôts ou réponses sur une demande de document.
+  - **Côté Salarié (`Mes échanges` et `Mon dossier > Mes documents`) :** réponses RH sur un ticket, nouvelles demandes de document ou refus RH.
+- Dès que l'élément est ouvert / consulté (acquittement à la lecture), il doit retrouver automatiquement son apparence neutre normale en même temps que la pastille disparaît.
+- Conserve toutes les règles existantes (aucune mise en avant orange pour un document validé, pas de mélange avec les mails non lus, cloisonnement des tickets RH).
+
+### 2. Onglet "Import de masse" : Générateur de matrice dynamique à la carte
+Sous les boutons **"Télécharger la matrice"** et **"Importer & contrôler"**, ajoute un système de sélection de colonnes par cases à cocher (façon requêteur) pour générer une matrice d'import sur mesure :
+- **Architecture extensible (prioritaire) :** définis la liste des champs importables dans **un fichier/tableau de configuration centralisé et proprement typé** (ex. `id`, `label`, `category`, `required`, `description/format`, `columnKey`, `defaultSelected`), afin que mes collègues puissent ajouter de nouvelles cases/colonnes simplement en ajoutant une entrée dans cette config sans toucher au reste du code UI ni au moteur d'export.
+- **Cases de base à mettre en place pour le socle (groupées par thème) :**
+  - *Clé obligatoire (cochée & verrouillée)* : **Matricule** (indispensable pour identifier le salarié lors de l'import).
+  - *Identité & Coordonnées* : Nom, Prénom, Email personnel, Téléphone, Adresse postale.
+  - *Contrat & Affectation* : Date d'embauche, Type de contrat, Poste / Intitulé, Service / Département, Date de fin.
+  - *Données bancaires / Admin* : IBAN, NIR (en respectant bien le chiffrement existant via `ENCRYPTION_KEY`).
+- **Ergonomie :**
+  - Boutons rapides *"Tout sélectionner"* / *"Tout désélectionner"* (en gardant toujours les clés obligatoires cochées).
+  - Un bouton **"Télécharger la matrice"** qui génère un fichier (Excel/CSV selon le format déjà en place) contenant **uniquement** les colonnes cochées.
+  - Un moteur **"Importer & contrôler"** qui lit dynamiquement les colonnes présentes dans le fichier importé, contrôle uniquement ces champs et met à jour les données correspondantes sans écraser les colonnes non incluses dans la matrice.
+
+À la fin, indique-moi les fichiers modifiés et **le chemin exact du fichier de configuration** où mes collègues pourront ajouter leurs futures colonnes d'import.
+````
+
+**Résumé :** Même fond et barre orange pour tout ticket, document ou demande non lu, côté RH et salarié (`miseEnValeur`), avec un lien de notification par demande ou document côté salarié et un bouton « Marquer lu ».
+Import en masse piloté par `configImportMasse.ts` : cases à cocher, matrice à la carte, contrôle des seules colonnes présentes, IBAN et NIR chiffrés ; fiches d'utilisation SIRH et `CLAUDE.md` à jour.

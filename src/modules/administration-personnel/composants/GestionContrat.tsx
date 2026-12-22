@@ -231,7 +231,7 @@ export function GestionContrat({
     };
     const envoi = (e: SubmitEvent) => {
       const f = e.target as HTMLFormElement;
-      if (ignorerGarde.current || f.closest("[data-gestion-contrat]")) return;
+      if (ignorerGarde.current || f.closest("[data-gestion-contrat], [data-recherche-adp]")) return;
       e.preventDefault();
       e.stopPropagation();
       setModale({ type: "sortie", suite: { type: "formulaire", formulaire: f } });
@@ -311,17 +311,14 @@ export function GestionContrat({
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-titre text-2xl font-semibold">
-            Contrat · {salarie.prenom} {nomPropre(salarie.nom)}
-          </h1>
+          <h2 className="font-titre text-xl font-semibold">Contrat</h2>
           {equipe && <ModaleEquipe equipe={equipe} libelle="Équipe" />}
         </div>
         <p className="mt-1 text-sm font-medium text-texte" aria-live="polite">
           Ancienneté : {ancienneteDecimale(ancienneteFaitFoi, aujourdhui)}
         </p>
         <p className="mt-1 text-sm text-texte-2">
-          Matricule {salarie.id_collaborateur} · {salarie.intitule_poste} · {service(salarie.code_service).libelle} · entré le{" "}
-          {formaterDateCourte(salarie.date_embauche)}
+          {salarie.intitule_poste} · {service(salarie.code_service).libelle}
         </p>
       </div>
 

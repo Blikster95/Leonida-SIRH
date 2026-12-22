@@ -1,1 +1,1 @@
-export { VersAnnuaire as default } from "@/modules/administration-personnel";
+export { AccueilAdministration as default } from "@/modules/administration-personnel";

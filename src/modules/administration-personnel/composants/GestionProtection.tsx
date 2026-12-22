@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardPaste, Copy, FilePlus2, LoaderCircle, Plus, Save, Trash2, Undo2 } from "lucide-react";
-import { nomPropre } from "@/core/auth/identite";
 import { enregistrerProtection, supprimerProtection } from "../donnees/actionsProtection";
 import type { PeriodeChoix } from "../donnees/actionsRecherche";
 import { PROTECTION_SOCIALE } from "../donnees/chemins";
@@ -285,17 +284,14 @@ export function GestionProtection({
         <Link href={PROTECTION_SOCIALE} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
         </Link>
-        <h1 className="mt-2 font-titre text-2xl font-semibold">
-          Protection sociale · {salarie.prenom} {nomPropre(salarie.nom)}
-        </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-texte-2">
-          Matricule {salarie.id_collaborateur}
+        <h2 className="mt-2 flex flex-wrap items-center gap-2 font-titre text-xl font-semibold">
+          Protection sociale
           {salarie.date_sortie && (
-            <span className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-500">
+            <span className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-0.5 font-sans text-xs font-medium text-amber-500">
               Sorti le {formaterDateCourte(salarie.date_sortie)}
             </span>
           )}
-        </p>
+        </h2>
       </div>
 
       {/* Barre d'actions sur les périodes d'adhésion (comme « Contrat ») */}

@@ -4,7 +4,7 @@ import { exigerAccesContrats, lirePeriodes } from "./contrats";
 
 export type PeriodeChoix = { numero: number; type_contrat: string; date_debut: string; date_fin: string | null };
 
-/** Périodes contractuelles du salarié, numérotées dans l'ordre chronologique (modale de recherche Contrat / Événement). */
+/** Périodes contractuelles du salarié, numérotées dans l'ordre chronologique (recherche commune de l'ADP). */
 export async function chercherPeriodes(idCollaborateur: number): Promise<PeriodeChoix[]> {
   await exigerAccesContrats();
   if (!Number.isSafeInteger(idCollaborateur) || idCollaborateur <= 0) return [];

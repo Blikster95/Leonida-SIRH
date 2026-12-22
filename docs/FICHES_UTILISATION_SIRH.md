@@ -51,6 +51,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Rechercher | Ouvre la palette de commandes, aussi avec Ctrl + K (⌘ + K sur Mac) : pages autorisées et actions rapides. | Collaborateur, Manager, RH / Admin |
+| Annuaire | À droite de la recherche : ouvre l'annuaire des salariés. | Manager, RH / Admin |
 | Pastille rouge | Urgence, refus ou arrêt de travail. | Collaborateur, Manager, RH / Admin |
 | Pastille orange | Action requise ou demande en attente. | Collaborateur, Manager, RH / Admin |
 | Pastille verte | Validation ou simple information. | Collaborateur, Manager, RH / Admin |
@@ -80,7 +81,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 2. **Vos alertes et votre messagerie** : Rouge : urgence, refus ou arrêt de travail. Orange : action requise ou en attente. Vert : validation ou information. Cliquez sur une pastille pour voir ses notifications. Un point rouge sur la boîte mail signale un mail non lu.
 3. **Mode clair ou sombre** : Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.
 
-**Mots-clés :** recherche, palette de commandes, Ctrl + K, raccourci clavier, alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, mode sombre, mode clair, thème
+**Mots-clés :** recherche, palette de commandes, Ctrl + K, raccourci clavier, alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, annuaire, mode sombre, mode clair, thème
 
 ## Menu latéral
 
@@ -93,9 +94,9 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 ### Actions principales
 
 - Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.
-- Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.
+- Cliquer sur un espace pour l'ouvrir ; ses rubriques s'affichent en onglets, en haut de page.
 - Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.
-- Cliquer sur son nom, en bas du menu, pour changer son mot de passe.
+- Cliquer sur son nom, en bas du menu, pour ouvrir « Mon dossier » ou changer son mot de passe.
 - Cliquer sur son nom, puis « Mes données personnelles », pour télécharger une copie de ses données en PDF ou en JSON.
 - RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.
 - Se déconnecter, tout en bas.
@@ -103,7 +104,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 ### Règles clés
 
 - Seuls les espaces autorisés pour le profil sont affichés.
-- Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.
+- Une pastille orange sur une entrée indique le nombre d'actions à traiter ; elle additionne celles des onglets de l'espace. Celle de « Mon dossier » s'affiche sur son nom, en bas du menu.
 - La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.
 - Sur un petit écran, le menu s'affiche en haut de la page.
 - La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
@@ -112,9 +113,9 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 ### Visite guidée
 
-1. **Le menu principal** : Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.
+1. **Le menu principal** : Tous vos espaces sont ici. Chaque espace affiche ses rubriques en onglets, en haut de page. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Cliquez sur votre nom pour ouvrir « Mon dossier ». Le logo ramène à l'accueil.
 
-**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy, données personnelles, RGPD
+**Mots-clés :** menu, navigation, logo, accueil, onglets, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy, données personnelles, RGPD
 
 ## Page d'accueil
 
@@ -158,7 +159,9 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
    - Collaborateur : L'essentiel du jour : vos soldes GTA, le statut de vos dernières demandes et les collègues absents ou en télétravail.
    - Manager : L'essentiel du jour : les demandes GTA à valider, la présence de votre équipe et le suivi de vos recrutements, avec vos propres soldes.
    - RH / Admin : L'essentiel du jour : l'effectif actif par type de contrat, les actions RH en attente et le pilotage du recrutement. Cliquez sur un compteur pour traiter les demandes.
-3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
+3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). 
+   - Collaborateur, Manager : Cliquez sur une carte pour ouvrir l'espace ; ses rubriques sont en haut de page.
+   - RH / Admin : Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
 4. **Continuez dans les espaces** : Ces espaces ont leur propre visite pour votre profil : (modules du registre `src/core/visiteGuidee/registre.ts` ouverts au profil). Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page : elle détaille chaque bloc. Vous pouvez aussi terminer ici.
    - Accès directs, tous profils : « Découvrir GTA » (`/gta`), « Découvrir Entretiens » (`/entretiens`)
    - Accès direct, RH / Admin : « Découvrir Paramétrage » (`/parametrage`)
@@ -196,27 +199,73 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - On ne peut pas répondre à une notification automatique.
 - Depuis une pastille de la barre supérieure, une notification ouvre directement la page concernée ; depuis l'onglet « Notification », elle s'affiche d'abord en lecture.
 - Pièces jointes : 25 Mo au maximum par message.
+- Dans « Mes tickets », un ticket sur fond orange a reçu une réponse non lue du service RH ; l'ouvrir suffit à le remettre en apparence normale.
 - La recherche de destinataires commence à 3 caractères et ne propose que les salariés présents dans l'entreprise.
 - La corbeille ne se vide pas à la main et n'autorise aucune réponse ; elle s'efface automatiquement après 30 jours.
 
 **Mots-clés :** messagerie, mail, message, boîte de réception, envoyés, favoris, pièce jointe, corbeille, 30 jours, notification, ticket, question RH
+
+## Mon dossier
+
+- **Identifiant :** `mon-dossier`
+- **Adresse :** `/administration/mon-dossier`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Consulter ses informations administratives et échanger ses documents avec le service RH.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Informations | Ses coordonnées, son contrat, son équipe et sa protection sociale. | Collaborateur, Manager, RH / Admin |
+| Mes documents | Dépôt de justificatifs et réponses aux demandes du service RH. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Cliquer sur son nom, en bas du menu, puis sur « Mon dossier ».
+- Vérifier ses informations.
+- Déposer un justificatif ou répondre à une demande du service RH dans « Mes documents ».
+
+### Règles clés
+
+- Une pastille orange, sur son nom et sur « Mon dossier », signale un document demandé ou refusé.
+- Dans « Mes documents », la demande ou le refus non lu est sur fond orange. Il redevient neutre dès qu'on consulte le document, qu'on commence à répondre ou qu'on clique sur « Marquer lu ».
+
+**Mots-clés :** mon dossier, profil, documents, justificatif, mutuelle, prévoyance, équipe, organigramme
+
+## Annuaire
+
+- **Identifiant :** `annuaire`
+- **Adresse :** `/administration/annuaire`
+- **Accès :** Manager, RH / Admin
+
+**Objectif :** Rechercher un salarié et consulter sa fiche.
+
+### Actions principales
+
+- Cliquer sur « Annuaire », dans la barre supérieure, à droite de la recherche.
+- Rechercher, filtrer ou trier, puis cliquer sur un salarié pour ouvrir sa fiche.
+
+### Règles clés
+
+- RH / Admin : tous les salariés. Manager : son dossier et ceux de son équipe directe.
+
+**Mots-clés :** annuaire, salarié, collègue, équipe, fiche
 
 # Espaces métier
 
 ## Administration du personnel
 
 - **Identifiant :** `administration-personnel`
-- **Adresse :** `/administration/mon-dossier`
-- **Accès :** Collaborateur, Manager, RH / Admin
+- **Adresse :** `/administration`
+- **Accès :** RH / Admin, service RH
 
-**Objectif :** Consulter son dossier et, pour les RH, gérer les informations des salariés.
+**Objectif :** Rechercher un salarié une seule fois, puis gérer son dossier, ses contrats, ses absences et sa protection sociale.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Mon dossier | Ses informations, son équipe et sa protection sociale ; ses documents et les demandes du service RH dans « Mes documents ». | Collaborateur, Manager, RH / Admin |
-| Annuaire | Rechercher un salarié et consulter sa fiche. | Manager, RH / Admin |
 | Dossier personnel | Gérer la fiche complète d'un salarié. | RH / Admin, service RH |
 | Contrat | Gérer les périodes de contrat d'un salarié. | RH / Admin, service RH |
 | Événement | Consulter et corriger les absences d'un salarié, synchronisées avec la GTA. | RH / Admin, service RH |
@@ -224,17 +273,19 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 ### Actions principales
 
-- Vérifier ses informations dans « Mon dossier ».
-- Déposer un justificatif ou répondre à une demande du service RH dans « Mes documents ».
-- RH : rechercher un salarié, puis ouvrir son dossier, son contrat, ses événements ou sa protection sociale.
+- Rechercher un salarié en haut du module : N° période (facultatif), matricule, nom ou prénom.
+- Changer d'onglet : le salarié et la période choisis restent sélectionnés.
+- Lire le récapitulatif en haut de page : nom, matricule, date d'embauche sans coupure et, s'il y en a une, date de fin.
 
 ### Règles clés
 
-- Une pastille orange signale un document demandé ou refusé.
+- Date d'embauche sans coupure : début du premier contrat de la suite continue actuelle. Un départ suivi d'un retour, même d'un jour d'écart, fait repartir la date à la dernière embauche.
+- La date de fin ne s'affiche que si le salarié en a une.
+- Salarié sorti : sa dernière période est sélectionnée automatiquement. Le dossier personnel s'ouvre quelle que soit la période.
 - Les événements ne comprennent pas le télétravail.
 - Dossier personnel : le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. « Révéler » les affiche 15 secondes et laisse une trace dans le journal d'audit ; « Remplacer » permet d'en saisir un nouveau.
 
-**Mots-clés :** dossier, documents, justificatif, annuaire, contrat, événement, absence, mutuelle, prévoyance
+**Mots-clés :** dossier, recherche salarié, matricule, période, date d'embauche, ancienneté, contrat, événement, absence, mutuelle, prévoyance
 
 ## Communication
 
@@ -261,6 +312,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 - Chacun voit les salariés dont il est RH référent ou RRH référent ; un RH / Admin peut élargir à « Tous ».
 - Un membre des RH ne traite jamais son propre ticket : il le suit dans « Mes échanges », « Mes tickets ».
+- Une ligne sur fond orange, avec une barre à gauche, a reçu une nouvelle action non lue. Elle redevient neutre dès qu'on ouvre le ticket ou le document, ou qu'on clique sur « Marquer lu » pour une réponse écrite sans fichier.
 
 **Mots-clés :** tickets, questions, documents, justificatifs, validation, refus, RH référent
 
@@ -276,18 +328,20 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Import en masse | Importer des fiches salariés depuis la matrice .xlsx. | RH / Admin, service RH |
+| Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Exports des données salariés, bientôt disponibles. | RH / Admin, service RH |
 
 ### Actions principales
 
-- Télécharger la matrice .xlsx et la remplir.
+- Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
 
 ### Règles clés
 
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
+- Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
+- L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 
 **Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
 

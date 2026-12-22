@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, LoaderCircle, Pencil, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
-import { nomPropre, service } from "@/core/auth/identite";
+import { service } from "@/core/auth/identite";
 import { enregistrerEvenements } from "../donnees/actionsEvenements";
 import type { PeriodeChoix } from "../donnees/actionsRecherche";
 import { EVENEMENTS } from "../donnees/chemins";
@@ -91,11 +91,9 @@ export function SuiviEvenements({
         <Link href={EVENEMENTS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Changer de salarié
         </Link>
-        <h1 className="mt-2 font-titre text-2xl font-semibold">
-          Événements · {salarie.prenom} {nomPropre(salarie.nom)}
-        </h1>
+        <h2 className="mt-2 font-titre text-xl font-semibold">Événements</h2>
         <p className="mt-1 text-sm text-texte-2">
-          Matricule {salarie.id_collaborateur} · {salarie.intitule_poste} · {service(salarie.code_service).libelle}
+          {salarie.intitule_poste} · {service(salarie.code_service).libelle}
         </p>
       </div>
 

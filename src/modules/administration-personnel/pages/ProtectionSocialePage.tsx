@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
+import { PROTECTION_SOCIALE } from "../donnees/chemins";
+import { CadreAdp } from "./CadreAdp";
 import { GestionProtection } from "../composants/GestionProtection";
 import { chercherPeriodes } from "../donnees/actionsRecherche";
 import { analyserId } from "../donnees/collaborateurs";
@@ -35,14 +37,16 @@ export default async function ProtectionSocialePage({ params, searchParams }: Pr
   ]);
   const periodeContrat = contrats.find((p) => String(p.numero) === brut) ?? null;
   return (
-    <GestionProtection
-      key={`${salarie.id_collaborateur}-${periodeContrat?.numero ?? "toutes"}`}
-      salarie={salarie}
-      contrats={contrats}
-      periodeContrat={periodeContrat}
-      periodesInitiales={periodes}
-      famille={famille}
-      refs={{ mutuelle: refs.mutuelle, prevoyance: refs.prevoyance, motifsDispense: refs.motifsDispense }}
-    />
+    <CadreAdp actif={PROTECTION_SOCIALE} id={salarie.id_collaborateur} periode={brut}>
+      <GestionProtection
+        key={`${salarie.id_collaborateur}-${periodeContrat?.numero ?? "toutes"}`}
+        salarie={salarie}
+        contrats={contrats}
+        periodeContrat={periodeContrat}
+        periodesInitiales={periodes}
+        famille={famille}
+        refs={{ mutuelle: refs.mutuelle, prevoyance: refs.prevoyance, motifsDispense: refs.motifsDispense }}
+      />
+    </CadreAdp>
   );
 }

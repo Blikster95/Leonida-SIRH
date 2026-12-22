@@ -12,7 +12,7 @@ import { demandesDisponibles } from "./disponibiliteDemandes";
 import { controlerTeleversement, lireReferents } from "./documents";
 import { lireReferentiels } from "./referentiels";
 import { LONGUEUR_INSTRUCTIONS, LONGUEUR_REPONSE, type ResultatDemande } from "./reglesDemandes";
-import { LONGUEUR_LIBELLE, lienDemandeRh, erreurFichier, libelleCategorie, typeDocument } from "./reglesDocuments";
+import { LONGUEUR_LIBELLE, lienDemandeRh, lienDemandeSalarie, erreurFichier, libelleCategorie, typeDocument } from "./reglesDocuments";
 import { codeAutorise } from "./reglesReferentiels";
 
 const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max + 1);
@@ -55,10 +55,10 @@ export async function creerDemande(brut: { salarie: number; type: string; libell
     return { ok: false, erreur: `Les instructions ne peuvent pas dépasser ${LONGUEUR_INSTRUCTIONS} caractères.`, champ: "instructions" };
   }
 
-  const { rows } = await db().query<{ prenom: string }>(
+  const { rows } = await db().query<{ id: number; prenom: string }>(
     `insert into public.adp_demandes_documents (salarie_id, demandeur_id, type_document_code, libelle_autre, instructions)
      select c.id_collaborateur, $2, $3, $4, $5 from public.collaborateurs c where c.id_collaborateur = $1 and ${PRESENT}
-     returning (select prenom from public.collaborateurs where id_collaborateur = $1) as prenom`,
+     returning id::int, (select prenom from public.collaborateurs where id_collaborateur = $1) as prenom`,
     [salarie, u.id, type, libelle || null, instructions || null],
   );
   if (!rows[0]) return { ok: false, erreur: "Ce salarié est introuvable ou n'est plus présent.", champ: "salarie" };
@@ -68,7 +68,7 @@ export async function creerDemande(brut: { salarie: number; type: string; libell
     [salarie],
     "ORANGE",
     `Le service RH vous demande un document : ${quoi}`,
-    MES_DOCUMENTS,
+    lienDemandeSalarie(rows[0].id),
     `${u.prenom} ${nomPropre(u.nom)} (service RH) vous demande le document « ${quoi} ».${instructions ? `\n\nPrécisions :\n${instructions}` : ""}\n\nRépondez depuis Mon dossier > Mes documents.`,
   );
   return { ok: true, message: `Demande envoyée à ${rows[0].prenom} : elle apparaît dans « En attente du salarié ».` };
@@ -160,6 +160,8 @@ export async function finaliserReponseDemande(id: number, idDocument: number | n
     await abandonner();
     return { ok: false, erreur: "Cette demande n'attend plus de réponse." };
   }
+  // Le salarié a répondu : sa notification (demande ou refus) est traitée.
+  await acquitterPourTous("ADP", [lienDemandeSalarie(idq)]);
   actualiser();
   const qui = `${u.prenom} ${nomPropre(u.nom)}`;
   const quoi = libelleCategorie({ categorie: q.type_document_code, libelle_autre: q.libelle_autre }, (await lireReferentiels()).documents);
@@ -210,14 +212,14 @@ export async function traiterDemande(id: number, decision: "VALIDE" | "REFUSE", 
   });
   if (!q) return { ok: false, erreur: "Cette demande n'est plus à vérifier (ou elle vous concerne)." };
   // Demande traitée : la notification de la réponse passe en lu pour tous les RH notifiés.
-  await acquitterPourTous("ADP", [lienDemandeRh(idq)]);
+  await acquitterPourTous("ADP", [lienDemandeRh(idq), lienDemandeSalarie(idq)]);
   actualiser();
   const quoi = libelleCategorie({ categorie: q.type_document_code, libelle_autre: q.libelle_autre }, (await lireReferentiels()).documents);
   if (decision === "VALIDE") {
     await alerter([q.salarie_id], "VERT", `Votre réponse à la demande « ${quoi} » a été validée`, MES_DOCUMENTS,
       `Le service RH a validé votre réponse à la demande « ${quoi} ».`);
   } else {
-    await alerter([q.salarie_id], "ROUGE", `Votre réponse à la demande « ${quoi} » a été refusée. Motif : ${raison}`, MES_DOCUMENTS,
+    await alerter([q.salarie_id], "ROUGE", `Votre réponse à la demande « ${quoi} » a été refusée. Motif : ${raison}`, lienDemandeSalarie(idq),
       `Le service RH a refusé votre réponse à la demande « ${quoi} ».\nMotif : ${raison}\n\nVous pouvez répondre à nouveau depuis Mon dossier > Mes documents.`);
   }
   return { ok: true, message: `Demande ${decision === "VALIDE" ? "validée" : "refusée"} : ${q.prenom} est notifié(e).` };

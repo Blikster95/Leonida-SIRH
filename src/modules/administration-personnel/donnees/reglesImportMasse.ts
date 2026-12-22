@@ -1,28 +1,12 @@
-/** Import en masse des fiches salariés : colonnes de la matrice et types partagés serveur / navigateur. */
+/** Import en masse des fiches salariés : types et outils partagés serveur / navigateur. Colonnes : `configImportMasse.ts`. */
+import { CHAMPS_IMPORT, type ChampModifiable } from "./configImportMasse";
+import { normaliser } from "./formats";
+import { estDate } from "./reglesContrat";
 
-/**
- * Colonnes de la matrice, alignées sur la période de contrat en vigueur (public.adp_periodes_contrat),
- * recopiée ensuite dans la table centrale public.collaborateurs. L'ordre est celui du fichier Excel.
- */
-export const COLONNES_IMPORT = [
-  { cle: "matricule", libelle: "Matricule", format: "Obligatoire. Matricule du salarié (id_collaborateur), nombre entier. Clé de recherche, jamais modifiée." },
-  { cle: "poste", libelle: "Poste", format: "Intitulé exact d'un poste actif du référentiel (Paramétrage > Postes) du service de la colonne service, ou du service actuel si elle est vide." },
-  { cle: "service", libelle: "Service", format: "Code d'un service actif (Paramétrage > Services), ex. IT, RH, VENTES, ou son libellé (ex. « Informatique »)." },
-  { cle: "type_contrat", libelle: "Type de contrat", format: "CDI, CDD, Alternance ou Stage. Un CDI ne peut pas avoir de date de fin de contrat." },
-  { cle: "categorie", libelle: "Catégorie", format: "EMPLOYE, TAM ou CADRE (ou « Employé », « Cadre »)." },
-  { cle: "statut_cadre", libelle: "Statut cadre", format: "CADRE ou NON_CADRE (ou « Non-cadre »)." },
-  { cle: "cycle_travail", libelle: "Cycle de travail", format: "Code du cycle de la GTA : 35H, 39H ou FORFAIT_JOURS." },
-  { cle: "etp", libelle: "ETP", format: "Taux de temps de travail entre 0,01 et 1 (ex. 0,8), ou en pourcentage (ex. 80 %)." },
-  { cle: "salaire_brut", libelle: "Salaire brut", format: "Salaire brut mensuel en euros, nombre positif (ex. 2850 ou 2 850,50)." },
-  { cle: "lieu_travail", libelle: "Lieu de travail", format: "Libellé d'un site actif (Paramétrage > Sites)." },
-  { cle: "manager_email", libelle: "Manager", format: "E-mail professionnel (ou matricule) d'un salarié présent, différent du salarié lui-même." },
-  { cle: "rh_referent_email", libelle: "RH référent", format: "E-mail professionnel (ou matricule) d'un salarié présent du service RH, différent du salarié lui-même." },
-  { cle: "rrh_referent_email", libelle: "RRH référent", format: "E-mail professionnel (ou matricule) d'un salarié présent du service RH, différent du salarié lui-même." },
-] as const;
-
-export type CleImport = (typeof COLONNES_IMPORT)[number]["cle"];
-export type CleModifiable = Exclude<CleImport, "matricule">;
-export const CLES_IMPORT: readonly CleImport[] = COLONNES_IMPORT.map((c) => c.cle);
+/** Identifiant (`id`) d'un champ de `CHAMPS_IMPORT`. */
+export type CleImport = string;
+export const CLE_MATRICULE = "matricule";
+export const champsModifiables = CHAMPS_IMPORT.filter((c): c is ChampModifiable => !c.required);
 
 export const NOM_MATRICE = "matrice_import_masse_adp.xlsx";
 /** Garde-fous : taille du fichier traité en une fois et longueur d'une cellule. */
@@ -32,11 +16,32 @@ export const CELLULE_MAX = 500;
 /** Règle d'or : vide, null, undefined ou uniquement des espaces = « pas de changement ». */
 export const estVide = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
 
-/** Ligne lue dans le fichier : numéro de ligne Excel et cellules brutes (texte) par clé de colonne. */
+/** Colonnes de la matrice pour des cases cochées : clés obligatoires, champs cochés et champs qui les accompagnent. */
+export const colonnesMatrice = (coches: ReadonlySet<CleImport>) => CHAMPS_IMPORT.filter((c) => c.required || coches.has(c.avec ?? c.id));
+
+const enCle = (s: string) => normaliser(s).trim().replace(/[\s\-’']+/g, "_");
+/** En-tête du fichier → champ : `columnKey`, `label` ou `id`, sans casse, accents ni espaces. */
+export const reconnaitreColonne = (entete: string): CleImport | null =>
+  CHAMPS_IMPORT.find((c) => [c.columnKey, c.label, c.id].some((x) => enCle(x) === enCle(entete)))?.id ?? null;
+
+/** Date d'une cellule : numéro de série Excel, JJ/MM/AAAA (ou - et .) ou AAAA-MM-JJ → AAAA-MM-JJ ; null si invalide. */
+export function lireDate(texte: string): string | null {
+  const t = texte.trim();
+  let iso = t.slice(0, 10);
+  const fr = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+  if (/^\d{4,5}(\.\d+)?$/.test(t)) iso = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86_400_000).toISOString().slice(0, 10);
+  else if (fr) iso = `${fr[3]}-${fr[2].padStart(2, "0")}-${fr[1].padStart(2, "0")}`;
+  else if (!/^\d{4}-\d{2}-\d{2}([T ].*)?$/.test(t)) return null;
+  // « 31/02 » : JavaScript reporte sur mars, d'où la comparaison avec la date relue.
+  if (!estDate(iso) || new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) !== iso) return null;
+  return iso >= "1940-01-01" && iso <= "2100-12-31" ? iso : null;
+}
+
+/** Ligne lue dans le fichier : numéro de ligne Excel et cellules brutes (texte) par champ. */
 export type LigneFichier = { numero: number; cellules: Partial<Record<CleImport, string>> };
 
 export type CelluleAnalysee = { valeur: string; erreur?: string; modifiee?: boolean };
-export type Changement = { cle: CleModifiable; libelle: string; avant: string; apres: string };
+export type Changement = { cle: CleImport; libelle: string; avant: string; apres: string };
 export type EtatLigne = "MODIFIEE" | "IDENTIQUE" | "ERREUR";
 
 export type LigneAnalysee = {

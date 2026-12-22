@@ -1,6 +1,7 @@
 import {
   Bell,
   BookOpen,
+  BookUser,
   Building2,
   CalendarClock,
   CalendarPlus,
@@ -28,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/core/auth/session";
-import { modulesPour } from "./menu";
+import { ANNUAIRE, MON_DOSSIER, modulesPour, ROLES_ANNUAIRE } from "./menu";
 import type { Theme } from "./theme";
 
 /*
@@ -90,17 +91,18 @@ const PRINCIPALES: Record<Role, string[]> = {
 
 /** Mots-clés des onglets de `menu.ts`, par adresse. */
 const MOTS_ONGLETS: Record<string, string> = {
-  "/administration/mon-dossier": "profil coordonnées adresse informations personnelles mon équipe organigramme",
-  "/administration/annuaire": "salarié collaborateur collègue recherche fiche",
   "/administration/dossiers-personnels": "salarié fiche coordonnées nir iban rib",
   "/administration/contrats": "salarié cdi cdd avenant période",
   "/administration/evenements": "salarié absence arrêt maladie correction",
   "/administration/protection-sociale": "salarié mutuelle prévoyance santé",
 };
 
-/** Pages communes à tous les profils, hors modules. */
+/** Pages hors modules : ouvertes à tous les profils, sauf `roles`. */
 const SOCLE: (Vue & { espace: string })[] = [
   { libelle: "Accueil", espace: "SIRH", href: "/accueil", icone: House, motsCles: "tableau de bord raccourcis espaces" },
+  { libelle: "Mon dossier", espace: "Mon profil", href: MON_DOSSIER, icone: UserRound, motsCles: "coordonnées adresse informations personnelles mon équipe organigramme" },
+  { libelle: "Mes documents", espace: "Mon profil", href: `${MON_DOSSIER}?onglet=documents`, icone: FolderOpen, motsCles: "justificatif pièce dépôt" },
+  { libelle: "Annuaire", espace: "SIRH", href: ANNUAIRE, icone: BookUser, motsCles: "salarié collaborateur collègue recherche fiche", roles: ROLES_ANNUAIRE },
   { libelle: "Boîte de réception", espace: "Mes échanges", href: "/mes-echanges", icone: Mail, motsCles: "messagerie mail message collègue" },
   { libelle: "Notifications", espace: "Mes échanges", href: "/mes-echanges?vue=notifications", icone: Bell, motsCles: "alertes pastilles" },
   { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question rh aide support" },
@@ -112,9 +114,6 @@ const SOCLE: (Vue & { espace: string })[] = [
  * les rubriques voisines se trouvent par leurs mots-clés.
  */
 const VUES: Record<string, Vue[]> = {
-  "administration-personnel": [
-    { libelle: "Mes documents", href: "/administration/mon-dossier?onglet=documents", icone: FolderOpen, motsCles: "justificatif pièce dépôt" },
-  ],
   communication: [
     { libelle: "Suivi ticket", href: "/communication/tickets", icone: LifeBuoy, motsCles: "questions salariés réponse" },
     { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation demande" },
@@ -227,15 +226,14 @@ export function commandesPour(role: Role, service: string, { theme, visite }: { 
   });
   const modules = modulesPour(role, service).flatMap((m) => {
     const vues = (VUES[m.id] ?? []).filter((v) => !v.roles || v.roles.includes(role));
-    const entrees: Vue[] = m.href && !vues.length ? [{ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: m.description }] : [];
+    const entrees: Vue[] = !vues.length && !m.onglets.length ? [{ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: m.description }] : [];
     const onglets: Vue[] = m.onglets.map(({ libelle, href, icone }) => ({ libelle, href, icone, motsCles: MOTS_ONGLETS[href] ?? "" }));
     const commandes = [...entrees, ...onglets, ...vues].map((v) => versCommande(v, v.libelle === m.libelle ? (m.bientot ? "Bientôt" : "Espace") : m.libelle));
-    if (!m.href) return commandes;
-    if (!vues.length) return commandes.map((c) => ({ ...c, principale: true }));
+    if (!vues.length && !m.onglets.length) return commandes.map((c) => ({ ...c, principale: true }));
     const titre = versCommande({ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: "" }, "Espace");
     return [{ ...titre, id: `module:${m.id}`, principale: true, titreModule: true as const }, ...commandes];
   });
-  return [...actions, ...SOCLE.map((v) => versCommande(v, v.espace)), ...modules];
+  return [...actions, ...SOCLE.filter((v) => !v.roles || v.roles.includes(role)).map((v) => versCommande(v, v.espace)), ...modules];
 }
 
 /* ---------------------------------------------------------------- Recherche floue */

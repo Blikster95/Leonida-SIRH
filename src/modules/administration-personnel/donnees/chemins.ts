@@ -1,8 +1,9 @@
-/** Adresses des sous-onglets du module. */
+/** « Mon dossier » (menu du profil) et « Annuaire » (barre supérieure) : hors des onglets de l'ADP, adresses conservées. */
 export const MON_DOSSIER = "/administration/mon-dossier";
 /** Sous-onglet « Mes documents » de Mon dossier (dépôt des justificatifs). */
 export const MES_DOCUMENTS = `${MON_DOSSIER}?onglet=documents`;
 export const ANNUAIRE = "/administration/annuaire";
+/* Onglets de l'ADP. */
 /** Gestion des contrats (service RH et RH_ADMIN) : recherche, puis page entière par salarié. */
 export const CONTRATS = "/administration/contrats";
 /** Dossier personnel unique par salarié (service RH et RH_ADMIN) : modale de recherche, puis dossier en page entière. */

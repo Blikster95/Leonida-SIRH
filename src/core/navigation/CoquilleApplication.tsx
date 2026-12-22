@@ -1,11 +1,12 @@
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { LogOut } from "lucide-react";
+import { BookUser, LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
 import { BarreAlertes, EchangesLateral } from "@/core/alertes/BarreAlertes";
 import { BandeauSimulation } from "./BandeauSimulation";
 import { BoutonTheme } from "./BoutonTheme";
 import { GardienSession } from "./GardienSession";
 import { Logo } from "./Logo";
+import { ANNUAIRE, MON_DOSSIER, ROLES_ANNUAIRE } from "./menu";
 import { MenuProfil } from "./MenuProfil";
 import { Navigation } from "./Navigation";
 import { PaletteCommandes } from "./PaletteCommandes";
@@ -23,13 +24,24 @@ export default async function CoquilleApplication({ children }: { children: Reac
     {session && <GardienSession reste={resteS(session.jeton)} identite={`${session.reel.id}:${u.id}`} />}
     {session && simulation && <BandeauSimulation session={session} />}
     <div className="min-h-dvh lg:pl-72">
-      {/* Barre supérieure globale : recherche à gauche, alertes au centre, mode clair/sombre à droite. */}
-      <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-center border-b border-bord bg-fond px-4 py-2 lg:border-b-0`}>
-        <div className="absolute top-1/2 left-4 -translate-y-1/2">
+      {/* Barre supérieure globale : recherche et annuaire à gauche, alertes au centre, mode clair/sombre à droite. */}
+      <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-between gap-2 border-b border-bord bg-fond px-4 py-2 md:justify-center lg:border-b-0`}>
+        <div className="flex items-center gap-2 md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
           <PaletteCommandes role={u.role} service={u.code_service} />
+          {ROLES_ANNUAIRE.includes(u.role) && (
+            <Link
+              href={ANNUAIRE}
+              aria-label="Annuaire"
+              title="Annuaire des salariés"
+              className="flex size-10 items-center justify-center gap-2 rounded-xl border border-bord bg-surface/60 text-sm text-texte-2 hover:border-bord-champ hover:text-texte md:h-9 md:w-9 md:rounded-full xl:w-auto xl:px-3"
+            >
+              <BookUser size={16} aria-hidden="true" className="shrink-0" />
+              <span className="hidden xl:inline">Annuaire</span>
+            </Link>
+          )}
         </div>
         <BarreAlertes idUtilisateur={u.id} />
-        <div className="absolute top-1/2 right-4 -translate-y-1/2">
+        <div className="md:absolute md:top-1/2 md:right-4 md:-translate-y-1/2">
           <BoutonTheme />
         </div>
       </div>
@@ -60,6 +72,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
             role={u.role}
             proxyAutorise={session?.reel.role === "RH_ADMIN"}
             simulation={simulation}
+            aTraiter={totalPastilles(pastilles, MON_DOSSIER)}
           />
           <form action={seDeconnecter} className="lg:basis-full">
             <button

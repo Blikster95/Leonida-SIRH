@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Check, Download, Eye, EyeOff, FilePlus2, LoaderCircle, Trash2, X } from "lucide-react";
+import { acquitterNotifications } from "@/core/alertes/actions";
 import { ApercuDocument } from "./ApercuDocument";
+import { MarquerLu } from "./MarquerLu";
+import { PastilleOrange, miseEnValeur } from "./PastilleOrange";
 import {
   abandonnerDocument,
   ajouterMorceauDocument,
@@ -22,6 +25,7 @@ import {
   formaterHorodatage,
   formaterTailleDocument,
   libelleCategorie,
+  lienDocumentSalarie,
   type CategorieDocument,
   type DocumentAdministratif,
   type ResultatDocuments,
@@ -52,7 +56,10 @@ export function DocumentsAdministratifs({
   espace,
   documentsInitiaux,
   types,
+  nonLus = [],
 }: {
+  /** Espace SALARIE : liens des notifications non lues (refus), mise en valeur orange de la ligne. */
+  nonLus?: string[];
   matricule: number;
   idConnecte: number;
   espace: "SALARIE" | "RH";
@@ -70,6 +77,11 @@ export function DocumentsAdministratifs({
   const [apercu, setApercu] = useState<number | null>(null);
   const [enCours, demarrer] = useTransition();
   const rh = espace === "RH";
+  const nonLu = (id: number) => !rh && nonLus.includes(lienDocumentSalarie(id));
+  // Consultation (aperçu, téléchargement) : la notification du document est lue.
+  const consulter = (id: number) => {
+    if (nonLu(id)) acquitterNotifications([lienDocumentSalarie(id)]).catch(() => undefined);
+  };
 
   const appliquer = (r: ResultatDocuments) => {
     if (!r.ok) {
@@ -144,10 +156,13 @@ export function DocumentsAdministratifs({
           {documents.map((d) => {
             const verrouille = rh && d.statut === "EN_ATTENTE" && matricule === idConnecte;
             return (
-              <li key={d.id} className="space-y-2 p-4 text-sm">
+              <li key={d.id} className={`space-y-2 p-4 text-sm ${miseEnValeur(nonLu(d.id))}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium">{libelleCategorie(d, types)}</p>
+                    <p className="flex items-center gap-2 font-medium">
+                      {nonLu(d.id) && <PastilleOrange libelle="Refus non lu" />}
+                      {libelleCategorie(d, types)}
+                    </p>
                     <p className="text-xs break-all text-texte-2">
                       {d.nom_fichier} · {formaterTailleDocument(d.taille_octets)}
                     </p>
@@ -193,15 +208,22 @@ export function DocumentsAdministratifs({
                     type="button"
                     className={`${bouton} ${apercu === d.id ? "border-accent/60 text-accent" : ""}`}
                     aria-expanded={apercu === d.id}
-                    onClick={() => setApercu(apercu === d.id ? null : d.id)}
+                    onClick={() => {
+                      consulter(d.id);
+                      setApercu(apercu === d.id ? null : d.id);
+                    }}
                   >
                     {apercu === d.id ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                     Consulter
                   </button>
-                  <button type="button" className={bouton} disabled={chargement !== null} onClick={() => ouvrir(d, true)}>
+                  <button type="button" className={bouton} disabled={chargement !== null} onClick={() => {
+                    consulter(d.id);
+                    ouvrir(d, true);
+                  }}>
                     {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
                     Télécharger
                   </button>
+                  {nonLu(d.id) && <MarquerLu lien={lienDocumentSalarie(d.id)} />}
                   {!rh && d.statut !== "VALIDE" && (
                     <button type="button" className={`${bouton} hover:text-erreur`} disabled={enCours} onClick={() => setSuppression(d)}>
                       <Trash2 size={14} aria-hidden="true" /> Supprimer

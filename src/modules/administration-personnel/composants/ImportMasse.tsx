@@ -2,15 +2,16 @@
 
 import { Fragment, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, Download, Info, RefreshCw, Save, Upload, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, Download, Info, Lock, RefreshCw, Save, Upload, XCircle } from "lucide-react";
 import { analyserImport, enregistrerImport } from "../donnees/actionsImportMasse";
-import { normaliser } from "../donnees/formats";
+import { CATEGORIES_IMPORT, CHAMPS_IMPORT, type CategorieImport, type ChampImport } from "../donnees/configImportMasse";
 import {
-  CLES_IMPORT,
-  COLONNES_IMPORT,
+  CLE_MATRICULE,
   LIGNES_MAX,
   NOM_MATRICE,
+  colonnesMatrice,
   estVide,
+  reconnaitreColonne,
   type Analyse,
   type CleImport,
   type LigneAnalysee,
@@ -24,19 +25,25 @@ const principal = `${bouton} bg-accent text-white hover:opacity-90`;
 const secondaire = `${bouton} border border-bord-champ bg-surface hover:bg-surface-2`;
 const carte = "rounded-2xl border border-bord bg-surface p-5";
 
-const LIBELLE = Object.fromEntries(COLONNES_IMPORT.map((c) => [c.cle, c.libelle])) as Record<CleImport, string>;
+const LIBELLE = Object.fromEntries(CHAMPS_IMPORT.map((c) => [c.id, c.label])) as Record<CleImport, string>;
 /** Colonne ajoutée au fichier des lignes en erreur ; ignorée sans avertissement au réimport. */
 const COLONNE_ERREUR = "Erreur_a_corriger";
-const enCle = (s: string) => normaliser(s).trim().replace(/[\s\-’']+/g, "_");
-/** En-tête du fichier -> colonne : clé technique ou libellé, sans casse, accents ni espaces. */
-const reconnaitre = (entete: string): CleImport | null =>
-  COLONNES_IMPORT.find((c) => c.cle === enCle(entete) || enCle(c.libelle) === enCle(entete))?.cle ?? null;
+const estColonneErreur = (entete: string) => entete.trim().toLowerCase() === COLONNE_ERREUR.toLowerCase();
+/** Champs de type date (la cellule Excel contient alors un numéro de série). */
+const DATES = new Set(CHAMPS_IMPORT.filter((c) => !c.required && c.controle.type === "date").map((c) => c.id));
+/** Lignes préparées au format Texte dans la matrice (zéro initial d'un téléphone ou d'un code postal conservé). */
+const LIGNES_TEXTE = 500;
 
-/** Matrice vierge : feuille « Donnees » (en-têtes seuls) et feuille « Notice ». Générée dans le navigateur. */
-async function telechargerMatrice() {
+/** Matrice vierge : feuille « Donnees » (en-têtes des colonnes choisies) et feuille « Notice ». Générée dans le navigateur. */
+async function telechargerMatrice(colonnes: readonly ChampImport[]) {
   const XLSX = await import("xlsx");
-  const donnees = XLSX.utils.aoa_to_sheet([COLONNES_IMPORT.map((c) => c.cle)]);
-  donnees["!cols"] = COLONNES_IMPORT.map((c) => ({ wch: Math.max(14, c.cle.length + 4) }));
+  const donnees = XLSX.utils.aoa_to_sheet([colonnes.map((c) => c.columnKey)]);
+  donnees["!cols"] = colonnes.map((c) => ({ wch: Math.max(14, c.columnKey.length + 4) }));
+  colonnes.forEach((c, col) => {
+    if (c.required || c.controle.type !== "dossier") return;
+    for (let r = 1; r <= LIGNES_TEXTE; r++) donnees[XLSX.utils.encode_cell({ r, c: col })] = { t: "z", z: "@" };
+  });
+  donnees["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: LIGNES_TEXTE, c: colonnes.length - 1 } });
   const notice = XLSX.utils.aoa_to_sheet([
     ["Import en masse : mise à jour collective des fiches salariés (Administration du personnel)"],
     [],
@@ -44,16 +51,17 @@ async function telechargerMatrice() {
     ["1. Remplissez uniquement la feuille « Donnees », une ligne par salarié, sans modifier la ligne d'en-têtes."],
     ["2. La colonne « matricule » est obligatoire : c'est la clé de recherche du salarié. Elle n'est jamais modifiée."],
     ["3. Laissez VIDE toute cellule à ne pas modifier : la valeur actuelle en base est conservée (jamais remplacée par 0 ou par du vide)."],
-    ["4. Seuls les salariés dont le matricule figure dans le fichier sont concernés ; un matricule ne doit apparaître qu'une fois."],
-    ["5. Les modifications portent sur la période de contrat en vigueur du salarié, puis sont reportées dans son dossier."],
-    ["6. Import partiel : les lignes valides sont enregistrées, les lignes en erreur sont rejetées et listées dans le bilan."],
+    ["4. Les informations absentes de cette matrice ne sont ni contrôlées ni modifiées."],
+    ["5. Seuls les salariés dont le matricule figure dans le fichier sont concernés ; un matricule ne doit apparaître qu'une fois."],
+    ["6. Les données de contrat portent sur la période en vigueur du salarié, puis sont reportées dans son dossier."],
+    ["7. Import partiel : les lignes valides sont enregistrées, les lignes en erreur sont rejetées et listées dans le bilan."],
     ["   Le bilan permet de télécharger les lignes rejetées (colonne « Erreur_a_corriger ») pour les corriger et les réimporter."],
-    ["7. Une valeur ne peut pas être effacée par import (cellule vide = pas de changement) : passez par l'écran Contrats."],
+    ["8. Une valeur ne peut pas être effacée par import (cellule vide = pas de changement) : passez par l'écran du salarié."],
     [],
     ["Colonne", "Libellé", "Format attendu"],
-    ...COLONNES_IMPORT.map((c) => [c.cle, c.libelle, c.format]),
+    ...colonnes.map((c) => [c.columnKey, c.label, c.description]),
   ]);
-  notice["!cols"] = [{ wch: 22 }, { wch: 18 }, { wch: 110 }];
+  notice["!cols"] = [{ wch: 22 }, { wch: 30 }, { wch: 110 }];
   const classeur = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(classeur, donnees, "Donnees");
   XLSX.utils.book_append_sheet(classeur, notice, "Notice");
@@ -86,20 +94,23 @@ async function lireFichier(fichier: File): Promise<Fichier | { erreur: string }>
   const index = new Map<CleImport, number>();
   const ignorees: string[] = [];
   entetes.forEach((e, i) => {
-    if (estVide(e) || enCle(e) === COLONNE_ERREUR.toLowerCase()) return;
-    const c = reconnaitre(e);
+    if (estVide(e) || estColonneErreur(e)) return;
+    const c = reconnaitreColonne(e);
     if (c && !index.has(c)) index.set(c, i);
     else ignorees.push(e.trim());
   });
-  if (!index.has("matricule")) return { erreur: "Colonne « matricule » absente de la ligne d'en-têtes : utilisez la matrice modèle." };
+  if (!index.has(CLE_MATRICULE)) return { erreur: "Colonne « matricule » absente de la ligne d'en-têtes : utilisez la matrice modèle." };
+  if (index.size === 1) return { erreur: "Aucune colonne à mettre à jour n'a été reconnue : seul le matricule est présent." };
 
+  // Classeur au calendrier 1904 (anciens Excel pour Mac) : numéros de série des dates ramenés au calendrier 1900.
+  const decalage = classeur.Workbook?.WBProps?.date1904 ? 1462 : 0;
   const lignes: LigneFichier[] = [];
   const brutes = new Map<number, unknown[]>();
   tableau.slice(1).forEach((ligne, i) => {
     const cellules: LigneFichier["cellules"] = {};
     for (const [c, col] of index) {
       const v = ligne[col];
-      if (!estVide(v)) cellules[c] = typeof v === "number" ? String(v) : String(v).trim();
+      if (!estVide(v)) cellules[c] = typeof v === "number" ? String(DATES.has(c) ? v + decalage : v) : String(v).trim();
     }
     // Ligne entièrement vide : ignorée (fréquent en fin de feuille Excel).
     if (!Object.keys(cellules).length) return;
@@ -108,7 +119,7 @@ async function lireFichier(fichier: File): Promise<Fichier | { erreur: string }>
   });
   if (!lignes.length) return { erreur: "Le fichier ne contient aucune ligne de données sous les en-têtes." };
   if (lignes.length > LIGNES_MAX) return { erreur: `Le fichier dépasse ${LIGNES_MAX} lignes : découpez-le en plusieurs imports.` };
-  return { nom: fichier.name, lignes, colonnes: CLES_IMPORT.filter((c) => index.has(c)), ignorees, entetes, brutes };
+  return { nom: fichier.name, lignes, colonnes: CHAMPS_IMPORT.map((c) => c.id).filter((id) => index.has(id)), ignorees, entetes, brutes };
 }
 
 /**
@@ -117,7 +128,7 @@ async function lireFichier(fichier: File): Promise<Fichier | { erreur: string }>
  */
 async function telechargerErreurs(f: Fichier, lignes: number[], rejets: Rejet[]) {
   const XLSX = await import("xlsx");
-  const garder = f.entetes.map((e, i) => (enCle(e) === COLONNE_ERREUR.toLowerCase() ? -1 : i)).filter((i) => i >= 0);
+  const garder = f.entetes.map((e, i) => (estColonneErreur(e) ? -1 : i)).filter((i) => i >= 0);
   const motifs = (n: number) =>
     rejets
       .filter((r) => r.numero === n)
@@ -141,6 +152,12 @@ export function ImportMasse() {
   const choix = useRef<HTMLInputElement>(null);
   const [enCours, demarrer] = useTransition();
   const [matrice, setMatrice] = useState(false);
+  /** Champs cochés (hors clé obligatoire, toujours incluse). */
+  const [coches, setCoches] = useState<ReadonlySet<CleImport>>(() => new Set(AVEC_CASE.filter((c) => !c.required && c.defaultSelected).map((c) => c.id)));
+  const telecharger = () => {
+    setMatrice(true);
+    telechargerMatrice(colonnesMatrice(coches)).catch(() => setErreur("La matrice n'a pas pu être générée. Rechargez la page et réessayez."));
+  };
   const [fichier, setFichier] = useState<Fichier | null>(null);
   const [nomFichier, setNomFichier] = useState<string | null>(null);
   const [analyse, setAnalyse] = useState<Analyse | null>(null);
@@ -162,7 +179,7 @@ export function ImportMasse() {
       const l = await lireFichier(f);
       if ("erreur" in l) return setErreur(l.erreur);
       setFichier(l);
-      const r = await analyserImport(l.lignes);
+      const r = await analyserImport(l.lignes).catch(() => SANS_REPONSE);
       if (r.ok) setAnalyse(r);
       else setErreur(r.erreur);
     });
@@ -172,16 +189,19 @@ export function ImportMasse() {
     if (!fichier || !enregistrable) return;
     setErreur(null);
     demarrer(async () => {
-      const r = await enregistrerImport(fichier.lignes);
+      const r = await enregistrerImport(fichier.lignes).catch(() => SANS_REPONSE);
       if (r.ok) {
         setBilan(r);
         router.refresh();
       } else {
         setErreur(r.erreur);
-        if (r.analyse) setAnalyse(r.analyse);
+        if ("analyse" in r && r.analyse) setAnalyse(r.analyse);
       }
     });
   };
+
+  // Sous les deux boutons au départ ; sous le contrôle du fichier une fois celui-ci importé.
+  const choixColonnes = <ChoixColonnes coches={coches} changer={setCoches} telecharger={telecharger} />;
 
   return (
     <div className="space-y-5 text-sm leading-6">
@@ -203,25 +223,15 @@ export function ImportMasse() {
         <section className={carte}>
           <h2 className="font-medium">1. Télécharger la matrice</h2>
           <p className="mt-1 text-texte-2">
-            Fichier vierge (en-têtes seuls) et sa feuille « Notice ». Seule la colonne <code>matricule</code> est obligatoire ;
-            laissez vide toute cellule à ne pas modifier.
+            Fichier Excel vierge, avec les colonnes cochées ci-dessous et une feuille « Notice ». Laissez vide toute cellule à ne pas modifier.
           </p>
-          <button
-            type="button"
-            className={`${secondaire} mt-3`}
-            onClick={() => {
-              setMatrice(true);
-              void telechargerMatrice();
-            }}
-          >
-            <Download size={18} aria-hidden="true" /> {NOM_MATRICE}
-          </button>
+          <BoutonMatrice nombre={coches.size} telecharger={telecharger} style={secondaire} />
         </section>
 
         <section className={carte}>
           <h2 className="font-medium">2. Importer &amp; contrôler</h2>
           <p className="mt-1 text-texte-2">
-            Le fichier est comparé à la base, sans aucune écriture : chaque ligne est classée valide, inchangée ou en erreur.
+            Seules les colonnes présentes dans le fichier sont contrôlées, sans aucune écriture : chaque ligne est classée valide, inchangée ou en erreur.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" className={principal} disabled={enCours} onClick={() => choix.current?.click()}>
@@ -243,6 +253,11 @@ export function ImportMasse() {
             }}
           />
           {enCours && !analyse && <p className="mt-3 text-texte-2" role="status">Contrôle du fichier en cours…</p>}
+          {fichier && (
+            <p className="mt-3 text-texte-2">
+              Colonnes lues : {fichier.colonnes.map((c) => LIBELLE[c]).join(", ")}. Les autres informations des salariés ne changent pas.
+            </p>
+          )}
           {fichier && fichier.ignorees.length > 0 && (
             <p className="mt-3 flex items-start gap-2 text-texte-2">
               <Info size={16} className="mt-1 shrink-0" aria-hidden="true" />
@@ -251,6 +266,8 @@ export function ImportMasse() {
           )}
         </section>
       </div>
+
+      {!fichier && choixColonnes}
 
       {erreur && (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-erreur/40 bg-erreur/10 px-4 py-3 text-erreur">
@@ -302,7 +319,107 @@ export function ImportMasse() {
           </>
         )
       )}
+
+      {fichier && choixColonnes}
     </div>
+  );
+}
+
+/** Champs ayant leur propre case (les autres accompagnent la case de `avec`). */
+const AVEC_CASE = CHAMPS_IMPORT.filter((c) => !c.avec);
+const SANS_REPONSE = { ok: false as const, erreur: "Le serveur n'a pas répondu, ou le fichier est trop volumineux. Réessayez, ou découpez-le en plusieurs imports." };
+
+function BoutonMatrice({ nombre, telecharger, style }: { nombre: number; telecharger: () => void; style: string }) {
+  return (
+    <button type="button" className={`${style} mt-3`} disabled={nombre === 0} onClick={telecharger}>
+      <Download size={18} aria-hidden="true" /> Télécharger la matrice
+    </button>
+  );
+}
+
+/** Matrice à la carte : une case par champ de `configImportMasse.ts`, par thème ; le matricule reste coché. */
+function ChoixColonnes({
+  coches,
+  changer,
+  telecharger,
+}: {
+  coches: ReadonlySet<CleImport>;
+  changer: (coches: ReadonlySet<CleImport>) => void;
+  telecharger: () => void;
+}) {
+  const libres = AVEC_CASE.filter((c) => !c.required);
+  const basculer = (id: CleImport) => {
+    const suite = new Set(coches);
+    if (!suite.delete(id)) suite.add(id);
+    changer(suite);
+  };
+  const total = colonnesMatrice(coches).length;
+  return (
+    <section className={carte} aria-labelledby="titre-colonnes">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="titre-colonnes" className="font-medium">Colonnes de la matrice</h2>
+          <p className="mt-1 text-texte-2">Cochez les informations à mettre à jour : la matrice ne contient que ces colonnes.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={secondaire} disabled={coches.size === libres.length} onClick={() => changer(new Set(libres.map((c) => c.id)))}>
+            Tout sélectionner
+          </button>
+          <button type="button" className={secondaire} disabled={coches.size === 0} onClick={() => changer(new Set())}>
+            Tout désélectionner
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-5">
+        {(Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).map((categorie) => {
+          const champs = AVEC_CASE.filter((c) => c.category === categorie);
+          if (champs.length === 0) return null;
+          return (
+            <fieldset key={categorie}>
+              <legend className="mb-2 text-xs font-medium text-texte-2">{CATEGORIES_IMPORT[categorie]}</legend>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {champs.map((c) => {
+                  const coche = Boolean(c.required) || coches.has(c.id);
+                  const suite = CHAMPS_IMPORT.filter((x) => x.avec === c.id);
+                  return (
+                    <label
+                      key={c.id}
+                      className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 ${coche ? "border-accent/60 bg-accent/5" : "border-bord"} ${c.required ? "cursor-not-allowed" : "cursor-pointer hover:bg-surface-2"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-1 size-4 shrink-0 accent-accent"
+                        checked={coche}
+                        disabled={c.required}
+                        onChange={() => basculer(c.id)}
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 font-medium">
+                          {c.label}
+                          {c.required && <Lock size={14} className="shrink-0 text-texte-2" aria-label="Toujours incluse" />}
+                        </span>
+                        <span className="block text-xs leading-5 text-texte-2">
+                          {c.description}
+                          {suite.length > 0 && ` Avec : ${suite.map((x) => x.label.toLowerCase()).join(", ")}.`}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 border-t border-bord pt-1">
+        <BoutonMatrice nombre={coches.size} telecharger={telecharger} style={principal} />
+        <p className="mt-3 text-texte-2" role="status">
+          {coches.size === 0 ? "Cochez au moins une information en plus du matricule." : `${total} colonnes dans la matrice, matricule compris.`}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -385,7 +502,7 @@ const ETATS: Record<LigneAnalysee["etat"], { ligne: string; badge: string; texte
 
 /** Tableau de contrôle ligne par ligne : vert (modification), gris (inchangée), cases rouges (erreur). */
 function Previsualisation({ analyse, colonnes }: { analyse: Analyse; colonnes: CleImport[] }) {
-  const autres = colonnes.filter((c) => c !== "matricule");
+  const autres = colonnes.filter((c) => c !== CLE_MATRICULE);
   return (
     <section aria-label="Prévisualisation de l'import" className={carte}>
       <ul className="mb-3 flex flex-wrap gap-2 text-xs font-medium">
@@ -423,7 +540,7 @@ function Previsualisation({ analyse, colonnes }: { analyse: Analyse; colonnes: C
                       </span>
                     )}
                   </td>
-                  <Cellule ligne={l} cle="matricule" />
+                  <Cellule ligne={l} cle={CLE_MATRICULE} />
                   <td className="px-3 py-2 whitespace-nowrap">{l.salarie ?? "—"}</td>
                   {autres.map((c) => (
                     <Cellule key={c} ligne={l} cle={c} />

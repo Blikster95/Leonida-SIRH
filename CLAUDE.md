@@ -33,7 +33,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 
 | Module | Dossier | Route | Entrée de menu |
 | --- | --- | --- | --- |
-| Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | sous-onglets déclarés dans `menu.ts` |
+| Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | entrée unique (`href`) dans `menu.ts` ; ses 4 onglets horizontaux y sont aussi déclarés (`onglets`), affichés par `CadreAdp` ; service RH et `RH_ADMIN` |
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
 | Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
@@ -48,6 +48,13 @@ et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=
 horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
 `/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
 
+« Mon dossier » (menu du profil, tous) et « Annuaire » (barre supérieure, `MANAGER` et `RH_ADMIN`) sont servis par l'ADP mais hors de ses onglets ;
+adresses inchangées. ADP : la sélection du salarié vit dans l'adresse (`/administration/<onglet>/<matricule>?periode=N`), reprise par chaque onglet ;
+date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` (`donnees/emploiContinu.ts`), à partir des périodes de contrat.
+
+Import en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
+ajouter une entrée ; cases, matrice, contrôle et enregistrement en découlent. Donnée sensible : `sensible: true`.
+
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».
 Le fichier est un `adp_documents` lié (`id_document`), stocké en base par morceaux comme les autres justificatifs.
@@ -55,7 +62,8 @@ Pastilles orange « action attendue » (migration 0039) : source unique = les no
 Une alerte créée avec `pastille: true` (`creerAlerte`) allume, tant qu'elle n'est pas lue, la pastille du chemin de son `lien`
 (`lirePastillesMenu`, `@/core/navigation/pastilles` ; une entrée additionne ses sous-chemins). Le vert ne compte jamais.
 Liens précis : `/communication/tickets/<id>`, `/mes-echanges/tickets/<id>` (pastille à part du compteur de mails),
-`/communication/documents?document=<id>` / `?demande=<id>`, `/administration/mon-dossier?onglet=documents`.
+`/communication/documents?document=<id>` / `?demande=<id>`, `/administration/mon-dossier?onglet=documents&demande=<id>` / `&document=<id>`.
+Mise en valeur d'un élément non lu (fond et barre orange) : toujours `miseEnValeur(nonLu)` (`PastilleOrange.tsx`), jamais selon le statut.
 Acquittement : ouverture de l'élément (`acquitterNotifications`, pour soi) ou traitement (`acquitterPourTous`, réponse,
 clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Communication > Suivi ticket.
 
@@ -75,7 +83,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 
 ## Navigation autonome
 
-- `src/core/navigation/menu.ts` ne contient qu'une entrée principale par module (Recrutement et GTA : un `href`).
+- `src/core/navigation/menu.ts` ne contient qu'une entrée principale par module (un `href`), sans menu déroulant.
 - Chaque module gère ses propres sous-onglets internes dans son dossier `src/modules/<module>/`, sans modifier `src/core/`.
   Les routes de ces sous-onglets se créent sous `src/app/(app)/<route-du-module>/` et réexportent depuis le `index.ts` du module.
 

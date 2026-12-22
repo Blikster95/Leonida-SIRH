@@ -1,11 +1,17 @@
 import { redirect } from "next/navigation";
-import { ANNUAIRE, MON_DOSSIER } from "../donnees/chemins";
+import { ANNUAIRE, DOSSIERS_PERSONNELS, MON_DOSSIER } from "../donnees/chemins";
+import { accesContrats } from "../donnees/contrats";
+import { exigerUtilisateur } from "@/core/auth/session";
 
-/** Anciennes adresses : renvoi vers les sous-onglets, qui vérifient eux-mêmes les droits. */
-export function VersAnnuaire() {
-  redirect(ANNUAIRE);
+/**
+ * « /administration » : premier onglet de l'ADP (recherche salarié en haut) pour le service RH et RH_ADMIN ; les autres profils
+ * gardent l'ancien renvoi vers l'Annuaire, qui dirige lui-même un collaborateur vers « Mon dossier ».
+ */
+export async function AccueilAdministration() {
+  redirect(accesContrats(await exigerUtilisateur()) ? DOSSIERS_PERSONNELS : ANNUAIRE);
 }
 
+/** Anciennes adresses : renvoi vers les écrans, qui vérifient eux-mêmes les droits. */
 export function VersMonDossier() {
   redirect(MON_DOSSIER);
 }

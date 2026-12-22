@@ -25,7 +25,7 @@ export function CartesModules({ role, service, compact = false }: { role: Role; 
     <ul className={compact ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" : "flex flex-wrap justify-center gap-6"}>
       {modules.map((m) => (
         <li key={m.id} className={compact ? "" : "w-full max-w-sm"}>
-          {m.href ? <CarteLien module={m} href={m.href} compact={compact} /> : <CarteModule module={m} compact={compact} />}
+          {m.onglets.length > 0 ? <CarteModule module={m} compact={compact} /> : <CarteLien module={m} href={m.href} compact={compact} />}
         </li>
       ))}
     </ul>

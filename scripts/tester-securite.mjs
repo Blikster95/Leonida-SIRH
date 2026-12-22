@@ -11,7 +11,7 @@ import { verifierAccesDirect, verifierEffacement, verifierMigrations } from "./t
 const db = await connecter();
 const { rows: gens } = await db.query(
   `select c.id_collaborateur id, c.email, c.profil_acces role, c.id_manager m, c.date_naissance::text dn,
-          c.salaire_brut_mensuel::float8 sal, a.version_session v,
+          c.salaire_brut_mensuel::float8 sal, c.code_service = 'RH' rh, a.version_session v,
           coalesce(c.date_fin_contrat < (now() at time zone 'Europe/Paris')::date, false) sorti
      from collaborateurs c join comptes_acces a using (id_collaborateur) order by 1`,
 );
@@ -164,9 +164,9 @@ try {
     }
     const accueil = await (await appel("/accueil", j)).text();
     const menu = accueil.replace(/<script[^]*?<[/]script>/g, "");
-    verif(`accueil ${u.id}`, menu.includes('href="/administration/mon-dossier"') && !gens.some((g) => accueil.includes(g.email)));
+    verif(`accueil ${u.id}`, menu.includes('href="/administration/contrats"') === (u.role === "RH_ADMIN" || u.rh) && !gens.some((g) => accueil.includes(g.email)));
     verif(`onglet annuaire ${u.id}`, menu.includes('href="/administration/annuaire"') === (u.role !== "COLLABORATEUR"));
-    for (const [ancien, nouveau] of [["/administration", "/administration/annuaire"], ["/mon-dossier", "/administration/mon-dossier"], ["/administration/1012", "/administration/annuaire/1012"]]) {
+    for (const [ancien, nouveau] of [["/administration", u.role === "RH_ADMIN" || u.rh ? "/administration/dossiers-personnels" : "/administration/annuaire"], ["/mon-dossier", "/administration/mon-dossier"], ["/administration/1012", "/administration/annuaire/1012"]]) {
       const v = await appel(ancien, j);
       verif(`ancienne adresse ${ancien}`, v.status === 307 && v.headers.get("location") === nouveau && !(await v.text()).includes("@leonida.fr"), v.status + " " + v.headers.get("location"));
     }

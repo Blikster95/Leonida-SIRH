@@ -20,7 +20,7 @@ import type { Choix } from "../donnees/reglesReferentiels";
 import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { Pagination } from "./Pagination";
-import { PastilleOrange } from "./PastilleOrange";
+import { PastilleOrange, miseEnValeur } from "./PastilleOrange";
 import { acquitterNotifications } from "@/core/alertes/actions";
 import { ouvrirDocument } from "./fichierDocument";
 
@@ -175,7 +175,7 @@ export function FileDocumentsSalaries({
               const soi = d.matricule === idConnecte;
               const ouvert = apercu === d.id;
               return (
-                <li key={d.id} className="px-4 py-3 text-sm">
+                <li key={d.id} className={`px-4 py-3 text-sm ${miseEnValeur(nonLu(d.id))}`}>
                   <div className={colonnes}>
                     <span className="block text-xs text-texte-2 tabular-nums xl:text-sm xl:text-texte">
                       <span className="xl:hidden">Matricule </span>{d.matricule}

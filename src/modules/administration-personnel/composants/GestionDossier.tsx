@@ -168,12 +168,7 @@ export function GestionDossier({
         <Link href={DOSSIERS_PERSONNELS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
         </Link>
-        <h1 className="mt-2 font-titre text-2xl font-semibold">
-          Dossier personnel · {reference.valeurs.prenom} {nomPropre(reference.valeurs.nom)}
-        </h1>
-        <p className="mt-1 text-sm text-texte-2">
-          Matricule {salarie.id_collaborateur}
-        </p>
+        <h2 className="mt-2 font-titre text-xl font-semibold">Dossier personnel</h2>
         {salarie.date_sortie && conserveJusquau && (
           <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-500">

@@ -81,7 +81,7 @@ export function PaletteCommandes({ role, service }: { role: Role; service: strin
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
         aria-label="Rechercher une page ou une action"
         title={`Rechercher (${raccourci})`}
-        className="flex size-10 items-center justify-center gap-2 rounded-xl border border-bord bg-surface/60 text-sm text-texte-2 hover:border-bord-champ hover:text-texte md:h-9 md:w-52 md:justify-start md:rounded-full md:px-3"
+        className="flex size-10 items-center justify-center gap-2 rounded-xl border border-bord bg-surface/60 text-sm text-texte-2 hover:border-bord-champ hover:text-texte md:h-9 md:w-52 lg:w-44 xl:w-52 md:justify-start md:rounded-full md:px-3"
       >
         <Search size={16} aria-hidden="true" className="shrink-0" />
         <span className="hidden flex-1 text-left md:inline">Rechercher…</span>

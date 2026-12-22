@@ -20,19 +20,28 @@ import {
   formaterHorodatage,
   formaterTailleDocument,
   libelleCategorie,
+  lienDemandeSalarie,
 } from "../donnees/reglesDocuments";
 import type { Choix } from "../donnees/reglesReferentiels";
+import { acquitterNotifications } from "@/core/alertes/actions";
 import { ApercuDocument } from "./ApercuDocument";
+import { MarquerLu } from "./MarquerLu";
+import { PastilleOrange, miseEnValeur } from "./PastilleOrange";
 import { envoyerParMorceaux, ouvrirDocument } from "./fichierDocument";
 
 const bouton =
   "inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * « Demandes du service RH » de Mon dossier > Mes documents : demandes reçues (en attente et refusées en tête, avec
- * pastille orange tant qu'une réponse est attendue), réponse par fichier (10 Mo au plus) et / ou commentaire, aperçu intégré.
+ * « Demandes du service RH » de Mon dossier > Mes documents : demandes reçues (en attente et refusées en tête ;
+ * mises en valeur en orange tant que la demande ou le refus n'est pas lu), réponse par fichier (10 Mo au plus) et / ou commentaire, aperçu intégré.
  */
-export function MesDemandesDocuments({ demandes, types }: { demandes: DemandeDocument[]; types: Choix[] }) {
+export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: DemandeDocument[]; types: Choix[]; /** Liens des notifications non lues. */ nonLus: string[] }) {
+  const nonLu = (id: number) => nonLus.includes(lienDemandeSalarie(id));
+  // Consultation (aperçu, téléchargement, saisie d'une réponse) : la notification de la demande est lue.
+  const consulter = (id: number) => {
+    if (nonLu(id)) acquitterNotifications([lienDemandeSalarie(id)]).catch(() => undefined);
+  };
   const [apercu, setApercu] = useState<number | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState<number | null>(null);
@@ -71,11 +80,12 @@ export function MesDemandesDocuments({ demandes, types }: { demandes: DemandeDoc
           return (
             <li
               key={d.id}
-              className={`rounded-xl border p-4 text-sm ${aRepondre ? "border-orange-400/60 bg-orange-400/5" : "border-bord"}`}
+              className={`rounded-xl border border-bord p-4 text-sm ${miseEnValeur(nonLu(d.id))}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 font-medium">
+                    {nonLu(d.id) && <PastilleOrange libelle={d.statut === "REFUSE" ? "Refus non lu" : "Nouvelle demande non lue"} />}
                     {libelleCategorie({ categorie: d.type_document_code, libelle_autre: d.libelle_autre }, types)}
                   </p>
                   <p className="text-xs text-texte-2">
@@ -83,7 +93,10 @@ export function MesDemandesDocuments({ demandes, types }: { demandes: DemandeDoc
                     {d.demandeur && ` par ${d.demandeur}`}
                   </p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGES_DEMANDE[d.statut]}`}>{STATUTS_DEMANDE[d.statut]}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  {nonLu(d.id) && <MarquerLu lien={lienDemandeSalarie(d.id)} />}
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BADGES_DEMANDE[d.statut]}`}>{STATUTS_DEMANDE[d.statut]}</span>
+                </span>
               </div>
 
               {d.instructions && (
@@ -117,12 +130,18 @@ export function MesDemandesDocuments({ demandes, types }: { demandes: DemandeDoc
                         type="button"
                         className={`${bouton} ${ouvert ? "border-accent/60 text-accent" : ""}`}
                         aria-expanded={ouvert}
-                        onClick={() => setApercu(ouvert ? null : d.id)}
+                        onClick={() => {
+                          consulter(d.id);
+                          setApercu(ouvert ? null : d.id);
+                        }}
                         aria-label={`${ouvert ? "Fermer l'aperçu de" : "Prévisualiser"} ${f.nom_fichier}`}
                       >
                         {ouvert ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />} Prévisualiser
                       </button>
-                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => telecharger(d)} aria-label={`Télécharger ${f.nom_fichier}`}>
+                      <button type="button" className={bouton} disabled={chargement !== null} onClick={() => {
+                        consulter(d.id);
+                        telecharger(d);
+                      }} aria-label={`Télécharger ${f.nom_fichier}`}>
                         {chargement === d.id ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
                         Télécharger
                       </button>
@@ -132,7 +151,11 @@ export function MesDemandesDocuments({ demandes, types }: { demandes: DemandeDoc
                 </div>
               )}
 
-              {aRepondre && <FormulaireReponse demande={d} />}
+              {aRepondre && (
+                <div onFocus={() => consulter(d.id)}>
+                  <FormulaireReponse demande={d} />
+                </div>
+              )}
             </li>
           );
         })}

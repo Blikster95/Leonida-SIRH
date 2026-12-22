@@ -1,5 +1,6 @@
 /** Documents administratifs du salarié : règles partagées serveur / navigateur. */
 
+import { MES_DOCUMENTS } from "./chemins";
 import { libelleDe, type Choix } from "./reglesReferentiels";
 
 /**
@@ -87,6 +88,10 @@ export const FILE_DOCUMENTS = "/communication/documents";
 export const lienDocumentRh = (id: number) => `${FILE_DOCUMENTS}?document=${id}`;
 /** Lien de notification d'une réponse à une demande de document (et clé d'acquittement). */
 export const lienDemandeRh = (id: number) => `${FILE_DOCUMENTS}?demande=${id}`;
+/** Côté salarié (Mon dossier > Mes documents) : lien et clé d'acquittement d'une demande reçue ou de son refus. */
+export const lienDemandeSalarie = (id: number) => `${MES_DOCUMENTS}&demande=${id}`;
+/** Côté salarié : lien et clé d'acquittement du refus d'un document déposé spontanément. */
+export const lienDocumentSalarie = (id: number) => `${MES_DOCUMENTS}&document=${id}`;
 
 const fmtDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" });
 /** « 13/12/2026 » (jour à Paris). */

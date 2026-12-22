@@ -9,7 +9,7 @@ import { LONGUEUR_INSTRUCTIONS } from "../donnees/reglesDemandes";
 import { LONGUEUR_LIBELLE } from "../donnees/reglesDocuments";
 import type { Choix } from "../donnees/reglesReferentiels";
 import { BadgeService } from "./Badges";
-import type { SalarieRecherche } from "./ModaleRechercheSalarie";
+import type { SalarieRecherche } from "./RechercheSalarie";
 
 const champ = "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte";
 const MAX_RESULTATS = 8;

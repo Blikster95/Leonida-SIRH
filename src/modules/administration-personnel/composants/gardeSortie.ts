@@ -8,7 +8,7 @@ export type SuiteSortie = { type: "lien"; href: string } | { type: "formulaire";
 /**
  * Garde de sortie (même règle que « Contrat ») : tant que `actif`, tout lien ou formulaire hors de `zone`
  * (menu, « Précédent », messagerie, déconnexion) est intercepté et confié à `demander` ; fermer l'onglet
- * déclenche l'alerte du navigateur. `ignorer()` laisse passer la prochaine navigation (sortie confirmée).
+ * déclenche l'alerte du navigateur. La recherche de l'ADP est libre : seule l'ouverture du salarié trouvé est interceptée. `ignorer()` laisse passer la prochaine navigation (sortie confirmée).
  */
 export function useGardeSortie(actif: boolean, zone: string, demander: (s: SuiteSortie) => void) {
   const passe = useRef(false);
@@ -31,7 +31,7 @@ export function useGardeSortie(actif: boolean, zone: string, demander: (s: Suite
     };
     const envoi = (e: SubmitEvent) => {
       const f = e.target as HTMLFormElement;
-      if (passe.current || f.closest(zone)) return;
+      if (passe.current || f.closest(zone) || f.closest("[data-recherche-adp]")) return;
       e.preventDefault();
       e.stopPropagation();
       rappel.current({ type: "formulaire", formulaire: f });

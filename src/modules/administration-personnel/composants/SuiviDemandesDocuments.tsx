@@ -22,9 +22,10 @@ import { ApercuDocument } from "./ApercuDocument";
 import { BadgeService } from "./Badges";
 import { ouvrirDocument } from "./fichierDocument";
 import { ModaleDemandeDocument } from "./ModaleDemandeDocument";
-import type { SalarieRecherche } from "./ModaleRechercheSalarie";
+import type { SalarieRecherche } from "./RechercheSalarie";
 import { Pagination } from "./Pagination";
-import { PastilleOrange } from "./PastilleOrange";
+import { MarquerLu } from "./MarquerLu";
+import { PastilleOrange, miseEnValeur } from "./PastilleOrange";
 import { acquitterNotifications } from "@/core/alertes/actions";
 
 const bouton =
@@ -203,7 +204,7 @@ export function SuiviDemandesDocuments({
                   const f = fichierDemande(d);
                   const ouvert = apercu === d.id && f !== null;
                   return (
-                    <li key={d.id} className={`px-4 py-3 text-sm ${d.statut === "DEPOSE" ? "bg-orange-400/5" : ""}`}>
+                    <li key={d.id} className={`px-4 py-3 text-sm ${miseEnValeur(nonLu(d.id))}`}>
                       <div className={colonnes}>
                         <span className="block">
                           <span className="flex items-center gap-2 font-medium">
@@ -245,6 +246,8 @@ export function SuiviDemandesDocuments({
                           )}
                         </span>
                         <span className="mt-2 flex flex-wrap gap-1.5 xl:mt-0">
+                          {/* Réponse écrite seule : rien à ouvrir, la lecture se confirme ici. */}
+                          {!f && nonLu(d.id) && <MarquerLu lien={lienDemandeRh(d.id)} />}
                           {f && (
                             <>
                               <button

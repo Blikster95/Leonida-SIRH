@@ -37,7 +37,17 @@ export async function listerSalariesContrats(): Promise<CollaborateurResume[]> {
   return rows;
 }
 
-/** Liste allégée pour la modale de recherche (Contrat, Événement) : matricule, nom, prénom, service. */
+/** Identité et dates centrales du salarié sélectionné (récapitulatif en haut de l'ADP). */
+export async function lireResumeSalarie(id: number) {
+  await exigerAccesContrats();
+  const { rows } = await db().query<{ nom: string; prenom: string; date_embauche: string; date_fin_contrat: string | null }>(
+    "select nom, prenom, date_embauche::text, date_fin_contrat::text from public.collaborateurs where id_collaborateur = $1",
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+/** Liste allégée pour la recherche commune de l'ADP : matricule, nom, prénom, service, sortie. */
 export async function listerSalariesRecherche() {
   const jour = aujourdhuiParis();
   return (await listerSalariesContrats()).map(({ id_collaborateur, nom, prenom, code_service, date_fin_contrat }) => ({
