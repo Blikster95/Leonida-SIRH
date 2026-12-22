@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import {
   AlertTriangle,
   Archive,
@@ -17,7 +17,6 @@ import {
   Trophy,
   UsersRound,
 } from "lucide-react";
-import { db } from "@/core/db";
 import { nomPropre, service } from "@/core/auth/identite";
 import { appliquerConservation } from "../../donnees/conservation";
 import {
@@ -66,10 +65,8 @@ export async function EcranProduction({
   /** Rendu dans l'espace recruteur : ses onglets remplacent ceux de l'écran. */
   integre?: boolean;
 }) {
-  // RGPD : anonymisation des cooptations dont la durée de conservation est dépassée.
+  // RGPD : anonymisation des cooptations et des candidatures dont la durée de conservation est dépassée.
   await appliquerConservation();
-  // RGPD (Lot 2) : anonymisation des candidatures au-delà de la durée de conservation paramétrée.
-  await db().query("select public.recrutement_anonymiser_candidatures()");
   const onglets = ["demandes", "tableau", "offres", "candidatures", "cooptations"] as const;
   const onglet = (onglets as readonly string[]).includes(params.onglet ?? "") ? (params.onglet as (typeof onglets)[number]) : params.cooptation ? "cooptations" : "accueil";
   const indicateurs = await lireIndicateurs(acces.idPortefeuille);

@@ -71,3 +71,19 @@ export async function supprimerAlerte(donnees: FormData) {
   const q = new URLSearchParams({ ...(vue ? { vue } : {}), ...(page && page > 1 ? { page: String(page) } : {}) }).toString();
   redirect(q ? `/mes-echanges?${q}` : "/mes-echanges");
 }
+
+/**
+ * Ouverture d'un élément (ticket, document, demande) : ses notifications non lues destinées à l'utilisateur, désignées
+ * par leur `lien` exact, passent en lu. Le bandeau du haut et les pastilles du menu baissent ensemble (même source).
+ * Rafraîchit la mise en page seulement si quelque chose a été acquitté.
+ */
+export async function acquitterNotifications(liens: string[]): Promise<void> {
+  const u = await exigerUtilisateur();
+  const valides = (Array.isArray(liens) ? liens : []).filter((l) => typeof l === "string" && estLienInterne(l)).slice(0, 20);
+  if (!valides.length) return;
+  const { rowCount } = await db().query(
+    "update public.alertes set lu = true where id_destinataire = $1 and not lu and module is not null and lien = any ($2::text[])",
+    [u.id, valides],
+  );
+  if (rowCount) revalidatePath("/", "layout");
+}

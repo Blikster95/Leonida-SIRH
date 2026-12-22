@@ -70,6 +70,7 @@ delete from public.recrutement_equipe where id_collaborateur = 1011;
 
   Le contenu d'une évaluation n'est jamais copié dans l'historique.
 - **RGPD.** La fonction `recrutement_anonymiser_cooptations()` anonymise les cooptations sans contact depuis `retention_mois` et supprime leur CV. Elle est appelée à chaque ouverture de l'écran production et peut aussi être planifiée avec pg_cron.
+  Depuis la migration `0048_rgpd.sql` : origine et information du candidat, échéance affichée, et décision finale validée par une personne (art. 22).
 
 ## Liens avec le Lot 2
 
@@ -96,7 +97,7 @@ par défaut sûre de `donnees/parametresPilotage.ts`.
 | `pj_taille_max_ko` | `900` | Recette Lot 2 | Taille cumulée des pièces jointes envoyées en une fois (plafond technique 950 Ko, limite d'envoi des actions serveur à 1 Mo). |
 | `pj_max_par_objet` | `10` | Recette Lot 2 | Nombre maximal de pièces jointes par demande, offre ou candidature. |
 | `pj_formats` | PDF, DOCX, XLSX, PNG, JPG | Recette Lot 2 | Formats acceptés, vérifiés sur le contenu réel du fichier. |
-| `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures clôturées sans contact depuis N mois : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, appelée à l'ouverture de l'écran production, planifiable avec pg_cron). |
+| `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures sans contact depuis N mois, quel que soit leur statut : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, appelée à l'ouverture de l'écran production, planifiable avec pg_cron). |
 | `information_candidat` | texte | n° 5 | Mention d'information, à attester à la saisie manuelle d'une candidature. |
 | `motifs_refus_candidature` | 8 motifs | L2-C06 | Liste normalisée des motifs de refus ; « Autre » exige une précision. |
 

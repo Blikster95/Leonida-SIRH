@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { neutraliserFormule } from "@/core/outils";
 import { BOUTON } from "../production/FormAction";
 
 type Tableau = { ok: true; entetes: string[]; lignes: (string | number | null)[][] } | { ok: false; erreur: string };
@@ -9,7 +10,7 @@ type Tableau = { ok: true; entetes: string[]; lignes: (string | number | null)[]
 /** Champ CSV : guillemets si nécessaire, formules neutralisées (=, +, -, @) pour Excel. */
 const champ = (v: string | number | null) => {
   let s = v === null ? "" : typeof v === "number" ? String(v).replace(".", ",") : v;
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (typeof v === "string") s = neutraliserFormule(s);
   return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 

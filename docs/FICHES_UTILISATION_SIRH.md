@@ -1,0 +1,462 @@
+# Fiches d'utilisation du SIRH Leonida
+
+Miroir lisible de `src/core/home/fichesUtilisationSirh.ts`, qui alimente la « Visite guidée » de la page d'accueil.
+Toute modification se fait d'abord dans ce fichier source.
+Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance](FICHES_UTILISATION_ENTRETIENS.md).
+
+# Socle commun
+
+## Vue d'ensemble du SIRH Leonida
+
+- **Identifiant :** `sirh`
+- **Adresse :** `/accueil`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Réunir dans un même outil les informations et les démarches RH de l'entreprise, dans des espaces métier reliés à un socle commun.
+
+### Actions principales
+
+- Se connecter avec son identifiant prenom.nom ou son adresse e-mail complète.
+- Entrer par la page d'accueil, commune à tous les profils après la connexion.
+- Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
+- Suivre ses notifications et ses messages depuis n'importe quelle page.
+- Lancer la « Visite guidée » de l'accueil, puis celle de la GTA, des Entretiens & Performance et du Paramétrage.
+
+### Règles clés
+
+- Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.
+- Trois rôles : Collaborateur, Manager et RH / Admin. Certains espaces s'ouvrent aussi aux salariés du service RH, quel que soit leur rôle.
+- Le menu et l'accueil n'affichent que les espaces autorisés, et chaque page vérifie de nouveau les droits.
+- Les notifications et la messagerie sont communes à tous les espaces.
+
+### Visite guidée
+
+1. **Bienvenue dans le SIRH Leonida** :
+   - Collaborateur : Votre profil est « Collaborateur » : vous gérez vos congés, votre dossier, vos entretiens et vos échanges avec les RH. Votre service est indiqué à côté de votre profil.
+   - Manager : Votre profil est « Manager » : en plus de vos propres démarches, vous suivez votre équipe et traitez ses demandes. Votre service est indiqué à côté de votre profil.
+   - RH / Admin : Votre profil est « RH / Admin » : vous accédez à tous les espaces, du suivi des salariés au paramétrage. Votre service est indiqué à côté de votre profil.
+
+**Mots-clés :** SIRH, Leonida, accueil, espaces, modules, rôles, droits, base salariés, visite guidée
+
+## Barre supérieure : recherche, alertes, messagerie et thème
+
+- **Identifiant :** `barre-superieure`
+- **Adresse :** présent sur toutes les pages
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Ouvrir une page en quelques lettres et voir d'un coup d'œil ce qui demande une attention, depuis toutes les pages.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Rechercher | Ouvre la palette de commandes, aussi avec Ctrl + K (⌘ + K sur Mac) : pages autorisées et actions rapides. | Collaborateur, Manager, RH / Admin |
+| Pastille rouge | Urgence, refus ou arrêt de travail. | Collaborateur, Manager, RH / Admin |
+| Pastille orange | Action requise ou demande en attente. | Collaborateur, Manager, RH / Admin |
+| Pastille verte | Validation ou simple information. | Collaborateur, Manager, RH / Admin |
+| Icône boîte mail | Ouvre « Mes échanges » ; un point rouge signale un mail non lu. | Collaborateur, Manager, RH / Admin |
+| Bouton soleil / lune | Bascule entre le mode clair et le mode sombre. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Appuyer sur Ctrl + K, taper un mot (« congés », « 9box », « export »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.
+- Cliquer sur une pastille pour lister ses notifications non lues.
+- Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.
+- Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».
+- Changer de mode d'affichage avec le bouton en haut à droite.
+
+### Règles clés
+
+- Le chiffre d'une pastille compte les notifications non lues de cette couleur.
+- Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.
+- Le mode clair ou sombre est mémorisé dans le navigateur.
+- À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.
+- La palette de commandes ne propose que les espaces ouverts au profil ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.
+- « Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.
+
+### Visite guidée
+
+1. **Rechercher une page ou une action** : Cliquez ici ou appuyez sur Ctrl + K (⌘ + K sur Mac), puis tapez un mot : « congés », « ticket », « thème ». Les flèches choisissent, Entrée ouvre, Échap ferme.
+2. **Vos alertes et votre messagerie** : Rouge : urgence, refus ou arrêt de travail. Orange : action requise ou en attente. Vert : validation ou information. Cliquez sur une pastille pour voir ses notifications. Un point rouge sur la boîte mail signale un mail non lu.
+3. **Mode clair ou sombre** : Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.
+
+**Mots-clés :** recherche, palette de commandes, Ctrl + K, raccourci clavier, alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, mode sombre, mode clair, thème
+
+## Menu latéral
+
+- **Identifiant :** `menu-lateral`
+- **Adresse :** présent sur toutes les pages
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Passer d'un espace à l'autre depuis toutes les pages.
+
+### Actions principales
+
+- Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.
+- Cliquer sur un espace pour l'ouvrir ; « Administration du personnel » se déplie pour montrer ses onglets.
+- Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.
+- Cliquer sur son nom, en bas du menu, pour changer son mot de passe.
+- Cliquer sur son nom, puis « Mes données personnelles », pour télécharger une copie de ses données en PDF ou en JSON.
+- RH / Admin : cliquer sur son nom, puis « Mode Proxy (Tester un compte) », pour utiliser l'application avec les droits d'un autre compte. « Quitter », dans le bandeau orange, revient au sien.
+- Se déconnecter, tout en bas.
+
+### Règles clés
+
+- Seuls les espaces autorisés pour le profil sont affichés.
+- Une pastille orange sur une entrée indique le nombre d'actions à traiter. Menu replié, elle additionne celles de ses onglets.
+- La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.
+- Sur un petit écran, le menu s'affiche en haut de la page.
+- La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
+- Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.
+- Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.
+
+### Visite guidée
+
+1. **Le menu principal** : Tous vos espaces sont ici. « Administration du personnel » se déplie pour montrer ses onglets. Une pastille orange compte les actions à traiter. « Mes échanges », en bas, affiche vos mails non lus. Le logo ramène à l'accueil.
+
+**Mots-clés :** menu, navigation, logo, accueil, accordéon, pastille orange, actions à traiter, déconnexion, mot de passe, inactivité, session, mode proxy, données personnelles, RGPD
+
+## Page d'accueil
+
+- **Identifiant :** `accueil`
+- **Adresse :** `/accueil`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Retrouver ses accès favoris, ses indicateurs du jour et tous ses espaces.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Mes raccourcis rapides | 6 accès directs au maximum, à choisir avec « Personnaliser ». | Collaborateur, Manager, RH / Admin |
+| Mon tableau de bord (Collaborateur) | Soldes GTA, 3 dernières demandes, collègues absents ou en télétravail aujourd'hui. | Collaborateur |
+| Mon tableau de bord (Manager) | Demandes GTA à valider, équipe du jour, recrutement de son périmètre et ses propres soldes. | Manager |
+| Mon tableau de bord (RH / Admin) | Effectif actif par type de contrat, actions RH en attente, pilotage du recrutement. | RH / Admin |
+| Tous les espaces SIRH | Une carte par espace autorisé, plus « Mes échanges ». | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Ouvrir un raccourci en un clic.
+- Cliquer sur « Personnaliser », cocher ou décocher des raccourcis, puis « Terminer ».
+- Revenir à la sélection d'origine avec « Réinitialiser par défaut ».
+- Cliquer sur un indicateur du tableau de bord pour ouvrir la page concernée, quand il est cliquable.
+- Cliquer sur la carte d'un espace pour l'ouvrir.
+- Relancer la « Visite guidée » à tout moment, en haut de la page.
+
+### Règles clés
+
+- Les raccourcis sont enregistrés dans le navigateur : ils ne suivent pas le salarié sur un autre appareil.
+- Les raccourcis proposés dépendent du rôle.
+- Les indicateurs sont relus à chaque ouverture de la page.
+- Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».
+- La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.
+
+### Visite guidée
+
+1. **Mes raccourcis rapides** : Vos accès directs, en un clic. Avec « Personnaliser », cochez ou décochez vos favoris : 6 au maximum, enregistrés sur ce navigateur.
+2. **Mon tableau de bord** :
+   - Collaborateur : L'essentiel du jour : vos soldes GTA, le statut de vos dernières demandes et les collègues absents ou en télétravail.
+   - Manager : L'essentiel du jour : les demandes GTA à valider, la présence de votre équipe et le suivi de vos recrutements, avec vos propres soldes.
+   - RH / Admin : L'essentiel du jour : l'effectif actif par type de contrat, les actions RH en attente et le pilotage du recrutement. Cliquez sur un compteur pour traiter les demandes.
+3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
+4. **Continuez dans les espaces** : Ces espaces ont leur propre visite pour votre profil : (modules du registre `src/core/visiteGuidee/registre.ts` ouverts au profil). Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page : elle détaille chaque bloc. Vous pouvez aussi terminer ici.
+   - Accès directs, tous profils : « Découvrir GTA » (`/gta`), « Découvrir Entretiens » (`/entretiens`)
+   - Accès direct, RH / Admin : « Découvrir Paramétrage » (`/parametrage`)
+
+**Mots-clés :** accueil, raccourcis, personnaliser, tableau de bord, indicateurs, soldes, effectif, espaces, bulle, onglets
+
+## Mes échanges
+
+- **Identifiant :** `mes-echanges`
+- **Adresse :** `/mes-echanges`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Écrire à ses collègues, relire ses notifications et poser ses questions au service RH.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Boîte de réception | Mails internes reçus des collègues uniquement. | Collaborateur, Manager, RH / Admin |
+| Notification | Messages automatiques des espaces (GTA, recrutement, documents…). | Collaborateur, Manager, RH / Admin |
+| Envoyés | Mails envoyés. | Collaborateur, Manager, RH / Admin |
+| Corbeille | Messages supprimés, conservés 30 jours en lecture seule. | Collaborateur, Manager, RH / Admin |
+| Favoris | Collègues à qui l'on écrit souvent. | Collaborateur, Manager, RH / Admin |
+| Mes tickets | Questions posées au service RH et suivi des réponses. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Écrire avec « Nouveau message » : destinataires, copie, copie cachée et pièces jointes.
+- Répondre à un collègue, ou à tous.
+- Ouvrir une notification, puis cliquer sur son bouton pour aller à la demande, au document ou au ticket.
+- Ouvrir un ticket RH dans « Mes tickets » et suivre la réponse.
+
+### Règles clés
+
+- On ne peut pas répondre à une notification automatique.
+- Depuis une pastille de la barre supérieure, une notification ouvre directement la page concernée ; depuis l'onglet « Notification », elle s'affiche d'abord en lecture.
+- Pièces jointes : 25 Mo au maximum par message.
+- La recherche de destinataires commence à 3 caractères et ne propose que les salariés présents dans l'entreprise.
+- La corbeille ne se vide pas à la main et n'autorise aucune réponse ; elle s'efface automatiquement après 30 jours.
+
+**Mots-clés :** messagerie, mail, message, boîte de réception, envoyés, favoris, pièce jointe, corbeille, 30 jours, notification, ticket, question RH
+
+# Espaces métier
+
+## Administration du personnel
+
+- **Identifiant :** `administration-personnel`
+- **Adresse :** `/administration/mon-dossier`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Consulter son dossier et, pour les RH, gérer les informations des salariés.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Mon dossier | Ses informations, son équipe et sa protection sociale ; ses documents et les demandes du service RH dans « Mes documents ». | Collaborateur, Manager, RH / Admin |
+| Annuaire | Rechercher un salarié et consulter sa fiche. | Manager, RH / Admin |
+| Dossier personnel | Gérer la fiche complète d'un salarié. | RH / Admin, service RH |
+| Contrat | Gérer les périodes de contrat d'un salarié. | RH / Admin, service RH |
+| Événement | Consulter et corriger les absences d'un salarié, synchronisées avec la GTA. | RH / Admin, service RH |
+| Protection sociale | Gérer la mutuelle et la prévoyance d'un salarié. | RH / Admin, service RH |
+
+### Actions principales
+
+- Vérifier ses informations dans « Mon dossier ».
+- Déposer un justificatif ou répondre à une demande du service RH dans « Mes documents ».
+- RH : rechercher un salarié, puis ouvrir son dossier, son contrat, ses événements ou sa protection sociale.
+
+### Règles clés
+
+- Une pastille orange signale un document demandé ou refusé.
+- Les événements ne comprennent pas le télétravail.
+- Dossier personnel : le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. « Révéler » les affiche 15 secondes et laisse une trace dans le journal d'audit ; « Remplacer » permet d'en saisir un nouveau.
+
+**Mots-clés :** dossier, documents, justificatif, annuaire, contrat, événement, absence, mutuelle, prévoyance
+
+## Communication
+
+- **Identifiant :** `communication`
+- **Adresse :** `/communication`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Traiter les questions et les documents des salariés.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Suivi ticket | Répondre aux tickets des salariés, changer leur statut et les clôturer. | RH / Admin, service RH |
+| Suivi document | Demander un document, puis valider ou refuser les justificatifs reçus. | RH / Admin, service RH |
+
+### Actions principales
+
+- Répondre à un ticket ouvert.
+- Demander un document à un salarié.
+- Valider un justificatif, ou le refuser en indiquant le motif.
+
+### Règles clés
+
+- Chacun voit les salariés dont il est RH référent ou RRH référent ; un RH / Admin peut élargir à « Tous ».
+- Un membre des RH ne traite jamais son propre ticket : il le suit dans « Mes échanges », « Mes tickets ».
+
+**Mots-clés :** tickets, questions, documents, justificatifs, validation, refus, RH référent
+
+## Vue globale
+
+- **Identifiant :** `vue-globale`
+- **Adresse :** `/vue-globale`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Mettre à jour les fiches salariés en masse, par fichier Excel.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Import en masse | Importer des fiches salariés depuis la matrice .xlsx. | RH / Admin, service RH |
+| Export de données | Exports des données salariés, bientôt disponibles. | RH / Admin, service RH |
+
+### Actions principales
+
+- Télécharger la matrice .xlsx et la remplir.
+- Contrôler le fichier ligne par ligne avant de l'importer.
+- Importer les lignes valides et lire le récapitulatif des erreurs.
+
+### Règles clés
+
+- Les lignes en erreur n'empêchent pas l'import des lignes valides.
+
+**Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
+
+## Recrutement
+
+- **Identifiant :** `recrutement`
+- **Adresse :** `/recrutement`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Coopter un talent, demander un recrutement et suivre les candidatures.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Cooptation | Offres à coopter et suivi de ses cooptations. | Collaborateur, Manager, RH / Admin |
+| Besoin et Mon équipe | Exprimer un besoin de recrutement et suivre les demandes de son équipe. | Manager |
+| Pilotage recrutement | Demandes, offres, candidatures et indicateurs, pour les membres de l'équipe recrutement. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Recommander une personne sur une offre ouverte, puis suivre sa cooptation.
+- Manager : créer une demande de recrutement.
+- Équipe recrutement : traiter les demandes, publier les offres et faire avancer les candidatures.
+- Équipe recrutement : consigner l'origine des données et l'information du candidat, et exporter ses données.
+
+### Règles clés
+
+- Le pilotage est réservé aux membres désignés de l'équipe recrutement : le rôle RH / Admin ne suffit pas.
+- La personne cooptée doit être informée avant l'envoi de sa candidature.
+- Une décision finale est toujours validée par une personne, dont le nom est conservé (RGPD, art. 22). Les candidatures sans contact depuis la durée de conservation réglée sont anonymisées.
+
+**Mots-clés :** recrutement, cooptation, coopter, offre, candidature, besoin, pilotage, prime, RGPD
+
+## GTA
+
+- **Identifiant :** `gta`
+- **Adresse :** `/gta`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Gérer les temps et les activités : congés, repos, télétravail, heures supplémentaires et compteurs.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Espace Utilisateur | Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes. | Collaborateur, Manager, RH / Admin |
+| Espace Expert | Validation des demandes, planning d'équipe et variables du mois. | Manager, RH / Admin |
+| Infos utiles | Règles du temps de travail, des repos et des absences. | Collaborateur, Manager, RH / Admin |
+
+### Actions principales
+
+- Cliquer sur un jour libre du planning pour poser une demande.
+- Suivre ses soldes et le statut de ses demandes.
+- Manager et RH : valider ou refuser les demandes, puis contrôler les variables du mois.
+- Lancer la « Visite guidée » en haut de la page.
+
+### Règles clés
+
+- Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.
+- Les compteurs affichés dépendent du contrat et du cycle de travail.
+- Le solde n'est débité qu'à la validation de la demande.
+
+**Mots-clés :** GTA, congés, CP, RTT, JDR, récupération, CET, télétravail, planning, validation, variables
+
+## Entretiens & Performance
+
+- **Identifiant :** `entretiens`
+- **Adresse :** `/entretiens`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Préparer, mener et signer les entretiens, puis suivre les objectifs et les talents.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Mes entretiens | Ses entretiens en cours et passés. | Collaborateur, Manager, RH / Admin |
+| Mon équipe | Entretiens à mener, pour les managers et les évaluateurs désignés. | Collaborateur, Manager, RH / Admin |
+| Campagnes | Lancer et suivre les campagnes d'entretiens. | RH / Admin |
+| 9-box & Talents | Situer les salariés selon leur performance et leur potentiel. | RH / Admin |
+
+### Actions principales
+
+- Compléter et valider son entretien.
+- Évaluateur : remplir l'entretien, le soumettre au collaborateur, puis le finaliser.
+- RH / Admin : créer une campagne et relancer les participants.
+- Lancer la « Visite guidée » en haut de la page.
+
+### Règles clés
+
+- « Mon équipe » ne s'affiche que pour un salarié qui encadre ou évalue quelqu'un, et pour les RH / Admin.
+- Un entretien signé par les deux parties est verrouillé.
+- Seuls les RH / Admin voient le potentiel et la matrice 9-box.
+
+**Mots-clés :** entretien, évaluation, performance, campagne, objectifs, compétences, 9-box, talents, signature
+
+## Formation
+
+- **Identifiant :** `formation`
+- **Adresse :** `/formation`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Catalogue, besoins, suivi et budget de la formation, et référentiel de compétences de l’entreprise.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Catalogue | Formations publiées (cartes ou liste, recherche, filtres, tri), fiche détaillée, demande d’inscription et souhaits. | Collaborateur, Manager, RH / Admin |
+| Mes demandes | Demandes d’inscription et souhaits, avec leur statut daté. | Collaborateur, Manager, RH / Admin |
+| Mes formations / Suivi | Formations planifiées, en cours et terminées avec justificatifs ; vue « Mon équipe » filtrable et jauge budgétaire pour le manager ; pilotage pour l’équipe formation. | Collaborateur, Manager, RH / Admin |
+| Besoins | Besoins exprimés par le manager ou les RH, double validation manager puis RH, filtres (service, manager, statut, priorité, période, compétence, source). | Manager, RH / Admin |
+| Budget | Enveloppes par équipe, consommé, consolidation filtrable et exports ; alerte à 80 %, dérogation RH au-delà de 100 %. | Manager, RH / Admin |
+| Compétences | Mes compétences et auto-évaluation ; tableau salariés × compétences, cartographie, radar, analyses, validations et référentiel (familles, échelle, niveaux attendus). | Collaborateur, Manager, RH / Admin |
+| Propositions e-learning | Modules proposés par les salariés experts, validés par le manager puis les RH, réalisés puis publiés au catalogue. | Collaborateur, Manager, RH / Admin |
+| Gestion | Catalogue, sessions, demandes transmises, suivi des propositions, listes paramétrables et journal des consultations (équipe formation). | RH / Admin (équipe formation) |
+
+### Actions principales
+
+- S’inscrire à une formation ou l’ajouter à ses souhaits.
+- Exprimer, valider et planifier un besoin de formation.
+- Suivre les formations, clôturer et joindre un justificatif.
+- Consulter et faire valider ses niveaux de compétences.
+- Proposer un module e-learning (salarié expert).
+
+### Règles clés
+
+- Droits recalculés côté serveur à chaque lecture et action ; nul ne valide sa propre demande ou proposition.
+- Les coûts ne sont jamais visibles des collaborateurs ; les consultations de données d’autres salariés sont tracées.
+- Paramètres « À VALIDER » configurables (paliers, délais, session complète, dérogation budgétaire).
+
+**Mots-clés :** formation, catalogue, e-learning, inscription, besoins, suivi, budget, compétences, niveau attendu, cartographie, radar
+
+## Paramétrage
+
+- **Identifiant :** `parametrage`
+- **Adresse :** `/parametrage`
+- **Accès :** RH / Admin
+
+**Objectif :** Régler les référentiels de l'entreprise, communs à tous les espaces.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Entreprise | Fiche de l'entreprise. | RH / Admin |
+| GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
+| Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
+| Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
+| Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
+| Historique | Journal des modifications du paramétrage. | RH / Admin |
+
+### Actions principales
+
+- Choisir une rubrique, modifier un réglage et l'enregistrer.
+- Retrouver une modification dans « Historique ».
+- Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
+- Activer la double authentification de son compte dans « Cybersécurité ».
+- Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».
+- Exporter ou effacer les données d'une personne dans « Cybersécurité > RGPD ».
+- Lancer la « Visite guidée » en haut de la page.
+
+### Règles clés
+
+- Espace réservé aux RH / Admin.
+- Un réglage modifié s'applique à tous les espaces qui l'utilisent.
+- Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
+- En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
+- L'effacement RGPD est définitif, réservé au vrai compte RH / Admin et confirmé par mot de passe.
+
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA, RGPD, effacement

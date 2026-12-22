@@ -1,3 +1,4 @@
+import { NOTE_HYPOTHESES, VIGILANCE_IDCC } from "./idcc1513";
 import type { TypeDemande } from "./types";
 
 /*
@@ -5,13 +6,27 @@ import type { TypeDemande } from "./types";
  * Texte seul, sans donnée personnelle : la recherche et l'affichage se font entièrement côté navigateur.
  */
 
-/** Règle affichée dans une rubrique : intitulé, chiffre clé facultatif (badge) et explication. */
-export type Point = { libelle: string; valeur?: string; detail: string };
+export type LienLegifrance = { label: string; url: string };
+
+/** Règle affichée dans une rubrique : intitulé, chiffre clé facultatif (badge), explication et article officiel. */
+export type Point = { libelle: string; valeur?: string; detail: string; lienLegifrance?: LienLegifrance };
+
+/** Article dont l'identifiant Légifrance est vérifié : lien direct. */
+const article = (numero: string, id: string): LienLegifrance => ({
+  label: `Art. ${numero}`,
+  url: `https://www.legifrance.gouv.fr/codes/article_lc/${id}`,
+});
+/** Article dont l'identifiant n'est pas vérifié : recherche officielle par numéro d'article, jamais un identifiant supposé. */
+const recherche = (numero: string, code = "Code du travail"): LienLegifrance => ({
+  label: `Art. ${numero}${code === "Code du travail" ? "" : ` (${code})`}`,
+  url: `https://www.legifrance.gouv.fr/search/code?tab_selection=code&query=${encodeURIComponent(`${numero} ${code}`)}`,
+});
+const CET = article("L3151-2", "LEGIARTI000033022629");
 
 /** Ligne du tableau récapitulatif des absences : le justificatif se lit sur le motif (`justificatifPour`). */
 export type LigneAbsence = { famille: string; motif: string; types: TypeDemande[]; duree: string };
 
-export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret" | "alertes" | "echanges";
+export type CleRubrique = "duree" | "repos" | "regimes" | "compteurs" | "absences" | "arret" | "alertes" | "echanges" | "convention";
 
 export type Rubrique = {
   cle: CleRubrique;
@@ -37,39 +52,58 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Durée légale",
         valeur: "35 h / semaine",
         detail: "Soit 151,67 heures par mois. Au-delà, les heures effectuées sont des heures supplémentaires.",
+        lienLegifrance: recherche("L3121-27"),
       },
       {
         libelle: "Durée maximale quotidienne",
         valeur: "10 h / jour",
         detail: "Sauf dérogation (accord collectif, autorisation de l'inspection du travail ou urgence).",
+        lienLegifrance: recherche("L3121-18"),
       },
       {
         libelle: "Durée maximale sur une semaine isolée",
         valeur: "48 h",
         detail: "Plafond absolu sur une même semaine civile.",
+        lienLegifrance: recherche("L3121-20"),
       },
       {
         libelle: "Durée maximale moyenne",
         valeur: "44 h",
         detail: "En moyenne sur une période de 12 semaines consécutives.",
+        lienLegifrance: recherche("L3121-22"),
       },
     ],
   },
   {
     cle: "repos",
-    titre: "Temps de repos obligatoires",
-    resume: "Repos minimal entre deux journées et repos hebdomadaire.",
-    motsCles: "repos quotidien hebdomadaire dimanche pause amplitude",
+    titre: "Temps de repos et pauses obligatoires",
+    resume: "Repos minimal entre deux journées, repos hebdomadaire et pauses.",
+    motsCles: "repos quotidien hebdomadaire dimanche pause amplitude coupure ininterrompu continu poste équipe production",
     points: [
       {
         libelle: "Repos quotidien",
         valeur: "11 h consécutives",
         detail: "Minimum entre la fin d'une journée de travail et le début de la suivante.",
+        lienLegifrance: recherche("L3131-1"),
       },
       {
         libelle: "Repos hebdomadaire",
         valeur: "35 h consécutives",
         detail: "24 h de repos hebdomadaire + 11 h de repos quotidien, en principe le dimanche.",
+        lienLegifrance: recherche("L3132-2"),
+      },
+      {
+        libelle: "Pause minimale",
+        valeur: "20 min dès 6 h",
+        detail: "Au moins 20 minutes consécutives dès que le travail quotidien atteint 6 heures. Un accord collectif peut prévoir davantage.",
+        lienLegifrance: recherche("L3121-16"),
+      },
+      {
+        libelle: "Horaire ininterrompu (travail posté)",
+        detail:
+          "La pause reste due même sans coupure déjeuner. Elle compte comme temps de travail si le salarié reste à la disposition de l'employeur ; " +
+          "sinon, son paiement dépend de la convention ou de l'accord applicable. Les pauses ne changent pas le décompte des absences en jours ouvrés.",
+        lienLegifrance: recherche("L3121-2"),
       },
     ],
   },
@@ -85,24 +119,28 @@ export const RUBRIQUES: Rubrique[] = [
         valeur: "218 jours / an",
         detail:
           "Décompte en jours travaillés (plafond légal de 218 jours par an). Autonomie dans l'organisation de l'emploi du temps, dans le respect des plages fixes de joignabilité et de réunion d'équipe, et du droit à la déconnexion.",
+        lienLegifrance: recherche("L3121-64"),
       },
       {
         libelle: "Alternants",
         valeur: "35 h / semaine",
         detail:
           "Les périodes de formation à l'école ou au CFA sont du temps de travail effectif, intégré dans la durée hebdomadaire de 35 heures.",
+        lienLegifrance: recherche("L6222-24"),
       },
       {
         libelle: "Stagiaires",
         valeur: "Gratification > 2 mois",
         detail:
           "Soumis aux durées maximales et aux règles de repos des salariés, sans heures supplémentaires. Gratification obligatoire au-delà de 2 mois de présence (soit plus de 44 jours ou plus de 308 heures sur l'année d'enseignement). Les stagiaires n'acquièrent pas de congés payés légaux : leurs autorisations d'absence sont prévues par la convention de stage.",
+        lienLegifrance: recherche("L124-6", "Code de l'éducation"),
       },
       {
         libelle: "Cadres dirigeants",
         valeur: "Art. L3111-2",
         detail:
           "Exclus de la réglementation sur la durée du travail, les heures supplémentaires et les repos obligatoires (article L3111-2 du Code du travail).",
+        lienLegifrance: article("L3111-2", "LEGIARTI000006902439"),
       },
       {
         libelle: "Prestataires / Freelances",
@@ -124,6 +162,7 @@ export const RUBRIQUES: Rubrique[] = [
         valeur: "2,5 j ouvrables / mois",
         detail:
           "Soit 2,08 jours ouvrés par mois. Le congé principal se prend entre le 1er mai et le 31 octobre, avec au moins 12 jours ouvrables consécutifs.",
+        lienLegifrance: article("L3141-3", "LEGIARTI000033020826"),
       },
       {
         libelle: "RTT",
@@ -141,13 +180,16 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Jours de repos (JDR, forfait jours)",
         valeur: "Jusqu'au 31/12",
         detail:
-          "Les JDR sont attribués pour l'année civile et utilisables jusqu'au 31 décembre de l'année en cours. Sauf transfert vers le CET, les jours non posés à cette date sont définitivement perdus.",
+          "Les JDR sont recalculés chaque année civile : jours calendaires − week-ends − jours fériés tombant un jour ouvré − 25 congés payés ouvrés − forfait annuel (ex. 218 j, temps plein), au prorata en cas d'entrée ou de changement de cycle en cours d'année. " +
+          "Ils sont utilisables jusqu'au 31 décembre de l'année en cours. Sauf transfert vers le CET, les jours non posés à cette date sont définitivement perdus.",
+        lienLegifrance: recherche("L3121-64"),
       },
       {
         libelle: "Compte épargne-temps (CET)",
         valeur: "Congé rémunéré",
         detail:
           "Permet d'épargner des jours de repos non pris (CP au-delà de 24 jours ouvrables, RTT, repos compensateurs) pour les utiliser plus tard sous forme de congé rémunéré.",
+        lienLegifrance: CET,
       },
       {
         libelle: "Alimenter son CET en 1 clic",
@@ -158,6 +200,7 @@ export const RUBRIQUES: Rubrique[] = [
           "puis la 5e semaine de CP : la part au-delà de 20 jours ouvrés conservés, 5 j au plus par année civile (art. L. 3151-2 du Code du travail). " +
           "Le total est plafonné à 10 j transférés par année civile, arrondi à la demi-journée inférieure, et les demandes en attente sont déduites. " +
           "1 j transféré = 1 j crédité au CET ; une modale récapitule le calcul avant confirmation et le détail vous est envoyé dans « Mes échanges ».",
+        lienLegifrance: CET,
       },
     ],
   },
@@ -227,12 +270,30 @@ export const RUBRIQUES: Rubrique[] = [
     cle: "arret",
     titre: "Procédure en cas d'arrêt de travail",
     resume: "Les bons réflexes dès le premier jour d'absence.",
-    motsCles: "maladie arrêt médecin avis volet employeur 48 heures cerfa accident",
+    motsCles: "maladie arrêt médecin avis volet employeur 48 heures cerfa accident congés payés acquisition report loi CCN convention",
     points: [
       {
         libelle: "Délai d'envoi",
         valeur: "48 h",
         detail: "Le volet employeur de l'avis d'arrêt de travail doit être déposé sous 48 heures.",
+        lienLegifrance: recherche("L1226-1"),
+      },
+      {
+        libelle: "Congés acquis pendant un arrêt maladie",
+        valeur: "2 j ouvrables / mois",
+        detail:
+          "Pour un arrêt non professionnel, dans la limite de 24 jours ouvrables par période de référence. Un accident du travail ou une maladie " +
+          "professionnelle ouvre droit à 2,5 jours ouvrables par mois. La loi s'applique même si une ancienne clause conventionnelle l'exclut ; " +
+          "une clause plus favorable reste applicable.",
+        lienLegifrance: recherche("L3141-5-1"),
+      },
+      {
+        libelle: "Report des congés non pris",
+        valeur: "15 mois",
+        detail:
+          "Les congés qui n'ont pas pu être pris à cause de l'arrêt sont reportés pendant 15 mois. Après la reprise, l'employeur informe le salarié " +
+          "de ses droits. La GTA ne calcule ni ces droits ni ce report : les RH régularisent le solde.",
+        lienLegifrance: recherche("L3141-19-1"),
       },
     ],
     etapes: [
@@ -296,6 +357,33 @@ export const RUBRIQUES: Rubrique[] = [
       },
     ],
   },
+  {
+    cle: "convention",
+    titre: "Convention collective : repères IDCC 1513",
+    resume: "Périmètre à confirmer, code NAF, transport externalisé et hypothèses pour la simulation Paie.",
+    motsCles: "CCN NAF 1089Z brochure 3247 eaux boissons bière agroalimentaire site production transport externalisé rattachement nuit dimanche férié paie",
+    points: [
+      { libelle: "Périmètre", valeur: "Brochure 3247", detail: VIGILANCE_IDCC },
+      {
+        libelle: "Code NAF et convention",
+        valeur: "NAF 1089Z",
+        detail:
+          "Ce code désigne la fabrication d'autres produits alimentaires. Il ne correspond pas aux activités visées par l'IDCC 1513 et n'a " +
+          "qu'une valeur indicative : la convention applicable est à confirmer par les RH.",
+      },
+      {
+        libelle: "Production et transport externalisé",
+        detail:
+          "Les salariés d'un transporteur externe relèvent de la convention de leur propre employeur. Pour un salarié Leonida, le rattachement se " +
+          "vérifie auprès des RH.",
+      },
+      {
+        libelle: "Hypothèses de simulation",
+        valeur: "Volumes seuls",
+        detail: `Heures de nuit (non suivies dans la GTA), dimanche ou férié occasionnel et option repos compensateur. ${NOTE_HYPOTHESES}`,
+      },
+    ],
+  },
 ];
 
 /** Texte sans casse ni accents, pour la recherche par mot-clé. */
@@ -315,7 +403,7 @@ export const correspond = (texte: string, recherche: string) => {
     .every((mot) => t.includes(mot));
 };
 
-export const textePoint = (p: Point) => `${p.libelle} ${p.valeur ?? ""} ${p.detail}`;
+export const textePoint = (p: Point) => `${p.libelle} ${p.valeur ?? ""} ${p.detail} ${p.lienLegifrance?.label ?? ""}`;
 export const texteLigne = (l: LigneAbsence) => `${l.famille} ${l.motif} ${l.duree}`;
 export const texteRubrique = (r: Rubrique) =>
   [r.titre, r.resume, r.motsCles ?? "", ...r.points.map(textePoint), ...(r.etapes ?? []), ...(r.tableau ?? []).map(texteLigne)].join(" ");

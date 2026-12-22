@@ -17,6 +17,7 @@ import {
   type StatutCooptation,
   type StatutOffre,
 } from "./types";
+import { journaliserAction } from "@/core/auth/session";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 import { echec, RefusMetier, texte, transaction } from "./transaction";
 
@@ -235,6 +236,7 @@ export async function traiterCooptation(_p: EtatAction, f: FormData): Promise<Et
     if (changeStatut) {
       const cloture = estArchivee(statut);
       if (statut === "NON_RETENUE" && !motif) throw new RefusMetier("Indiquez le motif (visible du seul profil recrutement).");
+      if (cloture && f.get("validationHumaine") !== "on") throw new RefusMetier("Confirmez que la décision a été prise après examen du dossier par une personne (RGPD, art. 22).");
       if (cloture && !message) throw new RefusMetier("Rédigez le message de décision finale adressé au salarié à l’origine de la cooptation.");
       const retour = RANG[statut] < RANG[k.statut] || (estArchivee(k.statut) && !cloture);
       if (retour && !commentaire) throw new RefusMetier("Un retour à un statut précédent doit être justifié par un commentaire.");
@@ -255,9 +257,10 @@ export async function traiterCooptation(_p: EtatAction, f: FormData): Promise<Et
           `update public.recrutement_candidatures set statut = $2, date_prise_poste = case when $2 = 'FINALISEE' then $3::date else null end,
                   motif_refus = case when $2 = 'REFUSEE' then $4 else null end,
                   motif_refus_code = case when $2 = 'REFUSEE' then coalesce(motif_refus_code, 'Autre') else null end,
+                  decision_validee_par = case when $2 in ('FINALISEE', 'REFUSEE') then $5::int end, decision_validee_le = case when $2 in ('FINALISEE', 'REFUSEE') then now() end,
                   etape_changee_le = case when statut = $2 then etape_changee_le else now() end,
                   dernier_contact_le = now(), updated_at = now() where id = $1`,
-          [k.idCandidature, statutCandidature, datePrisePoste, motif || null],
+          [k.idCandidature, statutCandidature, datePrisePoste, motif || null, a.utilisateur.id],
         );
       const detail = statut === "RETENUE" && datePrisePoste ? ` (prise de poste le ${datePrisePoste})` : "";
       await tracer(
@@ -295,8 +298,8 @@ export async function transformerEnCandidature(_p: EtatAction, f: FormData): Pro
     if (estArchivee(k.statut)) throw new RefusMetier("Cette cooptation est archivée.");
     const ins = await c.query<{ id: string }>(
       `insert into public.recrutement_candidatures
-         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, id_cooptation, id_coopteur, statut, information_attestee, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, 'COOPTATION', $8, $9, 'RECUE', true, $10) returning id`,
+         (id_offre, nom, prenom, email, cle_nom, telephone, linkedin, source, id_cooptation, id_coopteur, statut, origine_donnees, created_by)
+       values ($1, $2, $3, $4, $5, $6, $7, 'COOPTATION', $8, $9, 'RECUE', 'TIERS', $10) returning id`,
       [k.idOffre, k.nom, k.prenom, k.email, k.cleNom, k.telephone, k.linkedin, k.id, k.idCoopteur, a.utilisateur.id],
     );
     const idCandidature = Number(ins.rows[0].id);
@@ -309,7 +312,7 @@ export async function transformerEnCandidature(_p: EtatAction, f: FormData): Pro
     await tracer({ objet: "CANDIDATURE", idObjet: idCandidature, action: "TRANSFORMATION", auteur: a.utilisateur.id, commentaire: `Issue de la cooptation n° ${id}` }, c);
     if (nouveau !== k.statut)
       await tracer({ objet: "COOPTATION", idObjet: id, action: "STATUT", auteur: a.utilisateur.id, ancienne: LIBELLES_STATUT[k.statut], nouvelle: LIBELLES_STATUT[nouveau] }, c);
-    return { ok: true as const, message: `Candidature n° ${idCandidature} créée, liée au salarié à l’origine de la cooptation.` };
+    return { ok: true as const, message: `Candidature n° ${idCandidature} créée, liée au salarié à l’origine de la cooptation. Informez la personne de l’usage de ses données dans le mois, puis consignez-le dans la fiche (RGPD, art. 14).` };
   });
   revalidatePath(CHEMIN);
   return r;
@@ -332,6 +335,7 @@ export async function exporterCooptations(f: FiltresCooptations): Promise<{ ok: 
   };
   const lignes = await lireExport(filtres, a.idPortefeuille);
   await tracer({ objet: "EXPORT", idObjet: null, action: "EXPORT", auteur: a.utilisateur.id, nouvelle: `${lignes.length} ligne(s)`, commentaire: JSON.stringify(filtres) });
+  if (!(await journaliserAction({ action: "RGPD_EXPORT", ressource: { type: "cooptations" }, metadata: { lignes: lignes.length } }))) return { ok: false, erreur: "Journal d’audit indisponible : export annulé." };
   return { ok: true, lignes };
 }
 

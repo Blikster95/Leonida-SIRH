@@ -4,13 +4,13 @@ import type { PoolClient } from "pg";
 import { revalidatePath } from "next/cache";
 import { db, enTransaction } from "@/core/db";
 import { exigerUtilisateur } from "@/core/auth/session";
-import { creerAlerte, type Niveau } from "@/core/alertes";
+import { acquitterPourTous, creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
 import { lireReferents, signatureValide } from "./documents";
 import { TAILLE_MAX_DOCUMENT, TAILLE_MORCEAU_DOCUMENT, erreurFichier, typeDocument } from "./reglesDocuments";
 import { lireReferentiels } from "./referentiels";
 import { codeAutorise, libelleDe } from "./reglesReferentiels";
-import { LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS, type ResultatTicket } from "./reglesTickets";
+import { LONGUEUR_CORPS, LONGUEUR_OBJET, TICKETS_PERSO, TICKETS_RH, type ResultatTicket } from "./reglesTickets";
 import { lireAccesTicket } from "./tickets";
 import { idPositif } from "@/core/outils";
 
@@ -22,7 +22,8 @@ const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max +
 async function alerter(destinataires: number[], niveau: Niveau, intitule: string, lien: string, corps: string) {
   for (const destinataire of destinataires) {
     try {
-      await creerAlerte({ destinataire, module: "ADP", niveau, intitule: intitule.slice(0, 200), lien, corps });
+      // Action attendue (pastille orange du menu), sauf une validation (verte), simple information.
+      await creerAlerte({ destinataire, module: "ADP", niveau, intitule: intitule.slice(0, 200), lien, corps, pastille: niveau !== "VERT" });
     } catch (e) {
       console.error("alerte ticket RH", destinataire, e);
     }
@@ -30,8 +31,12 @@ async function alerter(destinataires: number[], niveau: Niveau, intitule: string
 }
 
 const actualiser = (id?: number) => {
-  revalidatePath(TICKETS);
-  if (id) revalidatePath(`${TICKETS}/${id}`);
+  for (const base of [TICKETS_RH, TICKETS_PERSO]) {
+    revalidatePath(base);
+    if (id) revalidatePath(`${base}/${id}`);
+  }
+  // Pastilles orange du menu latéral (tickets à traiter, réponses non lues).
+  revalidatePath("/", "layout");
 };
 
 /* ---------- Pièce jointe : déclarée, envoyée par morceaux de 512 Kio, contrôlée, puis rattachée au message ---------- */
@@ -178,16 +183,17 @@ export async function creerTicket(brut: { categorie: string; objet: string; mess
     await lireReferents(u.id),
     "ORANGE",
     `Nouveau ticket RH ouvert par ${qui} : ${objet}`,
-    `${TICKETS}/${id}`,
-    `${qui} (matricule ${u.id}) a ouvert un ticket « ${libelleDe(categories, brut.categorie)} » :\n${objet}\n\nRépondez-lui dans Administration du personnel > Ticket.`,
+    `${TICKETS_RH}/${id}`,
+    `${qui} (matricule ${u.id}) a ouvert un ticket « ${libelleDe(categories, brut.categorie)} » :\n${objet}\n\nRépondez-lui dans Communication > Suivi ticket.`,
   );
   return { ok: true, id, message: "Ticket ouvert : votre RH référent et votre RRH référent sont notifiés." };
 }
 
 /**
  * Réponse dans le fil d'un ticket non clôturé (demandeur ou service RH), avec pièce jointe facultative.
- * Réponse RH : statut « En attente de réponse » et alerte verte au salarié ; réponse du salarié : « En cours »
- * (sauf ticket encore sans réponse RH, qui reste « Ouvert ») et alerte verte à ses référents.
+ * Réponse RH : statut « En attente de réponse » et alerte orange au salarié ; réponse du salarié : « En cours »
+ * (sauf ticket encore sans réponse RH, qui reste « Ouvert ») et alerte orange à ses référents.
+ * Celui qui répond a lu le fil : les notifications de son côté du ticket passent en lu (pour tous les RH côté RH).
  */
 export async function repondreTicket(id: number, message: string, piece: number | null): Promise<ResultatTicket> {
   const u = await exigerUtilisateur();
@@ -221,14 +227,14 @@ export async function repondreTicket(id: number, message: string, piece: number 
   if (ok === "PIECE") return { ok: false, erreur: "La pièce jointe n'est plus disponible : joignez-la à nouveau." };
   actualiser(idt);
   const t = acces.ticket;
-  const lien = `${TICKETS}/${idt}`;
+  await acquitterPourTous("ADP", salarie ? [`${TICKETS_PERSO}/${idt}`] : [`${TICKETS_RH}/${idt}`]);
   if (salarie) {
     const qui = `${t.prenom} ${nomPropre(t.nom)}`;
-    await alerter(await lireReferents(t.matricule), "VERT", `Nouvelle réponse de ${qui} sur le ticket : ${t.objet}`, lien,
+    await alerter(await lireReferents(t.matricule), "ORANGE", `Nouvelle réponse de ${qui} sur le ticket : ${t.objet}`, `${TICKETS_RH}/${idt}`,
       `${qui} a répondu sur le ticket ${t.numero_ticket} « ${t.objet} ».`);
   } else {
-    await alerter([t.matricule], "VERT", `Nouvelle réponse de votre service RH sur le ticket : ${t.objet}`, lien,
-      `Le service RH a répondu sur votre ticket ${t.numero_ticket} « ${t.objet} ».\nRetrouvez l'échange dans Administration du personnel > Ticket.`);
+    await alerter([t.matricule], "ORANGE", `Nouvelle réponse de votre service RH sur le ticket : ${t.objet}`, `${TICKETS_PERSO}/${idt}`,
+      `Le service RH a répondu sur votre ticket ${t.numero_ticket} « ${t.objet} ».\nRetrouvez l'échange dans Mes échanges > Mes tickets.`);
   }
   return { ok: true, message: "Réponse envoyée." };
 }
@@ -244,6 +250,9 @@ export async function cloturerTicket(id: number): Promise<ResultatTicket> {
     [idt, u.id],
   );
   if (!rowCount) return { ok: false, erreur: "Ce ticket est déjà clôturé." };
+  // Ticket clos : plus rien à traiter côté RH ; le salarié garde la notification d'une réponse RH non lue.
+  await acquitterPourTous("ADP", [`${TICKETS_RH}/${idt}`]);
   actualiser(idt);
   return { ok: true, message: "Ticket clôturé : il est désormais dans le sous-onglet « Clôturés »." };
 }
+

@@ -11,11 +11,20 @@ type Requeteur = Pick<PoolClient, "query">;
 export const SQL_JUSTIFICATIF = `(select json_build_object('nom', j.nom_fichier, 'type', j.type_mime, 'taille', j.taille)
      from public.gta_justificatifs j where j.id_demande = d.id) as justificatif`;
 
+const JSON_ANNULATION = `json_build_object('statut', a.statut, 'motif', a.motif, 'motifRefus', a.motif_refus,
+            'demandeeLe', a.demandee_le, 'decideeLe', a.decidee_le, 'jours', a.jours_cibles)`;
+
+/** Dernière demande d'annulation de la demande `d`, ou null, et les précédentes. */
+export const SQL_ANNULATION = `(select ${JSON_ANNULATION}
+     from public.gta_annulations a where a.id_demande = d.id order by a.id desc limit 1) as annulation,
+  (select coalesce(json_agg(${JSON_ANNULATION} order by a.id), '[]'::json) from public.gta_annulations a
+    where a.id_demande = d.id and a.id < (select max(z.id) from public.gta_annulations z where z.id_demande = d.id)) as "annulationsPassees"`;
+
 /** Les dates sont relues en texte (« AAAA-MM-JJ ») : pg les convertirait sinon en Date locale. */
 const COLONNES = `d.id, d.type_demande as type, d.date_debut::text as "dateDebut", d.demi_journee_debut as "demiJourneeDebut",
   d.date_fin::text as "dateFin", d.demi_journee_fin as "demiJourneeFin", d.nb_jours_ouvres as "nbJoursOuvres",
   d.nb_heures as "nbHeures", d.statut, d.commentaire, d.motif_refus as "motifRefus", d.created_at as "creeLe",
-  ${SQL_JUSTIFICATIF}`;
+  ${SQL_JUSTIFICATIF}, ${SQL_ANNULATION}`;
 
 type Ligne = Omit<Demande, "nbJoursOuvres" | "nbHeures" | "creeLe"> & {
   nbJoursOuvres: string;
@@ -100,7 +109,7 @@ export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteu
   const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; cet: string; repos: boolean; forfait: boolean }>(
     `select c.type_contrat, coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, coalesce(e.solde_jours_cet, 0) as cet,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle encore utilisable.
-            (coalesce(g.rtt_annuels, 0) > 0
+            (coalesce(g.rtt_annuels, 0) > 0 or coalesce(g.est_forfait_jours, false)
              or exists (select 1 from public.gta_compteurs_repos r
                          where r.id_collaborateur = c.id_collaborateur and r.perdu is null
                            and r.acquis + r.ajustement - r.consomme > 0)) as repos,

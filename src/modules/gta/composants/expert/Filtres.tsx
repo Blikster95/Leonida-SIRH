@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";

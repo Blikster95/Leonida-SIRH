@@ -5,7 +5,8 @@ import { nomPropre } from "@/core/auth/identite";
 import { accesContrats } from "./contrats";
 import { PERIODE_EN_VIGUEUR } from "./documents";
 import { TAILLE_PAGE } from "./pagination";
-import type { DetailTicket, EspaceTickets, LigneTicket, MessageTicket, OngletTickets, PieceTicket } from "./reglesTickets";
+import { lireLiensNonLusEnsemble } from "@/core/navigation/pastilles";
+import { TICKETS_PERSO, TICKETS_RH, type DetailTicket, type EspaceTickets, type LigneTicket, type MessageTicket, type OngletTickets, type PieceTicket } from "./reglesTickets";
 
 /**
  * Condition d'accès à un ticket `t` (salarié `c`, période en vigueur `p`) pour l'utilisateur $1 :
@@ -53,7 +54,10 @@ export async function lireTickets(u: Utilisateur, espace: EspaceTickets, onglet:
       limit ${TAILLE_PAGE} offset $4`,
     [u.id, global, onglet === "CLOTURES", (page - 1) * TAILLE_PAGE],
   );
-  return { lignes: rows.map(iso), total, page, compteurs };
+  // Pastille de ligne : notification non lue de l'utilisateur sur ce ticket (même source que le bandeau du haut).
+  const nonLus = await lireLiensNonLusEnsemble(u.id);
+  const base = rh ? TICKETS_RH : TICKETS_PERSO;
+  return { lignes: rows.map((t) => ({ ...iso(t), a_traiter: nonLus.has(`${base}/${t.id}`) })), total, page, compteurs };
 }
 
 /** Ticket accessible à l'utilisateur, avec son rôle (demandeur ou service RH) ; null sinon (introuvable ou interdit). */

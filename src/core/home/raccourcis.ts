@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FileCheck2,
   FileSignature,
+  FileUp,
   FolderOpen,
   Handshake,
   IdCard,
@@ -40,11 +41,11 @@ const CATALOGUE: Raccourci[] = [
   { id: "mon-planning", libelle: "Mon planning", href: "/gta#planning", icone: CalendarDays, roles: TOUS },
   { id: "planning-collegues", libelle: "Planning de mes collègues", href: "/gta?planning=equipe#planning", icone: UsersRound, roles: ["COLLABORATEUR"] },
   { id: "mon-dossier", libelle: "Mon dossier", href: "/administration/mon-dossier", icone: UserRound, roles: TOUS },
-  { id: "mes-documents", libelle: "Mes documents", href: "/administration/mon-dossier#documents-administratifs", icone: FolderOpen, roles: TOUS },
+  { id: "mes-documents", libelle: "Mes documents", href: "/administration/mon-dossier?onglet=documents", icone: FolderOpen, roles: TOUS },
   // L'organigramme s'ouvre par le bouton « Mon équipe » de « Mon dossier » (pas d'URL propre).
   { id: "organigramme", libelle: "Organigramme", href: "/administration/mon-dossier", icone: Network, roles: TOUS },
   { id: "coopter", libelle: "Coopter un talent", href: "/recrutement", icone: Handshake, roles: TOUS },
-  { id: "tickets", libelle: "Tickets RH", href: "/administration/tickets", icone: LifeBuoy, roles: TOUS },
+  { id: "tickets", libelle: "Mes tickets RH", href: "/mes-echanges/tickets", icone: LifeBuoy, roles: TOUS },
   { id: "echanges", libelle: "Mes échanges", href: "/mes-echanges", icone: Mail, roles: TOUS },
   { id: "infos-gta", libelle: "Infos utiles GTA", href: "/gta?onglet=infos", icone: BookOpen, roles: TOUS },
   // Manager
@@ -53,7 +54,9 @@ const CATALOGUE: Raccourci[] = [
   { id: "pilotage-recrutement", libelle: "Pilotage Recrutement", href: "/recrutement", icone: UserPlus, roles: ["MANAGER"] },
   { id: "annuaire", libelle: "Annuaire", href: "/administration/annuaire", icone: BookUser, roles: ["MANAGER", "RH_ADMIN"] },
   // RH / Admin
-  { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/administration/documents-salaries", icone: FileCheck2, roles: ["RH_ADMIN"] },
+  { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/communication/documents", icone: FileCheck2, roles: ["RH_ADMIN"] },
+  { id: "suivi-tickets", libelle: "Suivi des tickets RH", href: "/communication/tickets", icone: LifeBuoy, roles: ["RH_ADMIN"] },
+  { id: "import-export", libelle: "Import / Export", href: "/vue-globale", icone: FileUp, roles: ["RH_ADMIN"] },
   { id: "gta-attente", libelle: "Demandes GTA en attente", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["RH_ADMIN"] },
   { id: "recrutement", libelle: "Recrutement", href: "/recrutement", icone: UserPlus, roles: ["RH_ADMIN"] },
   { id: "contrats", libelle: "Gérer un contrat", href: "/administration/contrats", icone: FileSignature, roles: ["RH_ADMIN"] },
@@ -66,7 +69,7 @@ const CATALOGUE: Raccourci[] = [
 const PAR_DEFAUT: Record<Role, string[]> = {
   COLLABORATEUR: ["conge", "mon-dossier", "coopter", "tickets", "echanges"],
   MANAGER: ["valider-gta", "planning-equipe", "pilotage-recrutement", "echanges", "annuaire"],
-  RH_ADMIN: ["documents-a-valider", "gta-attente", "recrutement", "tickets", "contrats", "annuaire"],
+  RH_ADMIN: ["documents-a-valider", "gta-attente", "recrutement", "suivi-tickets", "contrats", "annuaire"],
 };
 
 /** Raccourcis autorisés pour ce rôle, dans l'ordre du catalogue. */

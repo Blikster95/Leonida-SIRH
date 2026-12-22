@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, Briefcase, CalendarClock, ChevronRight, ClipboardList, ExternalLink, FilePlus2, Lock, UsersRound } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
 import { lireCandidatureManager, lireCandidaturesManager } from "../../donnees/candidatures";

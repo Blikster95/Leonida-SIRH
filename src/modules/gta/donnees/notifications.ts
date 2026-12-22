@@ -1,6 +1,7 @@
 import "server-only";
 import { creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
+import { decrireJours } from "./annulation";
 import { decrirePeriode, decrireVolume } from "./calendrier";
 import { PLAFOND_ANNUEL_CET, PLAFOND_CP_CET, type DetailTransfertCet } from "./reglesCet";
 import { formaterNombre, LIBELLES_COURTS, LIBELLES_TYPE, type TypeDemande } from "./types";
@@ -109,6 +110,44 @@ export async function alerterArretTravail(
     if (id !== demandeur.id)
       await envoyer(id, "ROUGE", `Arrêt de travail : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
 }
+
+/** Au manager et aux RH / Admin : demande d'annulation d'une absence validée, à traiter (ORANGE). Jamais au demandeur. */
+export async function alerterDemandeAnnulation(
+  destinataires: number[],
+  demandeur: { id: number; prenom: string; nom: string },
+  d: DemandeNotifiee,
+  motif: string,
+  /** Jours à retirer, ou null pour toute la demande. */
+  jours: string[] | null,
+) {
+  const corps =
+    `${nomComplet(demandeur.prenom, demandeur.nom)} demande l'annulation ${jours ? "de certains jours " : ""}d'une demande déjà validée.\n\n` +
+    resume(d) +
+    (jours ? `\n\nAnnulation partielle, jours à retirer : ${decrireJours(jours)}.` : "\n\nAnnulation de toute la demande.") +
+    (motif ? `\n\nMotif : ${motif}` : "") +
+    "\n\nL'annulation est à accepter ou à refuser dans la GTA, onglet « Espace Expert ».";
+  for (const id of new Set(destinataires))
+    if (id !== demandeur.id) await envoyer(id, "ORANGE", `Annulation : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+}
+
+/** Au demandeur : annulation acceptée (avec l'effet sur le compteur) ou refusée (avec le motif éventuel). */
+export const alerterDecisionAnnulation = (
+  idDemandeur: number,
+  decideur: { prenom: string; nom: string },
+  d: DemandeNotifiee,
+  { acceptee, jours, detail }: { acceptee: boolean; jours: string[] | null; detail: string },
+) =>
+  envoyer(
+    idDemandeur,
+    "VERT",
+    `Annulation ${acceptee ? "acceptée" : "refusée"} : ${LIBELLES_COURTS[d.type]}`,
+    "/gta",
+    `${nomComplet(decideur.prenom, decideur.nom)} a ${acceptee ? "accepté" : "refusé"} l'annulation de ${jours ? "certains jours de " : ""}votre demande.\n\n` +
+      resume(d) +
+      (jours ? `\n\nJours concernés : ${decrireJours(jours)}.` : "") +
+      (acceptee ? "" : "\n\nVotre demande reste validée.") +
+      (detail ? `\n\n${detail}` : ""),
+  );
 
 /** Au salarié : solde régularisé manuellement (VERT), avec l'ancienne et la nouvelle valeur et le motif. */
 export const alerterRegularisation = (

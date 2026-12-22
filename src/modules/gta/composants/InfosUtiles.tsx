@@ -9,6 +9,8 @@ import {
   ChevronDown,
   ClipboardList,
   Clock,
+  ExternalLink,
+  Factory,
   FileWarning,
   MessagesSquare,
   Search,
@@ -29,6 +31,7 @@ import {
 } from "../donnees/infosUtiles";
 import { justificatifPour, type Justificatif } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
+import { BandeauLoiCcn } from "./ReperesIdcc";
 
 const ICONES: Record<CleRubrique, LucideIcon> = {
   duree: Clock,
@@ -39,6 +42,7 @@ const ICONES: Record<CleRubrique, LucideIcon> = {
   arret: FileWarning,
   alertes: Bell,
   echanges: MessagesSquare,
+  convention: Factory,
 };
 
 /** Badge du justificatif, aux couleurs normalisées des statuts (rouge, orange, gris). */
@@ -82,7 +86,21 @@ function Contenu({ rubrique, recherche }: { rubrique: Rubrique; recherche: strin
                   </span>
                 )}
               </dt>
-              <dd className="mt-1.5 text-sm text-texte-2">{p.detail}</dd>
+              <dd className="mt-1.5 text-sm text-texte-2">
+                {p.detail}
+                {p.lienLegifrance && (
+                  <a
+                    href={p.lienLegifrance.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 flex w-fit items-center gap-1 text-xs text-accent hover:underline"
+                  >
+                    {p.lienLegifrance.label} · Légifrance
+                    <ExternalLink size={12} aria-hidden="true" />
+                    <span className="sr-only">(nouvel onglet)</span>
+                  </a>
+                )}
+              </dd>
             </div>
           ))}
         </dl>
@@ -152,8 +170,9 @@ function Contenu({ rubrique, recherche }: { rubrique: Rubrique; recherche: strin
 /**
  * Onglet « Infos utiles », ouvert à tous les profils : guide pratique RH en rubriques dépliables,
  * sommaire latéral et recherche rapide par mot-clé (sans casse ni accents, tous les mots requis).
+ * `horaire` : horaire collectif (ou forfait) du salarié connecté, null s'il n'en a pas.
  */
-export function InfosUtiles() {
+export function InfosUtiles({ horaire }: { horaire: string | null }) {
   const idRecherche = useId();
   const [recherche, setRecherche] = useState("");
   // Toutes les rubriques repliées à l'ouverture de l'onglet (sommaire et « Tout déplier » pour les ouvrir).
@@ -181,6 +200,12 @@ export function InfosUtiles() {
             Infos utiles
           </h2>
           <p className="text-sm text-texte-2">Guide pratique des règles de temps de travail, de repos, d’absences et du circuit de validation.</p>
+          {horaire && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-texte-2">
+              <Clock size={13} aria-hidden="true" className="shrink-0 text-accent" />
+              Votre horaire collectif : <span className="font-medium text-texte">{horaire}</span>
+            </p>
+          )}
         </div>
         {!actif && (
           <div className="flex gap-1">
@@ -202,7 +227,9 @@ export function InfosUtiles() {
         )}
       </div>
 
-      <div role="search" className="relative">
+      {!actif && <BandeauLoiCcn />}
+
+      <div role="search" data-tour="infos-recherche" className="relative">
         <label htmlFor={idRecherche} className="sr-only">
           Rechercher dans les infos utiles
         </label>
@@ -231,7 +258,7 @@ export function InfosUtiles() {
       </p>
 
       <div className="grid items-start gap-6 lg:grid-cols-[15rem_1fr]">
-        <nav aria-label="Rubriques" className="lg:sticky lg:top-4">
+        <nav aria-label="Rubriques" data-tour="infos-sommaire" className="lg:sticky lg:top-4">
           <CarteVerre className="p-2">
             <ul className="space-y-0.5">
               {RUBRIQUES.map((r) => {
@@ -257,7 +284,7 @@ export function InfosUtiles() {
           </CarteVerre>
         </nav>
 
-        <div className="space-y-3">
+        <div data-tour="infos-rubriques" className="scroll-mt-6 space-y-3">
           {visibles.length === 0 && (
             <CarteVerre className="p-6 text-sm text-texte-2">
               Aucune information ne correspond à « {recherche.trim()} ». Essayez un autre mot-clé.

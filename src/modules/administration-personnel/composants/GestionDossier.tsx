@@ -20,11 +20,13 @@ import {
   erreursDossier,
   normaliserDossier,
   plusAnnees,
+  type ChampSensibleDossier,
   type PersonneACharge,
   type ValeursDossier,
 } from "../donnees/reglesDossier";
 import type { SalarieDossier } from "../donnees/dossiers";
 import { libelleAge } from "../donnees/reglesContrat";
+import { ChampSensible } from "./ChampSensible";
 import { useGardeSortie, type SuiteSortie } from "./gardeSortie";
 
 type Erreurs = Partial<Record<keyof ValeursDossier, string>>;
@@ -152,6 +154,13 @@ export function GestionDossier({
     "aria-describedby": erreurs[cle] ? `erreur-${cle}` : undefined,
     className: champ,
   });
+  const propsSensible = (cle: ChampSensibleDossier) => ({
+    matricule: salarie.id_collaborateur,
+    champ: cle,
+    enregistre: reference.valeurs[cle] !== "",
+    saisie: props(cle),
+    changer: (v: string) => maj(cle, v),
+  });
 
   return (
     <div data-gestion-dossier className="max-w-6xl space-y-5">
@@ -207,8 +216,8 @@ export function GestionDossier({
           <Champ id="prenom" libelle="Prénom *" erreur={erreurs.prenom}>
             <input id="prenom" autoComplete="off" {...props("prenom")} />
           </Champ>
-          <Champ id="numero_secu" libelle="N° de sécurité sociale (15 chiffres)" erreur={erreurs.numero_secu}>
-            <input id="numero_secu" inputMode="numeric" autoComplete="off" maxLength={21} {...props("numero_secu")} />
+          <Champ id="numero_secu" libelle="N° de sécurité sociale (15 chiffres)" erreur={erreurs.numero_secu} large>
+            <ChampSensible libelle="N° de sécurité sociale" {...propsSensible("numero_secu")} />
           </Champ>
           <Champ id="date_naissance" libelle="Date de naissance *" erreur={erreurs.date_naissance}>
             <div className="flex items-center gap-3">
@@ -284,8 +293,8 @@ export function GestionDossier({
           </Champ>
           {rib && (
             <>
-              <Champ id="iban" libelle="IBAN" erreur={erreurs.iban}>
-                <input id="iban" autoComplete="off" {...props("iban")} />
+              <Champ id="iban" libelle="IBAN" erreur={erreurs.iban} large>
+                <ChampSensible libelle="IBAN" {...propsSensible("iban")} />
               </Champ>
               <Champ id="bic" libelle="BIC" erreur={erreurs.bic}>
                 <input id="bic" autoComplete="off" {...props("bic")} />

@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { Building2, Clock, History, Network } from "lucide-react";
+import { Building2, CalendarClock, History, Network, ShieldCheck, Target } from "lucide-react";
 
 export const ONGLETS = [
   { cle: "entreprise", libelle: "Entreprise", icone: Building2 },
-  { cle: "cycles", libelle: "Cycles de travail", icone: Clock },
+  { cle: "gta", libelle: "GTA", icone: CalendarClock },
   { cle: "organisation", libelle: "Administration du personnel", icone: Network },
+  { cle: "entretiens", libelle: "Entretiens & Performance", icone: Target },
+  { cle: "cybersecurite", libelle: "Cybersécurité", icone: ShieldCheck },
   { cle: "historique", libelle: "Historique", icone: History },
 ] as const;
 export type CleOnglet = (typeof ONGLETS)[number]["cle"];
@@ -12,7 +14,7 @@ export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 /** Navigation interne du module : un lien par onglet, l'actif souligné du dégradé signature. */
 export function Onglets({ actif }: { actif: CleOnglet }) {
   return (
-    <nav aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <nav data-tour="param-onglets" aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {ONGLETS.map(({ cle, libelle, icone: Icone }) => {
           const estActif = cle === actif;

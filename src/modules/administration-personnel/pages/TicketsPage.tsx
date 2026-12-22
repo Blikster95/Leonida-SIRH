@@ -1,36 +1,61 @@
 import type { Metadata } from "next";
-import { exigerUtilisateur } from "@/core/auth/session";
+import { redirect } from "next/navigation";
+import { EnteteMesEchanges } from "@/core/alertes/EnteteMesEchanges";
+import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { ListeTickets } from "../composants/ListeTickets";
-import { accesContrats } from "../donnees/contrats";
-import { lireTickets } from "../donnees/tickets";
+import { accesContrats, exigerAccesContrats } from "../donnees/contrats";
 import { lireReferentiels } from "../donnees/referentiels";
+import { TICKETS_PERSO, TICKETS_RH, type EspaceTickets } from "../donnees/reglesTickets";
+import { lireTickets } from "../donnees/tickets";
 
-export const metadata: Metadata = { title: "Ticket" };
+export const metadata: Metadata = { title: "Mes tickets" };
 
-type Props = { searchParams: Promise<{ onglet?: string; page?: string; espace?: string; perimetre?: string }> };
+type Params = { onglet?: string; page?: string; espace?: string; perimetre?: string };
+type Props = { searchParams: Promise<Params> };
 
-/**
- * Onglet « Ticket » (tous les salariés). Un salarié voit ses propres tickets ; le service RH voit par défaut les tickets
- * des salariés dont il est RH référent ou RRH référent (`?espace=perso` : ses propres tickets).
- */
-export default async function TicketsPage({ searchParams }: Props) {
-  const u = await exigerUtilisateur();
-  const p = await searchParams;
-  const rh = accesContrats(u);
-  const espace = rh && p.espace !== "perso" ? "RH" : "PERSO";
+/** Liste paginée d'une vue de tickets (en-tête de page laissé à l'appelant). */
+async function SectionTickets({ u, espace, p }: { u: Utilisateur; espace: EspaceTickets; p: Params }) {
   const onglet = p.onglet === "clotures" ? "CLOTURES" : "OUVERTS";
   const tous = espace === "RH" && u.role === "RH_ADMIN" && p.perimetre === "tous";
   const page = Number.parseInt(p.page ?? "1", 10);
-  const liste = await lireTickets(u, espace, onglet, Number.isSafeInteger(page) ? page : 1, tous);
+  const [liste, refs] = await Promise.all([lireTickets(u, espace, onglet, Number.isSafeInteger(page) ? page : 1, tous), lireReferentiels()]);
   return (
     <>
-      <h1 className="font-titre text-2xl font-semibold">Ticket</h1>
-      <p className="mt-1 mb-6 text-sm text-texte-2">
+      <p className="mb-6 text-sm text-texte-2">
         {espace === "RH"
           ? "Demandes ouvertes par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur."
           : "Posez vos questions à votre service RH et suivez leurs réponses."}
       </p>
-      <ListeTickets key={`${espace}-${onglet}-${tous}`} liste={liste} onglet={onglet} espace={espace} rh={rh} admin={u.role === "RH_ADMIN"} tous={tous} categories={(await lireReferentiels()).tickets} />
+      <ListeTickets key={`${espace}-${onglet}-${tous}`} liste={liste} onglet={onglet} espace={espace} admin={u.role === "RH_ADMIN"} tous={tous} categories={refs.tickets} />
     </>
   );
+}
+
+/** « Mes échanges > Mes tickets » (tous les salariés) : ouverture et suivi de ses propres tickets RH. */
+export default async function MesTicketsPage({ searchParams }: Props) {
+  const u = await exigerUtilisateur();
+  return (
+    <div className="max-w-6xl">
+      <EnteteMesEchanges actif="tickets" />
+      <SectionTickets u={u} espace="PERSO" p={await searchParams} />
+    </div>
+  );
+}
+
+/**
+ * « Suivi ticket » de la brique Communication (service RH et RH_ADMIN) : tickets des salariés dont l'utilisateur est
+ * RH référent ou RRH référent ; RH_ADMIN peut élargir à « Tous » (`?perimetre=tous`).
+ */
+export async function SuiviTickets({ searchParams }: Props) {
+  const u = await exigerAccesContrats();
+  return <SectionTickets u={u} espace="RH" p={await searchParams} />;
+}
+
+/** Ancienne adresse « /administration/tickets » : service RH vers Communication, sinon (ou `?espace=perso`) Mes échanges. */
+export async function VersTickets({ searchParams }: Props) {
+  const [u, p] = await Promise.all([exigerUtilisateur(), searchParams]);
+  const q = new URLSearchParams();
+  if (p.onglet === "clotures") q.set("onglet", "clotures");
+  const base = accesContrats(u) && p.espace !== "perso" ? TICKETS_RH : TICKETS_PERSO;
+  redirect(q.size ? `${base}?${q}` : base);
 }

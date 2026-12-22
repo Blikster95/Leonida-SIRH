@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Crown, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { CalendarDays, ChevronLeft, ChevronRight, Crown, MousePointerClick, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
 import {
   aujourdhui,
   bornesMois,
@@ -12,12 +12,14 @@ import {
   numeroJour,
   rangSemaine,
   versFermetures,
+  versIso,
   type Fermetures,
 } from "../donnees/calendrier";
 import { lireFermetures } from "../donnees/parametrage";
 import { lireMonPlanning, lirePlanningEquipe, type CasePlanning, type MembreEquipe } from "../donnees/planning";
 import { LIBELLES_COURTS, couleurMotifEquipe, libelleMotifEquipe, type MotifEquipe } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
+import { CaseDemande, CaseLibre } from "./DemandesInteractives";
 
 export type ParamsPlanning = { planning?: string; mois?: string };
 type Mode = "moi" | "equipe";
@@ -65,7 +67,11 @@ function fond(c: CasePlanning): React.CSSProperties {
     : { backgroundImage: `repeating-linear-gradient(135deg, ${k} 0 3px, ${k}40 3px 6px)`, boxShadow: `inset 0 0 0 1px ${k}` };
 }
 
-const decrire = (c: CasePlanning) => `${libelleMotifEquipe(c.motif)}${c.statut === "EN_ATTENTE" ? " (en attente)" : ""}`;
+/** Le jour `n` est-il concerné par une annulation en attente (de toute la demande, ou de ce jour) ? */
+const annulationLe = (c: CasePlanning, n: number) => !!c.annulation && (!c.annulation.jours || c.annulation.jours.includes(versIso(n)));
+
+const decrire = (c: CasePlanning, n: number) =>
+  `${libelleMotifEquipe(c.motif)}${c.statut === "EN_ATTENTE" ? " (en attente)" : annulationLe(c, n) ? " (annulation en attente)" : ""}`;
 
 /** Jours du mois (numéros de jour). */
 function joursDuMois(mois: string): number[] {
@@ -78,7 +84,7 @@ function joursDuMois(mois: string): number[] {
 /**
  * Planning de l'Espace Utilisateur : « Mon planning » (calendrier du mois, motifs réels) ou « Planning de mon équipe »
  * (collègues du même manager, motifs sensibles affichés « Absent »). Jours fériés, ponts et fermetures paramétrés
- * (Espace Paramétrage) et fériés légaux calculés, comme partout dans le module.
+ * (module Paramétrage) et fériés légaux calculés, comme partout dans le module.
  */
 export async function PlanningUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   const mode: Mode = params.planning === "equipe" ? "equipe" : "moi";
@@ -96,7 +102,7 @@ export async function PlanningUtilisateur({ idCollaborateur, params }: { idColla
   const motifs = [...new Set(cases.map((c) => c.motif))];
 
   return (
-    <section id="planning" aria-labelledby="titre-planning" className="scroll-mt-6 space-y-4">
+    <section id="planning" data-tour="planning" aria-labelledby="titre-planning" className="scroll-mt-6 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="titre-planning" className="font-titre text-xl font-semibold">
           Planning
@@ -164,7 +170,15 @@ export async function PlanningUtilisateur({ idCollaborateur, params }: { idColla
       </div>
 
       {mode === "moi" ? (
-        <CalendrierPerso idCollaborateur={idCollaborateur} mois={mois} jours={jours} cases={cases} fermetures={fermetures} />
+        <>
+          <p className="flex items-start gap-2 text-xs text-texte-2">
+            <MousePointerClick size={14} aria-hidden="true" className="mt-px shrink-0 text-accent" />
+            Cliquez sur un jour libre pour créer une demande, sur une demande en attente pour la consulter / l’annuler, ou sur une demande
+            validée pour demander son annulation, totale ou de certains jours. Sur « Annulation en attente », le clic permet de retirer
+            cette demande d’annulation.
+          </p>
+          <CalendrierPerso idCollaborateur={idCollaborateur} mois={mois} jours={jours} cases={cases} fermetures={fermetures} />
+        </>
       ) : (
         <GrilleEquipe membres={equipe!.membres} jours={jours} cases={cases} fermetures={fermetures} mois={mois} sansManager={equipe!.sansManager} />
       )}
@@ -232,7 +246,10 @@ function Legende({ motifs, equipe }: { motifs: MotifEquipe[]; equipe: boolean })
   );
 }
 
-/** « Mon planning » : calendrier du mois, semaines du lundi au dimanche, une case par jour. */
+/**
+ * « Mon planning » : calendrier du mois, semaines du lundi au dimanche, une case par jour. Un jour ouvré libre ouvre
+ * « Nouvelle demande » sur ce jour ; une demande en attente ou validée s'ouvre en consultation (voir `DemandesInteractives`).
+ */
 function CalendrierPerso({
   idCollaborateur,
   mois,
@@ -294,20 +311,23 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
   const apresMidi = travaille ? occupe.apresMidi : undefined;
   const libelles = [
     ferie,
-    matin && matin === apresMidi ? decrire(matin) : null,
-    matin && matin !== apresMidi ? `Matin : ${decrire(matin)}` : null,
-    apresMidi && matin !== apresMidi ? `Après-midi : ${decrire(apresMidi)}` : null,
+    matin && matin === apresMidi ? decrire(matin, n) : null,
+    matin && matin !== apresMidi ? `Matin : ${decrire(matin, n)}` : null,
+    apresMidi && matin !== apresMidi ? `Après-midi : ${decrire(apresMidi, n)}` : null,
     travaille && !matin && !apresMidi ? "Travaillé" : null,
     weekEnd && !ferie ? "Week-end" : null,
   ].filter(Boolean);
 
+  // Demandes de la case : une seule couvre toute la case, deux demi-journées se partagent la hauteur.
+  const demandes = [...new Set([matin, apresMidi])].filter((c) => c !== undefined);
+
   return (
     <td
-      aria-label={`${JOUR_LONG.format(date(n))} : ${libelles.join(", ")}`}
-      className={`h-24 rounded-xl border p-1.5 align-top ${weekEnd ? "border-transparent bg-fond/60" : "border-bord bg-surface-2/40"} ${
+      className={`relative h-24 rounded-xl border p-1.5 align-top ${weekEnd ? "border-transparent bg-fond/60" : "border-bord bg-surface-2/40"} ${
         n === auj ? "ring-2 ring-accent/70" : ""
       }`}
     >
+      <span className="sr-only">{`${JOUR_LONG.format(date(n))} : ${libelles.join(", ")}`}</span>
       <div aria-hidden="true" className="flex h-full flex-col gap-1">
         <div className="flex items-center justify-between gap-1">
           <span className={`text-xs font-medium ${weekEnd ? "text-texte-2/60" : "text-texte"} ${n === auj ? "rounded-md bg-accent px-1.5 text-white" : ""}`}>
@@ -317,31 +337,48 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
         </div>
         {ferie && <BadgeFerie nom={ferie} compact />}
         {matin && matin === apresMidi ? (
-          <Pastille c={matin} />
+          <Pastille c={matin} n={n} />
         ) : (
           <>
-            {matin && <Pastille c={matin} demi="Matin" />}
-            {apresMidi && <Pastille c={apresMidi} demi="Après-midi" />}
+            {matin && <Pastille c={matin} n={n} demi="Matin" />}
+            {apresMidi && <Pastille c={apresMidi} n={n} demi="Après-midi" />}
           </>
         )}
       </div>
+      {travaille && !matin && !apresMidi && <CaseLibre jour={versIso(n)} />}
+      {demandes.map((c, i) => (
+        <CaseDemande
+          key={c.id}
+          id={c.id}
+          jour={versIso(n)}
+          libelle={decrire(c, n)}
+          moitie={demandes.length === 1 ? undefined : i === 0 ? "haut" : "bas"}
+        />
+      ))}
     </td>
   );
 }
 
 /** Pastille d'une demande dans le calendrier perso : couleur du motif, hachurée si en attente. */
-function Pastille({ c, demi }: { c: CasePlanning; demi?: "Matin" | "Après-midi" }) {
+function Pastille({ c, n, demi }: { c: CasePlanning; n: number; demi?: "Matin" | "Après-midi" }) {
   const enAttente = c.statut === "EN_ATTENTE";
   const libelle = c.motif === "ABSENT" ? "Absent" : LIBELLES_COURTS[c.motif];
   return (
-    <span
-      title={`${demi ? `${demi} : ` : ""}${decrire(c)}`}
-      className={`flex min-w-0 items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-medium ${enAttente ? "text-texte" : "text-white"}`}
-      style={fond(c)}
-    >
-      {demi && <span className="shrink-0 opacity-80">{demi === "Matin" ? "AM" : "PM"}</span>}
-      <span className={`truncate ${enAttente ? "rounded bg-fond/70 px-1" : ""}`}>{libelle}</span>
-    </span>
+    <>
+      <span
+        title={`${demi ? `${demi} : ` : ""}${decrire(c, n)}`}
+        className={`flex min-w-0 items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-medium ${enAttente ? "text-texte" : "text-white"}`}
+        style={fond(c)}
+      >
+        {demi && <span className="shrink-0 opacity-80">{demi === "Matin" ? "AM" : "PM"}</span>}
+        <span className={`truncate ${enAttente ? "rounded bg-fond/70 px-1" : ""}`}>{libelle}</span>
+      </span>
+      {annulationLe(c, n) && (
+        <span className="rounded-md border border-[#ff7a59]/60 bg-[#ff7a59]/15 px-1 py-px text-[10px] leading-3 font-medium text-texte">
+          Annulation en attente
+        </span>
+      )}
+    </>
   );
 }
 
@@ -435,8 +472,8 @@ function GrilleEquipe({
                   const apresMidi = repos ? undefined : occupant(m.id, n * 2 + 1);
                   const libelle =
                     matin && matin === apresMidi
-                      ? decrire(matin)
-                      : [matin && `Matin : ${decrire(matin)}`, apresMidi && `Après-midi : ${decrire(apresMidi)}`].filter(Boolean).join(", ");
+                      ? decrire(matin, n)
+                      : [matin && `Matin : ${decrire(matin, n)}`, apresMidi && `Après-midi : ${decrire(apresMidi, n)}`].filter(Boolean).join(", ");
                   return (
                     <td
                       key={n}

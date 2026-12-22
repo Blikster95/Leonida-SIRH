@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileDown } from "lucide-react";
 import { libelleMois } from "../../donnees/calendrier";
+import { NOTE_HYPOTHESES, type HypothesesIdcc } from "../../donnees/idcc1513";
 import { formaterNombre } from "../../donnees/types";
 import { creerDocument, txt } from "../pdf/miseEnPage";
 import type { LigneRecap } from "./ExportCsv";
@@ -42,7 +43,7 @@ export function ExportPdf({
         orientation: "landscape",
       });
 
-      const somme = (cle: keyof LigneRecap) => lignes.reduce((t, l) => t + (l[cle] as number), 0);
+      const somme = (cle: Exclude<keyof LigneRecap, "hypotheses">) => lignes.reduce((t, l) => t + (l[cle] as number), 0);
       const totalJours = familles.reduce((t, f) => t + f.jours, 0);
       const avecVariables = lignes.filter(
         (l) => l.cp + l.rtt + l.maladie + l.anr + l.autres + l.teletravail + l.heuresSup > 0,
@@ -77,7 +78,7 @@ export function ExportPdf({
 
       // 2. Tableau complet des collaborateurs.
       y = g.section("Détail par collaborateur", y + 6);
-      g.tableau({
+      y = g.tableau({
         startY: y,
         head: [
           [
@@ -130,6 +131,32 @@ export function ExportPdf({
           [3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => [i, { halign: "right" as const, cellWidth: 19 }]),
         ),
         headStyles: { halign: "center" },
+      });
+
+      // 3. Hypothèses IDCC 1513 : seuls les collaborateurs concernés, sans taux ni montant.
+      const concernes = lignes.filter(({ hypotheses: h }) => h.dimancheFerie + h.aVerifier + h.reposCompensateur > 0);
+      const total = (cle: keyof HypothesesIdcc) => n(concernes.reduce((t, l) => t + l.hypotheses[cle], 0));
+      y = g.section("Hypothèses de simulation IDCC 1513", y);
+      g.tableau({
+        startY: y,
+        head: [["Matricule", "Collaborateur", "Nuit (h)", "Dimanche / férié (h)", "Dim. / férié à vérifier (h)", "Repos compensateur pris (j)"]],
+        body:
+          concernes.length > 0
+            ? concernes.map((l) => [
+                String(l.id),
+                txt(`${l.nom} ${l.prenom}`),
+                "Non suivi",
+                n(l.hypotheses.dimancheFerie),
+                n(l.hypotheses.aVerifier),
+                n(l.hypotheses.reposCompensateur),
+              ])
+            : [[{ content: "Aucun volume ce mois-ci. Heures de nuit : non suivies dans la GTA.", colSpan: 6 }]],
+        foot: [
+          ["", `Total (${concernes.length})`, "Non suivi", total("dimancheFerie"), total("aVerifier"), total("reposCompensateur")],
+          [{ content: txt(NOTE_HYPOTHESES), colSpan: 6, styles: { fontStyle: "normal", fontSize: 7.5, halign: "left" } }],
+        ],
+        showFoot: "lastPage",
+        columnStyles: Object.fromEntries([2, 3, 4, 5].map((i) => [i, { halign: "right" as const }])),
       });
 
       g.enregistrer(`recapitulatif-gta-${mois}.pdf`);

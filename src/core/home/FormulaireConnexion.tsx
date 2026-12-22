@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { seConnecter, type EtatConnexion } from "@/core/auth/actions";
 
@@ -8,16 +8,44 @@ const champ = "mt-1 h-11 w-full rounded-xl border border-bord-champ bg-fond px-3
 
 export function FormulaireConnexion() {
   const [etat, action, enCours] = useActionState<EtatConnexion, FormData>(seConnecter, {});
+  // Champs contrôlés : la saisie reste en place quand le code de double authentification est demandé.
+  const [identifiant, setIdentifiant] = useState("");
+  const [motDePasse, setMotDePasse] = useState("");
   return (
     <form action={action} className="space-y-4">
       <label className="block text-sm">
-        E-mail professionnel
-        <input name="email" type="email" required autoComplete="username" defaultValue={etat.email} className={champ} />
+        Identifiant ou e-mail professionnel
+        <input
+          name="email"
+          type="text"
+          required
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="prenom.nom"
+          value={identifiant}
+          onChange={(e) => setIdentifiant(e.target.value)}
+          className={champ}
+        />
       </label>
       <label className="block text-sm">
         Mot de passe
-        <input name="mot_de_passe" type="password" required autoComplete="current-password" className={champ} />
+        <input
+          name="mot_de_passe"
+          type="password"
+          required
+          autoComplete="current-password"
+          value={motDePasse}
+          onChange={(e) => setMotDePasse(e.target.value)}
+          className={champ}
+        />
       </label>
+      {etat.codeRequis && (
+        <label className="block text-sm">
+          Code à 6 chiffres de votre application d&apos;authentification
+          <input name="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus className={champ} />
+        </label>
+      )}
       {etat.erreur && (
         <p role="alert" className="flex items-start gap-2 text-sm text-erreur">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {etat.erreur}

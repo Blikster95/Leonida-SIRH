@@ -1,5 +1,7 @@
 /** Adresses des sous-onglets du module. */
 export const MON_DOSSIER = "/administration/mon-dossier";
+/** Sous-onglet « Mes documents » de Mon dossier (dépôt des justificatifs). */
+export const MES_DOCUMENTS = `${MON_DOSSIER}?onglet=documents`;
 export const ANNUAIRE = "/administration/annuaire";
 /** Gestion des contrats (service RH et RH_ADMIN) : recherche, puis page entière par salarié. */
 export const CONTRATS = "/administration/contrats";
@@ -9,5 +11,5 @@ export const DOSSIERS_PERSONNELS = "/administration/dossiers-personnels";
 export const EVENEMENTS = "/administration/evenements";
 /** Mutuelle et prévoyance (service RH et RH_ADMIN) : modale de recherche, puis écran par salarié. */
 export const PROTECTION_SOCIALE = "/administration/protection-sociale";
-/** Import en masse et exports (service RH et RH_ADMIN) : sous-onglets internes `?onglet=`. */
-export const IMPORT_EXPORT = "/administration/import-export";
+/** Import / Export : déplacé dans la brique « Vue globale » (l'ancienne adresse y redirige). */
+export const VUE_GLOBALE = "/vue-globale";

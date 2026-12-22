@@ -1,0 +1,9 @@
+-- Cybersécurité, étape 4 : activation et désactivation de la double authentification inscrites au journal d'audit.
+-- Aucune donnée n'est modifiée. Rejouable. Liste identique à celle de la migration 0045, pour que la rejouer reste possible.
+
+alter table public.security_audit_logs drop constraint if exists security_audit_logs_action_chk;
+alter table public.security_audit_logs add constraint security_audit_logs_action_chk check (action in (
+  'LOGIN_SUCCESS', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT_IDLE', 'PROXY_START', 'PROXY_STOP', 'PROXY_ACTION',
+  'PASSWORD_CHANGED', 'TWO_FACTOR_ENABLED', 'TWO_FACTOR_DISABLED', 'SENSITIVE_FIELD_REVEAL', 'ROLE_CHANGED', 'EXPORT_AUDIT_CSV',
+  'RGPD_EXPORT', 'RGPD_ERASURE', 'RGPD_PURGE'
+));

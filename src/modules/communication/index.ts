@@ -1,0 +1,10 @@
+/** Seule porte d'entrée du module Communication (service RH et RH_ADMIN) : suivi des tickets et des documents salariés. */
+export {
+  AccueilCommunication,
+  SuiviDocumentsPage,
+  SuiviTicketsPage,
+  TicketPage,
+  generateMetadataTicket,
+  metadataDocuments,
+  metadataTickets,
+} from "./pages/Communication";

@@ -137,18 +137,28 @@ async function lireEntretiens(id: number): Promise<Entretien[]> {
   return rows.map((e) => ({ ...e, intervenants: e.intervenants.map((i) => ({ id: i.id, nom: nom(i.prenom, i.nom)!, avis: i.avis, evaluation: i.evaluation, saisiLe: i.saisiLe })) }));
 }
 
+/** Même valeur par défaut que la purge (`recrutement_anonymiser_candidatures`). */
+const RETENTION_MOIS = "coalesce((select (valeur #>> '{}')::int from public.recrutement_parametres where cle = 'retention_candidatures_mois'), 24)";
+
 /** Fiche complète (profil recrutement). */
 export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promise<CandidatureFiche | null> {
   const { seuilProcessusJours } = await lireParametresPilotage();
   const { rows } = await db().query<
     Ligne &
-      Pick<CandidatureFiche, "telephone" | "linkedin" | "idCooptation" | "idCharge" | "idManagerPoste" | "motifRefusCode" | "motifRefus" | "datePrisePoste" | "informationAttestee" | "fusionneeDans" | "anonymisee">
+      Pick<CandidatureFiche, "telephone" | "linkedin" | "idCooptation" | "idCharge" | "idManagerPoste" | "motifRefusCode" | "motifRefus" | "datePrisePoste" | "informationAttestee" | "origineDonnees" | "informationLe" | "informationMoyen" | "informationLimite" | "conserverJusquau" | "decisionValideeLe" | "fusionneeDans" | "anonymisee"> & {
+        prenomDecideur: string | null;
+        nomDecideur: string | null;
+      }
   >(
     `select ${COLONNES}, k.telephone, k.linkedin, k.id_cooptation::int as "idCooptation", o.id_charge_recrutement as "idCharge",
             coalesce(o.id_manager, (select d.id_manager_equipe from public.recrutement_demandes d where d.id = o.id_demande)) as "idManagerPoste",
             k.motif_refus_code as "motifRefusCode", k.motif_refus as "motifRefus", k.date_prise_poste::text as "datePrisePoste",
-            k.information_attestee as "informationAttestee", k.fusionnee_dans::int as "fusionneeDans", k.anonymisee_le is not null as anonymisee
+            k.information_attestee as "informationAttestee", k.origine_donnees as "origineDonnees", k.information_le::text as "informationLe",
+            k.information_moyen as "informationMoyen", ((k.created_at at time zone 'Europe/Paris')::date + interval '1 month')::date::text as "informationLimite",
+            ((k.dernier_contact_le at time zone 'Europe/Paris')::date + make_interval(months => ${RETENTION_MOIS}))::date::text as "conserverJusquau",
+            k.decision_validee_le::text as "decisionValideeLe", dv.prenom as "prenomDecideur", dv.nom as "nomDecideur", k.fusionnee_dans::int as "fusionneeDans", k.anonymisee_le is not null as anonymisee
        from public.recrutement_candidatures k ${JOINTURES}
+       left join public.collaborateurs dv on dv.id_collaborateur = k.decision_validee_par
       where k.id = $2 and ($1::int is null or o.id is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null)`,
     [a.idPortefeuille, id],
   );
@@ -186,6 +196,13 @@ export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promis
     motifRefus: l.motifRefus,
     datePrisePoste: l.datePrisePoste,
     informationAttestee: l.informationAttestee,
+    origineDonnees: l.origineDonnees,
+    informationLe: l.informationLe,
+    informationMoyen: l.informationMoyen,
+    informationLimite: l.informationLimite,
+    conserverJusquau: l.conserverJusquau,
+    decisionValideeLe: l.decisionValideeLe,
+    decisionValideePar: nom(l.prenomDecideur, l.nomDecideur),
     fusionneeDans: l.fusionneeDans,
     anonymisee: l.anonymisee,
     doublons: doublons.rows.map((d) => ({ id: d.id, candidat: `${d.prenom} ${d.nom}`, intituleOffre: d.intituleOffre, statut: d.statut })),

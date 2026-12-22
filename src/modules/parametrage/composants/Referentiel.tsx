@@ -84,7 +84,7 @@ export function Referentiel({ ref_, titre, unElement, aide, elements, options = 
         <div className="mt-2 min-h-6">
           <Retour etat={retour} />
         </div>
-        <CarteVerre className="mt-1 overflow-hidden">
+        <CarteVerre data-tour="param-adp-liste" className="scroll-mt-20 mt-1 overflow-hidden">
           <ul className="divide-y divide-bord">
             {visibles.map((e) =>
               edition === e.cle ? (
@@ -160,7 +160,7 @@ export function Referentiel({ ref_, titre, unElement, aide, elements, options = 
         />
       </div>
 
-      <CarteVerre className="h-fit p-5 lg:mt-14">
+      <CarteVerre data-tour="param-adp-ajout" className="scroll-mt-20 h-fit p-5 lg:mt-14">
         <Formulaire ref_={ref_} unElement={unElement} element={null} elements={elements} options={options} />
       </CarteVerre>
     </section>

@@ -3,7 +3,11 @@
 Références : `EB_Lot1_Catalogue_Formation.docx` (F1-01 à F1-32), `EB_Lot2_Besoins_Suivi_Formation.docx` (F2-01 à F2-32),
 `EB_Lot3_Referentiel_Competences.docx` (F3-01 à F3-50) et `EB_Module_Formation.docx`.
 Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formation_besoins_competences.sql` (Lots 2 et 3),
-`0050_formation_historique_consultation.sql` (traçabilité des consultations, RGPD).
+`0050_formation_historique_consultation.sql` (traçabilité des consultations, RGPD),
+`0051_formation_recette_lot3.sql` et `0052_formation_recette_lots12.sql` (correctifs de recette : niveaux attendus, auto-évaluation,
+justificatifs, alertes budget, modalités détaillées).
+RGPD : 22 clés étrangères `formation_*` vers `collaborateurs` sont sans `on delete` et bloquent `rgpd_effacer_salarie` (art. 17) ;
+règle de conservation à arbitrer (suppression, anonymisation ou exception art. 17 §3).
 
 ## Écrans (une seule route `/formation`, sous-onglets en paramètres)
 

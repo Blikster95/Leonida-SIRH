@@ -2,30 +2,21 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { JourFerme } from "./calendrier";
-import type { Compensation, JourFerie, RegleMajoration } from "./typesParametrage";
+import { estFreelance } from "./eligibilite";
+import { SQL_HORAIRE, type HoraireCycle } from "./horaires";
 
 type Requeteur = Pick<PoolClient, "query">;
 
-/** Tranches de majoration des heures supplémentaires, par taux croissant. */
-export async function lireMajorations(): Promise<RegleMajoration[]> {
-  const { rows } = await db().query<{ id: number; tranche: string; taux: string; compensation: Compensation }>(
-    `select id, tranche, taux_majoration as taux, compensation
-       from public.gta_regles_majoration
-      order by taux_majoration, id`,
+/** Horaire du cycle actuel d'un salarié ; null pour un freelance (hors salariat, sans horaire collectif). */
+export async function lireHoraireSalarie(idCollaborateur: number): Promise<HoraireCycle | null> {
+  const { rows } = await db().query<HoraireCycle & { typeContrat: string | null }>(
+    `select c.type_contrat as "typeContrat", ${SQL_HORAIRE}
+       from public.collaborateurs c
+       join public.gta_cycles_travail g on g.code = c.cycle_travail
+      where c.id_collaborateur = $1`,
+    [idCollaborateur],
   );
-  return rows.map((l) => ({ ...l, taux: Number(l.taux) }));
-}
-
-/** Jours fériés, ponts et fermetures d'une année, dans l'ordre du calendrier. */
-export async function lireJoursFeries(annee: number): Promise<JourFerie[]> {
-  const { rows } = await db().query<JourFerie>(
-    `select id, date_ferie::text as date, libelle, est_fictif_ou_pont as pont
-       from public.gta_jours_feries
-      where date_ferie >= make_date($1, 1, 1) and date_ferie < make_date($1 + 1, 1, 1)
-      order by date_ferie`,
-    [annee],
-  );
-  return rows;
+  return rows[0] && !estFreelance({ typeContrat: rows[0].typeContrat ?? "" }) ? rows[0] : null;
 }
 
 /**

@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { SQL_HORAIRE, type HoraireCycle } from "./horaires";
 import type { CycleTravail, Entreprise } from "./types";
 import type { DonneesAdp, Element } from "./typesAdp";
 
@@ -15,9 +16,9 @@ export async function lireEntreprise(): Promise<Entreprise | null> {
   return rows[0] ?? null;
 }
 
-/** Cycles de travail, actifs d'abord. */
+/** Cycles de travail avec leur horaire collectif ou leur forfait annuel, actifs d'abord. */
 export async function lireCycles(): Promise<CycleTravail[]> {
-  const { rows } = await db().query<{
+  const { rows } = await db().query<HoraireCycle & {
     id: number;
     code: string;
     libelle: string;
@@ -26,18 +27,15 @@ export async function lireCycles(): Promise<CycleTravail[]> {
     forfait: boolean;
     actif: boolean;
   }>(
-    `select id, code, libelle, heures_hebdo as heures, rtt_annuels as rtt, est_forfait_jours as forfait, actif
-       from public.gta_cycles_travail
-      order by actif desc, est_forfait_jours, heures_hebdo, libelle`,
+    `select g.id, g.code, g.libelle, g.heures_hebdo as heures, g.rtt_annuels as rtt, g.est_forfait_jours as forfait, g.actif, ${SQL_HORAIRE}
+       from public.gta_cycles_travail g
+      order by g.actif desc, g.est_forfait_jours, g.heures_hebdo, g.libelle`,
   );
-  return rows.map((l) => ({
-    id: l.id,
-    code: l.code,
-    libelle: l.libelle,
-    heuresHebdo: Number(l.heures),
-    rttAnnuels: Number(l.rtt),
-    forfaitJours: l.forfait,
-    actif: l.actif,
+  return rows.map(({ heures, rtt, forfait, ...l }) => ({
+    ...l,
+    heuresHebdo: Number(heures),
+    rttAnnuels: Number(rtt),
+    forfaitJours: forfait,
   }));
 }
 

@@ -4,17 +4,19 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
-import { creerAlerte, type Niveau } from "@/core/alertes";
+import { acquitterPourTous, creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
-import { MON_DOSSIER } from "./chemins";
-import { accesDocuments, lireDocuments, lireReferents, signatureValide } from "./documents";
+import { MES_DOCUMENTS, MON_DOSSIER } from "./chemins";
+import { demandesDisponibles } from "./disponibiliteDemandes";
+import { accesDocuments, controlerTeleversement, lireDocuments, lireReferents } from "./documents";
 import {
   FILE_DOCUMENTS,
+  lienDemandeRh,
+  lienDocumentRh,
   formaterJour,
   libelleCategorie,
   LONGUEUR_LIBELLE,
   LONGUEUR_MESSAGE,
-  TAILLE_MAX_DOCUMENT,
   TAILLE_MORCEAU_DOCUMENT,
   erreurFichier,
   typeDocument,
@@ -30,16 +32,19 @@ type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 const texte = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max + 1);
 
 const actualiser = () => {
-  revalidatePath("/administration/mon-dossier");
+  revalidatePath(MON_DOSSIER);
   revalidatePath("/administration/dossiers-personnels", "layout");
   revalidatePath(FILE_DOCUMENTS);
+  // Pastilles orange du menu latéral (dépôts à vérifier, refus à consulter).
+  revalidatePath("/", "layout");
 };
 
 /** Une alerte ne doit jamais faire échouer le dépôt ou le traitement déjà enregistré : l'échec est journalisé. */
 async function alerter(destinataires: number[], niveau: Niveau, intitule: string, lien: string, corps: string) {
   for (const destinataire of destinataires) {
     try {
-      await creerAlerte({ destinataire, module: "ADP", niveau, intitule: intitule.slice(0, 200), lien, corps });
+      // Action attendue (pastille orange du menu), sauf une validation (verte), simple information.
+      await creerAlerte({ destinataire, module: "ADP", niveau, intitule: intitule.slice(0, 200), lien, corps, pastille: niveau !== "VERT" });
     } catch (e) {
       console.error("alerte document administratif", destinataire, e);
     }
@@ -120,24 +125,13 @@ export async function finaliserDocument(id: number): Promise<ResultatDocuments> 
   const u = await exigerUtilisateur();
   const idd = idPositif(id);
   if (!idd) return { ok: false, erreur: "Document introuvable." };
-  const { rows } = await db().query<{ matricule: number; type_mime: string; taille_octets: number; recu: string; debut: Buffer | null; rh: boolean }>(
-    `select d.matricule, d.type_mime, d.taille_octets,
-            (select coalesce(sum(octet_length(k.contenu)), 0) from public.adp_documents_morceaux k where k.id_document = d.id) as recu,
-            (select substring(k.contenu from 1 for 8) from public.adp_documents_morceaux k where k.id_document = d.id and k.rang = 0) as debut,
-            d.depose_par <> d.matricule as rh
-       from public.adp_documents d where d.id = $1 and d.depose_par = $2 and d.statut = 'TELEVERSEMENT'`,
-    [idd, u.id],
-  );
-  const d = rows[0];
-  if (!d) return { ok: false, erreur: "Ce dépôt n'existe plus : recommencez." };
+  const controle = await controlerTeleversement(idd, u.id);
+  if (!controle.ok) return controle;
+  const d = controle.d;
   const abandon = async (erreur: string): Promise<ResultatDocuments> => {
     await db().query("delete from public.adp_documents where id = $1", [idd]);
     return { ok: false, erreur };
   };
-  if (Number(d.recu) !== d.taille_octets || d.taille_octets > TAILLE_MAX_DOCUMENT) return abandon("Le fichier n'a pas été reçu en entier : recommencez le dépôt.");
-  if (!d.debut || !signatureValide(d.debut, d.type_mime)) {
-    return abandon("Le contenu du fichier ne correspond pas à un PDF, JPG ou PNG valide.");
-  }
   // Dépôt RH : uniquement par le service RH / RH_ADMIN, revérifié ici.
   const valide = d.rh && accesContrats(u);
   if (d.rh && !valide) return abandon("Dépôt non autorisé.");
@@ -159,8 +153,8 @@ export async function finaliserDocument(id: number): Promise<ResultatDocuments> 
       await lireReferents(d.matricule),
       "ORANGE",
       `Nouveau justificatif déposé par ${qui} (${categorie}) en attente de validation`,
-      FILE_DOCUMENTS,
-      `${qui} (matricule ${d.matricule}) a déposé un document « ${categorie} ».\nIl est en attente de validation dans Administration du personnel > Documents salariés.`,
+      lienDocumentRh(idd),
+      `${qui} (matricule ${d.matricule}) a déposé un document « ${categorie} ».\nIl est en attente de validation dans Communication > Suivi document.`,
     );
   }
   return liste(d.matricule, valide ? "Document déposé et validé à la date du jour." : "Document déposé : il est en attente de vérification par le service RH.");
@@ -194,11 +188,15 @@ export async function supprimerDocument(id: number): Promise<ResultatDocuments> 
   const u = await exigerUtilisateur();
   const idd = idPositif(id);
   if (!idd) return { ok: false, erreur: "Document introuvable." };
+  // Un fichier joint à une demande du RH en cours de vérification (ou validée) reste attaché à cette demande.
+  const lie = (await demandesDisponibles())
+    ? " and not exists (select 1 from public.adp_demandes_documents q where q.id_document = adp_documents.id and q.statut in ('DEPOSE', 'VALIDE'))"
+    : "";
   const { rowCount } = await db().query(
-    "delete from public.adp_documents where id = $1 and matricule = $2 and statut in ('EN_ATTENTE', 'REFUSE')",
+    `delete from public.adp_documents where id = $1 and matricule = $2 and statut in ('EN_ATTENTE', 'REFUSE')${lie}`,
     [idd, u.id],
   );
-  if (!rowCount) return { ok: false, erreur: "Ce document ne peut pas être supprimé (déjà validé ou introuvable)." };
+  if (!rowCount) return { ok: false, erreur: "Ce document ne peut pas être supprimé (déjà validé, joint à une demande du service RH ou introuvable)." };
   actualiser();
   return liste(u.id, "Document supprimé.");
 }
@@ -215,27 +213,38 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
   const raison = texte(motif, LONGUEUR_MESSAGE);
   if (decision === "REFUSE" && !raison) return { ok: false, erreur: "Saisissez le motif du refus." };
   if (raison.length > LONGUEUR_MESSAGE) return { ok: false, erreur: `Le motif ne peut pas dépasser ${LONGUEUR_MESSAGE} caractères.` };
-  const { rows } = await db().query<{ matricule: number; categorie: CategorieDocument; libelle_autre: string | null; date_depot: Date }>(
-    `update public.adp_documents
+  // Un fichier joint à une demande du RH : la demande suit la même décision (même requête, donc même transaction).
+  const suivi = (await demandesDisponibles())
+    ? `, demande as (
+         update public.adp_demandes_documents q
+            set statut = $2, motif_refus = case when $2 = 'REFUSE' then $3 end, traite_par = $4, date_traitement = now(), updated_at = now()
+          where q.id_document in (select id from doc) and q.statut = 'DEPOSE'
+          returning q.id)`
+    : "";
+  const { rows } = await db().query<{ matricule: number; categorie: CategorieDocument; libelle_autre: string | null; date_depot: Date; id_demande?: number | null }>(
+    `with doc as (update public.adp_documents
         set statut = $2,
             date_validation = case when $2 = 'VALIDE' then now() end,
             date_refus = case when $2 = 'REFUSE' then now() end,
             motif_refus = case when $2 = 'REFUSE' then $3 end,
             traite_par = $4
       where id = $1 and statut = 'EN_ATTENTE' and matricule <> $4
-      returning matricule, categorie, libelle_autre, date_depot`,
+      returning id, matricule, categorie, libelle_autre, date_depot)${suivi}
+     select matricule, categorie, libelle_autre, date_depot${suivi ? ", (select id::int from demande limit 1) as id_demande" : ""} from doc`,
     [idd, decision, raison || null, u.id],
   );
   const r = rows[0];
   if (!r) return { ok: false, erreur: "Ce document n'est plus en attente de vérification (ou il vous concerne)." };
+  // Document traité : sa notification « à vérifier » passe en lu pour tous les RH notifiés.
+  await acquitterPourTous("ADP", [lienDocumentRh(idd), ...(r.id_demande ? [lienDemandeRh(r.id_demande)] : [])]);
   actualiser();
   // Alerte au salarié : verte si validé, rouge (avec le motif) si refusé.
   const objet = `Votre document ${libelleCategorie(r, (await lireReferentiels()).documents)} déposé le ${formaterJour(new Date(r.date_depot).toISOString())}`;
   if (decision === "VALIDE") {
-    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, `${MON_DOSSIER}#documents-administratifs`,
+    await alerter([r.matricule], "VERT", `${objet} a été validé par le service RH`, MES_DOCUMENTS,
       `${objet} a été validé par le service RH.\nVous le retrouvez dans Mon dossier > Mes documents administratifs.`);
   } else {
-    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, `${MON_DOSSIER}#documents-administratifs`,
+    await alerter([r.matricule], "ROUGE", `${objet} a été refusé. Motif : ${raison}`, MES_DOCUMENTS,
       `${objet} a été refusé.\nMotif : ${raison}\n\nVous pouvez déposer un nouveau document dans Mon dossier > Mes documents administratifs.`);
   }
   return liste(r.matricule, decision === "VALIDE" ? "Document validé." : "Document refusé : le motif est visible par le salarié.");

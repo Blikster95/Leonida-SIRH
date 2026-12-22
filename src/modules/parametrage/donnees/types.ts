@@ -1,3 +1,5 @@
+import type { HoraireCycle } from "./horaires";
+
 /** Types, bornes et contrôles partagés (serveur et navigateur) du module Paramétrage. */
 
 /**
@@ -57,7 +59,7 @@ export function controlerEntreprise(e: Entreprise): string[] {
 
 /* ---------- Cycles de travail (public.gta_cycles_travail) ---------- */
 
-export type CycleTravail = {
+export type CycleTravail = HoraireCycle & {
   id: number;
   code: string;
   libelle: string;
@@ -81,12 +83,15 @@ export const CODE_CYCLE = /^[A-Z0-9_]{2,30}$/;
 export const SECTIONS_HISTORIQUE = [
   "Entreprise",
   "Cycles de travail",
+  "Majorations heures sup",
+  "Jours fériés & ponts",
   "Services",
   "Postes",
   "Sites",
   "Types de documents",
   "Catégories de tickets",
   "Mutuelle & Prévoyance",
+  "Entretiens & Performance",
 ] as const;
 export type SectionHistorique = (typeof SECTIONS_HISTORIQUE)[number];
 

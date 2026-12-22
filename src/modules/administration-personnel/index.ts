@@ -13,7 +13,18 @@ export { default as EvenementsRecherchePage, metadata as metadataEvenements } fr
 export { default as EvenementsPage, generateMetadata as generateMetadataEvenements } from "./pages/EvenementsPage";
 export { default as ProtectionSocialeRecherchePage, metadata as metadataProtectionSociale } from "./pages/ProtectionSocialeRecherchePage";
 export { default as ProtectionSocialePage, generateMetadata as generateMetadataProtectionSociale } from "./pages/ProtectionSocialePage";
-export { default as DocumentsSalariesPage, metadata as metadataDocumentsSalaries } from "./pages/DocumentsSalariesPage";
-export { default as TicketsPage, metadata as metadataTickets } from "./pages/TicketsPage";
-export { default as TicketPage, generateMetadata as generateMetadataTicket } from "./pages/TicketPage";
-export { default as ImportExportPage, metadata as metadataImportExport } from "./pages/ImportExportPage";
+// Route /api/administration/donnees-sensibles.
+export { revelerDonneeSensible } from "./donnees/revelation";
+// Mes échanges > Mes tickets (pages servies sous /mes-echanges/tickets).
+export { default as MesTicketsPage, metadata as metadataMesTickets } from "./pages/TicketsPage";
+export { default as MonTicketPage, generateMetadata as generateMetadataTicket } from "./pages/TicketPage";
+// Briques transverses : sections affichées par Communication et Vue globale (via src/workflows/).
+export { SuiviTickets } from "./pages/TicketsPage";
+export { TicketSuivi } from "./pages/TicketPage";
+export { SuiviDocuments } from "./pages/DocumentsSalariesPage";
+export { ImportMasseSection } from "./pages/ImportExportPage";
+// Anciennes adresses (notifications déjà envoyées, favoris) : redirections.
+export { VersTickets } from "./pages/TicketsPage";
+export { VersTicket } from "./pages/TicketPage";
+export { VersDocumentsSalaries } from "./pages/DocumentsSalariesPage";
+export { VersImportExport } from "./pages/ImportExportPage";

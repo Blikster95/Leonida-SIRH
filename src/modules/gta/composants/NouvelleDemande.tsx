@@ -1,7 +1,7 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, CalendarCheck, Plus, X } from "lucide-react";
+import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useState, type FormEvent, type RefObject } from "react";
+import { AlertTriangle, CalendarCheck, X } from "lucide-react";
 import { creerDemande } from "../donnees/actions";
 import {
   controlerDemande,
@@ -33,7 +33,7 @@ import { DepotJustificatif } from "./DepotJustificatif";
 import { BarreFavoris, ChoixNature, ChoixPresence, SelecteurMotif, type PropsFavoris } from "./SelecteurMotif";
 
 /**
- * `fermetures` : ponts, fermetures et fériés de l'Espace Paramétrage, exclus des jours ouvrés.
+ * `fermetures` : ponts, fermetures et fériés du module Paramétrage, exclus des jours ouvrés.
  * `eligibilites` : motifs actifs, grisés ou masqués selon le profil (calculés côté serveur, recontrôlés à l'envoi).
  */
 type Props = {
@@ -43,11 +43,19 @@ type Props = {
   eligibilites: Eligibilites;
 };
 
-/** Bouton « + Nouvelle demande » et sa modale (<dialog> natif : piège de focus et touche Échap inclus). */
-export function NouvelleDemande({ favoris: favorisInitiaux, ...props }: Props & { favoris: TypeDemande[] }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  // Change à chaque ouverture : le formulaire repart vide.
-  const [ouverture, setOuverture] = useState(0);
+export type PropsNouvelleDemande = Props & { favoris: TypeDemande[] };
+
+/**
+ * Modale « Nouvelle demande » (<dialog> natif : piège de focus et touche Échap inclus), ouverte par
+ * `DemandesInteractives`. `ouverture.n` change à chaque ouverture : le formulaire repart vide ;
+ * `ouverture.jour` : jour cliqué dans le planning, repris en date de début et de fin.
+ */
+export function ModaleNouvelleDemande({
+  ref,
+  ouverture,
+  favoris: favorisInitiaux,
+  ...props
+}: PropsNouvelleDemande & { ref: RefObject<HTMLDialogElement | null>; ouverture: { n: number; jour?: string } }) {
   // Gardés ici : ils survivent à la fermeture de la modale sans recharger la page.
   const [favoris, setFavoris] = useState(favorisInitiaux);
 
@@ -59,33 +67,21 @@ export function NouvelleDemande({ favoris: favorisInitiaux, ...props }: Props & 
       .catch(() => setFavoris((f) => (f.includes(t) ? f.filter((x) => x !== t) : [...f, t])));
   }, []);
 
-  const ouvrir = () => {
-    setOuverture((n) => n + 1);
-    ref.current?.showModal();
-  };
-  const fermer = useCallback(() => ref.current?.close(), []);
+  const fermer = useCallback(() => ref.current?.close(), [ref]);
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={ouvrir}
-        className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white shadow-[0_8px_24px_rgb(59_92_205/0.35)]"
-      >
-        <Plus size={18} aria-hidden="true" />
-        Nouvelle demande
-      </button>
-      <dialog
-        ref={ref}
-        aria-labelledby="titre-nouvelle-demande"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) fermer();
-        }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
-      >
-        {ouverture > 0 && <Formulaire key={ouverture} {...props} favoris={favoris} onFavori={basculer} fermer={fermer} />}
-      </dialog>
-    </>
+    <dialog
+      ref={ref}
+      aria-labelledby="titre-nouvelle-demande"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) fermer();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
+    >
+      {ouverture.n > 0 && (
+        <Formulaire key={ouverture.n} {...props} jour={ouverture.jour} favoris={favoris} onFavori={basculer} fermer={fermer} />
+      )}
+    </dialog>
   );
 }
 
@@ -103,7 +99,8 @@ function Formulaire({
   favoris,
   onFavori,
   fermer,
-}: Props & PropsFavoris & { fermer: () => void }) {
+  jour,
+}: Props & PropsFavoris & { fermer: () => void; jour?: string }) {
   // Un favori épinglé mais non éligible pour ce profil (contrat, ancienneté, solde CET) n'apparaît pas dans la barre.
   const favorisEligibles = favoris.filter((t) => estActif(eligibilites, t));
   const id = useId();
@@ -122,8 +119,8 @@ function Formulaire({
     return t && estActif(eligibilites, t) ? t : initial.parNature[n];
   };
   const type = motifDe(nature);
-  const [dateDebut, setDateDebut] = useState(() => jourParDefaut(fermetures));
-  const [dateFin, setDateFin] = useState(() => jourParDefaut(fermetures));
+  const [dateDebut, setDateDebut] = useState(() => jour ?? jourParDefaut(fermetures));
+  const [dateFin, setDateFin] = useState(() => jour ?? jourParDefaut(fermetures));
   const [debutApresMidi, setDebutApresMidi] = useState(false);
   const [finMatin, setFinMatin] = useState(false);
   const [heures, setHeures] = useState("");

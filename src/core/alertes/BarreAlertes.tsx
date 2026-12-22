@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Mail } from "lucide-react";
 import { lireBoiteReception } from "./donnees";
 import { LienEchangesLateral } from "./LienEchangesLateral";
@@ -20,7 +20,7 @@ export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number })
   const notifications = reception.filter((a) => !estMail(a) && !a.lu);
   const mailsNonLus = reception.filter((a) => estMail(a) && !a.lu).length;
   return (
-    <div className="flex items-center gap-2">
+    <div data-tour="alertes-messagerie" className="flex items-center gap-2">
       <PastillesAlertes alertes={notifications} />
       <Link
         href={CHEMIN_ECHANGES}
@@ -37,8 +37,11 @@ export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number })
   );
 }
 
-/** Barre latérale : lien « Mes échanges » et nombre de mails non lus, au-dessus du bloc utilisateur. */
-export async function EchangesLateral({ idUtilisateur }: { idUtilisateur: number }) {
+/**
+ * Barre latérale : lien « Mes échanges », nombre de mails non lus et, à part (jamais additionnée), la pastille orange
+ * des réponses du service RH non lues sur ses tickets.
+ */
+export async function EchangesLateral({ idUtilisateur, ticketsNonLus = 0 }: { idUtilisateur: number; ticketsNonLus?: number }) {
   const mailsNonLus = (await lireBoiteReception(idUtilisateur)).filter((a) => estMail(a) && !a.lu).length;
-  return <LienEchangesLateral href={CHEMIN_ECHANGES} nonLus={libelleNonLus(mailsNonLus)} aucun={mailsNonLus === 0} />;
+  return <LienEchangesLateral href={CHEMIN_ECHANGES} nonLus={libelleNonLus(mailsNonLus)} aucun={mailsNonLus === 0} ticketsNonLus={ticketsNonLus} />;
 }

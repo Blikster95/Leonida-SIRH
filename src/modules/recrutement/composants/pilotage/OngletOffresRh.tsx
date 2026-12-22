@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowRight, Eye, EyeOff, FilePlus2, History, Link2, ShieldAlert } from "lucide-react";
 import { service, SERVICES } from "@/core/auth/identite";
 import { lireEquipe, type AccesRecrutement } from "../../donnees/droits";

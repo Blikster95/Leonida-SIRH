@@ -11,6 +11,8 @@
     "db:migrate": "node scripts/migrate.mjs",
     "db:import": "node scripts/import-collaborateurs.mjs",
     "db:verify": "node scripts/verifier-import.mjs",
+    "db:purger-fichiers": "node scripts/purger-fichiers-import.mjs",
+    "db:rotation-cle": "node --conditions=react-server scripts/rotation-cle.mjs",
     "db:comptes": "node scripts/creer-comptes.mjs",
     "test:securite": "node scripts/tester-securite.mjs"
   },

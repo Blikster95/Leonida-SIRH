@@ -2779,7 +2779,1684 @@ Yes, apply 0036
 **Résumé :** seule la migration `supabase/migrations/0036_parametrage_historique.sql` a été appliquée à la base partagée, en une transaction (pas de `db:migrate` complet).
 La table `parametrage_historique` existe (vide) : l'onglet Historique du Paramétrage affiche le journal et ses filtres.
 
-## 106. 2026-12-14 — Recrutement : journal de prompts L3 (Excel) mis à jour au nom d'Antoine
+
+## 106. 2026-12-15 — Paramétrage ADP et Historique : commit et push
+
+````text
+commit et push
+````
+
+**Résumé :** commit `ea19311` (référentiels de l'Administration du personnel, branchement de l'ADP, onglet Historique, migrations 0035 et 0036) poussé sur `origin main`.
+Aucun nouveau commit sur origin au moment du push : pas de conflit.
+
+
+## 107. 2026-12-16 — Journal de prompts L3 (Excel) : sessions de Naoufel
+
+````text
+@"C:\Users\Naouf\Desktop\Journal_de_Prompts_Leonida_L3-v6.xlsx"
+Met à jour le journal de prompt
+````
+
+**Résumé :** `Journal_de_Prompts_Leonida_L3-v6.xlsx` (hors dépôt) : 14 lignes JP-57 à JP-70 ajoutées au nom de Naoufel (entrées 67 à 71, 88 à 91, 96 à 99, 102 à 106 de ce journal), prompts initiaux copiés mot pour mot, styles des lignes existantes conservés.
+Synthèse recalculée (70 entrées : Maxime 26, Naoufel 31, Antoine 13 ; phase S4–S5 : 35, période 04–15/12/2026), titre et filtre étendus à la ligne 74 ; aucun fichier du projet modifié hormis ce journal.
+
+
+## 108. 2026-12-16 — Réorganisation : Mon dossier en sous-onglets, briques Communication et Vue globale
+
+````text
+Réorganise la navigation et le découpage des briques autour de Administration du personnel (`src/modules/administration-personnel/`) selon les 4 points suivants, en conservant strictement toutes les données, tables SQL, contrôles d'unicité et fonctionnalités existantes :
+1. Côté Utilisateur / Salarié — Réorganisation de « Mon dossier » et des Tickets
+
+* Déplacement des Tickets utilisateur dans « Mes échanges » :
+   * Retire l'accès/onglet Tickets de l'espace ADP côté salarié standard et déplace la création et la consultation de ses tickets RH dans la catégorie / rubrique `Mes échanges`.
+* Sous-onglets horizontaux dans « Mon dossier » :
+   * Transforme la page `Mon dossier` (côté salarié) pour qu'elle fonctionne avec une barre de sous-onglets horizontale sur la même page (exactement sur le même modèle visuel que les sous-onglets du module Paramétrage), composée de 2 sous-onglets :
+      1. `Informations` (fiche personnelle, contrat, protection sociale / informations administratives du salarié).
+      2. `Mes documents` (espace de dépôt et consultation des pièces justificatives demandées au salarié).
+
+2. Création d'une nouvelle brique / module « Communication » dans le menu gauche
+
+* Ajoute une nouvelle entrée/brique dans le menu principal de navigation à gauche nommée `Communication` (accessible aux profils RH et Admin RH).
+* Retire le suivi des tickets RH et le suivi des documents salariés de l'intérieur du module Administration du personnel pour les centraliser ici.
+* Directement sur la page `Communication`, affiche une barre de 2 sous-onglets horizontaux sur la même page (sans sous-menu déroulant dans la barre latérale) :
+   1. `Suivi ticket` : vue RH / Admin RH permettant de consulter tous les tickets des salariés, y répondre, changer leur statut et les clôturer.
+   2. `Suivi document` : vue RH / Admin RH permettant de suivre l'avancement des dépôts de pièces justificatives des salariés, valider ou refuser les documents déposés.
+
+3. Extraction de « Import / Export » vers une nouvelle brique « Vue globale »
+
+* Retire le sous-onglet/onglet `Import / Export` de l'intérieur du module Administration du personnel.
+* Crée une nouvelle brique / entrée dans le menu principal de navigation à gauche nommée `Vue globale` (accessible aux profils RH et Admin RH).
+* Déplace l'intégralité de la fonctionnalité `Import / Export` (téléchargement de matrice `.xlsx`, prévisualisation avec contrôles ligne par ligne vert/neutre/rouge, import partiel avec récapitulatif d'erreurs et section Export) dans cette nouvelle brique `Vue globale`.
+
+4. Vérifications de cohérence
+
+* Vérifie que toutes les routes, permissions par rôle (`Salarié` vs `RH` / `Admin RH`) et appels API/Supabase fonctionnent sans lien mort après ces déplacements.
+* Assure-toi que l'application compile sans aucune erreur TypeScript ni problème de routage.
+````
+
+**Résumé :** Mon dossier en 2 sous-onglets (Informations, Mes documents `?onglet=documents`) ; tickets du salarié dans Mes échanges > Mes tickets (`/mes-echanges/tickets`) ; nouveaux modules `communication` (Suivi ticket, Suivi document) et `vue-globale` (Import en masse, Export), via le workflow `briques-adp.ts`, menu étendu aux services (`services: ["RH"]`).
+Aucune table ni Server Action déplacée ; anciennes adresses ADP redirigées, liens des alertes, raccourcis et tableau de bord mis à jour, barre `OngletsHorizontaux` partagée dans `src/core/navigation/` ; tsc, lint et build OK.
+
+
+## 109. 2026-12-16 — Flux « Demander un document » (Communication ↔ Mon dossier), pastilles orange
+
+````text
+Implémente l'intégralité du flux « Demander un document » entre l'espace RH / Admin RH (`Communication > Suivi document`) et l'espace Salarié (`Mon dossier > Mes documents`), incluant les notifications orange et la prévisualisation intégrée du fichier.
+1. Base de données & Stockage (Migration SQL)
+
+* Inspecte les tables, buckets Supabase Storage et mécanismes de notifications/badges existants dans l'application afin de réutiliser les conventions et composants en place.
+* Crée ou adapte la table des demandes de documents (ex. `demandes_documents`) avec :
+   * `id`, `salarie_id` (salarié ciblé), `demandeur_id` (utilisateur RH / Admin RH à l'origine de la demande),
+   * `type_document_id` (référence vers les types de documents actifs configurés dans Paramétrage > Administration du personnel > Types de documents),
+   * `instructions` / `message_rh` (texte libre saisi par le RH lors de la demande),
+   * `reponse_salarie` (texte libre saisi par le salarié lors de son dépôt),
+   * `fichier_url`, `fichier_nom`, `fichier_taille` (optionnels si le salarié répond par texte seul ou avec pièce jointe),
+   * `statut` (`EN_ATTENTE`, `DEPOSE`, `VALIDE`, `REFUSE`), `motif_refus` (optionnel), `created_at`, `updated_at`.
+* Limite strictement la taille des fichiers déposés à 10 Mo maximum (`10 * 1024 * 1024` octets) côté frontend et côté bucket/API.
+
+2. Côté RH et Admin RH (`Communication > Suivi document`)
+
+* Bouton & Formulaire « Demander un document » :
+   * Ajoute un bouton principal `Demander un document` en haut de l'onglet `Suivi document` dans la brique `Communication`.
+   * Au clic, ouvre une modale / panneau contenant :
+      1. Recherche unique du salarié (`Nom / Prénom / Matricule` dans la même cellule) : champ de recherche auto-complété filtrant instantanément les salariés actifs par nom, prénom ou matricule pour en sélectionner un.
+      2. Type de document demandé : liste déroulante alimentée dynamiquement par les Types de documents actifs du Paramétrage > Administration du personnel.
+      3. Instructions / Précisions (espace texte libre) : zone de texte multi-lignes pour détailler la demande (période, format attendu, précisions...).
+   * À la validation, crée la demande au statut `EN_ATTENTE` et l'affiche immédiatement dans la liste de suivi.
+* Consultation, Prévisualisation & Traitement RH :
+   * Affiche dans le suivi : salarié, type de document, instructions du RH, réponse écrite du salarié, fichier déposé et statut.
+   * Ajoute un bouton `Prévisualiser` (icône œil) permettant d'ouvrir le document déposé (PDF, image...) dans une modale / tiroir de prévisualisation intégrée (sur le même modèle visuel que les autres écrans de documents de l'application), en complément du téléchargement.
+   * Permets au RH / Admin RH de Valider ou Refuser (avec motif) le document déposé.
+
+3. Côté Utilisateur / Salarié (`Mon dossier > Mes documents`)
+
+* Dans le sous-onglet `Mes documents` de `Mon dossier`, affiche les demandes de documents reçues (en mettant en avant celles au statut `EN_ATTENTE` ou `REFUSE`) avec :
+   * Le type de document demandé, la date, et les instructions / précisions du RH,
+   * Le statut (`En attente`, `Déposé`, `Validé`, `Refusé` + motif éventuel).
+* Permets au salarié de répondre directement via :
+   1. Zone de dépôt de fichier : limitée à 10 Mo maximum avec contrôle immédiat et message d'erreur explicite si la taille dépasse 10 Mo.
+   2. Champ « Réponse / Commentaire » : zone de texte permettant d'accompagner le dépôt d'un message.
+* Ajoute également le bouton `Prévisualiser` sur le fichier déposé par le salarié.
+* À l'envoi par le salarié, passe automatiquement le statut à `DEPOSE`.
+
+4. Notifications / Pastilles Orange (Salarié & RH référent RRH)
+
+* Réutilise le style de pastille/badge orange existant dans l'application (menu latéral et onglets) :
+   * À la création de la demande par l'Admin RH / RH : déclenche une notification / pastille orange côté salarié ciblé sur l'entrée de menu `Mon dossier`, sur le sous-onglet `Mes documents` et sur la demande en attente. Elle disparaît automatiquement dès que le salarié soumet sa réponse/son dépôt (`statut !== 'EN_ATTENTE'`).
+   * Au dépôt d'un fichier / réponse par le salarié : déclenche une notification / pastille orange côté RH référent (RRH) (le demandeur et les profils RH / Admin RH concernés) sur l'entrée de menu `Communication`, sur le sous-onglet `Suivi document` et sur la ligne passée au statut `DEPOSE`. Elle disparaît automatiquement dès que le RH valide ou refuse la demande (`VALIDE` ou `REFUSE`).
+````
+
+**Résumé :** migration `0037_adp_demandes_documents.sql` (table `adp_demandes_documents`, fichier = `adp_documents` lié, vue `pastilles_menu`), Server Actions `actionsDemandes.ts`, écrans `SuiviDemandesDocuments` / `ModaleDemandeDocument` (RH) et `MesDemandesDocuments` (salarié), aperçu intégré réutilisé.
+Pastilles orange : menu latéral (`core/navigation/pastilles.ts`), sous-onglets (`OngletsHorizontaux.pastille`) et lignes ; alertes orange / vertes / rouges ; validation d'un fichier lié synchronisée avec sa demande.
+
+
+## 110. 2026-12-16 — Application de la migration 0037
+
+````text
+Oui, applique 0037
+````
+
+**Résumé :** migration `0037_adp_demandes_documents.sql` appliquée seule sur la base partagée (table `adp_demandes_documents` vide, vue `pastilles_menu`).
+Contrôle dans le navigateur de la modale « Demander un document » (sans envoi) ; correction de la position de l'icône de recherche (`ModaleDemandeDocument.tsx`).
+
+
+## 111. 2026-12-16 — Pastilles orange : Communication, Mon dossier et tickets de Mes échanges
+
+````text
+Ajuste le système de pastilles de notification orange dans le menu latéral et les sous-onglets (côté Admin RH / RH et côté Salarié) en réutilisant exactement le même style visuel de pastille orange déjà en place sur `Communication` :
+1. Côté Admin RH et RH — Menu latéral `Communication` et ses sous-onglets
+
+* Pastille orange sur `Communication` (menu latéral) : Affiche la pastille orange dès qu'il existe au moins un événement non traité parmi les deux sous-onglets suivants :
+   1. Sous-onglet `Suivi document` :
+      * Réponse ou dépôt de fichier d'un salarié suite à une demande de document (`statut = DEPOSE`).
+      * Dépôt spontané d'un document par un salarié dans son espace Mes documents (en attente de vérification RH).
+      * Acquittement : la pastille disparaît pour cet élément dès que le RH valide ou refuse le document.
+   2. Sous-onglet `Suivi ticket` :
+      * Création d'un nouveau ticket par un salarié (non encore pris en charge / répondu par un RH).
+      * Nouvelle réponse d'un salarié sur un ticket existant (dernier message posté par le salarié, en attente de réponse RH).
+      * Acquittement : la pastille disparaît sur ce ticket dès qu'un RH répond au ticket ou le clôture.
+* Affiche également la pastille orange sur chacun des deux sous-onglets horizontaux (`Suivi ticket` et `Suivi document`) à l'intérieur de `Communication` lorsqu'ils ont des éléments en attente.
+
+2. Côté Utilisateur / Salarié — Menu latéral `Mon dossier` & `Mes documents`
+
+* Pastille orange à côté de `Mon dossier` (menu latéral) et sur le sous-onglet `Mes documents` :
+   * Affiche la pastille orange uniquement dans les deux cas suivants :
+      1. Un RH a envoyé une demande de document qui est toujours en attente de dépôt/réponse du salarié (`statut = EN_ATTENTE`).
+      2. Un RH a refusé un document déposé / demandé ou laissé une réponse/motif de refus (`statut = REFUSE`) nécessitant une action du salarié.
+   * Règle stricte : En cas de document validé (`statut = VALIDE`), aucune pastille orange ne doit s'afficher.
+   * Acquittement : dès que le salarié répond/redépose le document attendu (ou consulte le refus traité), la pastille disparaît.
+
+3. Côté Utilisateur / Salarié — Pastille dédiée à côté de `Mes échanges` (Tickets RH)
+
+* Ajoute une pastille orange dédiée et séparée juste à côté de l'entrée `Mes échanges` dans le menu latéral du salarié dès qu'un RH a posté une nouvelle réponse sur un ticket du salarié (dernier message provenant d'un RH / Admin RH non encore lu par le salarié).
+* Cloisonnement strict : Cette pastille de réponse ticket RH doit être totalement distincte et séparée du compteur/pastille des mails non lus (ne jamais additionner ou fusionner les deux compteurs : affiche bien une pastille dédiée à côté de `Mes échanges` pour les réponses aux tickets RH, et sur le sous-onglet/section des tickets à l'intérieur de `Mes échanges`).
+* Acquittement : la pastille disparaît dès que le salarié ouvre le ticket concerné pour lire la réponse du RH.
+````
+
+**Résumé :** migration `0038_pastilles_tickets_documents.sql` (`lu_salarie_le`, `refus_vu_le`, vue `pastilles_menu` par sous-onglet) ; menu, « Mes échanges » (pastille tickets séparée des mails), sous-onglets Communication / Mon dossier / Mes tickets et lignes.
+Acquittements : ouverture du ticket (`marquerTicketLu`), consultation de Mes documents (`marquerRefusVus`), réponse / clôture / validation / refus RH ; menu rafraîchi après chaque action.
+
+
+## 112. 2026-12-16 — Application de la migration 0038
+
+````text
+Yes, apply 0038
+````
+
+**Résumé :** migration `0038_pastilles_tickets_documents.sql` appliquée seule sur la base partagée (colonnes `lu_salarie_le`, `refus_vu_le`, vue `pastilles_menu` par sous-onglet).
+Contrôle navigateur : pastille « Communication » (2), sous-onglet « Suivi ticket » et lignes à traiter ; pages Mon dossier et Mes échanges en 200.
+
+
+## 113. 2026-12-16 — Pastilles synchronisées avec les notifications du haut, tickets RH cloisonnés
+
+````text
+Mets à jour le système de notifications (bandeau/cloche du haut Rouge / Orange / Vert), les pastilles du menu latéral et des sous-onglets, ainsi que le cloisonnement des tickets créés par un RH / Admin RH selon les règles suivantes :
+1. Source unique de vérité : Synchronisation Pastilles latérales $\leftrightarrow$ Notifications du haut (Rouge / Orange / Vert)
+
+* Inspecte le système existant des notifications en haut de l'écran (indicateurs/alertes Rouge, Orange, Vert) et relie-le directement au calcul des pastilles du menu latéral et des sous-onglets afin que les deux soient 100 % synchronisés en temps réel.
+* Acquittement à la lecture / consultation (Tickets ET Documents) :
+   * Dès qu'un utilisateur clique pour ouvrir et lire un ticket ou consulter un document/une demande de document concerné(e) (même sans y répondre ou valider immédiatement) :
+      * L'élément passe à l'état lu pour cet utilisateur.
+      * Le compteur de la pastille latérale et de la pastille du sous-onglet diminue immédiatement (et disparaît s'il atteint 0).
+      * La notification correspondante dans le bandeau/cloche du haut (Rouge / Orange / Vert) disparaît automatiquement en même temps.
+
+2. Règles des pastilles & notifications — Côté Admin RH et RH
+
+* Pastille orange sur `Communication` (menu latéral) + sous-onglets (`Suivi ticket` / `Suivi document`) + notification du haut :
+   * Déclenchée (non lue) lorsqu'un salarié :
+      1. Crée un nouveau ticket (hors tickets créés par le RH/Admin RH connecté lui-même — voir point 4),
+      2. Ajoute une nouvelle réponse sur un ticket existant (hors tickets créés par le RH/Admin RH connecté lui-même),
+      3. Dépose un document (suite à une demande RH ou dépôt spontané dans Mes documents).
+   * Dès que le RH / Admin RH clique et ouvre le ticket ou le document concerné en lecture, la notification du haut disparaît et le compteur des pastilles (`Communication` + `Suivi ticket` ou `Suivi document`) décrémente immédiatement.
+
+3. Règles des pastilles & notifications — Côté Utilisateur / Salarié
+
+* À côté de `Mon dossier` (menu latéral) + sous-onglet `Mes documents` + notification du haut :
+   * Déclenchée (non lue) lorsqu'un RH envoie une demande de document ou refuse / commente un document déposé.
+   * Règle stricte : En cas de document validé (`VALIDE`), aucune pastille orange ni notification orange n'est déclenchée sur `Mon dossier`.
+   * Dès que le salarié ouvre `Mes documents` / consulte la demande ou le refus concerné, la pastille et la notification du haut disparaissent.
+* Pastille dédiée à côté de `Mes échanges` (Tickets RH) + notification du haut :
+   * Déclenchée (non lue) dès qu'un RH répond à un ticket du salarié.
+   * Cloisonnement strict avec les mails : Cette pastille orange juste à côté de `Mes échanges` doit être totalement séparée et indépendante du compteur des mails non lus (ne jamais additionner ou mélanger les deux pastilles).
+   * Dès que le salarié ouvre le ticket pour lire la réponse du RH, la pastille orange dédiée à côté de `Mes échanges` et la notification du haut disparaissent immédiatement.
+
+4. Cloisonnement des tickets créés par un RH ou Admin RH
+
+* Lorsqu'un utilisateur ayant le rôle RH ou Admin RH crée un ticket en tant que collaborateur depuis son espace personnel `Mes échanges` :
+   * Ce ticket doit être strictement masqué pour lui-même dans la vue de gestion `Communication > Suivi ticket` (il ne le voit pas dans la file de traitement et ne peut pas se répondre à lui-même ni clôturer son propre ticket côté gestion).
+   * Il ne peut le consulter et y répondre qu'en tant que demandeur dans son suivi personnel `Mes échanges` (avec la pastille dédiée à côté de `Mes échanges` lorsqu'un autre RH / RRH lui répond).
+   * En revanche, les autres utilisateurs RH / Admin RH / RRH voient bien ce ticket dans `Communication > Suivi ticket` avec la notification/pastille associée pour le traiter.
+````
+
+**Résumé :** migration `0039_alertes_pastilles.sql` (colonne `alertes.pastille`, reprise, suppression de la vue `pastilles_menu` et des colonnes de lecture 0038) ; pastilles calculées depuis les alertes non lues (`core/navigation/pastilles.ts`), liens précis par ticket / document / demande.
+Acquittement à l'ouverture (`acquitterNotifications`) ou au traitement (`acquitterPourTous`) ; réponses aux tickets en orange ; ses propres tickets restent hors de Communication > Suivi ticket.
+
+
+## 114. 2026-12-16 — Application de la migration 0039
+
+````text
+Apply 0039
+````
+
+**Résumé :** migration `0039_alertes_pastilles.sql` appliquée seule sur la base partagée (colonne `alertes.pastille` et reprise ; vue `pastilles_menu` et colonnes de lecture 0038 supprimées).
+Contrôle navigateur (Maxime Durand) : Communication 3, Suivi ticket 1 (TK-000005), Suivi document 2, cohérents avec la base.
+
+
+## 115. 2026-12-19 — Remise à niveau du poste local et rejeu des migrations
+
+````text
+git status
+git pull
+npm install
+npm run db:migrate
+````
+
+**Résumé :** `git pull` (13 commits, jusqu'à `2164744`, avance rapide), `npm install` (1 paquet ajouté) ; `npm run db:migrate` complet sur la base partagée, de `0001` à `0039`, sans erreur.
+Les tables des migrations `0032` à `0039` étaient déjà présentes en base avant le rejeu. Aucun code modifié.
+
+
+## 116. 2026-12-19 — GTA : horaires collectifs, JDR dynamiques, planning cliquable, Légifrance et fiches d'aide
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés signature bleu/violet/magenta/corail/ambre, verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), réalise une mise à jour complète **uniquement dans le module GTA**.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `supabase/migrations/` (nouvelle migration numérotée après la dernière existante), `docs/FICHES_UTILISATION_GTA.md`, `README.md` et `HISTORIQUE_PROMPTS.md`.
+**Interdiction absolue :** ne modifie aucun fichier dans `src/modules/parametrage/`, `src/modules/recrutement/`, `src/modules/administration-personnel/` ni `src/core/`. (La migration de l'onglet « Espace Paramétrage » vers le module global Paramétrage sera faite dans un prompt séparé.)
+
+---
+
+### 1. Migration SQL : plages horaires collectives & forfait annuel de référence
+Inspecte la dernière migration dans `supabase/migrations/` et crée une nouvelle migration rejouable pour enrichir `public.gta_cycles_travail` :
+- Ajoute les colonnes pour l'**horaire collectif** (nulles pour le forfait jours) :
+  - `heure_debut` (`time null`, ex. `09:00` pour `35H` / `08:30` pour `39H`)
+  - `heure_fin` (`time null`, ex. `17:00` pour `35H` / `17:30` pour `39H`)
+  - `pause_dejeuner_min` (`integer not null default 60`)
+  - `plage_fixe_debut` (`time null`), `plage_fixe_fin` (`time null`) — optionnelles
+- Ajoute `jours_forfait_annuel` (`integer null`, ex. `218` pour `FORFAIT_JOURS`).
+- Renseigne des valeurs par défaut cohérentes sur les cycles existants (`35H`, `39H`, `FORFAIT_JOURS`).
+- Mets à jour le formulaire existant dans `Espace Paramétrage` (toujours dans `src/modules/gta/` pour l'instant) pour permettre d'éditer ces champs.
+- Affiche l'horaire collectif du salarié (ex. `09h00 – 17h00 · Pause 60 min`) en rappel discret dans l'en-tête de l'**Espace Utilisateur** (et « Forfait 218 j — organisation autonome » pour un forfait jours) ainsi que dans **Infos utiles**.
+
+---
+
+### 2. Calcul automatique des jours de repos (JDR) pour le forfait jours
+Revois le calcul annuel des JDR dans `src/modules/gta/donnees/reglesRepos.ts` et `repos.ts` pour utiliser la **formule légale dynamique par année civile** au lieu d'un nombre fixe :
+```text
+JDR = Jours calendaires de l'année (365 ou 366 si bissextile)
+    − Week-ends réels de l'année (samedis + dimanches)
+    − Jours fériés tombant un jour ouvré (lus depuis gta_jours_feries, hors samedi/dimanche)
+    − Congés payés (25 jours ouvrés)
+    − Forfait annuel du salarié (ex. 218 j depuis jours_forfait_annuel)
+```
+- Utilise un minimum de `0` (`Math.max(0, ...)`) et conserve la proratisation en base `365/366` en cas d'entrée ou de changement de cycle en cours d'année.
+- Affiche le détail du calcul (année, jours calendaires, week-ends, fériés ouvrés, CP, forfait = X JDR) dans la carte du cycle `FORFAIT_JOURS` et en info-bulle discrète dans la carte JDR de l'Espace Utilisateur.
+- Ajoute un avertissement discret précisant que cette formule s'applique au forfait temps plein (ex. 218 j).
+
+---
+
+### 3. Refonte ergonomique de l'Espace Utilisateur (LOT 1)
+Réorganise `EspaceUtilisateur.tsx` dans cet ordre précis de haut en bas :
+1. **En haut — Bandeau compact des compteurs (`Jauges.tsx`) :**
+   - Rends les cartes compteurs (CP, RTT/JDR, Récupération, CET) nettement plus compactes (une seule ligne fine sur desktop) tout en conservant le bouton **« Transférer vers mon CET »** et l'indicateur de consommation.
+2. **Au milieu — Planning interactif (`PlanningUtilisateur.tsx`) :**
+   - Affiche juste au-dessus du planning une indication discrète : *« Cliquez sur un jour libre pour créer une demande, ou sur une demande en attente pour la consulter / l'annuler. »*
+   - **Création directe depuis le planning :** cliquer sur une case de jour libre dans « Mon planning » ouvre la modale `Nouvelle demande` **pré-remplie** avec cette date (`date_debut` = `date_fin` = jour cliqué).
+   - **Consultation / Annulation directe depuis le planning :** cliquer sur une case contenant une demande **`EN_ATTENTE`** ouvre une petite modale/popover affichant le motif, la période, le statut et un bouton **« Annuler la demande »** (branché sur l'action serveur d'annulation existante avec confirmation).
+3. **En bas — Version écrite « Mes demandes » (`Historique.tsx`) :**
+   - Conserve la liste chronologique écrite des demandes avec la recherche, les filtres de statut/mois et l'interrupteur des demandes annulées.
+
+---
+
+### 4. Liens Légifrance directement cliquables dans « Infos utiles »
+Dans `src/modules/gta/donnees/infosUtiles.ts` et `composants/InfosUtiles.tsx` :
+- Ajoute sur chaque règle juridique un champ `lienLegifrance` (`{ label, url }`) rendu en lien discret cliquable (`target="_blank" rel="noopener noreferrer"`) pointant vers l'article exact sur `legifrance.gouv.fr`.
+- Liens officiels à utiliser :
+  - **Cadres dirigeants (`L3111-2`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902439`
+  - **Congés payés (`L3141-3`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826`
+  - **Compte Épargne Temps (`L3151-2`) :** `https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033022629`
+- Pour les autres règles (durée légale 35h, durées maximales, repos quotidien 11h, repos hebdomadaire 35h), si tu ne peux pas vérifier l'ID `LEGIARTI` exact, utilise un lien de recherche officiel `https://www.legifrance.gouv.fr/search/code?tab_selection=code&query=...` plutôt que d'inventer un ID.
+
+---
+
+### 5. Fiche d'utilisation du module GTA uniquement (prête pour un futur chatbot)
+- Crée `src/modules/gta/donnees/fichesUtilisation.ts` (format TypeScript typé : `id`, `module`, `onglet`, `rolesAutorises`, `objectif`, `actionsPrincipales[]`, `processEtapes[]`, `reglesCles[]`, `motsCles[]`) couvrant **uniquement le module GTA** :
+  - Présentation générale du module **GTA**
+  - `Espace Utilisateur` (compteurs, transfert CET, planning cliquable, pose/annulation, justificatifs)
+  - `Espace Expert` (file de validation, planning d'équipe, variables, régularisations, exports CSV/PDF)
+  - `Infos utiles` (guide RH, recherche, liens Légifrance)
+  - `Espace Paramétrage` (en précisant son rôle temporaire en attendant son transfert dans le module global Paramétrage)
+- Ajoute un petit bouton discret **« ? Fiche d'aide »** en haut de chaque onglet du module GTA qui ouvre un panneau latéral / modale affichant la fiche de l'onglet courant.
+- Génère aussi le miroir lisible en Markdown : `docs/FICHES_UTILISATION_GTA.md`.
+
+---
+
+### 6. Vérification et journalisation
+- Applique la migration (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit` et `npm run lint` (sans erreur).
+- Mets à jour `README.md` (formule dynamique JDR) et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- **Ne lance pas de navigateur automatique et ne fais aucun `git push`** : arrête-toi avec un résumé concis des fichiers modifiés pour que je puisse faire ma recette locale.
+````
+
+**Résumé :** migration `0040_gta_horaires_collectifs.sql` ; JDR calculés par `detailJdr` (9 j en 2026 au lieu de 12) ; nouveau bloc « Horaires collectifs & forfait annuel » dans l'Espace Paramétrage GTA, car le formulaire des cycles est déjà dans le module Paramétrage (non modifié).
+Espace Utilisateur réordonné (compteurs compacts, planning cliquable via `DemandesInteractives`, « Mes demandes »), liens Légifrance, `fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_GTA.md`, bouton « Fiche d'aide », README.
+
+
+## 117. 2026-12-19 — GTA : demande d'annulation, visite guidée et transfert du paramétrage
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés signature bleu/violet/magenta/corail/ambre, verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, requêtes SQL paramétrées `$1, $2`), applique les 3 correctifs suivants issus de la recette locale du module **GTA**.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `src/modules/parametrage/`, `supabase/migrations/` (nouvelle migration numérotée après `0040`), `docs/FICHES_UTILISATION_GTA.md`, `README.md` et `HISTORIQUE_PROMPTS.md`.
+**Interdiction absolue :** ne modifie aucun fichier interne de `src/modules/recrutement/`, `src/modules/administration-personnel/` ni du socle `src/core/`.
+
+---
+
+### 1. Flux de « Demande d'annulation » pour les congés déjà VALIDÉS (`Espace Utilisateur` & `Espace Expert`)
+Un salarié ne peut pas supprimer unilatéralement une absence déjà `VALIDEE`, mais il doit pouvoir **demander son annulation** au manager / `RH_ADMIN` :
+- **Base de données (si nécessaire, nouvelle migration `0041_...`)** : ajoute un statut ou des colonnes de suivi pour une demande d'annulation en cours (ex. `statut = 'ANNULATION_DEMANDEE'` ou `annulation_demandee_at` / `annulation_motif` sur `gta_demandes`, sans casser les requêtes existantes).
+- **Côté salarié (`PlanningUtilisateur.tsx`, `DemandesInteractives.tsx`, `Historique.tsx`)** :
+  - Clic sur une demande **`EN_ATTENTE`** : conserve la consultation et le bouton **« Annuler la demande »** (annulation directe).
+  - Clic sur une demande **`VALIDEE`** (dans le planning **et** dans la liste écrite *Mes demandes*) : affiche une modale avec les détails de la demande, un champ motif d'annulation (optionnel) et un bouton **« Demander l'annulation »** qui passe la demande en attente de validation d'annulation et notifie le manager / `RH_ADMIN`.
+  - Affiche un badge clair **« Annulation en attente »** sur le planning et dans *Mes demandes* tant que la demande n'est pas traitée.
+- **Côté manager / `RH_ADMIN` (`Espace Expert > Validations`)** :
+  - Fais remonter les demandes d'annulation dans la file de validation avec un badge distinct **« Demande d'annulation »**.
+  - Deux actions serveur :
+    - **Accepter l'annulation** : passe la demande à `ANNULEE` et **recrédite automatiquement** le compteur correspondant (CP / RTT / JDR / Récupération) dans la même transaction.
+    - **Refuser l'annulation** : la demande redevient `VALIDEE` (sans toucher au compteur), avec conservation de la trace dans l'historique.
+
+---
+
+### 2. Tour guidé interactif (remplacement du panneau latéral « Fiche d'aide »)
+Remplace le panneau latéral statique de droite par un **tour guidé interactif étape par étape** (façon tutoriel vidéo / spotlight) :
+- **Mécanique UI** :
+  - Clic sur le bouton **« ? Visite guidée »** (ou « ? Fiche d'aide ») en haut de la page : lance un overlay semi-transparent qui **met en surbrillance (`spotlight`) l'élément réel à l'écran** via des attributs `data-tour="..."` placés sur les blocs clés.
+  - Bulle/carte flottante positionnée près de l'élément surligné avec : titre, explication concise, compteur d'étapes (`Étape X / N`), boutons **Précédent**, **Suivant**, **Passer (Skip)** et fermeture au clavier (`Échap`, `←`, `→`).
+  - Scroll automatique fluide vers l'élément ciblé si nécessaire.
+- **Scénario adapté dynamiquement au profil connecté** :
+  - Salarié `35H` / `39H` : compteurs (CP, RTT, Récup, CET) → rappel horaire collectif → planning cliquable → *Mes demandes* → bouton *Nouvelle demande*.
+  - Salarié `FORFAIT_JOURS` : met l'accent sur le compteur **JDR** (calcul légal dynamique) et la mention « organisation autonome ».
+  - Profil sans compteurs (ex. stage/freelance) : saute automatiquement les étapes des jauges et du transfert CET.
+  - Manager / `RH_ADMIN` : ajoute les étapes de l'**Espace Expert** (file de validation, planning d'équipe, exports).
+- **Préparation chatbot** : conserve `src/modules/gta/donnees/fichesUtilisation.ts` et `docs/FICHES_UTILISATION_GTA.md` en base de connaissances structurée (ne pas les supprimer) et alimente les textes du tour guidé depuis cette source autant que possible.
+
+---
+
+### 3. Suppression de `Espace Paramétrage` dans GTA et migration complète vers `Paramétrage` (Admin uniquement)
+- **Dans `src/modules/gta/`** :
+  - Supprime complètement l'onglet interne **« Espace Paramétrage »** (de `Onglets.tsx`, `AccueilGta.tsx` et ses composants de paramétrage devenus obsolètes comme `HorairesCycles.tsx` une fois déplacés).
+  - Si un utilisateur accède manuellement à `/gta?onglet=parametrage`, redirige-le vers `/parametrage?onglet=gta` s'il est `RH_ADMIN`, sinon vers `/gta`.
+- **Dans `src/modules/parametrage/` (strictement réservé aux admins / `RH_ADMIN` côté serveur via `exigerUtilisateur`)** :
+  - Vérifie que l'accès au module global `/parametrage` est bien bloqué côté serveur et masqué dans la navigation pour les non-admins.
+  - Structure les onglets principaux de manière claire et lisible :
+    - **Lot 1 · Entreprise**
+    - **Lot 2 · GTA** (`/parametrage?onglet=gta`)
+    - **Administration du personnel**
+    - **Cybersécurité** (onglet existant ou placeholder propre si non encore développé, sans casser les autres onglets existants)
+  - Dans **Lot 2 · GTA**, regroupe en 3 sous-onglets **tout** ce qui était dans le paramétrage GTA :
+    1. **Cycles & Horaires collectifs** (`gta_cycles_travail` : heures hebdo, `heure_debut`, `heure_fin`, `pause_dejeuner_min`, plages fixes optionnelles, `jours_forfait_annuel`). Corrige l'affichage : pour le forfait jours, **n'affiche plus « 12 j » en dur** mais la formule légale dynamique (ex. `9 j` pour 2026). Corrige l'horaire par défaut du `39H` pour qu'il tombe juste sur **39 h / semaine** (ex. `08h30 – 17h18` avec `60 min` de pause).
+    2. **Majorations heures sup** (`gta_regles_majoration`).
+    3. **Jours fériés & ponts** (`gta_jours_feries`).
+
+---
+
+### 4. Vérification et journalisation
+- Applique la migration éventuelle (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` (sans erreur).
+- Mets à jour `README.md`, `docs/FICHES_UTILISATION_GTA.md` et ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- **Ne fais aucun `git push`** : arrête-toi avec un résumé concis des fichiers modifiés et des points à tester en local.
+````
+
+**Résumé :** migration `0041_gta_annulations_et_parametrage.sql` (table `gta_annulations`, 39H à 08h30 – 17h18) ; annulation d'une absence validée demandée par le salarié, acceptée (compteur recrédité) ou refusée dans l'Espace Expert (`actionsAnnulation.ts`).
+« Espace Paramétrage » retiré de la GTA et déplacé dans Paramétrage > Lot 2 · GTA (3 sous-onglets, onglet Cybersécurité réservé) ; `VisiteGuidee.tsx` remplace `FicheAide.tsx` ; README et fiches d'utilisation à jour.
+
+
+## 118. 2026-12-19 — GTA : annulation partielle d'une demande validée et onglets du Paramétrage allégés
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et les conventions du dépôt (`db()`, `exigerUtilisateur()`, requêtes SQL paramétrées), applique deux ajustements ciblés :
+
+**Périmètre autorisé uniquement :** `src/modules/gta/`, `src/modules/parametrage/`, `supabase/migrations/` (si besoin d'une migration `0042_...`), `README.md` et `HISTORIQUE_PROMPTS.md`.
+
+### 1. Alléger les onglets de `Paramétrage`
+- Dans `src/modules/parametrage/`, retire les préfixes **`Lot 1 ·`** et **`Lot 2 ·`** des libellés d'onglets pour ne garder que les noms courts et propres : **Entreprise**, **GTA**, **Administration du personnel**, **Cybersécurité** (sans casser les URLs existantes comme `?onglet=gta`).
+
+### 2. Permettre l'annulation partielle d'une demande validée (un ou plusieurs jours)
+- **Table `gta_annulations` (migration `0042_...` si nécessaire)** : ajoute une colonne `jours_cibles` (`date[] null` ou `jsonb null`) : `null` = annulation totale de la demande ; liste de dates = annulation partielle des seuls jours sélectionnés.
+- **Modale salarié (`ActionsAnnulation.tsx`, `PlanningUtilisateur.tsx`, `DemandesInteractives.tsx`)** :
+  - Pour une demande **`VALIDEE` de plusieurs jours ouvrés**, affiche un sélecteur simple : **« Toute la demande »** (par défaut) ou **« Certains jours seulement »**.
+  - En mode partiel, affiche des cases à cocher pour chaque jour ouvré de la période (en pré-cochant le jour sur lequel le salarié a cliqué dans le planning, s'il vient du planning) et le nombre de jours qui seront retirés.
+  - Sur le planning, n'affiche le badge **« Annulation en attente »** que sur les jours concernés par la demande d'annulation.
+- **Validation Manager / RH (`actionsAnnulation.ts`, `FileValidation.tsx`)** :
+  - Affiche clairement dans la file de validation si la demande est **totale** ou **partielle** (avec la liste des jours concernés).
+  - Si **acceptée** en mode partiel : ne recrédite **que les jours retirés**, et met à jour la demande d'origine (recalcul de `date_debut`/`date_fin` si jours en bordure, ou découpage propre en 2 demandes `VALIDEE` si des jours sont retirés au milieu de la période), le tout dans la même transaction.
+  - Si **refusée** : ne modifie rien et conserve la trace dans l'historique.
+
+### 3. Vérification
+- Applique la migration si créée (`npm run db:migrate`).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` sans erreur.
+- Mets à jour `HISTORIQUE_PROMPTS.md`. Ne fais aucun `git push`.
+````
+
+**Résumé :** migration `0042_gta_annulations_partielles.sql` (`jours_cibles`) ; choix « Toute la demande » / « Certains jours seulement », badge limité aux jours concernés, file de validation totale / partielle, recrédit des seuls jours retirés et découpage de la demande (`annulation.ts`, `actionsAnnulation.ts`).
+Onglets du Paramétrage renommés « Entreprise » et « GTA » (adresses inchangées) ; README et `fichesUtilisation.ts` à jour.
+
+
+## 119. 2026-12-19 — GTA : régénération des fiches d'utilisation
+
+````text
+Oui, régénère docs/FICHES_UTILISATION_GTA.md à partir de src/modules/gta/donnees/fichesUtilisation.ts pour qu'il soit à jour (onglet GTA sans « Lot 2 · » et annulation partielle). Ne fais toujours aucun git push.
+````
+
+**Résumé :** `docs/FICHES_UTILISATION_GTA.md` régénéré depuis `fichesUtilisation.ts` : onglet « Paramétrage > GTA » et annulation partielle.
+Aucun fichier de code modifié.
+
+
+## 120. 2026-12-19 — GTA : retrait d'une demande d'annulation en attente
+
+````text
+En respectant la charte graphique « Aurore Numérique » et les conventions du dépôt (`db()`, `exigerUtilisateur()`, requêtes SQL paramétrées), ajoute la possibilité pour un salarié de **retirer sa demande d'annulation** tant qu'elle est encore en attente.
+
+**Périmètre autorisé uniquement :** `src/modules/gta/` (plus `docs/FICHES_UTILISATION_GTA.md` et `HISTORIQUE_PROMPTS.md`).
+
+### Ce qu'il faut faire
+- **Action serveur (`actionsAnnulation.ts`)** : ajoute une action `retirerDemandeAnnulation` (réservée au propriétaire de la demande, vérifié via `exigerUtilisateur()`). Elle doit passer la ligne correspondante dans `gta_annulations` à `ANNULEE` / `RETIREE` (ou la supprimer proprement si la contrainte de statut ne le prévoit pas, afin d'éviter une migration inutile) uniquement si elle est encore en attente — sans toucher à la demande d'origine ni aux compteurs.
+- **Interface salarié (`DemandesInteractives.tsx`, `PlanningUtilisateur.tsx`, `Historique.tsx`)** : lorsque le salarié clique sur un jour ou une demande affichant **« Annulation en attente »** (annulation totale ou partielle), affiche les jours concernés et un bouton **« Retirer la demande d'annulation »** avec confirmation.
+- **Côté Manager / RH (`FileValidation.tsx`)** : une demande d'annulation retirée disparaît automatiquement de la file de validation.
+- **Vérification** : vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md` (sans `git push`).
+````
+
+**Résumé :** action `retirerDemandeAnnulation` (ligne en attente supprimée, sans migration) ; jours concernés et bouton « Retirer la demande d'annulation » avec confirmation dans la consultation, ouverte depuis le planning ou « Mes demandes ».
+La file de validation se met à jour sans modification de `FileValidation.tsx` ; `fichesUtilisation.ts` et `docs/FICHES_UTILISATION_GTA.md` complétés.
+
+
+## 121. 2026-12-19 — Commit et push de la mise à jour GTA et Paramétrage
+
+````text
+Fais un bilan rapide de `git status` pour vérifier qu'aucun fichier sensible (`.env.local`, fichiers temporaires) n'est inclus, puis prépare et exécute le commit et le push de la mise à jour GTA & migration vers Paramétrage (migrations 0040 à 0042, entrées HISTORIQUE_PROMPTS.md jusqu'à la dernière).
+
+Message de commit suggéré :
+`feat(gta): horaires collectifs, JDR dynamique, annulation partielle/retrait, visite guidée et migration vers Paramétrage`
+
+Affiche le hash du commit et la confirmation du push à la fin.
+````
+
+**Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 115 à 121.
+Aucun fichier de code modifié.
+
+
+## 122. 2026-12-19 — Entretiens & Performance : Lot 1 (socle, paramétrage, campagnes)
+
+(Premier envoi tronqué au milieu de la table 3 ; prompt complet renvoyé ensuite, reproduit ici.)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `OngletsHorizontaux` de `@/core/navigation/`, helpers de `@/core/outils`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 1** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/` *(nouveau module isolé)*
+  - `src/app/(app)/entretiens/` *(nouvelle route)*
+  - `src/modules/parametrage/` *(uniquement pour ajouter l'onglet `Entretiens & Performance` et ses actions/lectures dédiées, sans modifier les onglets existants)*
+  - `src/core/navigation/menu.ts` *(uniquement pour déclarer l'entrée de menu `Entretiens & Performance`)*
+  - `supabase/migrations/0043_entretiens_socle.sql` *(nouvelle migration rejouable)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`
+  - Tout autre fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `outils`)
+  - Les migrations existantes `0001` à `0042`
+  - `public.collaborateurs` (lecture seule uniquement, aucune modification de schéma)
+  - `package.json` / `package-lock.json` *(aucune nouvelle dépendance pour ce Lot 1)*
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Migration SQL rejouable (`supabase/migrations/0043_entretiens_socle.sql`)
+- Active `enable row level security` et `revoke all` sur toutes les nouvelles tables (même convention que les migrations précédentes), et utilise `IF NOT EXISTS` / `ON CONFLICT DO NOTHING` pour rester rejouable.
+- Crée les 8 tables suivantes liées à `public.collaborateurs(id_collaborateur)` :
+  1. `entretiens_parametres` (singleton `id = 1`) : `echelle_max` (défaut `5`), `mapping_sur_10` (`boolean default true`), `libelles_notes_json` (1 à 5), `libelles_eval_globale_json` (5 niveaux : *Insuffisant, À améliorer, Atteint, Dépasse les attentes, Exceptionnel*), `seuils_9box_json` (performance 1–5 → Faible/Moyen/Élevé, potentiel 1–3), `delai_parcours_initial_mois` (`12`), `delai_parcours_periodique_ans` (`4`), `delai_etat_lieux_ans` (`8`), `updated_at`.
+  2. `entretiens_competences_ref` : `id`, `code` (unique), `libelle`, `famille`, `actif` (`boolean default true`), `created_at`.
+  3. `entretiens_campagnes` : `id`, `nom`, `type_campagne` (`'ANNUEL' | 'PARCOURS_PRO' | 'MI_ANNEE'`), `date_debut`, `date_cloture`, `population_type` (`'TOUS' | 'SERVICE' | 'CONTRAT'`), `population_valeur` (nullable), `statut` (`'BROUILLON' | 'OUVERTE' | 'CLOTUREE'`), `id_createur`, `created_at`.
+  4. `entretiens_dossiers` : `id`, `id_campagne`, `id_collaborateur`, `id_manager_evaluateur` (nullable), `statut` (`'BROUILLON' | 'EN_COURS' | 'SOUMIS' | 'SIGNE'`), `bilan_manager`, `bilan_collaborateur`, `souhaits_mobilite`, `souhaits_formation`, `souhaits_evolution`, `note_globale` (1–5 nullable), `commentaire_collaborateur`, `vu_collaborateur_le`, `finalise_manager_le`, `updated_at`, contrainte unique `(id_campagne, id_collaborateur)`.
+  5. `entretiens_notes_competences` : `id`, `id_entretien`, `id_competence`, `note_brute` (1–5), `echelle_ref` (défaut `5`), `note_sur_10` (normalisée : `note_brute * 2` quand `echelle_ref = 5`, pour compatibilité future avec Formation/Recrutement), `commentaire`, contrainte unique `(id_entretien, id_competence)`.
+  6. `entretiens_objectifs` : `id`, `id_entretien`, `intitule`, `indicateur`, `echeance`, `poids_pct` (numeric), `statut` (`'NON_DEMARRE' | 'EN_COURS' | 'ATTEINT' | 'NON_ATTEINT'`), `commentaire`, `updated_at`.
+  7. `entretiens_objectifs_suivi` : `id`, `id_objectif`, `id_auteur`, `statut`, `commentaire`, `created_at`.
+  8. `entretiens_potentiels` : `id`, `id_collaborateur` (unique), `potentiel` (check 1 à 3), `motif`, `id_rh`, `updated_at`.
+- **Jeu de données de démo (seed idempotent)** :
+  - Quelques compétences de base dans `entretiens_competences_ref` réparties par famille.
+  - 3 campagnes clôturées historiques + dossiers `SIGNE` pour 2 salariés du service `VENTES` (pour préparer la comparaison historique du Lot 3).
+  - Potentiels (1 à 3) pré-remplis dans `entretiens_potentiels` pour les salariés actifs du service `VENTES`.
+
+---
+
+### 2. Nouvel onglet `Paramétrage > Entretiens & Performance` (`RH_ADMIN` uniquement)
+- Ajoute l'onglet **`Entretiens & Performance`** (`?onglet=entretiens`) dans `src/modules/parametrage/`, sans renommer ni modifier les onglets existants (`Entreprise`, `GTA`, `Administration du personnel`, `Cybersécurité`, `Historique`).
+- Permet à `RH_ADMIN` de gérer :
+  1. Le référentiel `entretiens_competences_ref` (ajout, renommage, famille, activation/désactivation sans suppression physique).
+  2. Les libellés de l'échelle 1–5 et de l'évaluation globale, ainsi que le flag `mapping_sur_10`.
+  3. Les seuils de la matrice **9-box**.
+  4. Les délais légaux de l'**entretien de parcours professionnel** (1 an / 4 ans / 8 ans — C. trav., art. L6315-1, loi n° 2025-989 du 24/10/2025).
+- Trace chaque modification dans `parametrage_historique` si le helper existe déjà dans `src/modules/parametrage/`.
+
+---
+
+### 3. Module `src/modules/entretiens/` — Lot 1 (Navigation & Campagnes 8.1)
+- Déclare l'entrée `Entretiens & Performance` (`/entretiens`) dans `src/core/navigation/menu.ts`.
+- Utilise `OngletsHorizontaux` avec affichage filtré par rôle **côté serveur** :
+  - `COLLABORATEUR` : `Mes entretiens` *(placeholder propre prêt pour Lot 2)*
+  - `MANAGER` : `Mes entretiens` + `Mon équipe` *(liste des entretiens de ses subordonnés directs `id_manager`)*
+  - `RH_ADMIN` : `Mes entretiens` + `Mon équipe` + `Campagnes` *(actif par défaut pour RH_ADMIN)*
+- **Écran `Campagnes` (`RH_ADMIN` uniquement)** :
+  - Création d'une campagne : nom (ex. *Entretien annuel 2027*), type (`ANNUEL` / `PARCOURS_PRO` / `MI_ANNEE`), dates début/clôture, population cible (`TOUS` / par `code_service` / par `type_contrat`).
+  - **Génération automatique** (dans `enTransaction()`) d'un dossier `entretiens_dossiers` au statut `BROUILLON` par salarié actif de la population cible, avec son `id_manager` comme évaluateur.
+  - **Signalement parcours pro** (si `type_campagne = 'PARCOURS_PRO'`) : badge visuel sur les salariés dont l'entretien est dû (1re année d'embauche ou dernier entretien `PARCOURS_PRO` > 4 ans).
+  - **Tableau de suivi** : `% complété`, nombre par statut (`BROUILLON` / `EN_COURS` / `SOUMIS` / `SIGNE`), liste des retardataires.
+  - **Bouton « Relancer »** : envoie une alerte via `creerAlerte()` (`niveau: "ORANGE"`, lien vers `/entretiens`) au manager évaluateur concerné.
+
+---
+
+### 4. Sécurité & Vérifications finales
+- Vérifie le rôle (`exigerUtilisateur()`) **côté serveur** sur chaque page et chaque Server Action (aucun accès aux campagnes ni à `Paramétrage` pour un `COLLABORATEUR` ou `MANAGER`).
+- **Ne développe pas encore** le formulaire 5 sections, le workflow de signature, l'export PDF ni la matrice 9-box *(Lots 2 et 3)*.
+- Exécute : `npm run db:migrate` (ou applique uniquement `0043` si le rejeu complet échoue), `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** migration `0043_entretiens_socle.sql` (8 tables, démo, colonne `rubrique` du journal), module `src/modules/entretiens/` (campagnes, suivi, relance, « Mon équipe »), route `/entretiens` et entrée de menu.
+Paramétrage : onglet « Entretiens & Performance » (compétences, échelles, seuils 9-box, délais légaux), journalisé dans l'Historique.
+
+
+## 123. 2026-12-19 — Entretiens & Performance : Lot 2 (formulaire, signature, PDF, clôture)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `jspdf` et `jspdf-autotable` déjà installés, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 2** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `src/app/(app)/entretiens/` *(incluant la nouvelle route dynamique d'un dossier, ex. `/entretiens/[id]`)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/`
+  - Tout fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `navigation`, `outils`)
+  - Les migrations `0001` à `0043` *(aucune nouvelle migration nécessaire sauf blocage réel : le schéma `0043` couvre déjà le Lot 2)*
+  - `package.json` / `package-lock.json` *(réutilise `jspdf` et `jspdf-autotable` déjà présents)*
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Ouverture des dossiers & liste `Mes entretiens`
+- **Onglet `Mes entretiens` (tous les rôles)** : remplace le placeholder par la vraie liste des dossiers `entretiens_dossiers` du collaborateur connecté (campagne, type, date de clôture, évaluateur, statut), avec bouton d'ouverture vers `/entretiens/[id]`.
+- **Onglet `Mon équipe` (managers & évaluateurs)** : chaque ligne devient cliquable pour ouvrir `/entretiens/[id]`.
+- **Contrôle d'accès serveur strict sur `/entretiens/[id]`** :
+  - Autorisé uniquement au **collaborateur concerné**, à son **évaluateur (`id_manager_evaluateur`)** ou à **`RH_ADMIN`**.
+  - Tout autre utilisateur est redirigé vers `/entretiens` (ou refus 403 propre).
+
+---
+
+### 2. Formulaire d'entretien en 5 sections (`/entretiens/[id]`)
+Un manager doit pouvoir compléter l'intégralité de l'entretien **sans quitter la page**.
+
+| Section | Contenu | Éditable par |
+|---|---|---|
+| **1 — Bilan de l'année** | Texte libre manager (`bilan_manager`) + texte libre collaborateur (`bilan_collaborateur`) | Chacun son champ |
+| **2 — Compétences** | Liste des compétences actives de `entretiens_competences_ref` : note **1 à 5** (avec les libellés issus de `entretiens_parametres`) + commentaire | Manager uniquement |
+| **3 — Objectifs N+1** | **3 à 5 objectifs** : intitulé, indicateur, échéance, **poids en %** (somme affichée en temps réel, **contrôle strict `= 100 %`** avant soumission) | Manager uniquement |
+| **4 — Souhaits d'évolution** | Mobilité interne, formation souhaitée, évolution de poste | Collaborateur uniquement |
+| **5 — Évaluation globale** | Note **1 à 5** (libellés issus de `entretiens_parametres` : *Insuffisant* → *Exceptionnel*) | Manager uniquement |
+
+- Enregistrement en base dans `entretiens_dossiers`, `entretiens_notes_competences` (en recalculant automatiquement `note_sur_10` si `mapping_sur_10 = true`) et `entretiens_objectifs`.
+- Passage automatique de `BROUILLON` → `EN_COURS` dès la première sauvegarde.
+
+---
+
+### 3. Workflow de validation & signature (8.3)
+- **Soumission par le manager** :
+  - Bloque la soumission côté client **et** côté serveur si :
+    - Moins de 3 ou plus de 5 objectifs,
+    - La **somme des poids des objectifs ≠ 100 %**,
+    - L'évaluation globale ou le bilan manager est vide.
+  - Passe le dossier à `SOUMIS` et envoie une alerte via `creerAlerte()` (niveau `ORANGE`, origine `ADP`, lien `/entretiens/[id]`) au collaborateur.
+- **Complément & validation par le collaborateur** :
+  - Le collaborateur ne peut **jamais** modifier les notes, objectifs, bilan manager ni évaluation globale (contrôlé côté serveur !).
+  - Il complète son bilan (section 1), ses souhaits d'évolution (section 4) et son `commentaire_collaborateur`, puis clique sur **« Vu et pris connaissance »** (`vu_collaborateur_le = now()`).
+- **Finalisation par le manager** :
+  - Bouton **« Finaliser »** (`finalise_manager_le = now()`).
+- **Verrouillage définitif `SIGNE`** :
+  - Dès que `vu_collaborateur_le` **et** `finalise_manager_le` sont tous les deux renseignés, le dossier passe automatiquement en statut **`SIGNE`**, devient **strictement non modifiable** (UI en lecture seule + refus serveur sur toute mutation), et déclenche une alerte `VERT` via `creerAlerte()` aux deux parties.
+
+---
+
+### 4. Export PDF officiel & clôture de campagne
+- **Export PDF officiel** (bouton disponible sur tout dossier `SIGNE`, avec `jspdf` + `jspdf-autotable`) :
+  - Mise en page propre et signable (en-tête Leonida, infos campagne / collaborateur / évaluateur / dates, les 5 sections complètes avec notes sur 5 et tableau des objectifs totalisant 100 %, bloc de double validation avec dates/heures exactes et mention « Signé électroniquement »).
+- **Bouton « Clôturer la campagne »** (`RH_ADMIN` uniquement, sur l'onglet `Campagnes`) :
+  - Permet de passer une campagne `OUVERTE` au statut `CLOTUREE` (avec confirmation).
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** page `/entretiens/[id]` (5 sections, accès et saisie par rôle revérifiés côté serveur), soumission, double validation, verrouillage `SIGNE` et alertes ; listes « Mes entretiens » et « Mon équipe » reliées aux dossiers.
+PDF officiel des dossiers signés et clôture d'une campagne par RH_ADMIN. Uniquement `src/modules/entretiens/` et `src/app/(app)/entretiens/`, sans migration.
+
+## 124. 2026-12-19 — Entretiens & Performance : Lot 3 (suivi des objectifs, évolution, 9-box, évaluateurs)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, `OngletsHorizontaux` de `@/core/navigation/`, helpers de `@/core/outils`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 3** du module **Entretiens & Performance**.
+
+---
+
+### PÉRIMÈTRE STRICT (à respecter à la lettre)
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `src/app/(app)/entretiens/`
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/`
+  - Tout fichier de `src/core/` (`auth`, `db`, `alertes`, `home`, `layout`, `navigation`, `outils`)
+  - Les migrations `0001` à `0043` *(aucune nouvelle migration nécessaire : `entretiens_objectifs_suivi`, `entretiens_potentiels` et les 3 campagnes historiques de démo sont déjà en place dans la `0043`)*
+  - `package.json` / `package-lock.json`
+  - `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Suivi des objectifs en cours d'année (`entretiens_objectifs_suivi`)
+- Sur un dossier `SIGNE` (`/entretiens/[id]`), les sections 1 à 5 restent **strictement verrouillées**, mais la section **3 — Objectifs N+1** propose un panneau de suivi continu :
+  - Ajout d'un point d'avancement sur un objectif : choix du statut (`NON_DEMARRE` / `EN_COURS` / `ATTEINT` / `NON_ATTEINT`) + commentaire horodaté dans `entretiens_objectifs_suivi`, avec mise à jour du statut courant sur `entretiens_objectifs`.
+  - **Droits serveur** : réservé au **collaborateur concerné**, à son **évaluateur (`id_manager_evaluateur`)** ou à **`RH_ADMIN`**.
+  - Affichage de l'historique chronologique des points de suivi sous chaque objectif.
+
+---
+
+### 2. Comparaison historique multi-années (dans `/entretiens/[id]` et/ou vue dédiée)
+- Pour le collaborateur d'un dossier, affiche un bloc **« Évolution & historique »** comparant ses entretiens `SIGNE` précédents (les 3 campagnes historiques de démo `2023`, `2024`, `2025` pour les salariés concernés du service `Ventes`, plus `2027` une fois signé) :
+  - **Tableau / courbe lisible** de la `note_globale` sur 5 (avec indication `/10` si `mapping_sur_10 = true`) année par année.
+  - **Évolution par compétence** : note de chaque compétence sur les dernières campagnes clôturées, avec indicateur visuel de tendance (`↗`, `→`, `↘`).
+  - **Rappel des objectifs** de la dernière campagne signée et leur statut final.
+- **Droits serveur** : visible uniquement par les personnes autorisées à ouvrir le dossier du collaborateur (collaborateur lui-même, son évaluateur ou `RH_ADMIN`).
+
+---
+
+### 3. Matrice 9-box & gestion des potentiels (`RH_ADMIN` uniquement)
+- Ajoute un onglet **`9-box & Talents`** dans `AccueilEntretiens` (`?onglet=9box`), **visible et accessible uniquement par `RH_ADMIN`** (refus serveur strict pour `MANAGER` et `COLLABORATEUR`).
+- **Grille 3 × 3 interactive (Performance × Potentiel)** :
+  - Axe horizontal **Performance** (Faible / Moyen / Élevé) calculé dynamiquement à partir de la **dernière `note_globale` signée** du collaborateur et des seuils configurés dans `entretiens_parametres.seuils_9box_json`.
+  - Axe vertical **Potentiel** (1 Faible / 2 Moyen / 3 Élevé) lu depuis `entretiens_potentiels`.
+  - Filtres par **service** (`code_service`) et par **campagne** (ou « dernière note signée »).
+  - Chaque case affiche le compteur de salariés et les badges cliquables ; un salarié sans note signée ou sans potentiel est listé à part dans une section **« À positionner »**.
+- **Édition du potentiel (`RH_ADMIN` uniquement)** :
+  - Clic sur un collaborateur → panneau latéral ou modale pour définir/modifier `potentiel` (`1` à `3`) et `motif` (enregistré dans `entretiens_potentiels` avec `id_rh` et `updated_at`), avec mise à jour immédiate de la grille 9-box.
+
+---
+
+### 4. Bonus ciblé : désignation d'évaluateur pour les dossiers orphelins (`RH_ADMIN` uniquement)
+- Dans l'onglet **`Campagnes`**, pour tout dossier dont `id_manager_evaluateur` est `NULL` (ex. collaborateur sans manager comme `1094`) ou dont le manager est inactif, affiche un sélecteur simple permettant à `RH_ADMIN` d'assigner un évaluateur actif sur ce dossier (contrôle serveur `RH_ADMIN` uniquement, refusé si le dossier est `SIGNE` ou la campagne `CLOTUREE`).
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste les droits serveur et les mutations critiques dans une transaction annulée (suivi objectif, refus hors rôle, refus 9-box pour non-RH, mise à jour potentiel, assignation évaluateur).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** suivi horodaté des objectifs sur un dossier signé (collaborateur, évaluateur, RH_ADMIN), bloc « Évolution & historique » (courbe, notes et tendances par compétence, derniers objectifs), onglet « 9-box & Talents » avec saisie du potentiel (RH_ADMIN).
+Désignation d'un évaluateur pour les dossiers orphelins dans « Campagnes ». Uniquement `src/modules/entretiens/`, sans migration.
+
+## 125. 2026-12-19 — Entretiens & Performance : visite guidée et fiches d'utilisation
+
+````text
+Je souhaite ajouter une visite guidée interactive (mode spotlight étape par étape) sur mon module **Entretiens & Performance** (`src/modules/entretiens/`), exactement sur le même principe et la même charte visuelle que celle déjà présente dans le module GTA (`src/modules/gta/composants/VisiteGuidee.tsx`).
+
+### Périmètre strict
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/modules/entretiens/`
+  - `docs/FICHES_UTILISATION_ENTRETIENS.md` *(nouveau miroir lisible)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - `src/modules/gta/` *(lecture seule uniquement, pour s'inspirer de `VisiteGuidee.tsx`)*
+  - Tout autre module (`administration-personnel`, `recrutement`, `communication`, `vue-globale`, `parametrage`)
+  - `src/core/`, les migrations `0001` à `0043`, `package.json` / `package-lock.json`, `.env.local`
+- **Aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+### Consignes
+1. **Composant `VisiteGuidee.tsx` dans `src/modules/entretiens/composants/`** : inspire-toi uniquement du fonctionnement et du design de celui de GTA : overlay semi-transparent, mise en surbrillance de l'élément réel via des attributs `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons `Précédent` / `Suivant` / `Passer`, navigation clavier `←`, `→`, `Échap`, compatible mode clair et sombre.
+2. **Base de connaissances prête pour le futur chatbot** : crée un fichier typé `src/modules/entretiens/donnees/fichesUtilisation.ts` décrivant le rôle du module, de chaque onglet (`Mes entretiens`, `Mon équipe`, `Campagnes`, `9-box & Talents`) ainsi que de la page dossier `/entretiens/[id]` (formulaire 5 sections, workflow de signature, suivi des objectifs, évolution & historique, export PDF), les actions possibles et les étapes clés — et alimente les textes de la visite guidée depuis ce fichier. Génère aussi son miroir lisible dans `docs/FICHES_UTILISATION_ENTRETIENS.md`.
+3. **Adaptation au profil** : filtre dynamiquement les étapes de la visite selon le rôle de l'utilisateur connecté (`COLLABORATEUR`, `MANAGER` / salarié encadrant, `RH_ADMIN`) pour ne montrer que les zones auxquelles il a réellement accès (sans jamais cibler un onglet absent du DOM).
+4. **Intégration UI** : ajoute un bouton discret **`? Visite guidée`** en haut de la page principale `Entretiens & Performance` (`AccueilEntretiens`) pour lancer la visite à tout moment. Ajoute les attributs `data-tour="..."` nécessaires dans les composants existants du module.
+5. **Vérifications finales** : exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`, puis fais un résumé concis des fichiers créés/modifiés sans commiter ni pousser.
+````
+
+**Résumé :** bouton « Visite guidée » sur l'accueil des entretiens, visite pas à pas filtrée selon les onglets du profil, et repères `data-tour` dans les composants du module.
+Textes issus de `donnees/fichesUtilisation.ts` (base du futur chatbot), avec son miroir `docs/FICHES_UTILISATION_ENTRETIENS.md`.
+
+## 126. 2026-12-19 — Entretiens & Performance : jeu de démonstration de l'équipe Informatique
+
+````text
+Génère un jeu de données de démonstration idempotent pour le module **Entretiens & Performance**, afin de peupler la matrice **9-box & Talents** et l'historique de tendances sur toute l'équipe **Informatique** (vérifie d'abord le `code_service` exact en base).
+
+### Contraintes strictes
+- **Ne modifie aucune migration existante (`0001` à `0043`)** et ne touche à aucun autre module que `src/modules/entretiens/` si besoin.
+- Crée un script SQL de démo séparé et rejouable (ex. `supabase/seeds/entretiens_demo_equipe_it.sql`, sans créer de migration numérotée `0044+` pour éviter toute collision).
+- Utilise uniquement les **collaborateurs actifs réellement présents** dans ce service en base, avec leurs managers réels comme évaluateurs.
+- **Aucun** `git commit`, **aucun** `git push`.
+
+### Contenu à générer (contexte entreprise agroalimentaire)
+1. **Campagne clôturée de démo** (ex. *Entretien annuel 2026 — démo IT*, statut `CLOTUREE`) avec dossiers `SIGNE` pour tous les salariés actifs du service ciblé, plus **une campagne `2025`** pour 2 ou 3 d'entre eux afin d'illustrer la courbe et les flèches de tendance (`↗`, `→`, `↘`).
+2. **Répartition réaliste dans la matrice 9-box** (avec notes globales variées de `1` à `5` et potentiels `1` à `3` dans `entretiens_potentiels`, chacun avec un `motif` RH crédible) : couvre un maximum des 9 cases (*Talent clé*, *Expert reconnu*, *Très performant*, *Fort potentiel*, *Contributeur solide*, *Contributeur fiable*, *Potentiel à révéler*, *Performance à redresser*, *À accompagner*).
+3. **Notes de compétences** (`note_brute` 1–5 + `note_sur_10` = `note_brute * 2`) et **objectifs** (3 à 4 objectifs totalisant exactement `100 %`, avec quelques points dans `entretiens_objectifs_suivi`) ancrés dans l'**IT agroalimentaire** : ERP & traçabilité des lots, EDI grande distribution, cybersécurité industrielle (OT), capteurs chaîne du froid / IoT, support usine, conformité qualité (IFS/BRC).
+4. **Exécute le script en base** (sans casser les données déjà créées sur `Ventes`), vérifie les compteurs de la 9-box via une requête SQL de lecture, et fais-moi un récapitulatif court des profils placés dans chaque case.
+````
+
+**Résumé :** script rejouable `supabase/seeds/entretiens_demo_equipe_it.sql` (hors migrations), exécuté en base : 14 entretiens signés 2026 et 3 de 2025, notes, objectifs, suivis et potentiels du service IT.
+Les 9 cases de la matrice sont occupées ; aucune donnée d'un autre service ni aucun fichier de module n'est modifié.
+
+## 127. 2026-12-19 — Entretiens & Performance : correctifs visuels de la visite guidée
+
+````text
+Corrige 3 petits défauts visuels observés en recette vidéo sur la visite guidée de `Entretiens & Performance` (`src/modules/entretiens/composants/VisiteGuidee.tsx`).
+
+### Périmètre strict
+- **Fichier AUTORISÉ uniquement :** `src/modules/entretiens/composants/VisiteGuidee.tsx` *(et `HISTORIQUE_PROMPTS.md` pour la trace)*
+- Ne modifie aucun autre module, ni `src/core/`, ni les migrations, ni la base. Aucun `git commit`, aucun `git push`.
+
+### Correctifs demandés
+1. **Compteur `Étape X / N` stable** : ne fais pas varier `N` brutalement (`11` → `12` → `10`) au fil des transitions d'onglet. Calcule la liste effective des étapes une fois pour le rôle (ou n'incrémente/affiche que les étapes réellement présentes dans la navigation, sans recalcul intempestif pendant le rendu d'un autre onglet).
+2. **Transition propre entre onglets** : quand une étape cible un élément situé sur un autre onglet (ex. *« Créer une campagne »* depuis `Mon équipe`), attends que le changement d'onglet soit effectif et que l'élément `[data-tour="..."]` soit monté dans le DOM avant d'afficher la carte de l'étape suivante (plus de bulle affichée sur l'ancien onglet).
+3. **Garde-fou viewport sur la carte flottante** : borne toujours la position verticale (`top`) et horizontale (`left`) de la carte avec une marge de sécurité (ex. `16px` de tous les bords), même quand le bloc spotlighté est très haut (cas de l'étape *« Relancer et assigner »*).
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Mets à jour `HISTORIQUE_PROMPTS.md` et fais un résumé court des ajustements.
+````
+
+**Résumé :** étapes présentes relevées sur tous les onglets au lancement (total « Étape X / N » fixe), carte affichée seulement une fois l'onglet ouvert et le bloc monté.
+Carte toujours entière dans la fenêtre, à 16 px des bords. Seul `src/modules/entretiens/composants/VisiteGuidee.tsx` est modifié.
+
+
+## 128. 2026-12-19 — Commit et push du module Entretiens & Performance
+
+````text
+git commit -m "feat(entretiens): module Entretiens & Performance (lots 1-3, PDF, 9-box, visite guidée)"
+git push
+````
+
+**Résumé :** contrôle des fichiers à inclure (aucun secret ni fichier temporaire), puis commit et push sur `main` des entrées 122 à 128.
+Aucun fichier de code modifié.
+
+## 129. 2026-12-19 — Accueil : visite guidée globale du SIRH
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`exigerUtilisateur()` de `@/core/auth/session`, zéro nouvelle dépendance), crée une **visite guidée interactive globale du SIRH** directement sur la page d'accueil (`/accueil`), sur le même principe et la même charte visuelle que celles déjà présentes dans `src/modules/gta/composants/VisiteGuidee.tsx` et `src/modules/entretiens/composants/VisiteGuidee.tsx` (lecture seule uniquement pour t'en inspirer).
+
+---
+
+### PÉRIMÈTRE STRICT
+- **Fichiers/dossiers AUTORISÉS uniquement :**
+  - `src/core/home/` *(composant `VisiteGuideeAccueil.tsx`, base de connaissances `fichesUtilisationSirh.ts`, intégration dans `PageTableauBord.tsx`, `BandeauRaccourcis.tsx`, `Widgets.tsx`, `CarteModule.tsx` pour les `data-tour`)*
+  - `src/core/navigation/` *(ajout discret d'attributs `data-tour` uniquement si nécessaire dans la barre latérale / `Navigation.tsx` / `CoquilleApplication.tsx` / `BoutonTheme.tsx`)*
+  - `src/core/alertes/` *(ajout discret d'attributs `data-tour` uniquement sur les pastilles et l'icône boîte mail de `BarreAlertes.tsx`)*
+  - `docs/FICHES_UTILISATION_SIRH.md` *(miroir lisible en Markdown)*
+  - `HISTORIQUE_PROMPTS.md`
+- **INTERDICTION ABSOLUE de modifier :**
+  - Tout fichier dans `src/modules/` (`gta`, `administration-personnel`, `recrutement`, `communication`, `vue-globale`, `parametrage`, `entretiens`)
+  - `src/core/db/`, `src/core/auth/`, `supabase/migrations/`, `package.json`, `.env.local`
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+---
+
+### 1. Base de connaissances prête pour le futur chatbot (`src/core/home/fichesUtilisationSirh.ts`)
+Crée un fichier TypeScript typé décrivant de manière structurée l'ensemble du **SIRH Leonida** (alimentant les textes de la visite guidée ET prêt à être réutilisé par un futur chatbot) :
+- **Vue d'ensemble & architecture** : comment le SIRH est découpé en espaces métier reliés à un socle commun (base salariés unique, droits par rôle `COLLABORATEUR` / `MANAGER` / `RH_ADMIN`, notifications et messagerie transverses).
+- **Navigation globale** :
+  - Logo `LEONIDA PLATFORM` (retour à `/accueil`),
+  - Menu latéral gauche avec modules en accordéon et pastilles orange de suivi,
+  - Barre supérieure centrale : 3 pastilles d'alertes (Rouge = urgence / refus / arrêt, Orange = action requise / en attente, Vert = validation / info) + icône boîte mail à point rouge,
+  - Bouton mode clair / sombre en haut à droite.
+- **Messagerie & notifications (`Mes échanges`)** : distinction entre les vrais e-mails internes (boîte de réception, envoyés, favoris, pièces jointes, corbeille verrouillée 30 j), les notifications automatiques (onglet `Notification` avec redirection directe) et les tickets RH salariés (`Mes tickets`).
+- **Page d'accueil (`/accueil`)** :
+  - `Mes raccourcis rapides` (jusqu'à 6 accès directs personnalisables via « Personnaliser » et sauvegardés dans `localStorage`),
+  - `Mon tableau de bord` (indicateurs temps réel adaptés au rôle),
+  - `Tous les espaces SIRH` (cartes d'accès rapide avec bulle de sous-onglets pour les modules multi-écrans).
+- **Rôle synthétique de chaque module accessible** (filtré selon le rôle connecté) :
+  - `Administration du personnel` (Mon dossier, Annuaire ; et pour RH / `RH_ADMIN` : Dossier personnel, Contrat, Événement, Protection sociale),
+  - `Communication` (`Suivi ticket` et `Suivi document`, RH / `RH_ADMIN`),
+  - `Vue globale` (`Import / Export` en masse `.xlsx`, RH / `RH_ADMIN`),
+  - `Recrutement` (Cooptation, Pilotage recrutement selon le profil),
+  - `GTA` (compteurs CP / RTT / JDR / Récup / CET, planning interactif, validation équipe, variables),
+  - `Entretiens & Performance` (Mes entretiens, Mon équipe, Campagnes, 9-box & Talents),
+  - `Paramétrage` (Entreprise, GTA, Administration du personnel, Historique — `RH_ADMIN` uniquement).
+- Génère le miroir lisible dans `docs/FICHES_UTILISATION_SIRH.md`.
+
+---
+
+### 2. Composant `VisiteGuideeAccueil.tsx` (mode spotlight étape par étape)
+Inspire-toi du design et de la mécanique des visites guidées existantes (`overlay` semi-transparent, mise en surbrillance via `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons **Précédent**, **Suivant**, **Passer**, navigation clavier `←`, `→`, `Échap`, scroll automatique fluide, compatible mode clair/sombre).
+
+**Qualité UX indispensable (évite les défauts déjà rencontrés) :**
+1. **Compteur `Étape X / N` stable** : calcule la liste effective des étapes présentes pour le rôle une seule fois à l'ouverture de la visite (aucun saut de `N` pendant le parcours).
+2. **Garde-fou viewport** : borne toujours `top` et `left` de la carte flottante avec une marge de sécurité de `16px` de tous les bords, même sur un bloc très haut (ex. grille `Tous les espaces SIRH` ou barre latérale).
+3. **Gestion propre des interactions guidées** :
+   - Sur l'étape `Mes raccourcis rapides`, tu peux montrer le bouton `Personnaliser` et expliquer l'ajout/retrait des raccourcis (sans casser l'état de la page à la fermeture).
+   - Sur l'étape `Tous les espaces SIRH`, explique que cliquer sur un module multi-écrans (comme *Administration du personnel* ou *GTA*) ouvre la bulle des sous-onglets.
+   - Si une étape cible un élément qui dépend d'une zone dépliée ou montée, attends qu'elle soit bien présente dans le DOM avant de positionner la carte.
+
+---
+
+### 3. Scénario dynamique adapté au rôle connecté
+N'affiche **jamais** une étape ciblant un élément absent du DOM pour le rôle connecté :
+1. **En-tête d'accueil** (`Bonjour [Prénom]`, badge de rôle, date) : bienvenue et rôle du profil connecté.
+2. **Barre supérieure — Alertes & Messagerie** : explication du code couleur Rouge / Orange / Vert + icône boîte mail à point rouge.
+3. **Mode clair / sombre** : bouton soleil/lune en haut à droite.
+4. **Menu latéral gauche** : navigation principale, accordéons, pastilles orange d'actions à traiter et accès `Mes échanges` (avec compteur) en bas.
+5. **Mes raccourcis rapides** : explication des accès directs en 1 clic et du bouton `Personnaliser` (6 max, sauvegardés localement).
+6. **Mon tableau de bord** : texte adapté dynamiquement au rôle (`COLLABORATEUR` : soldes GTA / dernières demandes / équipe du jour ; `MANAGER` : validations GTA / équipe / suivi recrutement ; `RH_ADMIN` : effectif actif / actions RH en attente / pilotage recrutement).
+7. **Tous les espaces SIRH** : vue d'ensemble des modules autorisés pour le rôle et de la bulle de sous-onglets au clic.
+8. **Dernière étape — Continuer dans les modules (passerelle pédagogique)** :
+   - Explique clairement qu'une fois arrivé sur un module, l'utilisateur peut lancer la **visite guidée dédiée à ce module** via le bouton `? Visite guidée` (ex. disponible dans `GTA` et `Entretiens & Performance`).
+   - Propose deux boutons d'accès direct optionnels dans cette dernière carte : **« Découvrir GTA »** (`/gta`) et **« Découvrir Entretiens »** (`/entretiens`), en plus du bouton **« Terminer »**.
+
+---
+
+### 4. Intégration UI sur `/accueil`
+- Ajoute un bouton discret **`? Visite guidée`** dans l'en-tête de `PageTableauBord.tsx` (à droite, aligné proprement sur la ligne de `Bonjour [Prénom]`).
+- Place les attributs `data-tour="..."` correspondants sur les zones clés de l'accueil et du socle visuel.
+- Ajoute une option discrète **« Ne plus proposer automatiquement »** non bloquante : ne force **pas** l'ouverture automatique intrusive à chaque rechargement — le bouton `? Visite guidée` doit toujours permettre de relancer la visite à tout moment. *(Si tu prévois un bandeau de première visite, qu'il soit discret, fermable et mémorisé dans `localStorage` par `id_collaborateur`.)*
+
+---
+
+### 5. Vérifications finales
+- Exécute : `npx tsc --noEmit`, `npm run lint` et `npm run build` (zéro erreur).
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Termine par un résumé concis des fichiers créés/modifiés et **arrête-toi sans commiter ni pousser**.
+````
+
+**Résumé :** visite guidée en 8 étapes sur l'accueil (`src/core/home/VisiteGuideeAccueil.tsx`), textes selon le rôle issus de `fichesUtilisationSirh.ts` (base du futur chatbot, miroir `docs/FICHES_UTILISATION_SIRH.md`).
+Bouton « Visite guidée » et bandeau de première visite dans l'en-tête, repères `data-tour` sur l'accueil, le menu, la barre d'alertes et le bouton de thème.
+
+## 130. 2026-12-19 — Règle de mise à jour des fiches, boutons de fin de visite, commit et push
+
+````text
+1. Ajoute la règle de mise à jour des fiches d'utilisation et visites guidées dans `CLAUDE.md` :
+> "Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`."
+2. Dans `src/core/home/VisiteGuideeAccueil.tsx`, ajoute `whitespace-nowrap` sur les boutons **Découvrir GTA** et **Découvrir Entretiens** de l'étape finale pour qu'ils tiennent sur une seule ligne.
+3. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis fais le `git commit` et `git push` de la visite guidée de l'accueil (en ajoutant l'entrée dans `HISTORIQUE_PROMPTS.md`).
+````
+
+**Résumé :** règle de mise à jour des fiches d'utilisation ajoutée dans `CLAUDE.md` ; boutons « Découvrir GTA » et « Découvrir Entretiens » sur une seule ligne (`VisiteGuideeAccueil.tsx`).
+Vérifications, puis commit et push sur `main` de la visite guidée de l'accueil (entrées 129 et 130).
+
+## 131. 2026-12-19 — Audit de performance ciblé (lecture seule)
+
+````text
+Fais un audit de performance ciblé (NE MODIFIE AUCUN FICHIER pour l’instant) à partir de mes mesures DevTools en prod Vercel :
+- `gta?_rsc=...` / `gta?onglet=expert&vue=...` (10–12 kB) prennent entre **1,31 s et 2,64 s**
+- `mon-dossier?_rsc=...` prend **1,55 s**
+- `recrutement?_rsc=...` prend **891 ms**
+- Une rafale de ~44 requêtes `<Link>` prefetch (`0,8 kB` chacune sur `recrutement`, `mon-dossier`, `dossiers-personnels`, `evenements`, `protection-sociale`) partent automatiquement et prennent 130–390 ms chacune.
+
+Vérifie :
+1. Les régions configurées (`vercel.json` / `next.config.*` / routes).
+2. Les requêtes Supabase séquentielles ou lourdes dans `gta`, `mon-dossier` et `recrutement` (et si `auth`/session est appelée plusieurs fois par navigation).
+3. Les `<Link>` où `prefetch={false}` réduirait immédiatement la rafale de requêtes.
+4. L’absence éventuelle de `loading.tsx` sur ces routes.
+
+Propose-moi un plan d’optimisation minimal et sans régression (3 à 5 patchs précis max) avant de toucher au code.
+````
+
+**Résumé :** aucun fichier modifié. Constat : base à Dublin sans région Vercel déclarée, ~12 allers-retours SQL et un verrou global à chaque affichage de la GTA.
+Plan en 4 patchs : région `dub1`, synchronisation GTA conditionnelle, prefetch réduit, états de chargement.
+
+## 132. 2026-12-19 — Patch 1 : fonctions Vercel à Dublin
+
+````text
+Oui, crée vercel.json avec "regions": ["dub1"] (patch 1 seul, sans push). Je déploierai et je te donnerai les nouvelles mesures avant de passer aux patchs 3 et 4.
+````
+
+**Résumé :** création de `vercel.json` (`regions: ["dub1"]`) pour exécuter les fonctions à côté de la base Supabase (`eu-west-1`).
+Aucun code applicatif modifié, ni commit ni push ; nouvelles mesures attendues avant les patchs 3 et 4.
+
+## 133. 2026-12-19 — Région `iad1` confirmée, commit du patch 1
+
+````text
+C’est confirmé : sur la prod actuelle, `X-Vercel-Id` affiche bien `cdg1::iad1::zc82h-1797683665901-4166be4bad7b`.
+Tu peux commiter `vercel.json` et `HISTORIQUE_PROMPTS.md` (sans push, ou je pousse juste après).
+````
+
+**Résumé :** diagnostic confirmé (fonctions à Washington, base à Dublin) ; commit de `vercel.json` et de `HISTORIQUE_PROMPTS.md`.
+Aucun push : le déploiement est lancé par l'utilisateur.
+
+## 134. 2026-12-19 — Patchs 3 et 4 : prefetch au survol et états de chargement
+
+````text
+Le passage à `dub1` fonctionne très bien ! Voici les nouveaux temps relevés :
+- `gta` (11,8 kB) : **274 ms** (vs ~2,62 s avant)
+- `gta?planning=equipe` (12,7 kB) : **263 ms**
+- `recrutement` (5,3 kB) : **295 ms** (vs 891 ms avant)
+- Prefetches (0,8–1,0 kB) : **73–124 ms** (encore ~12 sur `recrutement` et ~5 sur `gta`)
+
+Comme prévu, passe aux **patchs 3 et 4** (prefetch au survol / `prefetch={false}` + `loading.tsx` et `<Suspense key>` sur les onglets GTA). Garde les changements minimaux, sans toucher au reste du projet, et arrête-toi après avec le `git status` / `git diff --stat`.
+````
+
+**Résumé :** `LienSurvol` (`src/core/navigation/`) remplace `Link` dans le menu, l'accueil, la GTA et le recrutement : préchargement au survol, au focus ou au toucher seulement.
+Squelette `Chargement` servi par `loading.tsx` sur `gta`, `recrutement` et `mon-dossier`, et `<Suspense key={onglet}>` dans `AccueilGta.tsx`.
+
+## 135. 2026-12-19 — Commit des patchs 3 et 4
+
+````text
+Parfait, le diff est propre et le choix des 3 `loading.tsx` ciblés est validé.
+Tu peux commiter ces changements sans push. Je pousserai ensuite pour vérifier sur Vercel, puis on attaquera l’Étape 1 du chantier Cybersécurité.
+````
+
+**Résumé :** commit des patchs 3 et 4 (prefetch au survol, squelettes de chargement), sans push.
+Prochaine étape annoncée : chantier Cybersécurité, Étape 1.
+
+## 136. 2026-12-19 — Connexion démo bloquée en production
+
+````text
+Fais un petit correctif de sécurité immédiat (sans rien toucher d’autre) :
+Bloque `DEMO_LOGIN` côté code et côté serveur lorsque `NODE_ENV === 'production'` (conformément à ce que dit le `README`), afin que le bloc « Comptes de démonstration » et la connexion en un clic soient désactivés en prod même si la variable est à `true` sur Vercel.
+Les comptes démo restent utilisables via le formulaire classique.
+Vérifie avec `tsc`, `lint` et `build`, puis commite (sans push) et donne-moi le `git diff --stat`.
+````
+
+**Résumé :** `demoActive()` (`src/core/auth/connexion.ts`) renvoie toujours faux en production : bloc masqué et action serveur `seConnecterDemo` refusée.
+Formulaire classique inchangé ; commit sans push.
+
+## 137. 2026-12-19 — Cybersécurité, Étape 1 : socle d'audit et script de sécurité
+
+````text
+Oui, bonne idée d’adapter `scripts/tester-securite.mjs` (`npm run test:securite`) au blocage de la démo pour garder ce filet de sécurité pendant le chantier.
+
+Voici l’**Étape 1 — Socle d’audit (`security_audit_logs`)** + adaptation du script de sécurité (rien d’autre) :
+
+**Règles strictes :**
+- Ne fais **QUE** cette Étape 1 (+ l’adaptation de `scripts/tester-securite.mjs`), puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun autre module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+- En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, puis affiche `git status` et `git diff --stat`.
+
+**À implémenter :**
+1. **Inspection rapide** de `CLAUDE.md`, `src/` et des dernières migrations SQL pour suivre les conventions exactes du projet.
+2. **Création de `src/core/securite/`** avec les types, constantes d’actions et helpers serveur.
+3. **Migration SQL `security_audit_logs` en mode append-only** (aucun `UPDATE` ni `DELETE` autorisé via RLS/policies et/ou trigger) :
+   - `id`, `created_at`
+   - `actor_user_id` (l’utilisateur réel), `effective_user_id` (le compte simulé si mode proxy actif, sinon identique)
+   - `action` (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `ACCOUNT_LOCKED`, `LOGOUT_IDLE`, `PROXY_START`, `PROXY_STOP`, `SENSITIVE_FIELD_REVEAL`, `ROLE_CHANGED`, `EXPORT_AUDIT_CSV`)
+   - `resource_type`, `resource_id`, `metadata` (JSONB — ne jamais y stocker de mot de passe, ni NIR/IBAN en clair)
+   - `ip_address`, `user_agent`, `severity` (`info` | `warning` | `critical`)
+4. **RLS** : lecture réservée exclusivement à `RH_ADMIN`, aucune modification ni suppression possible.
+5. **Fonction serveur typée** `logSecurityEvent(...)` prête à être appelée par les prochaines étapes.
+6. **Filet de sécurité (`scripts/tester-securite.mjs`)** : adapte le script pour qu’il vérifie que la connexion démo en 1 clic est bien refusée en production et qu’il ouvre la session de test via le formulaire classique.
+
+Stoppe après l’Étape 1 avec le résumé + vérifications + `git status` / `git diff --stat`.
+````
+
+**Résumé :** `src/core/securite/` (`logSecurityEvent`, types, masquage) et migration `0044_security_audit_logs.sql` (ajout seul, lecture `RH_ADMIN`), à appliquer.
+`scripts/tester-securite.mjs` vérifie le refus de la démo en production et ouvre sa session par le formulaire ; `CLAUDE.md` documente le journal.
+
+## 138. 2026-12-19 — Commit de l'Étape 1 et application de la migration 0044
+
+````text
+Feu vert pour les deux :
+1. Commite l’Étape 1 sur `feat/cybersecurite` (sans push).
+2. Applique **uniquement** la migration `0044_security_audit_logs.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite que la table existe bien et que le rôle `securite_lecteur` est en place.
+
+Arrête-toi dès que c’est fait avant de lancer l’Étape 2.
+````
+
+**Résumé :** migration `0044` appliquée seule sur Supabase, dans une transaction ; table, trigger, RLS et rôle `securite_lecteur` contrôlés en base.
+Commit de l'Étape 1 sur `feat/cybersecurite`, sans push.
+
+## 139. 2026-12-19 — Cybersécurité, Étape 2 : authentification, sessions et mode proxy
+
+````text
+On passe uniquement à l’**Étape 2 — SEC-1 : Authentification, Sessions & Mode Proxy** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 2, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, etc.). Aucune nouvelle dépendance sans mon accord.
+- Inspecte d’abord `src/core/auth/` et ce qui est déjà en place (`DEMO_LOGIN` déjà bloqué en prod, blocage après 5 échecs déjà présent) pour ne rien dupliquer ni casser.
+- Toute logique de sécurité s’exécute et se vérifie côté serveur ; aucun secret en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Connexion souple (`prenom.nom` ou email complet)** : accepte `prenom.nom` en plus de `prenom.nom@leonida.fr`, avec complétion `@leonida.fr` côté serveur et message d’erreur générique en cas d’échec (anti-énumération).
+2. **Politique mots de passe, verrouillage & expiration** :
+   - Validation serveur : ≥ 12 caractères, 4 types (majuscule, minuscule, chiffre, caractère spécial) sur création / changement de mot de passe.
+   - Verrouillage **15 min après 5 échecs consécutifs** (vérifie et aligne l’existant, avec logs `LOGIN_FAILED` / `ACCOUNT_LOCKED` / `LOGIN_SUCCESS`).
+   - Expiration de session après **30 min d’inactivité** (déconnexion propre + redirection login + log `LOGOUT_IDLE`).
+   - Structure optionnelle **2FA/OTP pour `RH_ADMIN`** (sans bloquer les comptes qui ne l’ont pas encore activée).
+3. **Mode Proxy / Impersonation `RH_ADMIN`** :
+   - Entrée **« Mode Proxy (Tester un compte) »** dans le menu au clic sur le **profil en bas à gauche de la sidebar** (visible uniquement si le **vrai** compte connecté est `RH_ADMIN`).
+   - Bascule contrôlée **côté serveur** (session/cookie signé séparé ou claim serveur vérifié, non falsifiable côté client) vers n’importe quel compte.
+   - **Bandeau permanent en haut de l’application** indiquant le compte simulé, son rôle et un bouton **« Quitter »**.
+   - Journalisation obligatoire de `PROXY_START` et `PROXY_STOP`, en conservant toujours `actor_user_id` = vrai `RH_ADMIN` pour toutes les actions effectuées pendant le proxy.
+4. **`DEMO_LOGIN` / `README`** : vérifie que les comptes démo du CDC et leurs identifiants de test (sans exposer de secret critique) sont bien documentés dans le `README` pour la connexion via le formulaire classique.
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 3.
+````
+
+**Résumé :** `src/core/auth/` (connexion souple, politique de mot de passe, inactivité, 2FA, mode proxy), menu du profil et bandeau dans `src/core/navigation/`, migration `0045` à appliquer.
+`tester-securite.mjs`, `creer-comptes.mjs`, `README.md`, `CLAUDE.md` et les fiches d'utilisation du SIRH mis à jour ; aucun module métier modifié.
+
+## 140. 2026-12-19 — Application de la migration 0045 et commit de l'Étape 2
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0045_securite_sessions_proxy_2fa.sql` dans une transaction sur Supabase (ne lance pas `npm run db:migrate`). Vérifie ensuite en base que les colonnes/tables sont bien présentes.
+2. Commite l’Étape 2 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 3.
+````
+
+**Résumé :** migration `0045` appliquée seule sur Supabase, dans une transaction ; tables `securite_simulations` et `comptes_2fa`, RLS et actions du journal contrôlées.
+Commit de l'Étape 2 sur `feat/cybersecurite`, sans push.
+
+## 141. 2026-12-19 — Cybersécurité, Étape 3 : données sensibles et en-têtes HTTP
+
+````text
+Étape 2 validée et testée en local. On passe uniquement à l’**Étape 3 — SEC-2 : Données sensibles & En-têtes HTTP de sécurité** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 3, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : si tu dois toucher la fiche salarié/ADP pour le masquage NIR/IBAN, indique exactement les fichiers concernés et ne fais que le patch minimal (pas de refactoring).
+- Aucune nouvelle dépendance sans mon accord ; aucun secret/clé en dur.
+
+**À implémenter (branché sur `logSecurityEvent(...)`) :**
+1. **Chiffrement au repos (`AES-256-GCM`) & masquage NIR / IBAN** :
+   - Crée dans `src/core/securite/` les utilitaires serveur `encryptSensitive(value)` et `decryptSensitive(payload)` en `AES-256-GCM` (IV aléatoire unique + tag d’authentification), pilotés par `ENCRYPTION_KEY` (documentée dans `.env.example`, jamais en dur).
+   - Chiffre NIR et IBAN en écriture (avec compatibilité propre si des valeurs existantes non chiffrées sont encore en base, sans casser la lecture).
+   - Côté UI, affiche NIR et IBAN **masqués par défaut** avec un bouton **« Révéler »**.
+   - Chaque clic appelle une route serveur dédiée qui vérifie les droits, déchiffre, renvoie la valeur (avec remasquage automatique après quelques secondes ou changement de vue) et écrit `SENSITIVE_FIELD_REVEAL` dans `security_audit_logs`.
+2. **En-têtes HTTP de sécurité** (`next.config.*` / middleware) :
+   - Vérifie d’abord les en-têtes déjà présents (en prod on a déjà `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `CSP`).
+   - Complète ou ajuste proprement pour garantir : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (ou plus strict si déjà en `same-origin`), et `Permissions-Policy` restrictif (caméra, micro, géolocalisation désactivés par défaut).
+
+En fin d’étape : lance `tsc`, `lint` et `build`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant l’Étape 4.
+````
+
+**Résumé :** `src/core/securite/chiffrement.ts`, route `POST /api/administration/donnees-sensibles`, migration `0046` à appliquer, `.env.example`, `Permissions-Policy` dans `next.config.ts`.
+ADP, patch limité au dossier personnel : `revelation.ts`, `ChampSensible.tsx`, `GestionDossier.tsx`, `dossiers.ts`, `actionsDossiers.ts`, `reglesDossier.ts`, `index.ts` ; documentation et `tester-securite.mjs` mis à jour.
+
+## 142. 2026-12-19 — Application de la migration 0046 et commit de l'Étape 3
+
+````text
+Oui, feu vert pour les deux :
+1. Applique **uniquement** la migration `0046_adp_chiffrement_nir_iban.sql` dans une transaction sur Supabase (sans lancer `npm run db:migrate`). Vérifie ensuite que les contraintes sont bien en place.
+2. Commite l’Étape 3 sur `feat/cybersecurite` (sans push).
+
+Arrête-toi dès que c’est fait avant de passer à l’Étape 4.
+````
+
+**Résumé :** migration `0046` appliquée seule sur Supabase, dans une transaction ; contraintes de `numero_secu` et `iban` contrôlées en base.
+Commit de l'Étape 3 sur `feat/cybersecurite`, sans push.
+
+## 143. 2026-12-19 — Ajout de ENCRYPTION_KEY dans .env.local
+
+````text
+Ajoute `ENCRYPTION_KEY` dans `.env.local` avec la commande Node (sans afficher la clé dans ta réponse) si elle n’y est pas déjà, et dis-moi quand c’est bon pour que je redémarre `npm run dev`.
+````
+
+**Résumé :** `ENCRYPTION_KEY` (32 octets en base64) définie dans `.env.local`, fichier ignoré par Git ; clé jamais affichée.
+Aucun fichier de code modifié.
+
+## 144. 2026-12-19 — Cybersécurité, Étape 4 : onglet Cybersécurité et finitions
+
+````text
+Étape 3 validée et commitée (`752bc49`). On passe uniquement à l’**Étape 4 — Onglet Cybersécurité dans `/parametrage` & finitions UI** sur `feat/cybersecurite`.
+
+**Règles strictes :**
+- Ne fais **QUE** l’Étape 4, puis arrête-toi et attends mon feu vert.
+- **Cloisonnement strict** : ne modifie aucun module métier (GTA, Recrutement, Messagerie, ADP). Aucune nouvelle dépendance sans mon accord.
+- Vérifie strictement les droits côté serveur (`RH_ADMIN` réel uniquement — y compris en mode proxy, ne pas exposer le journal à un non-`RH_ADMIN`).
+
+**À implémenter :**
+1. **Onglet « Cybersécurité » dans `/parametrage`** (accessible uniquement aux `RH_ADMIN`) :
+   - **Journal d’audit (`security_audit_logs`)** lu via le rôle `securite_lecteur` : tableau paginé avec filtres (type d’action, utilisateur / `actor_user_id`, plage de dates) et affichage clair des événements proxy (`PROXY_START`, `PROXY_STOP`, `PROXY_ACTION`) et révélations (`SENSITIVE_FIELD_REVEAL`).
+   - **Export du journal** (CSV ou JSON côté serveur, réservé `RH_ADMIN`, et journalisé dans `security_audit_logs`).
+   - **Synthèse de posture sécurité** (lectures réelles uniquement, rien de fictif) : état des contrôles actifs (politique mot de passe, verrouillage 5 échecs / 15 min, expiration 30 min / 8 h, chiffrement `ENCRYPTION_KEY` configuré ou non — sans jamais afficher la clé, en-têtes HTTP, `DEMO_LOGIN` bloqué en prod, nombre de comptes avec 2FA activée).
+   - **Écran d’activation 2FA/OTP** pour le compte `RH_ADMIN` connecté (branchement sur le socle `comptes_2fa` déjà créé à l’Étape 2, optionnel).
+2. **Correction CSS mineure (Étape 2)** :
+   - Corrige le léger rognage tout en bas de la barre latérale (*« Déconnexion »*) lorsque le bandeau orange **Mode Proxy** est affiché.
+
+En fin d’étape : lance `tsc`, `lint`, `build` et `npm run test:securite`, résume les fichiers créés/modifiés, affiche `git status` et `git diff --stat`, puis stoppe avant tout commit.
+````
+
+**Résumé :** `src/modules/parametrage/` (synthèse, journal, export CSV, double authentification), lecture du journal dans `src/core/securite/lecture.ts`, route `/api/parametrage/journal-audit`.
+`src/core/auth/` (confirmation d'identité, désactivation 2FA), barre latérale de `CoquilleApplication.tsx`, migration `0047` à appliquer, tests et fiches mis à jour.
+
+## 145. 2026-12-19 — Application de la migration 0047 et commit de l'Étape 4
+
+````text
+Oui, vas-y : applique uniquement la migration 0047 sur Supabase dans une transaction, puis commite l'Étape 4 sur feat/cybersecurite sans push. Vérifie juste que 0045 modifiée ne pose aucun souci si on rejoue les migrations ailleurs.
+````
+
+**Résumé :** rejeu de `0044`, `0045` et `0047` vérifié dans un schéma jetable annulé (base neuve et base contenant des lignes 2FA) ; `0047` appliquée seule sur Supabase.
+Commit de l'Étape 4 sur `feat/cybersecurite`, sans push.
+
+## 146. 2026-12-19 — Récapitulatif de la branche pour préparer la PR
+
+````text
+Merci pour le bilan et la vérif des migrations. Est-ce que tu peux me faire un récapitulatif propre de toute la branche feat/cybersecurite (commits, migrations appliquées, variables d'environnement à configurer sur Vercel) pour préparer la PR ? Ne pushe pas encore.
+````
+
+**Résumé :** récapitulatif de la branche (4 commits, migrations 0044 à 0047, variables Vercel) fourni dans la réponse, sans push.
+Aucun fichier de code modifié.
+
+## 147. 2026-12-19 — Push de la branche et ouverture de la PR
+
+````text
+On est sur la branche `feat/cybersecurite` (4 commits d’avance sur `origin/main` : Étapes 1 à 4 de la cybersécurité, migrations `0044` à `0047` déjà appliquées sur Supabase). Les tests locaux sont validés.
+
+Fais uniquement ces 3 actions, puis arrête-toi :
+1. Commite `HISTORIQUE_PROMPTS.md`.
+2. Pousse `feat/cybersecurite` sur GitHub.
+3. Ouvre une PR de `feat/cybersecurite` vers `main` avec un résumé clair basé sur les commits (`git log origin/main..HEAD`), en précisant :
+   - Migrations `0044` à `0047` déjà appliquées sur Supabase.
+   - À faire avant merge : ajouter `ENCRYPTION_KEY` sur Vercel (même valeur que `.env.local`), vérifier `SESSION_SECRET` et `DATABASE_URL`, ne pas définir `DEMO_LOGIN` ni `MOT_DE_PASSE_COMMUN`.
+   - Aucune nouvelle dépendance ; module métier touché : uniquement le dossier personnel ADP (NIR/IBAN chiffrés).
+   - Effets au déploiement : reconnexion obligatoire, expiration après 30 min d’inactivité.
+
+Ne fusionne pas la PR.
+````
+
+**Résumé :** commit de l'historique, push de `feat/cybersecurite` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.
+
+## 148. 2026-12-19 — Visite guidée du module Paramétrage et base de connaissances
+
+````text
+Je souhaite ajouter une visite guidée interactive (mode spotlight étape par étape) sur mon module Paramétrage, exactement sur le même principe et la même charte visuelle que celle déjà présente dans le module GTA (`src/modules/gta/composants/VisiteGuidee.tsx`).
+
+Avant de coder :
+- Crée une nouvelle branche depuis `main` (ex. `feat/parametrage-visite-chatbot`), sans `git push` avant ma validation.
+- Vérifie aussi si la fiche réflexe « gestion de crise cyber » (4 étapes ANSSI, contacts CNIL / CERT-FR / Cybermalveillance.gouv.fr, délais 24h/72h, règle de sauvegarde 3-2-1) est déjà présente dans `Paramétrage > Cybersécurité`. Signale-moi simplement si elle manque (ne l'ajoute pas sans ma validation).
+
+Consignes :
+1. Ne modifie pas le module GTA : inspire-toi uniquement de son fonctionnement et de son design (overlay semi-transparent, mise en surbrillance de l'élément réel via des attributs `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons Précédent / Suivant / Passer, navigation clavier `←`, `→`, `Échap`, compatible mode clair et sombre).
+2. Base de connaissances prête pour le futur chatbot : crée un fichier typé `src/modules/parametrage/donnees/fichesUtilisation.ts` décrivant le rôle du module, de chaque onglet/sous-onglet (Entreprise, GTA, Administration du personnel, Entretiens & Performance, Cybersécurité, Historique), les actions possibles et les étapes clés — et alimente les textes de la visite guidée depuis ce fichier. Génère aussi un miroir lisible dans `docs/FICHES_UTILISATION_PARAMETRAGE.md`.
+3. Adaptation au profil : filtre dynamiquement les étapes de la visite selon le rôle de l'utilisateur connecté (ex. collaborateur simple, manager, `RH_ADMIN`) pour ne montrer que les zones auxquelles il a réellement accès.
+4. Intégration UI : ajoute un bouton discret « ? Visite guidée » en haut du module Paramétrage pour lancer la visite à tout moment.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md` (sans `git push`).
+````
+
+**Résumé :** `src/modules/parametrage/` : `composants/VisiteGuidee.tsx`, `donnees/fichesUtilisation.ts` (23 fiches, visite de 20 étapes filtrée par rôle), repères `data-tour` et bouton dans `AccueilParametrage.tsx`.
+Miroir `docs/FICHES_UTILISATION_PARAMETRAGE.md`, fiches du SIRH complétées. Fiche « gestion de crise cyber » absente : signalée, non ajoutée.
+
+## 149. 2026-12-19 — Fiche réflexe « Gestion de crise cyber »
+
+````text
+Oui, ajoute la fiche réflexe « Gestion de crise cyber » dans Paramétrage > Cybersécurité (sous la Synthèse ou dans un bloc dédié bien lisible, cohérent avec le design actuel) :
+- Les 4 étapes ANSSI (préparation / détection, confinement, éradication & reprise, retour d'expérience)
+- Les contacts officiels : CNIL, CERT-FR et Cybermalveillance.gouv.fr
+- Les délais réglementaires : 24h / 72h (notification NIS2 / RGPD)
+- La règle de sauvegarde 3-2-1
+
+Mets aussi à jour `src/modules/parametrage/donnees/fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_PARAMETRAGE.md` pour que la visite guidée et le futur chatbot incluent cette fiche.
+
+Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`. Toujours sans commit ni `git push` avant ma validation.
+````
+
+**Résumé :** sous-onglet « Gestion de crise » de Paramétrage > Cybersécurité (`composants/CriseCyber.tsx`), contenu unique `CRISE_CYBER` dans `donnees/fichesUtilisation.ts`, visite portée à 22 étapes.
+Miroir du Paramétrage, fiches du SIRH et `README.md` mis à jour.
+
+## 150. 2026-12-19 — Validation et commit de la visite guidée et de la fiche de crise
+
+````text
+J'ai tout vérifié en vidéo (fiche Gestion de crise, visite ciblée Cybersécurité 6 étapes, visite complète Paramétrage 22 étapes) : tout est OK pour moi.
+Tu peux commiter l'ensemble sur `feat/parametrage-visite-chatbot` avec un message clair (sans `git push`).
+````
+
+**Résumé :** commit de la visite guidée, de la base de connaissances et de la fiche « Gestion de crise » sur `feat/parametrage-visite-chatbot`, sans push.
+Aucun autre fichier de code modifié.
+
+## 151. 2026-12-19 — Push et PR de la visite guidée du Paramétrage
+
+````text
+Oui, tu peux pousser la branche `feat/parametrage-visite-chatbot` et ouvrir la PR vers `main`.
+````
+
+**Résumé :** push de `feat/parametrage-visite-chatbot` et ouverture de la PR vers `main`, sans fusion.
+Aucun fichier de code modifié.
+
+## 152. 2026-12-19 — Registre des visites guidées
+
+````text
+Crée une branche depuis `main` (ex. `feat/registre-visites-guidees`) pour automatiser l'affichage des visites guidées sur la page d'accueil :
+
+1. Crée un registre central (ex. `src/core/visiteGuidee/registre.ts`) listant les modules ayant une visite guidée (`id`, `label`, `href`, `roles`), avec GTA, Entretiens et Paramétrage (`RH_ADMIN` uniquement).
+2. Branche l'étape 8 / 8 de la visite guidée de la page d'accueil sur ce registre pour qu'elle affiche dynamiquement les boutons « Découvrir [module] → » et adapte son texte selon le rôle de l'utilisateur connecté.
+3. Profites-en pour appliquer le correctif de fermeture immédiate (sans attendre l'événement `close` tardif) sur la visite de l'accueil.
+4. Ajoute une règle courte dans `CLAUDE.md` indiquant de mettre à jour ce registre (et le `fichesUtilisation.ts` concerné) à chaque ajout ou modification d'un module avec visite guidée.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`, sans `git push`.
+````
+
+**Résumé :** registre `src/core/visiteGuidee/registre.ts` ; la dernière étape de la visite de l'accueil en tire ses boutons et son texte selon le rôle, et la visite se ferme immédiatement.
+Règle ajoutée dans `CLAUDE.md`, fiches du SIRH et leur miroir mis à jour.
+
+## 153. 2026-12-19 — Commit du registre des visites guidées
+
+````text
+Oui, commite ces changements sur feat/registre-visites-guidees (sans push pour l'instant).
+````
+
+**Résumé :** commit du registre des visites guidées sur `feat/registre-visites-guidees`, sans push.
+Aucun autre fichier de code modifié.
+
+## 154. 2026-12-19 — Vérification de gh et PR du Paramétrage
+
+````text
+Vérifie si `gh` est disponible et connecté. Si oui :
+1. Pousse la branche `feat/parametrage-visite-chatbot` (si ce n'est pas déjà fait).
+2. Crée la PR vers `main` avec un résumé clair des changements.
+3. Attends ma validation avant de fusionner (ne merge pas encore).
+````
+
+**Résumé :** `gh` n'est pas installé ; branche déjà poussée, PR non créée à cette étape.
+Aucun fichier de code modifié.
+
+## 155. 2026-12-19 — Création de la PR du Paramétrage
+
+````text
+Oui, crée la PR de feat/parametrage-visite-chatbot vers main avec le connecteur GitHub, sans la fusionner.
+````
+
+**Résumé :** formulaire de PR prérempli avec le connecteur GitHub, à valider par l'utilisateur.
+Aucun fichier de code modifié.
+
+## 156. 2026-12-19 — Fusion de main dans la branche du registre et push
+
+````text
+La PR de `feat/parametrage-visite-chatbot` est fusionnée dans `main`.
+Peux-tu :
+1. Récupérer `main` (`git fetch origin` et mise à jour de `main` en local).
+2. Fusionner `main` dans `feat/registre-visites-guidees`.
+3. Résoudre le conflit dans `HISTORIQUE_PROMPTS.md` en gardant les entrées des deux branches.
+4. Vérifier `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+5. Pousser `feat/registre-visites-guidees` sur GitHub pour que je puisse ouvrir la PR.
+````
+
+**Résumé :** fusion de `main` dans `feat/registre-visites-guidees`, conflit de l'historique résolu en gardant les entrées des deux branches, puis push.
+Aucun autre fichier modifié à la main.
+
+## 157. 2026-12-19 — Page « Bientôt disponible » du module Formation
+
+````text
+Contexte projet :
+Tu travailles sur **Leonida-SIRH** (Next.js, TypeScript, charte « Aurore Numérique »).
+Je ne veux PAS développer la logique métier ni de base de données pour le module Formation pour le moment : je veux juste créer un **espace « Bientôt disponible »** propre et cohérent avec le reste du SIRH, qui annonce les 3 lots prévus.
+
+À faire (dans `src/modules/formation/` uniquement) :
+1. Créer la page du module **Formation** avec un bandeau / badge **« Module en cours de développement — Bientôt disponible »** (pas de boutons cassés, pas d'appel Supabase, pas de migration SQL).
+2. Afficher 3 cartes élégantes reprenant le design system « Aurore Numérique » pour présenter les 3 lots à venir :
+   - **Lot 1 — Catalogue Formation & E-learning interne** : thèmes variés, formations certifiantes / non certifiantes, internes / externes, et création de modules e-learning par des salariés « expert » (sous validation manager et RH).
+   - **Lot 2 — Besoins & Suivi** : remontée des besoins par le manager, suivi daté (`Planifié`, `En cours`, `Terminé`) et pilotage du budget par équipe et global.
+   - **Lot 3 — Référentiel de compétences & Cartographie** : compétences regroupées par Famille (IT, RH, Gestion de projet, Communication…), filtres par niveau de maîtrise, cartographie visuelle des forces et des écarts.
+3. Ajouter l'entrée **Formation** dans le menu de navigation latéral avec un discret badge **« Bientôt »** (accessible en lecture à tous les rôles pour montrer la feuille de route).
+4. Vérifier que le build passe (`npm run build`).
+
+Git & Push :
+1. Crée et bascule sur la branche `feat/formation-placeholder` (ou la branche courante si tu préfères).
+2. Ajoute les fichiers modifiés (`git add -A`), commit : `feat(formation): ajout page placeholder "Bientot disponible" (lots 1 a 3)`.
+3. Pousse la branche (`git push -u origin feat/formation-placeholder`).
+````
+
+**Résumé :** module `src/modules/formation/` (page d'annonce des 3 lots, sans données), route `/formation` et entrée de menu avec le badge « Bientôt ».
+Fiches du SIRH, leur miroir et `CLAUDE.md` mis à jour ; commit et push de `feat/formation-placeholder`.
+
+## 158. 2026-12-20 — Synchronisation de l'environnement local
+
+````text
+Avant de coder, synchronise l'environnement local :
+0. Vérifie `git status`, assure-toi d'être sur `main` avec un dossier propre, exécute `git pull origin main` (et `npm install` uniquement si `package.json` / `package-lock.json` a changé).
+````
+
+**Résumé :** `main` déjà à jour avec `origin/main`, dossier propre, `npm install` inutile.
+Aucun fichier modifié.
+
+## 159. 2026-12-20 — Ajustements IDCC 1513 du module GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `creerAlerte()` de `@/core/alertes`, requêtes SQL paramétrées `$1, $2`), applique les ajustements **IDCC 1513 (agroalimentaire)** sur le module **GTA**.
+
+### Périmètre strict
+- **Fichiers/dossiers AUTORISÉS uniquement :** `src/modules/gta/`, `docs/FICHES_UTILISATION_GTA.md`, `README.md`, `HISTORIQUE_PROMPTS.md` (et une nouvelle migration SQL `supabase/migrations/0048_...` uniquement si une colonne/contrainte manquante l'exige).
+- **INTERDICTION ABSOLUE :** ne modifie aucun fichier dans `src/core/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/` ou `src/modules/entretiens/`.
+- **Règle d'or :** ne fais **aucun** `git commit`, **aucun** `git push`, et ne lance **pas** de navigateur automatique.
+
+### Besoins fonctionnels GTA (IDCC 1513)
+1. **Contexte & périmètre / rattachement (lecture seule des données déjà chargées) :**
+   - Affiche un tag/rappel discret de périmètre (site de production vs transport externalisé / rattachement) dans l'en-tête de l'Espace Utilisateur et de l'Espace Expert, avec la vigilance documentaire : l'IDCC 1513 vise officiellement les eaux embouteillées, boissons sans alcool et bière (brochure 3247), pas une convention générique de tout l'agroalimentaire.
+2. **Cycles, pauses & compteurs exportables vers la simulation Paie :**
+   - Dans l'Espace Utilisateur et l'Espace Expert (`Variables.tsx` / exports CSV & PDF), conserve les compteurs existants (CP, RTT/JDR, Récupération, CET) et isole un encart/bandeau **« Hypothèses de simulation IDCC 1513 »** (heures de nuit, dimanche/férié occasionnel, option repos compensateur) sans figer de taux conventionnels en dur dans le calcul métier.
+   - Rappelle les pauses/coupures en horaire ininterrompu dans `InfosUtiles.tsx` sans casser les règles de calcul des jours ouvrés.
+3. **Conformité absences / maladie :**
+   - Ajoute un bandeau discret **« Loi > CCN »** sur les règles d'acquisition de congés pendant arrêt maladie (rappel de l'articulation légale au-delà d'anciennes clauses conventionnelles) dans `InfosUtiles.tsx` et dans le contexte absences de l'Espace Utilisateur / Expert.
+
+### Documentation & vérifications
+- Mets à jour `src/modules/gta/donnees/fichesUtilisation.ts` et régénère `docs/FICHES_UTILISATION_GTA.md` (conformément à `CLAUDE.md`).
+- Mets à jour `README.md` et ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md`.
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends-moi un résumé concis sans commiter ni pousser.
+````
+
+**Résumé :** GTA : rappel de périmètre, encart « Hypothèses de simulation IDCC 1513 » (écrans, relevé PDF, exports CSV et PDF), bandeau « Loi > CCN », pauses et repères IDCC 1513 dans Infos utiles.
+Fiches d'utilisation, leur miroir et `README.md` mis à jour ; aucune migration, aucun compteur ni calcul de jours ouvrés modifié.
+
+## 160. 2026-12-20 — Vérification locale du module GTA
+
+````text
+Ouvre l'environnement local (ou donne-moi la commande exacte pour lancer `npm run dev` sur `http://localhost:3000`) afin que je vérifie le module GTA :
+1. En-têtes Espace Utilisateur et Espace Expert (`IDCC 1513 · à confirmer`, rattachement, vigilance brochure 3247) en modes clair et sombre.
+2. Bandeau `Loi > CCN` et rubriques pauses / horaire ininterrompu / maladie dans `Infos utiles`.
+3. Encart « Hypothèses de simulation IDCC 1513 » et téléchargement d'un export CSV + d'un export PDF (relevé salarié et variables).
+
+Ne fais ni `git commit` ni `git push` tant que je n'ai pas validé le rendu.
+````
+
+**Résumé :** serveur de développement lancé sur `http://localhost:3000` pour la vérification du rendu.
+Aucun fichier modifié.
+
+## 161. 2026-12-20 — Allègement de l'UX du module GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (#0C1127, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt, revois l'UX du module GTA pour prioriser la lisibilité et l'accès immédiat au Planning.
+
+### Périmètre strict
+- Fichiers/dossiers AUTORISÉS uniquement : `src/modules/gta/`, `docs/FICHES_UTILISATION_GTA.md`, `README.md`, `HISTORIQUE_PROMPTS.md`.
+- INTERDICTION ABSOLUE : ne modifie aucun fichier dans `src/core/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/`, `src/modules/parametrage/` ou `src/modules/entretiens/`.
+- Règle d'or : ne fais aucun `git commit`, aucun `git push`, ne crée pas de migration SQL et ne lance pas de navigateur automatique.
+
+### Objectifs UX & allègement IDCC 1513
+1. Espace Utilisateur (`/gta`) — strict minimum (voire rien) :
+   - Retire de l'en-tête et du flux principal de l'Espace Utilisateur la phrase de vigilance brochure 3247 / NAF 1089Z, les pills de rattachement/périmètre superflues et le bandeau « Loi > CCN » au-dessus de « Mes demandes ».
+   - Garde uniquement, si nécessaire, un micro-badge ultra-discret (ou supprime-le complètement si cela n'apporte rien au quotidien) afin que « Mes compteurs », le bouton « Télécharger mon relevé GTA (PDF) » et le « Planning » soient immédiatement lisibles au-dessus de la ligne de flottaison.
+   - Retire l'encart déplié « Hypothèses de simulation IDCC 1513 » du flux principal de l'Espace Utilisateur (déplace-le dans un accordéon fermé par défaut ou conserve-le uniquement dans l'export PDF / Variables).
+
+2. Espace Expert (`/gta?onglet=expert`) — sobre et actionnable :
+   - Allège l'en-tête (pas de pavé explicatif long ; garde au plus un rappel compact du périmètre si utile) et conserve un bandeau « Loi > CCN » court sur une ligne uniquement au-dessus de la file de validation si cela ne surcharge pas l'écran.
+   - Garde l'encart « Hypothèses de simulation IDCC 1513 » dans la vue `Variables` et dans les exports CSV/PDF (+4 colonnes en fin de ligne CSV inchangées, relevé PDF salarié inchangé).
+
+3. `Infos utiles` (`/gta?onglet=infos`) — source de référence complète :
+   - Centralise ici les repères IDCC 1513 (brochure 3247, vigilance NAF 1089Z, distinction production / transport externalisé), les pauses / horaire ininterrompu, l'acquisition de congés en arrêt maladie et le bandeau « Loi > CCN ».
+
+### Documentation & vérifications
+- Mets à jour `src/modules/gta/donnees/fichesUtilisation.ts` et régénère `docs/FICHES_UTILISATION_GTA.md` (conformément à `CLAUDE.md`).
+- Mets à jour `README.md` et ajoute une entrée dans `HISTORIQUE_PROMPTS.md`.
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends-moi un résumé concis sans commiter ni pousser.
+````
+
+**Résumé :** GTA : repères IDCC 1513 retirés de l'Espace Utilisateur et de l'en-tête de l'Espace Expert, bandeau « Loi > CCN » sur une ligne au-dessus de la file de validation, repères centralisés dans Infos utiles (dont NAF 1089Z).
+Encart des hypothèses limité à « Variables », exports et relevé PDF inchangés ; fiches, miroir et `README.md` mis à jour.
+
+## 162. 2026-12-20 — Visite guidée et écran de chargement de la GTA
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et le périmètre GTA uniquement (`src/modules/gta/`), corrige les problèmes constatés en recette vidéo (sans faire de `git commit`, de `git push` ni de migration SQL) :
+
+### 1. Visite guidée GTA (positionnement & scroll)
+- Vérifie le composant de visite guidée et les ancres/sélecteurs `data-tour` utilisés sur `EspaceUtilisateur.tsx` et `EspaceExpert.tsx`.
+- Corrige l'étape « Votre planning cliquable » (notamment visible sur le profil Collaborateur, étape 5/7) : l'infobulle et le surlignage se placent au mauvais endroit quand la page change de section.
+- Assure-toi que chaque changement d'étape :
+  1. Fait défiler la cible (`scrollIntoView({ behavior: 'smooth', block: 'center' })` ou recalcul immédiat après scroll) avant de positionner le spotlight et l'infobulle.
+  2. Recalcule la position au `scroll` / `resize` et si la hauteur du bloc change, afin que la bulle reste toujours collée à la bonne zone sur petit et grand écran.
+  3. Garde le parcours cohérent pour les deux profils (Collaborateur : 7 étapes ; Manager / RH : 11 étapes avec l'étape hypothèses IDCC 1513 dans Variables).
+
+### 2. Écran de chargement GTA
+- Améliore le fallback/skeleton de `/gta` (transition entre onglets ou ouverture en mode Proxy) pour éviter le flash de grands blocs vides.
+
+### Vérifications
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Rends-moi un résumé concis des correctifs appliqués sans commiter ni pousser.
+````
+
+**Résumé :** `VisiteGuidee.tsx` : défilement et position recalculés à chaque étape et à chaque changement de taille, surbrillance limitée à la zone visible pour un bloc plus haut que l'écran.
+Nouveau squelette GTA (`composants/Chargement.tsx`), utilisé entre les onglets et par `src/app/(app)/gta/loading.tsx` (réexport).
+
+## 163. 2026-12-20 — Commit local du lot GTA
+
+````text
+Commit local GTA sans push
+````
+
+**Résumé :** commit local du lot GTA sur la branche `feat/gta-idcc1513-visite-guidee`, sans push.
+Aucun fichier modifié.
+
+## 164. 2026-12-20 — Finitions du module Entretiens & Performance
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida et les conventions du dépôt, fais un lot de finition léger sur le module Entretiens & Performance (sans toucher à src/core/, src/modules/gta/, src/modules/administration-personnel/, src/modules/recrutement/, src/modules/communication/, src/modules/vue-globale/ ou src/modules/parametrage/).
+
+### Périmètre autorisé
+- `src/modules/entretiens/`, documentation associée si pertinent, `README.md`, `HISTORIQUE_PROMPTS.md` (aucune migration SQL sauf manque bloquant).
+- Règle d'or : aucun `git commit`, aucun `git push`, aucun navigateur automatique.
+
+### Ajustements ciblés (retour recette Admin RH)
+1. Campagnes : allège la lecture de « Entretiens restant à signer » (regroupement/filtrage ou densité plus sobre des lignes « Relancer » / brouillons) sans perdre les actions.
+2. 9-Box & Talents : garde le bloc « À positionner » lisible et vérifie la cohérence des états clair/sombre (pas de régression sur la visite guidée multi-onglets).
+3. Mes entretiens / Mon équipe : vérifie que l'état vide reste clair pour un compte Admin RH (rappel du périmètre de campagne).
+4. Contexte CCN : pas de bandeau intrusif ; garde toute note éventuelle discrète ou documentée.
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis rends un résumé concis.
+````
+
+**Résumé :** Campagnes : entretiens restants repliés par évaluateur, avec filtres (`RestantsASigner.tsx`) ; 9-box : « À positionner » en deux blocs expliqués ; états vides précisés pour les RH / Admin.
+Fiches d'utilisation, miroir et `README.md` mis à jour (note sur la convention collective dans le README seulement).
+
+## 165. 2026-12-20 — Branche dédiée et visite guidée des Entretiens
+
+````text
+1. Garde `feat/gta-idcc1513-visite-guidee` (commit 5c51b22) intacte, puis déplace/isole les modifications Entretiens & Performance en cours sur une nouvelle branche dédiée `feat/entretiens-finition` créée depuis `main` (sans `git push`).
+2. Applique à la visite guidée d'Entretiens & Performance le correctif de placement de la GTA (défilement immédiat avant positionnement, cadre arrêté au-dessus de la bulle pour les blocs hauts comme la 9-Box, recalcul au scroll/resize/changement de hauteur).
+3. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`, puis fais un commit local propre sur `feat/entretiens-finition`.
+````
+
+**Résumé :** lot Entretiens isolé sur `feat/entretiens-finition` (les entrées 158 à 162 sont sur la branche GTA).
+`src/modules/entretiens/composants/VisiteGuidee.tsx` : placement repris de la GTA.
+
+## 166. 2026-12-20 — Push des branches GTA et Entretiens
+
+````text
+Pousse les deux branches locales déjà commitées sur le dépôt distant, sans modifier le code et sans toucher à `main` :
+1. `git push -u origin feat/gta-idcc1513-visite-guidee` (commit `5c51b22`)
+2. `git push -u origin feat/entretiens-finition` (commit `49c14d3`)
+
+Vérifie ensuite `git status` et confirme-moi les deux branches poussées ainsi que les liens de création de PR si GitHub les affiche.
+````
+
+**Résumé :** demande de push des branches `feat/gta-idcc1513-visite-guidee` (5c51b22) et `feat/entretiens-finition` (49c14d3).
+Aucun fichier modifié. Entrée ajoutée après coup, comme les trois suivantes.
+
+## 167. 2026-12-20 — Demande de PR et de fusion avec gh
+
+````text
+Si `gh` (GitHub CLI) est disponible et authentifié, crée puis fusionne les deux PRs dans l'ordre :
+1. `feat/gta-idcc1513-visite-guidee` (commit `5c51b22`) -> `main`
+2. `feat/entretiens-finition` (commit `49c14d3`) -> `main`
+Lors du conflit prévu dans `HISTORIQUE_PROMPTS.md`, garde les deux blocs consécutifs (entrées 158 à 162, puis 163 à 165).
+
+Si `gh` n'est pas disponible, ne force rien : dis-moi simplement de les fusionner sur GitHub, puis resynchronise `main` en local (`git checkout main && git pull origin main`).
+````
+
+**Résumé :** fusion faite finalement en local avec git (entrée suivante).
+Aucun fichier modifié.
+
+## 168. 2026-12-20 — Fusion locale des deux branches dans main et push
+
+````text
+Fais les deux fusions directement en local avec git (sans utiliser gh) et pousse `main` :
+
+1. Passe sur `main` et récupère l'état distant :
+   `git checkout main && git pull origin main`
+2. Fusionne d'abord la branche GTA dans `main` :
+   `git merge --no-ff feat/gta-idcc1513-visite-guidee`
+3. Fusionne ensuite la branche Entretiens dans `main` :
+   `git merge --no-ff feat/entretiens-finition`
+4. Résous le conflit attendu dans `HISTORIQUE_PROMPTS.md` en gardant les deux blocs consécutifs dans l'ordre : entrées 158 à 162, puis entrées 163 à 165 (sans aucune ligne <<<<<<<, ======= ni >>>>>>>).
+5. Termine le commit de merge.
+6. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build` pour vérifier que tout passe après fusion.
+7. Si tout est vert, pousse `main` sur GitHub (`git push origin main`).
+
+Confirme-moi le résultat de chaque étape et l'état de `git status`.
+````
+
+**Résumé :** `main` réunit les lots GTA (2aec2d8) et Entretiens (9316684) ; `origin/main` est au même commit.
+`HISTORIQUE_PROMPTS.md` : entrées 158 à 162, puis 163 à 165.
+
+## 169. 2026-12-20 — Suppression des branches fusionnées
+
+````text
+git branch -d feat/gta-idcc1513-visite-guidee feat/entretiens-finition
+git push origin --delete feat/gta-idcc1513-visite-guidee feat/entretiens-finition
+````
+
+**Résumé :** nettoyage des deux branches fusionnées, en local et sur GitHub.
+Aucun fichier modifié.
+
+## 170. 2026-12-20 — Palette de commandes globale (Ctrl + K)
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (#0C1127, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt, implémente une palette de commandes globale (`Ctrl + K` / `⌘ + K`) sur une nouvelle branche dédiée `feat/palette-commandes` créée depuis `main` (9316684).
+
+### Périmètre & garde-fous
+- Crée d'abord la branche : `git checkout -b feat/palette-commandes`.
+- Ajoute un composant client isolé (ex. dans `src/core/ui/` ou `src/components/`, selon la structure existante du dépôt) et monte-le proprement dans le layout applicatif `(app)`.
+- INTERDICTION ABSOLUE : ne modifie pas la logique métier de `src/modules/gta/`, `src/modules/entretiens/`, `src/modules/administration-personnel/`, `src/modules/recrutement/`, `src/modules/communication/`, `src/modules/vue-globale/` ou `src/modules/parametrage/`.
+- Aucune migration SQL, aucun `git commit`, aucun `git push`, aucun navigateur automatique.
+
+### Fonctionnalités attendues
+1. **Ouverture / fermeture & UX** :
+   - Raccourci clavier global `Ctrl + K` (Windows/Linux) et `⌘ + K` (Mac), plus fermeture par `Échap` ou clic extérieur.
+   - Navigation au clavier complète (`↑`, `↓`, `Entrée`), surbrillance claire de l'élément actif, compatibilité mode clair/sombre et responsive.
+   - Bouton discret d'accès (ex. petite pilule « Rechercher… Ctrl+K ») dans la barre du haut si elle existe et ne casse pas l'alignement.
+
+2. **Commandes groupées (sans appels BDD lourds)** :
+   - **Navigation** : liens directs vers les modules et vues clés (Vue globale, GTA — Espace Utilisateur / Expert / Infos utiles / Variables, Entretiens & Performance — Mes entretiens / Mon équipe / Campagnes / 9-Box, Paramétrage — Entreprise, etc.) filtrés selon le rôle de l'utilisateur courant si l'info est déjà disponible dans le layout.
+   - **Actions rapides** : basculer le thème clair/sombre, lancer la visite guidée si présente, ou accéder aux pages existantes (`Nouvelle demande` GTA via l'URL/onglet déjà prévu).
+   - **Recherche floue côté client** : filtre instantané sur les libellés et mots-clés (ex. taper « 9box », « export », « idcc », « congés »).
+
+3. **Respect de l'existant** :
+   - Ne duplique pas de système de raccourcis existant (vérifie d'abord si un listener global `keydown` existe déjà).
+   - Mets à jour `HISTORIQUE_PROMPTS.md` (en ajoutant aussi les entrées de push/fusion précédentes si nécessaire, sans supprimer l'existant).
+
+### Vérifications
+- Exécute `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Rends-moi un résumé concis des fichiers créés/modifiés et confirme que rien n'est commité ni poussé.
+````
+
+**Résumé :** nouvelle palette (`src/core/navigation/PaletteCommandes.tsx`, `commandes.ts`), ouverte par `Ctrl + K` / `⌘ + K` ou la pilule de la barre du haut : pages par rôle, actions rapides, recherche floue.
+`theme.ts` et `BoutonTheme.tsx` partagent la bascule du thème ; fiche « Barre supérieure », son miroir, la visite de l'accueil et `README.md` mis à jour. Aucun module modifié.
+
+## 171. 2026-12-20 — Affinage de la palette de commandes
+
+````text
+En restant strictement sur `feat/palette-commandes` et sans toucher à `src/modules/`, affine l'UX de `PaletteCommandes.tsx` et `commandes.ts` suite au test vidéo :
+
+1. Recherche & classement :
+   - Enrichis les synonymes/mots-clés (ex. `abs` / `absence` / `congé` -> GTA & Nouvelle demande, `paie` / `export` / `variables` -> Variables & soldes).
+   - Priorise les correspondances exactes/préfixes avant les correspondances partielles et déduplique ou regroupe les sous-entrées trop proches.
+
+2. Densité à l'ouverture :
+   - Limite la vue sans filtre aux actions rapides clés et aux pages principales (avec un plafond visible raisonnable pour éviter un long scroll initial).
+
+3. Clavier & transitions :
+   - Garde `↑` / `↓` / `Entrée` / `Échap` réactifs, conserve le verrou si une modale est déjà ouverte, et vérifie la fermeture au clic extérieur.
+   - Ajoute un court rappel de test à vérifier en local (dont le repli mobile et le clic extérieur).
+
+Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`, sans commit ni push.
+````
+
+**Résumé :** `commandes.ts` : synonymes, pluriels, classement en 7 rangs, entrées voisines regroupées, pages principales par rôle ; `PaletteCommandes.tsx` : ouverture allégée, fondu, liste adaptée au mobile.
+Fiche « Barre supérieure », son miroir et `README.md` (liste de vérification locale) mis à jour.
+
+## 172. 2026-12-20 — Finitions de la palette de commandes
+
+````text
+En restant strictement sur `feat/palette-commandes` et sans toucher à `src/modules/`, peaufine `PaletteCommandes.tsx` et `commandes.ts` (sans commit ni push) :
+
+1. Pertinence sur les préfixes très courts (1 lettre) :
+   - Lorsqu'un seul caractère est saisi (ex. `p`), priorise strictement les titres de modules et pages principales commençant par cette lettre (ex. `Paramétrage`, `Planning`) avant les entrées secondaires ou mots-clés internes (comme `Date limite`, `Boîte de réception`, `Mes tickets`).
+
+2. Transitions de navigation :
+   - Ferme la palette immédiatement au déclenchement d'une navigation (sans bloquer l'affichage) et évite tout saccade ou flash pendant le changement de vue.
+
+3. Responsive & mobile (375 px) :
+   - Vérifie que la pilule de recherche se réduit bien en simple icône loupe dans la barre du haut sans chevaucher les pastilles d'alertes.
+   - Vérifie que la modale s'adapte proprement à un écran de 375 px (marges latérales, hauteur max compatible avec le clavier virtuel, zone de clic confortable sur les résultats, fermeture propre en touchant le voile extérieur, et défilement tactile fluide sans changer la sélection).
+
+4. Vérifications :
+   - Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+   - Rends-moi un résumé concis des ajustements effectués.
+````
+
+**Résumé :** `commandes.ts` : classement propre à une seule lettre, entrées au nom des modules ; `PaletteCommandes.tsx` : préchargement de la page choisie, Entrée maintenue neutralisée, hauteur calée sur le clavier virtuel, lignes de 48 px sur mobile.
+Fiche « Barre supérieure », son miroir et `README.md` mis à jour.
+
+## 173. 2026-12-20 — Commit, fusion et push de la palette de commandes
+
+````text
+Finalise et pousse le lot palette de commandes (`feat/palette-commandes`) en local avec git (sans utiliser `gh`) :
+
+1. Vérifie `git status` sur `feat/palette-commandes` et fais un commit local propre avec les modifications en cours (dont `HISTORIQUE_PROMPTS.md` / `README.md` si non encore inclus).
+2. Passe sur `main`, récupère l'état distant (`git pull --rebase origin main`), puis fusionne `feat/palette-commandes` dans `main` (`git merge --no-ff feat/palette-commandes`).
+3. Relance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+4. Si tout est vert, pousse `main` (`git push origin main`), puis supprime `feat/palette-commandes` en local et sur `origin` une fois la fusion confirmée.
+
+Rends-moi un résumé concis avec le SHA final et l'état de `git status`.
+````
+
+**Résumé :** commit du lot sur `feat/palette-commandes`, puis fusion dans `main`, vérifications et push demandés dans la foulée.
+Aucun autre fichier modifié.
+
+## 174. 2026-12-20 — Journal de prompts L3 (Excel) : sessions de Maxime
+
+````text
+@"C:\Users\Maxime\Downloads\Journal_de_Prompts_Leonida_L3-v7_export (1).xlsx"
+A partir de l'historique des prompts, je veux que tu mettes à jour mon journal de prompt ; garde la mise en forme et reprends ma façon de parler ; juste fait attention à la colonne où on doit reprendre le prompt précis.
+````
+
+**Résumé :** `Journal_de_Prompts_Leonida_L3-v9.xlsx` (hors dépôt) : 5 lignes JP-93 à JP-97 ajoutées au nom de Maxime (entrées 157 à 173 de ce journal), prompts copiés mot pour mot, mise en forme conservée.
+Synthèse, titre et filtre étendus à 97 entrées ; aucun fichier du projet modifié hormis ce journal.
+
+## 175. 2026-12-20 — Cybersécurité étape 6 : RGPD et imports
+
+````text
+Contexte : projet SIRH Leonida (L3, Next.js / Supabase / région Vercel dub1, scripts Node dans scripts/).
+Les étapes 1 à 5 du module Paramétrage & Cybersécurité sont déjà en place. On passe maintenant uniquement à l'Étape 6 (RGPD & Imports) et ses garde-fous complémentaires (réf. CNIL / Art. 13-14-15-17-20-22).
+
+1. Dans Paramétrage & Cybersécurité (src/core/securite/ + /parametrage, réservé RH_ADMIN) :
+- Journaliser les événements RGPD (export, purge Art. 17) dans security_audit_logs via logSecurityEvent(...) sans donnée personnelle (pas de nom, e-mail ni CV).
+- Exposer le statut des garde-fous RGPD (rétention/archivage, exceptions Art. 17 §3, note sauvegardes) et la fiche/visite guidée associée.
+- Implémenter l'action d'effacement Art. 17 (suppression en cascade base + pièces jointes) avec contrôle RBAC strict.
+
+2. Hors onglet Cybersécurité (dépôt, scripts & modules métier) :
+- .gitignore : exclure BDD.xlsx et les imports/exports CSV/XLSX locaux.
+- scripts/ : ajouter une purge/suppression explicite après import-collaborateurs.mjs / verifier-import.mjs (sans écrire de lignes sensibles dans les logs).
+- Recrutement / candidats : champs de traçabilité origine/info (Art. 13/14), échéance d'archivage/purge, et validation humaine obligatoire (Art. 22).
+- scripts/tester-securite.mjs : ajouter un test dédié Art. 17 + vérifier la cohérence avec supabase/migrations/*.sql.
+
+3. Garde-fous complémentaires à intégrer / vérifier :
+- Droit d'accès et de portabilité (Art. 15 et 20) : export JSON/PDF limité au concerné ou RH_ADMIN.
+- Isolation directe en base : vérifier les règles RLS Supabase en complément des contrôles Next.js.
+- Protection CSV : neutraliser les cellules commençant par =, +, - ou @ à l'export (journal d'audit et exports RH).
+- Rotation des secrets : documenter la procédure de rotation de SESSION_SECRET et ENCRYPTION_KEY en complément de la fiche crise cyber.
+
+Consigne : liste d'abord les écarts sur cette Étape 6 dans le dépôt actuel (sans toucher à la v7 ni à la v9 du journal), propose un plan court, puis applique les changements par diff ciblé.
+````
+
+**Résumé :** migration `0048_rgpd.sql`, sous-onglet « Cybersécurité > RGPD » (état, export, effacement art. 17), « Mes données personnelles » dans le profil, traçabilité et décision humaine pour les candidats, CSV protégés.
+`BDD.xlsx` retiré du suivi git, scripts `purger-fichiers-import`, `rotation-cle` et `tester-rgpd`, imports sans valeur dans les messages ; fiches, miroirs, `README.md` et `CLAUDE.md` mis à jour.
+
+## 176. 2026-12-20 — Migration 0048 seule et blocage formation_*
+
+````text
+N'applique pas encore db:migrate sur toute la base.
+1. Vérifie d'abord si tu peux n'exécuter que la migration 0048_rgpd.sql (sans rejouer les 47 précédentes), mais attends ma confirmation après que j'aie fait une sauvegarde / prévenu l'équipe.
+2. Pour les tables formation_* absentes du dépôt, documente simplement le point dans le README (blocage connu pour l'effacement Art. 17 d'un salarié).
+3. On laisse BDD.xlsx dans les anciens commits pour ne pas réécrire l'historique Git (données fictives L3).
+4. Ne fais ni commit ni push pour l'instant, mais donne-moi la commande exacte pour lancer uniquement la 0048 quand je serai prêt.
+````
+
+**Résumé :** `scripts/migrate.mjs` accepte un nom de fichier pour n'appliquer que cette migration ; prérequis de la 0048 contrôlés en lecture seule, rien n'est appliqué à la base partagée.
+`README.md` : commande ajoutée et blocage connu des tables `formation_*` pour l'effacement d'un salarié (art. 17).
+
+## 177. 2026-12-20 — Application de la migration 0048
+
+````text
+node scripts/migrate.mjs 0048_rgpd.sql
+````
+
+**Résumé :** migration `0048_rgpd.sql` appliquée seule à la base Supabase partagée, puis contrôlée en lecture seule.
+Aucun autre fichier du projet modifié.
+
+## 178. 2026-12-20 — Commit et push de l'étape 6 (RGPD & Imports)
+
+````text
+La migration `0048_rgpd.sql` est déjà appliquée sur Supabase et mes vérifications visuelles sont OK.
+
+Prépare le commit et pousse la branche pour déployer sur Vercel :
+1. Vérifie avec `git status` que `BDD.xlsx` est bien retiré du suivi Git (sans le supprimer de mon poste) et qu'aucun `.env.local` ni export temporaire `.csv`/`.xlsx` n'est inclus.
+2. Fais un commit propre regroupant toute l'Étape 6 (RGPD & Imports) et ses garde-fous, ainsi que la mise à jour de `README.md`, `scripts/migrate.mjs` et `HISTORIQUE_PROMPTS.md`.
+3. Pousse la branche (`git push`) pour déclencher le déploiement et rétablir la compatibilité avec la base sur le module Recrutement.
+4. Donne-moi le hash du commit et la confirmation du push (et un court message prêt à envoyer à l'équipe pour leur dire de faire un `git pull` avant tout `npm run db:migrate`).
+````
+
+**Résumé :** commit de toute l'étape 6 (RGPD, imports, garde-fous, documentation) et push demandé pour le déploiement Vercel.
+`BDD.xlsx` retiré du suivi git et conservé sur le poste ; aucun fichier `.env`, CSV ou Excel inclus.
+
+## 179. 2026-12-14 — Recrutement : journal de prompts L3 (Excel) mis à jour au nom d'Antoine
 
 **Auteur :** Antoine
 
@@ -2792,7 +4469,7 @@ Avec les prompts que je t'ai envoyé, mets à jour ce fichier excel (je suis Ant
 **Résumé :** livrable L3 hors dépôt : `Journal_de_Prompts_Leonida_L3-v6.xlsx` créé à partir de la v5 (conservée), avec les sessions d'Antoine JP-42 (Lot 2, 09/12) et JP-51 à JP-54 (14/12), prompts recopiés mot pour mot.
 Identifiants suivants décalés d'un cran (ordre chronologique), titre, période et synthèse mis à jour (54 entrées : Maxime 24, Naoufel 17, Antoine 13) ; aucun fichier du code modifié.
 
-## 107. 2026-12-16 — Recrutement : git pull
+## 180. 2026-12-16 — Recrutement : git pull
 
 **Auteur :** Antoine
 
@@ -2803,7 +4480,7 @@ gitpull
 **Résumé :** `git pull` en avance rapide jusqu'à `ea19311` (14 commits : Paramétrage, tickets RH ADP, accueil par rôle, alertes, nettoyage transverse touchant aussi le Recrutement, migrations 0032 à 0036).
 Conflit d'ajout dans ce journal résolu (entrée Recrutement du 14/12 renumérotée 106) ; aucun fichier du code modifié.
 
-## 108. 2026-12-16 — Formation : Lot 1 – Catalogue Formation (développement local)
+## 181. 2026-12-16 — Formation : Lot 1 – Catalogue Formation (développement local)
 
 **Auteur :** Antoine
 
@@ -2852,7 +4529,7 @@ B. Modules e-learning proposés par les salariés « experts » (F1-20 à F1-32)
 **Résumé :** nouveau module `src/modules/formation/` (route `/formation`) et migration `0037_formation_catalogue.sql` : catalogue (cartes ou liste, recherche, filtres mémorisés, tri, fiche, sessions, demande d’inscription vers le Lot 2, souhaits, partage), gestion RH (statuts, versions, sessions, listes, export Excel/CSV, historique) et circuit e-learning des experts (manager puis RH, supports, temps, contrôle, publication « Module interne »), fondations des Lots 2 et 3.
 Socle touché avec l’accord d’Antoine : entrée de menu (`menu.ts`) et origine d’alerte « FORMATION » (`alertes/types.ts`, contrainte `alertes_module_check`) ; parcours testés dans le navigateur avec les comptes de démonstration puis données de test supprimées.
 
-## 109. 2026-12-16 — Formation : commit local du Lot 1 (sans push)
+## 182. 2026-12-16 — Formation : commit local du Lot 1 (sans push)
 
 **Auteur :** Antoine
 
@@ -2867,7 +4544,7 @@ Donne-moi simplement le message du commit effectué et confirme-moi que je peux 
 **Résumé :** commit local du module Formation Lot 1 (module, route, migration 0037, entrée de menu, origine d’alerte FORMATION, CLAUDE.md, journal) ; aucun push.
 Serveur de développement de l’assistant arrêté pour libérer le port 3000 avant la recette locale d’Antoine.
 
-## 110. 2026-12-20 — Formation : Lots 2 (besoins et suivi) et 3 (référentiel de compétences) en local
+## 183. 2026-12-20 — Formation : Lots 2 (besoins et suivi) et 3 (référentiel de compétences) en local
 
 **Auteur :** Antoine
 
@@ -2909,7 +4586,7 @@ Le dépôt Git en local vient d'être mis à jour avec les expressions de besoin
 **Résumé :** module Formation étendu (migration 0049, `donnees/` suivi, besoins, budget, compétences, automatismes, exports ; onglets Besoins, Suivi, Budget, Compétences avec tableaux, carte de chaleur, radar, exports image, README) : double validation manager puis RH, planification avec liste d’attente, budget par équipe à jauge, notes 1-10 avec tiroir, historique et validation RH.
 Recette navigateur avec les comptes de démonstration puis données de test supprimées ; typecheck, lint et build OK ; commit local uniquement, aucun push ni mise en production.
 
-## 111. 2026-12-20 — Formation : recette fonctionnelle des Lots 1, 2 et 3 (162 tests)
+## 184. 2026-12-20 — Formation : recette fonctionnelle des Lots 1, 2 et 3 (162 tests)
 
 **Auteur :** Antoine
 
@@ -2951,7 +4628,7 @@ Commence par vérifier que le serveur local et la base répondent, puis déroule
 **Résumé :** recette exécutée sur localhost:3000 (commit ee63027) avec les comptes de démonstration : Lot 1 49 OK / 12 KO, Lot 2 29 OK / 21 KO, Lot 3 25 OK / 26 KO ; classeurs complétés en copies « _resultats.xlsx » dans EB.RCT/FORMATION, formules de Synthèse conservées.
 Aucun code applicatif modifié ; données de test supprimées (base identique à la sauvegarde d’avant recette, séquences recalées) ; aucun push.
 
-## 112. 2026-12-20 — Formation : corrections bloquantes de recette (droits d’accès et traçabilité)
+## 185. 2026-12-20 — Formation : corrections bloquantes de recette (droits d’accès et traçabilité)
 
 **Auteur :** Antoine
 
@@ -2968,7 +4645,7 @@ Procède par lot de corrections cohérentes :
 **Résumé :** droits (onglet Gestion sans le rôle BUDGET, Besoins réservé aux managers et à l’équipe formation, « Mes formations » avec mes besoins) ; historique lisible (libellés de listes, statuts, services) ; consultations tracées (migration 0050, `tracerConsultation`, journal dans Gestion).
 CF-58, BS-01, BS-47, CF-22, CF-59, CF-60, BS-48, RC-49 re-testés OK en local ; typecheck, lint, build OK ; données de test supprimées ; commit local, aucun push.
 
-## 113. 2026-12-20 — Formation : cahiers de recette mis à jour et serveur local relancé
+## 186. 2026-12-20 — Formation : cahiers de recette mis à jour et serveur local relancé
 
 **Auteur :** Antoine
 
@@ -2984,7 +4661,7 @@ Rappelle-moi aussi qu'aucun git push n'a été effectué et que tout reste bien 
 **Résumé :** cahiers « _resultats.xlsx » régénérés depuis les originaux (intacts) : 8 KO corrigés en a2728df passés OK (CF-22, CF-58, CF-59, CF-60, BS-01, BS-47, BS-48, RC-49), Synthèse recalculée ; niveaux attendus / écarts non implémentés, donc laissés KO.
 Serveur de développement relancé sur le port 3000 (`npm run dev`, `.env.local`, base sur le port 5432) : réponses 200 vérifiées ; aucun push.
 
-## 114. 2026-12-20 — Formation : régénération propre des cahiers de recette (fichier Lot 3 corrompu)
+## 187. 2026-12-20 — Formation : régénération propre des cahiers de recette (fichier Lot 3 corrompu)
 
 **Auteur :** Antoine
 
@@ -3001,7 +4678,7 @@ Peux-tu régénérer proprement les 3 fichiers `_resultats.xlsx` dans `D:\ETUDES
 **Résumé :** cause : ExcelJS réécrivait tout le classeur (styles, thème, feuilles) ; les 3 « _resultats.xlsx » sont régénérés depuis les originaux en ne modifiant que le contenu des cellules ciblées dans le XML (sheet1 et sheet2), styles, formules et onglets intacts.
 Contrôles : XML valide, structure identique aux originaux, relecture SheetJS / ExcelJS et ouverture dans Excel avec recalcul (53/8, 32/18, 26/25) ; aucun code applicatif modifié, aucun push.
 
-## 115. 2026-12-22 — Formation : correction des KO de recette (Lots 1 à 3) et seconde passe
+## 188. 2026-12-22 — Formation : correction des KO de recette (Lots 1 à 3) et seconde passe
 
 **Auteur :** Antoine
 
@@ -3025,3 +4702,47 @@ Maintenant que j'ai accès aux résultats de recette et que tous les KO des Lots
 
 **Résumé :** `src/modules/formation/` + migrations 0051-0052 : niveaux attendus et écarts, échelle paramétrable, familles (renommage, fusion), auto-évaluation, fiche salarié et courbe, carte (mesures, détail, familles, mobile), radar par équipe / famille / attendu, filtres (besoins, suivi, budget, équipe), chargé de formation, session complète, justificatifs, e-learning automatique, alertes budget 80 % / dérogation 100 % (À VALIDER), notifications manager, erreurs par champ, liste « Modalités détaillées », date cible, exports conformes aux filtres.
 Seconde passe : 158 OK / 4 KO (CF-02 et RC-33 recherche globale dans `src/core`, RC-45 module Recrutement, BS-17 aucun stagiaire présent) ; données de test nettoyées (diff nul), typecheck / lint / build OK, cahiers régénérés ; aucun push.
+
+## 189. 2026-12-22 — Formation : synchronisation du dépôt avant push (arrêt sur conflits)
+
+**Auteur :** Antoine
+
+````text
+Les recettes des Lots 1, 2 et 3 sont validées. Je t'autorise maintenant à synchroniser le dépôt puis à push le module Formation dans son intégralité.
+
+1. Récupération des nouveautés distantes
+
+* Vérifie l'état local (`git status`, branche courante, commits locaux dont `a2728df` et `2c2c017`, fichiers non suivis / éventuels fichiers de recette à exclure ou garder).
+* Fais un `git fetch` puis rapatrie les nouveautés distantes (`git pull --rebase` ou merge propre selon la config de la branche ; si un conflit survient, arrête-toi et montre-moi les fichiers en conflit avant de forcer quoi que ce soit).
+
+2. Vérifications avant push
+
+* Rejoue `typecheck`, `lint` et le build de production après intégration des nouveautés distantes pour confirmer qu'il n'y a aucune régression sur le module Formation (`src/modules/formation/`, route `/formation`, migrations `0037` / `0050` / `0051` / `0052` et éventuels ajustements de socle).
+* Vérifie que la base Supabase partagée (port 5432) est cohérente et qu'aucune donnée de test ou secret (`.env.local`) n'est inclus dans le push.
+
+3. Push du module Formation complet
+
+* Pousse l'ensemble des commits du module Formation (Lots 1, 2 et 3) vers la branche distante.
+* Confirme-moi à la fin : la branche, le SHA final poussé, les fichiers inclus, l'état de `git status` et que le serveur local (`http://localhost:3000/formation`) reste opérationnel.
+````
+
+**Résumé :** `git fetch` : `main` en avance de 4 commits Formation et en retard de 29 ; simulation de fusion (`git merge-tree`) : 5 conflits
+(`AccueilFormation.tsx`, `formation/index.ts`, `menu.ts`, `CLAUDE.md`, `HISTORIQUE_PROMPTS.md`) présentés avec une résolution proposée ; rien modifié ni poussé.
+
+## 190. 2026-12-22 — Formation : fusion de origin/main, vérifications et push
+
+**Auteur :** Antoine
+
+````text
+Oui, tu peux lancer le merge avec les résolutions proposées (garder notre version de `AccueilFormation.tsx` et `index.ts`, fusionner `menu.ts` en gardant « Entretiens & Performance » et Formation sans `bientot: true`, garder les lignes de `CLAUDE.md`, renuméroter `HISTORIQUE_PROMPTS.md` à partir de 179), sans renommer les deux migrations `0037_*`.
+Je t'autorise aussi à mettre à jour les mentions obsolètes « bientôt disponible » pour Formation (`src/core/home/fichesUtilisationSirh.ts`, `docs/FICHES_UTILISATION_SIRH.md` et `Navigation.tsx`) et à vérifier que l'entrée 176 / migration `0048` ne bloque pas les tables `formation_*` ni le périmètre RGPD.
+Ensuite :
+
+1. Lance `typecheck`, `lint` et le build de production.
+2. Vérifie l'état de la base et des fichiers à pousser (pas de `.env.local`, pas de données de test).
+3. Fais le `git push` sur `main`.
+4. Donne-moi le SHA final poussé, l'état de `git status`, la confirmation que `http://localhost:3000/formation` répond bien, et note la piste `Ctrl + K` (`4f1098a`) pour traiter `CF-02` / `RC-33` plus tard.
+````
+
+**Résumé :** fusion de `origin/main` (conflits résolus comme validé, historique Formation renuméroté 179 à 188) ; fiches d'utilisation Formation à jour (code et `docs/`), badge « Bientôt » retiré via `menu.ts` ;
+0048 ne bloque pas `formation_*`, mais 22 clés étrangères `formation_*` sans `on delete` bloquent l'effacement art. 17 (noté dans le README du module, à arbitrer) ; typecheck, lint, build OK, puis push de `main`. Piste CF-02 / RC-33 : palette Ctrl + K (`4f1098a`).

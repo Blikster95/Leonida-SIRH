@@ -1,34 +1,69 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { FileDocumentsSalaries } from "../composants/FileDocumentsSalaries";
-import { exigerAccesContrats } from "../donnees/contrats";
+import { SuiviDemandesDocuments } from "../composants/SuiviDemandesDocuments";
+import { exigerAccesContrats, listerSalariesRecherche } from "../donnees/contrats";
+import { lireSuiviDemandes } from "../donnees/demandes";
+import { FILTRES_DEMANDES, type FiltreDemandes } from "../donnees/reglesDemandes";
 import { lireFileDocuments } from "../donnees/documents";
 import { lireReferentiels } from "../donnees/referentiels";
+import { FILE_DOCUMENTS, lienDemandeRh, lienDocumentRh } from "../donnees/reglesDocuments";
+import { acquitterNotifications } from "@/core/alertes/actions";
+import { lireLiensNonLus } from "@/core/navigation/pastilles";
+import { idPositif } from "@/core/outils";
+import { AcquitterLecture } from "../composants/AcquitterLecture";
 
-export const metadata: Metadata = { title: "Documents salariés" };
-
-type Props = { searchParams: Promise<{ onglet?: string; page?: string; perimetre?: string }> };
+type Params = { onglet?: string; page?: string; perimetre?: string; demandes?: string; pd?: string; document?: string; demande?: string };
+type Props = { searchParams: Promise<Params> };
 
 /**
- * Onglet « Documents salariés » (service RH et RH_ADMIN) : file de validation des justificatifs des salariés dont
- * l'utilisateur est RH référent ou RRH référent. RH_ADMIN peut élargir à « Tous » (`?perimetre=tous`).
+ * « Suivi document » de la brique Communication (service RH et RH_ADMIN) : file de validation des justificatifs des
+ * salariés dont l'utilisateur est RH référent ou RRH référent. RH_ADMIN peut élargir à « Tous » (`?perimetre=tous`).
  */
-export default async function DocumentsSalariesPage({ searchParams }: Props) {
+export async function SuiviDocuments({ searchParams }: Props) {
   const u = await exigerAccesContrats();
   const p = await searchParams;
   const onglet = p.onglet === "termine" ? "TERMINE" : "EN_ATTENTE";
   const tous = u.role === "RH_ADMIN" && p.perimetre === "tous";
   const page = Number.parseInt(p.page ?? "1", 10);
-  const file = await lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous);
+  const filtre: FiltreDemandes = FILTRES_DEMANDES.find((x) => x.cle === p.demandes)?.cle ?? "deposees";
+  const pageDemandes = Number.parseInt(p.pd ?? "1", 10);
+  // Ouverture depuis une notification (`?document=` / `?demande=`) : élément déplié et notification lue. Les anciennes
+  // notifications sans élément précis (lien « /communication/documents » seul) sont lues dès l'ouverture de la page.
+  const idDocument = idPositif(p.document);
+  const idDemande = idPositif(p.demande);
+  const liens = [FILE_DOCUMENTS, ...(idDocument ? [lienDocumentRh(idDocument)] : []), ...(idDemande ? [lienDemandeRh(idDemande)] : [])];
+  const [file, suivi, refs, salaries, nonLus] = await Promise.all([
+    lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous),
+    lireSuiviDemandes(u, filtre, Number.isSafeInteger(pageDemandes) ? pageDemandes : 1, tous),
+    lireReferentiels(),
+    listerSalariesRecherche(),
+    lireLiensNonLus(u.id),
+  ]);
   return (
     <>
-      <h1 className="font-titre text-2xl font-semibold">Documents salariés</h1>
-      <p className="mt-1 mb-6 text-sm text-texte-2">
-        Justificatifs déposés par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur.
+      {nonLus.some((l) => liens.includes(l)) && <AcquitterLecture action={acquitterNotifications.bind(null, liens)} />}
+      <SuiviDemandesDocuments
+        key={String(tous)}
+        nonLus={nonLus}
+        ouvrir={idDemande}
+        suivi={suivi}
+        admin={u.role === "RH_ADMIN"}
+        filtre={filtre}
+        tous={tous}
+        idConnecte={u.id}
+        types={refs.documents}
+        salaries={salaries}
+      />
+      <h2 className="font-titre text-lg font-semibold">Justificatifs déposés spontanément</h2>
+      <p className="mb-4 text-sm text-texte-2">
+        Pièces déposées par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur.
       </p>
       <FileDocumentsSalaries
         key={`${onglet}-${tous}-${file.page}`}
+        nonLus={nonLus}
+        ouvrir={idDocument}
         file={file}
-        types={(await lireReferentiels()).documents}
+        types={refs.documents}
         onglet={onglet}
         tous={tous}
         admin={u.role === "RH_ADMIN"}
@@ -36,4 +71,11 @@ export default async function DocumentsSalariesPage({ searchParams }: Props) {
       />
     </>
   );
+}
+
+/** Ancienne adresse « /administration/documents-salaries » : même file, dans Communication (filtres conservés). */
+export async function VersDocumentsSalaries({ searchParams }: Props) {
+  const p = await searchParams;
+  const q = new URLSearchParams(Object.entries(p).filter((e): e is [string, string] => typeof e[1] === "string"));
+  redirect(q.size ? `${FILE_DOCUMENTS}?${q}` : FILE_DOCUMENTS);
 }

@@ -102,6 +102,12 @@ export function ActionsCooptation({
                   <textarea id={`${id}-msg`} name="messageCoopteur" rows={3} maxLength={2000} required className={TEXTE} />
                 </div>
               )}
+              {cloture && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name="validationHumaine" required className="mt-1 size-4" />
+                  <span>J’ai examiné ce dossier et je prends cette décision : elle ne résulte pas d’un traitement automatisé (RGPD, art. 22).</span>
+                </label>
+              )}
             </section>
 
             <section aria-labelledby={`${id}-eval`} className="space-y-2">

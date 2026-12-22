@@ -1,8 +1,10 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarRange, ClipboardCheck, TableProperties } from "lucide-react";
 import { estMois, moisCourant } from "../../donnees/calendrier";
 import { lireFileAttente, lireServices } from "../../donnees/expert";
+import { lireFermetures } from "../../donnees/parametrage";
 import { synchroniserReposSeul } from "../../donnees/repos";
+import { BandeauLoiCcn } from "../ReperesIdcc";
 import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
 import { SyntheseEquipe } from "./SyntheseEquipe";
@@ -21,7 +23,7 @@ export async function EspaceExpert({ params, idManager }: { params: ParamsExpert
   const vue: Vue = VUES.some((v) => v.cle === params.vue) ? (params.vue as Vue) : "validation";
   // Soldes RTT / JDR du périmètre à jour (périodes ADP, acquisitions, péremption) avant tout affichage.
   await synchroniserReposSeul({ idManager });
-  const [file, services] = await Promise.all([lireFileAttente(idManager), lireServices(idManager)]);
+  const [file, services, fermetures] = await Promise.all([lireFileAttente(idManager), lireServices(idManager), lireFermetures()]);
   const filtres: Filtres = {
     mois: estMois(params.mois) ? params.mois : moisCourant(),
     service: params.service && services.includes(params.service) ? params.service : null,
@@ -61,7 +63,12 @@ export async function EspaceExpert({ params, idManager }: { params: ParamsExpert
         </ul>
       </nav>
 
-      {vue === "validation" && <FileValidation demandes={file} />}
+      {vue === "validation" && (
+        <div data-tour="expert-validation" className="scroll-mt-6 space-y-3">
+          <BandeauLoiCcn court />
+          <FileValidation demandes={file} fermetures={fermetures} />
+        </div>
+      )}
       {vue === "planning" && <Planning filtres={filtres} services={services} idManager={idManager} />}
       {vue === "variables" && <Variables filtres={filtres} services={services} idManager={idManager} />}
     </div>

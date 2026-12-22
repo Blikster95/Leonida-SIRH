@@ -4,9 +4,11 @@ import { utilisateurCourant } from "@/core/auth/session";
 import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { estFreelance } from "../../donnees/eligibilite";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
+import { calculerHypotheses, hypothesesVides, type HypothesesIdcc } from "../../donnees/idcc1513";
 import { lireFermetures } from "../../donnees/parametrage";
 import { formaterNombre, LIBELLES_COMPTEUR, type TypeDemande } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
+import { HypothesesIdcc1513 } from "../ReperesIdcc";
 import { ExportCsv, type LigneRecap } from "./ExportCsv";
 import { ExportPdf } from "./ExportPdf";
 import { Filtres } from "./Filtres";
@@ -64,6 +66,9 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
   // mois affiché et hors freelances (indépendants, hors salariat). Les demandes des exclus sont ignorées.
   const eligibles = equipe.filter((s) => !estFreelance(s) && (s.finContrat === null || s.finContrat >= debut));
 
+  const parSalarie = new Map<number, typeof demandes>();
+  for (const d of demandes) parSalarie.set(d.idCollaborateur, [...(parSalarie.get(d.idCollaborateur) ?? []), d]);
+
   const lignes = new Map<number, LigneRecap>(
     eligibles.map((s) => [
       s.id,
@@ -82,6 +87,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
         totalAbsences: 0,
         hs25: 0,
         hs50: 0,
+        hypotheses: calculerHypotheses(parSalarie.get(s.id) ?? [], filtres.mois, fermetures),
       },
     ]),
   );
@@ -104,7 +110,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
     if (!cle) l.autres += joursOuvresDansMois(d, filtres.mois, fermetures);
     else l[cle] += joursOuvresDansMois(d, filtres.mois, fermetures);
   }
-  // Paramétrage par défaut (Espace Paramétrage) : 25 % de la 36e à la 43e heure, soit les 8 premières heures sup
+  // Paramétrage par défaut (module Paramétrage) : 25 % de la 36e à la 43e heure, soit les 8 premières heures sup
   // de la semaine ; 50 % à partir de la 44e.
   for (const [cleSemaine, heures] of hsParSemaine) {
     const l = lignes.get(Number(cleSemaine.split("|")[0]))!;
@@ -118,6 +124,9 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
     (typeof COLONNES)[number]["cle"],
     number
   >;
+  // Hypothèses IDCC 1513 : cumul affiché à part, jamais ajouté aux totaux ci-dessus.
+  const hypotheses = hypothesesVides();
+  for (const l of recap) for (const cle of Object.keys(hypotheses) as (keyof HypothesesIdcc)[]) hypotheses[cle] += l.hypotheses[cle];
   const avecVariables = recap.filter((l) => COLONNES.some((c) => l[c.cle] > 0)).length;
 
   // Répartition par grande famille : tous les motifs d'absence comptent (y compris ceux sans colonne ci-dessous).
@@ -148,7 +157,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
               {avecVariables > 1 ? "s" : ""} sur {recap.length} avec des variables.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-tour="expert-exports" className="flex flex-wrap items-center gap-2">
             <ExportPdf lignes={recap} familles={familles} mois={filtres.mois} perimetre={perimetre} auteur={auteur} />
             <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
           </div>
@@ -204,6 +213,8 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
             </tfoot>
           </table>
         </CarteVerre>
+
+        <HypothesesIdcc1513 valeurs={hypotheses} periode={libelleMois(filtres.mois)} />
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">

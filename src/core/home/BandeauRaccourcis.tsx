@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Role } from "@/core/auth/session";
@@ -62,13 +62,14 @@ export function BandeauRaccourcis({ idCollaborateur, role }: { idCollaborateur: 
     ecrire(choisis.includes(id) ? choisis.filter((c) => c !== id) : [...choisis, id].slice(0, MAX_RACCOURCIS));
 
   return (
-    <section aria-labelledby="titre-raccourcis" className="rounded-2xl border border-bord bg-surface/70 p-4 backdrop-blur-md sm:p-5">
+    <section data-tour="raccourcis" aria-labelledby="titre-raccourcis" className="scroll-mt-20 rounded-2xl border border-bord bg-surface/70 p-4 backdrop-blur-md sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 id="titre-raccourcis" className="font-titre text-base font-semibold">
           Mes raccourcis rapides
         </h2>
         <button
           type="button"
+          data-tour="raccourcis-personnaliser"
           aria-expanded={edition}
           aria-controls={idPanneau}
           onClick={() => setEdition((e) => !e)}

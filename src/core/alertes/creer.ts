@@ -13,6 +13,11 @@ export type NouvelleAlerte = {
   lien: string;
   /** Corps complet, affiché à l'ouverture dans « Mes échanges ». */
   corps?: string;
+  /**
+   * Action attendue (migration 0039) : tant qu'elle n'est pas lue, l'alerte allume aussi la pastille orange du menu
+   * latéral et du sous-onglet de son `lien`. À réserver aux éléments que le destinataire doit ouvrir ou traiter.
+   */
+  pastille?: boolean;
 };
 
 /** Chemin interne uniquement : « /… », jamais « // », « /\ » ni URL externe. */
@@ -32,9 +37,25 @@ export async function creerAlerte(a: NouvelleAlerte): Promise<number> {
 
   // Créée par un module : expéditeur « Notification auto » (id_expediteur null), sans copie.
   const { rows } = await db().query<{ id: string }>(
-    `insert into public.alertes (id_destinataire, module, niveau, intitule, lien, corps)
-     values ($1, $2, $3, $4, $5, $6) returning id`,
+    a.pastille
+      ? `insert into public.alertes (id_destinataire, module, niveau, intitule, lien, corps, pastille)
+         values ($1, $2, $3, $4, $5, $6, true) returning id`
+      : `insert into public.alertes (id_destinataire, module, niveau, intitule, lien, corps)
+         values ($1, $2, $3, $4, $5, $6) returning id`,
     [a.destinataire, a.module, a.niveau, intitule, a.lien, (a.corps ?? "").trim()],
   );
   return Number(rows[0].id);
+}
+
+/**
+ * Élément traité (ticket répondu ou clôturé, document validé ou refusé) : ses notifications d'un module, désignées par
+ * leur `lien` exact, passent en lu pour tous leurs destinataires (`sauf` : destinataires laissés intacts). Côté serveur.
+ */
+export async function acquitterPourTous(module: ModuleOrigine, liens: string[], sauf: number[] = []): Promise<void> {
+  const valides = liens.filter(estLienInterne);
+  if (!valides.length) return;
+  await db().query(
+    "update public.alertes set lu = true where not lu and module = $1 and lien = any ($2::text[]) and not (id_destinataire = any ($3::int[]))",
+    [module, valides, sauf],
+  );
 }

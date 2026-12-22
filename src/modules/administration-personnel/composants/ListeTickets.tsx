@@ -12,7 +12,8 @@ import {
   LONGUEUR_CORPS,
   LONGUEUR_OBJET,
   STATUTS_TICKET,
-  TICKETS,
+  TICKETS_PERSO,
+  cheminTickets,
   adresseTickets,
   type CategorieTicket,
   type EspaceTickets,
@@ -23,6 +24,7 @@ import { libelleDe, proposes, type Choix } from "../donnees/reglesReferentiels";
 import { BadgeService } from "./Badges";
 import { ChampPieceJointe } from "./ChampPieceJointe";
 import { Pagination } from "./Pagination";
+import { PastilleOrange } from "./PastilleOrange";
 import { televerserPieceTicket } from "./pieceTicket";
 
 type Liste = { lignes: LigneTicket[]; total: number; page: number; compteurs: Record<OngletTickets, number> };
@@ -32,14 +34,13 @@ const colonnes =
 const champ = "h-10 w-full rounded-xl border border-bord-champ bg-surface px-3 text-sm text-texte";
 
 /**
- * Liste des tickets (style Annuaire, 10 par page) : sous-onglets « En cours » / « Clôturés ». Service RH : bascule entre
- * les tickets de ses salariés rattachés et ses propres tickets ; RH_ADMIN : « Mes salariés » / « Tous ».
+ * Liste des tickets (style Annuaire, 10 par page) : sous-onglets « En cours » / « Clôturés ». Vue `PERSO` (Mes échanges) :
+ * tickets du salarié connecté ; vue `RH` (Communication > Suivi ticket) : ses salariés, RH_ADMIN « Mes salariés » / « Tous ».
  */
 export function ListeTickets({
   liste,
   onglet,
   espace,
-  rh,
   admin,
   tous,
   categories,
@@ -47,7 +48,6 @@ export function ListeTickets({
   liste: Liste;
   onglet: OngletTickets;
   espace: EspaceTickets;
-  rh: boolean;
   admin: boolean;
   tous: boolean;
   /** Catégories du Paramétrage : actives proposées à l'ouverture, toutes pour les libellés. */
@@ -64,26 +64,6 @@ export function ListeTickets({
 
   return (
     <>
-      {rh && (
-        <div role="group" aria-label="Vue" className="mb-4 inline-flex rounded-xl border border-bord p-0.5 text-sm">
-          {(
-            [
-              ["RH", "Tickets de mes salariés"],
-              ["PERSO", "Mes tickets"],
-            ] as [EspaceTickets, string][]
-          ).map(([e, libelle]) => (
-            <Link
-              key={e}
-              href={adresseTickets("OUVERTS", 1, e, false)}
-              aria-pressed={espace === e}
-              className={`rounded-lg px-3 py-1.5 ${espace === e ? "degrade-action font-medium text-white" : "text-texte-2 hover:text-texte"}`}
-            >
-              {libelle}
-            </Link>
-          ))}
-        </div>
-      )}
-
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
         <div role="tablist" aria-label="Statut des tickets" className="flex">
           {onglets.map(([o, libelle]) => (
@@ -153,8 +133,11 @@ export function ListeTickets({
           <ul className="divide-y divide-bord">
             {liste.lignes.map((t) => (
               <li key={t.id}>
-                <Link href={`${TICKETS}/${t.id}`} className={`block px-4 py-3 text-sm transition-colors hover:bg-surface-2 ${colonnes}`}>
-                  <span className="block font-medium text-accent tabular-nums">{t.numero_ticket}</span>
+                <Link href={`${cheminTickets(espace)}/${t.id}`} className={`block px-4 py-3 text-sm transition-colors hover:bg-surface-2 ${colonnes}`}>
+                  <span className="flex items-center gap-2 font-medium text-accent tabular-nums">
+                    {t.a_traiter && <PastilleOrange libelle={espace === "RH" ? "En attente de votre réponse" : "Nouvelle réponse du service RH"} />}
+                    {t.numero_ticket}
+                  </span>
                   <span className="block min-w-0">
                     <span className="block truncate font-medium">{t.prenom} {nomPropre(t.nom)}</span>
                     <span className="block text-xs text-texte-2 tabular-nums">Matricule {t.matricule}</span>
@@ -182,7 +165,7 @@ export function ListeTickets({
         <Pagination page={liste.page} total={liste.total} unite="ticket" onChange={(p) => router.push(adresseTickets(onglet, p, espace, tous))} />
       )}
 
-      {creation && <ModaleNouveauTicket categories={categories} fermer={() => setCreation(false)} ouvrir={(id) => router.push(`${TICKETS}/${id}`)} />}
+      {creation && <ModaleNouveauTicket categories={categories} fermer={() => setCreation(false)} ouvrir={(id) => router.push(`${TICKETS_PERSO}/${id}`)} />}
     </>
   );
 }

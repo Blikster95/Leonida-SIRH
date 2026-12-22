@@ -4,11 +4,15 @@
 
 > Journalisation des prompts : À chaque nouvelle demande ou modification fonctionnelle de l'utilisateur, ajoute automatiquement à la fin de `HISTORIQUE_PROMPTS.md` la date, le titre court de la demande, le prompt exact tel qu'il a été envoyé, et un résumé en 2 lignes des fichiers ou fonctionnalités modifiés.
 
+> Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`.
+
+> Registre des visites guidées : À chaque ajout, modification ou suppression d'un module avec visite guidée (nom, adresse, rôles), mets à jour `src/core/visiteGuidee/registre.ts` et le `fichesUtilisation.ts` du module. La dernière étape de la visite de l'accueil se construit seule à partir de ce registre.
+
 Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`, `visiteGuidee`). Ne dépend d'aucun module.
   Helpers partagés : `enTransaction` (`@/core/db`, begin / commit / rollback / release) et, dans `@/core/outils`
   (purs, serveur et client), `aujourdhuiParis`, `idPositif`, `DATE_ISO`. Les réutiliser plutôt que les recopier dans un module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.
@@ -32,8 +36,28 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Administration du personnel (ADP) | `src/modules/administration-personnel/` | `/administration/...` | sous-onglets déclarés dans `menu.ts` |
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
-| Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
+| Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
+| Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
+| Vue globale (service RH et `RH_ADMIN`) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
+
+Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
+les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
+Le salarié ouvre et suit ses tickets dans « Mes échanges > Mes tickets » (`/mes-echanges/tickets`, page servie par l'ADP),
+et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=documents`). Barre de sous-onglets
+horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
+`/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
+
+Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
+« Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».
+Le fichier est un `adp_documents` lié (`id_document`), stocké en base par morceaux comme les autres justificatifs.
+Pastilles orange « action attendue » (migration 0039) : source unique = les notifications du bandeau du haut.
+Une alerte créée avec `pastille: true` (`creerAlerte`) allume, tant qu'elle n'est pas lue, la pastille du chemin de son `lien`
+(`lirePastillesMenu`, `@/core/navigation/pastilles` ; une entrée additionne ses sous-chemins). Le vert ne compte jamais.
+Liens précis : `/communication/tickets/<id>`, `/mes-echanges/tickets/<id>` (pastille à part du compteur de mails),
+`/communication/documents?document=<id>` / `?demande=<id>`, `/administration/mon-dossier?onglet=documents`.
+Acquittement : ouverture de l'élément (`acquitterNotifications`, pour soi) ou traitement (`acquitterPourTous`, réponse,
+clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Communication > Suivi ticket.
 
 ## Base de données universelle (`employees`)
 
@@ -79,6 +103,43 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
   Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
   encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
 - La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
+
+## Journal d'audit de sécurité (`src/core/securite/`)
+
+- Table `public.security_audit_logs` (migration `0044_security_audit_logs.sql`), en ajout seul : un trigger refuse
+  `UPDATE`, `DELETE` et `TRUNCATE`, y compris au rôle du serveur. Pas de clé étrangère vers `collaborateurs` (purge à 3 ans).
+- Écrire : `import { logSecurityEvent } from "@/core/securite"` (côté serveur uniquement), jamais d'`insert` direct.
+  Ne jamais y passer de mot de passe, NIR ou IBAN ; le masquage automatique n'est qu'une seconde barrière.
+- Lire : `RH_ADMIN` seulement, sous le rôle SQL `securite_lecteur` (la RLS n'arrête pas le rôle du serveur, voir la migration).
+  Utiliser `lireJournal` (`@/core/securite`), avec l'identifiant du VRAI compte. Écran et export CSV : `src/modules/parametrage/`
+  (`droitsSecurite.ts` : vrai compte ET compte simulé `RH_ADMIN`).
+- Nouvelle action : l'ajouter dans `types.ts` (avec son libellé) et dans la contrainte SQL, par une nouvelle migration. La migration 0045
+  repose cette contrainte à chaque rejeu : y ajouter aussi la nouvelle action.
+- Utilisateur connecté : écrire avec `journaliserAction` (`@/core/auth/session`), qui remplit toujours le vrai compte (`actor_user_id`)
+  et le compte simulé (`effective_user_id`).
+
+## Données sensibles chiffrées (NIR, IBAN)
+
+- `encryptSensitive` / `decryptSensitive` (`@/core/securite`, serveur uniquement, clé `ENCRYPTION_KEY`). Colonnes `numero_secu` et `iban` de
+  `adp_dossiers_personnels` (migration 0046) : toujours chiffrer en écriture ; une valeur ancienne en clair reste lisible.
+- Ne jamais envoyer ces valeurs au navigateur avec une page : `lireDossier` renvoie `MASQUE_SENSIBLE`, qui signifie « inchangé » à l'enregistrement.
+  Seule la route `POST /api/administration/donnees-sensibles` (`revelation.ts`) déchiffre, après contrôle des droits et trace `SENSITIVE_FIELD_REVEAL`.
+
+## RGPD (migration 0048)
+
+- Effacement : uniquement par `rgpd_effacer_candidat` / `rgpd_effacer_salarie`. Une nouvelle table contenant des données de personne : FK avec
+  `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`).
+- Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`). Export CSV : `neutraliserFormule` (`@/core/outils`) sur chaque cellule de texte.
+- Décision finale sur une candidature : renseigner `decision_validee_par`, sinon la base refuse (art. 22).
+
+## Sessions et mode proxy (`src/core/auth/`)
+
+- `exigerUtilisateur` / `utilisateurCourant` renvoient le compte EFFECTIF (simulé en mode proxy) : c'est ce que les modules utilisent.
+  `sessionCourante` donne aussi le compte réel ; ne s'en servir que pour l'authentification, le proxy et l'audit.
+- Simulation tenue en base (`securite_simulations`, migration 0045), rattachée à l'identifiant de session signé. Toute action envoyée
+  pendant une simulation est tracée (`PROXY_ACTION`), sinon refusée.
+- Inactivité de 30 min : seul `GardienSession` prolonge la session (`POST /api/session/activite`), sur activité réelle. Un rafraîchissement
+  automatique ne la prolonge pas. Une session expirée passe par `/session-expiree` (`LOGOUT_IDLE`).
 
 ## Règle spécifique au module GTA : accès par rôle
 
