@@ -29,6 +29,23 @@ export function DecisionBesoin({ id, etapeRh, coutEstime, actif }: { id: number;
                   <input type="checkbox" name="hors" value="1" className="size-4" />
                   Hors enveloppe (urgence financée autrement, sans impact sur l’année suivante)
                 </label>
+                <fieldset className="rounded-xl border border-bord p-3 sm:col-span-2" aria-describedby="aide-derogation">
+                  <legend className="px-1 text-sm font-medium">Dérogation budgétaire RH (si l’enveloppe dépasse 100 %)</legend>
+                  <p id="aide-derogation" className="mb-2 text-xs text-texte-2">
+                    Requise uniquement en cas de dépassement ; la dérogation et son motif sont tracés.
+                  </p>
+                  <label className="flex min-h-10 items-center gap-2 text-sm">
+                    <input type="checkbox" name="derogation" value="1" className="size-4" aria-invalid={!!e.derogation} />
+                    J’accorde une dérogation au dépassement d’enveloppe
+                  </label>
+                  <label className="block">
+                    <span className={LIBELLE}>
+                      Motif de la dérogation
+                      <ErreurChamp id="err-derog" message={e.derogation} />
+                    </span>
+                    <input name="motifDerogation" maxLength={500} className={CHAMP} aria-invalid={!!e.derogation} />
+                  </label>
+                </fieldset>
               </div>
             )}
             <label className="block">

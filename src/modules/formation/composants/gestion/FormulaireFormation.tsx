@@ -13,7 +13,9 @@ export function FormulaireFormation({
   listes,
   competences,
   services,
+  aCompleter = {},
 }: {
+  aCompleter?: Record<string, string>;
   f: FormationFiche | null;
   listes: Record<TypeListe, ElementListe[]>;
   competences: { competence: string; famille: string }[];
@@ -25,8 +27,16 @@ export function FormulaireFormation({
   const option = (l: ElementListe[], actuel: number | null | undefined) => l.filter((e) => e.actif || e.id === actuel);
   return (
     <FormAction action={enregistrerFormation} className="space-y-4">
-      {(enCours, e) => (
+      {(enCours, brutes) => {
+        // CF-21 : les champs manquants pour publier sont signalés sous chaque champ (après l'erreur de saisie éventuelle).
+        const e = { ...aCompleter, ...brutes };
+        return (
         <>
+          {Object.keys(aCompleter).length > 0 && (
+            <p role="note" className="rounded-xl border border-bord bg-surface-2 p-3 text-sm">
+              {Object.keys(aCompleter).length} champ(s) à compléter avant publication, signalés ci-dessous.
+            </p>
+          )}
           {f && <input type="hidden" name="id" value={f.id} />}
           <Champ id="intitule" libelle="Intitulé" erreur={e.intitule} requis>
             <input id="intitule" name="intitule" defaultValue={f?.intitule} maxLength={150} className={CHAMP} aria-invalid={!!e.intitule} />
@@ -50,6 +60,9 @@ export function FormulaireFormation({
                 ))}
               </select>
             </Champ>
+            <Champ id="modaliteDetail" libelle="Modalité détaillée (liste paramétrable)">
+              <Liste id="modaliteDetail" valeur={f?.idModaliteDetail} options={option(listes.MODALITE, f?.idModaliteDetail)} />
+            </Champ>
             <Champ id="langue" libelle="Langue">
               <Liste id="langue" valeur={f?.idLangue} options={option(listes.LANGUE, f?.idLangue)} />
             </Champ>
@@ -67,11 +80,11 @@ export function FormulaireFormation({
             </Champ>
           </div>
           <Champ id="description" libelle="Description et objectifs" erreur={e.description} requis>
-            <textarea id="description" name="description" defaultValue={f?.description} maxLength={4000} rows={4} className={ZONE} />
+            <textarea id="description" name="description" defaultValue={f?.description} maxLength={4000} rows={4} className={ZONE} aria-invalid={!!e.description} />
           </Champ>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Champ id="publicCible" libelle="Public cible" requis>
-              <textarea id="publicCible" name="publicCible" defaultValue={f?.publicCible} maxLength={1000} rows={2} className={ZONE} />
+            <Champ id="publicCible" libelle="Public cible" erreur={e.publicCible} requis>
+              <textarea id="publicCible" name="publicCible" defaultValue={f?.publicCible} maxLength={1000} rows={2} className={ZONE} aria-invalid={!!e.publicCible} />
             </Champ>
             <Champ id="prerequis" libelle="Prérequis">
               <textarea id="prerequis" name="prerequis" defaultValue={f?.prerequis} maxLength={1000} rows={2} className={ZONE} />
@@ -108,7 +121,7 @@ export function FormulaireFormation({
                 <Champ id="certifIntitule" libelle="Intitulé de la certification" erreur={e.certifIntitule} requis>
                   <input id="certifIntitule" name="certifIntitule" defaultValue={f?.certifIntitule ?? ""} maxLength={150} className={CHAMP} />
                 </Champ>
-                <Champ id="certifOrganisme" libelle="Organisme certificateur" requis>
+                <Champ id="certifOrganisme" libelle="Organisme certificateur" erreur={e.certifOrganisme} requis>
                   <input id="certifOrganisme" name="certifOrganisme" defaultValue={f?.certifOrganisme ?? ""} maxLength={120} className={CHAMP} />
                 </Champ>
                 <Champ id="certifValiditeMois" libelle="Validité (mois)" erreur={e.certifValiditeMois}>
@@ -142,7 +155,8 @@ export function FormulaireFormation({
             {enCours ? "Enregistrement…" : f ? "Enregistrer les modifications" : "Créer en brouillon"}
           </button>
         </>
-      )}
+        );
+      }}
     </FormAction>
   );
 }

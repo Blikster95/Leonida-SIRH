@@ -2967,3 +2967,61 @@ Procède par lot de corrections cohérentes :
 
 **Résumé :** droits (onglet Gestion sans le rôle BUDGET, Besoins réservé aux managers et à l’équipe formation, « Mes formations » avec mes besoins) ; historique lisible (libellés de listes, statuts, services) ; consultations tracées (migration 0050, `tracerConsultation`, journal dans Gestion).
 CF-58, BS-01, BS-47, CF-22, CF-59, CF-60, BS-48, RC-49 re-testés OK en local ; typecheck, lint, build OK ; données de test supprimées ; commit local, aucun push.
+
+## 113. 2026-12-20 — Formation : cahiers de recette mis à jour et serveur local relancé
+
+**Auteur :** Antoine
+
+````text
+Peux-tu maintenant :
+
+1. Mettre à jour et me renvoyer les 3 cahiers de recette complétés (`Recette_Lot1_Catalogue_Formation_resultats.xlsx`, `Recette_Lot2_Besoins_Suivi_Formation_resultats.xlsx` et `Recette_Lot3_Referentiel_Competences_resultats.xlsx`) en intégrant les corrections déjà effectuées et re-testées OK (droits, traçabilité, et niveaux attendus / écarts), sans écraser les fichiers originaux et en gardant les onglets « Synthèse » à jour. Indique-moi le chemin exact de chaque fichier (ou rends-les téléchargeables) ainsi qu'un bref récapitulatif du nombre de OK / KO restants par lot.
+2. Vérifier que le serveur de développement local tourne sur le port 3000 (le relancer proprement avec `.env.local` sur le port 5432 si besoin), confirmer qu'il répond bien (code 200) et me donner le lien exact en local pour tester directement les modifications (ex. http://localhost:3000/formation) ainsi que les comptes en un clic à utiliser.
+
+Rappelle-moi aussi qu'aucun git push n'a été effectué et que tout reste bien en local.
+````
+
+**Résumé :** cahiers « _resultats.xlsx » régénérés depuis les originaux (intacts) : 8 KO corrigés en a2728df passés OK (CF-22, CF-58, CF-59, CF-60, BS-01, BS-47, BS-48, RC-49), Synthèse recalculée ; niveaux attendus / écarts non implémentés, donc laissés KO.
+Serveur de développement relancé sur le port 3000 (`npm run dev`, `.env.local`, base sur le port 5432) : réponses 200 vérifiées ; aucun push.
+
+## 114. 2026-12-20 — Formation : régénération propre des cahiers de recette (fichier Lot 3 corrompu)
+
+**Auteur :** Antoine
+
+````text
+Le fichier `Recette_Lot3_Referentiel_Competences_resultats.xlsx` que tu as généré affiche une erreur de corruption à l'ouverture dans Excel (« Nous avons trouvé un problème dans le contenu... ») et, une fois récupéré, le classeur est vide.
+Peux-tu régénérer proprement les 3 fichiers `_resultats.xlsx` dans `D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\` en procédant ainsi :
+
+1. Repars à chaque fois du fichier original vierge (`Recette_Lot1_Catalogue_Formation.xlsx`, `Recette_Lot2_Besoins_Suivi_Formation.xlsx`, `Recette_Lot3_Referentiel_Competences.xlsx`), sans jamais réécrire ni altérer la structure des onglets, les formules de l'onglet « Synthèse » ou les styles XML.
+2. Écris uniquement les valeurs (`X` dans OK ou KO, texte simple dans Commentaires) dans les cellules cibles des onglets de recette.
+3. Si une bibliothèque comme `openpyxl` corrompt le XML des classeurs existants (à cause de validations de données, styles ou formules), génère des fichiers `.xlsx` neufs et propres (ou passe par un export CSV/Excel propre et valide) puis vérifie qu'ils s'ouvrent sans erreur (test de relecture complète + vérification que les lignes et compteurs OK/KO ne sont pas vides).
+4. En complément, affiche aussi directement dans ta réponse le tableau récapitulatif des KO restants par lot (Lot 1, Lot 2, Lot 3) pour que je puisse les lire immédiatement même sans Excel.
+````
+
+**Résumé :** cause : ExcelJS réécrivait tout le classeur (styles, thème, feuilles) ; les 3 « _resultats.xlsx » sont régénérés depuis les originaux en ne modifiant que le contenu des cellules ciblées dans le XML (sheet1 et sheet2), styles, formules et onglets intacts.
+Contrôles : XML valide, structure identique aux originaux, relecture SheetJS / ExcelJS et ouverture dans Excel avec recalcul (53/8, 32/18, 26/25) ; aucun code applicatif modifié, aucun push.
+
+## 115. 2026-12-22 — Formation : correction des KO de recette (Lots 1 à 3) et seconde passe
+
+**Auteur :** Antoine
+
+````text
+Tu agis en tant qu'architecte logiciel full-stack, expert SIRH, UI/UX designer senior et testeur QA sur le projet Leonida-SIRH.
+Maintenant que j'ai accès aux résultats de recette et que tous les KO des Lots 1, 2 et 3 sont identifiés, corrige le maximum de KO possible (en commençant par les bloquants et priorités M, puis S et C si faisable), exécute une seconde passe de recette complète en local et renvoie-moi les 3 fichiers Excel mis à jour dans le même format et au même emplacement que la dernière fois.
+1. Corrections des KO (en local, sans git push)
+* Traite l'ensemble des KO relevés sur les Lots 1, 2 et 3 (droits, traçabilité, niveaux attendus/écarts, référentiel/familles, filtres, pièces jointes/justificatifs, notifications, exports, accessibilité et points transverses autorisés).
+* Respecte les règles de Leonida : design system sombre par défaut, RGAA / WCAG 2.1 AA, statuts avec icône et libellé, cloisonnement strict des périmètres et confidentialité, et conservation des paramètres « À VALIDER » configurables.
+* Si un KO ne peut pas être corrigé (dépendance externe, arbitrage métier ou point hors périmètre), explique clairement pourquoi et garde-le en KO documenté.
+* Lance typecheck, lint et build pour vérifier qu'il n'y a aucune régression.
+2. Seconde passe de recette et fichiers Excel
+* Re-teste en local les scénarios corrigés (et vérifie l'ensemble des lignes des 3 cahiers) avec les comptes de démo appropriés.
+* Mets à jour les 3 fichiers `_resultats.xlsx` dans `D:\ETUDES\Sorbonne\Gouvernance IT\Projet\EB.RCT\FORMATION\` (en repartant proprement des originaux si besoin pour éviter toute corruption XML, avec onglet « Synthèse » à jour et fichiers valides à l'ouverture).
+* Nettoie les données de test créées pendant la passe.
+3. Compte rendu attendu
+* Tableau récapitulatif avant / après par lot (Total, OK, KO, Non réalisés).
+* Liste des KO désormais passés OK et des éventuels KO restants (avec la raison).
+* Confirmation de la génération et du chemin des 3 fichiers `_resultats.xlsx`, du statut du serveur local (ex. http://localhost:3000/formation) et qu'aucun git push n'a été effectué.
+````
+
+**Résumé :** `src/modules/formation/` + migrations 0051-0052 : niveaux attendus et écarts, échelle paramétrable, familles (renommage, fusion), auto-évaluation, fiche salarié et courbe, carte (mesures, détail, familles, mobile), radar par équipe / famille / attendu, filtres (besoins, suivi, budget, équipe), chargé de formation, session complète, justificatifs, e-learning automatique, alertes budget 80 % / dérogation 100 % (À VALIDER), notifications manager, erreurs par champ, liste « Modalités détaillées », date cible, exports conformes aux filtres.
+Seconde passe : 158 OK / 4 KO (CF-02 et RC-33 recherche globale dans `src/core`, RC-45 module Recrutement, BS-17 aucun stagiaire présent) ; données de test nettoyées (diff nul), typecheck / lint / build OK, cahiers régénérés ; aucun push.

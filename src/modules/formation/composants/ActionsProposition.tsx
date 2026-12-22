@@ -3,7 +3,7 @@
 import { Ban, Check, PackageCheck, Sparkles, Trash2, Undo2, Upload, X } from "lucide-react";
 import { ajouterSupports, deciderProposition, enregistrerTemps, livrerContenu, retirerProposition, supprimerSupport } from "../donnees/actionsPropositions";
 import { EXTENSIONS_FICHIER, type FormatFichier } from "../donnees/types";
-import { FormAction } from "./FormAction";
+import { ErreurChamp, FormAction } from "./FormAction";
 import { BOUTON, BOUTON_DANGER, BOUTON_PRINCIPAL, CHAMP, LIBELLE, ZONE } from "./styles";
 
 /**
@@ -72,7 +72,7 @@ export function Retirer({ id }: { id: number }) {
 }
 
 /** Réalisation (F1-28) : dépôt des supports, temps consommé, livraison. */
-export function Realisation({ id, formats, tailleMaxKo, temps, nbSupports }: { id: number; formats: FormatFichier[]; tailleMaxKo: number; temps: number | null; nbSupports: number }) {
+export function Realisation({ id, formats, tailleMaxKo, temps, nbSupports, dateCible }: { id: number; formats: FormatFichier[]; tailleMaxKo: number; temps: number | null; nbSupports: number; dateCible: string | null }) {
   return (
     <div className="space-y-4">
       <FormAction action={ajouterSupports} className="space-y-2">
@@ -94,17 +94,25 @@ export function Realisation({ id, formats, tailleMaxKo, temps, nbSupports }: { i
         )}
       </FormAction>
       <FormAction action={enregistrerTemps} className="flex flex-wrap items-end gap-2">
-        {(enCours) => (
+        {(enCours, e) => (
           <>
             <input type="hidden" name="id" value={id} />
             <div>
               <label htmlFor={`temps-${id}`} className={LIBELLE}>
                 Temps de création consommé (heures)
+                <ErreurChamp id={`err-temps-${id}`} message={e.temps} />
               </label>
-              <input id={`temps-${id}`} name="temps" inputMode="decimal" defaultValue={temps?.toString().replace(".", ",") ?? ""} className={`${CHAMP} max-w-40`} />
+              <input id={`temps-${id}`} name="temps" inputMode="decimal" defaultValue={temps?.toString().replace(".", ",") ?? "0"} className={`${CHAMP} max-w-40`} aria-invalid={!!e.temps} />
+            </div>
+            <div>
+              <label htmlFor={`cible-${id}`} className={LIBELLE}>
+                Date cible de livraison
+                <ErreurChamp id={`err-cible-${id}`} message={e.dateCible} />
+              </label>
+              <input id={`cible-${id}`} name="dateCible" type="date" defaultValue={dateCible ?? ""} className={`${CHAMP} max-w-48`} aria-invalid={!!e.dateCible} />
             </div>
             <button type="submit" disabled={enCours} className={BOUTON}>
-              Enregistrer le temps
+              Enregistrer le suivi
             </button>
           </>
         )}

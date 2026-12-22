@@ -6,15 +6,19 @@ import { lireHistorique, tracerConsultation } from "../../donnees/historique";
 import type { ParamsFormation } from "../../donnees/liens";
 import { lireSalariesPerimetre } from "../../donnees/competences";
 import { libelleService } from "../../donnees/services";
-import { lireBesoin, lireBesoins, lireBesoinsAValider, lireCompetencesActives, lireOptionsFormations, type Perimetre } from "../../donnees/suivi";
-import { MOTIFS_BESOIN, SOURCES_BESOIN, STATUTS_BESOIN, LIBELLES_STATUT_BESOIN, type BesoinResume, type StatutBesoin } from "../../donnees/typesSuivi";
+import { lireServicesPresents } from "../../donnees/competences";
+import { lireBesoin, lireBesoins, lireBesoinsAValider, lireCompetencesActives, lireManagersPresents, lireOptionsFormations, type Perimetre } from "../../donnees/suivi";
+import { MOTIFS_BESOIN, PRIORITES, SOURCES_BESOIN, STATUTS_BESOIN, LIBELLES_STATUT_BESOIN, type BesoinResume, type StatutBesoin } from "../../donnees/typesSuivi";
 import { BadgePriorite, BadgeStatutBesoin } from "../BadgesSuivi";
 import { Historique } from "../Historique";
 import { BoutonFichier } from "../Telechargement";
 import { BOUTON, BOUTON_PRINCIPAL, CARTE, date, dateHeure, euros } from "../styles";
 import { AnnulerBesoin, DecisionBesoin } from "./ActionsBesoin";
 import { FormulaireBesoin } from "./FormulaireBesoin";
+import { FiltresGet } from "./FiltresGet";
 import { Filtre, SousNav } from "./SousNav";
+
+const dateFiltre = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 /*
  * Onglet « Besoins » (Lot 2, F2-01 à F2-09) : mes besoins, besoins de mon équipe, file « À valider »,
@@ -41,7 +45,7 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
 
   let contenu: React.ReactNode;
   if (Number.isSafeInteger(idBesoin) && idBesoin > 0) contenu = <FicheBesoin acces={acces} id={idBesoin} modifier={params.nouvelle === "1"} />;
-  else if (demandee === "nouveau") contenu = <NouveauBesoin acces={acces} />;
+  else if (demandee === "nouveau") contenu = <NouveauBesoin acces={acces} competence={params.competence} />;
   else if (demandee === "avalider") {
     await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: aValider.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: "Besoins à valider" });
     contenu = <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />;
@@ -60,7 +64,23 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
 
 async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormation; perimetre: Perimetre; params: ParamsFormation }) {
   const statut = STATUTS_BESOIN.includes(params.statut as StatutBesoin) ? (params.statut as StatutBesoin) : null;
-  const besoins = await lireBesoins(acces, perimetre, { statut, service: params.service || null, priorite: params.priorite || null, source: params.source || null });
+  const filtres = {
+    statut,
+    service: params.service || null,
+    manager: Number(params.manager) > 0 ? Number(params.manager) : null,
+    priorite: params.priorite && params.priorite in PRIORITES ? params.priorite : null,
+    source: params.source && params.source in SOURCES_BESOIN ? params.source : null,
+    competence: params.competence || null,
+    du: dateFiltre(params.du),
+    au: dateFiltre(params.au),
+  };
+  const [besoins, services, managers, competences] = await Promise.all([
+    lireBesoins(acces, perimetre, filtres),
+    perimetre === "mes" ? [] : lireServicesPresents(),
+    perimetre === "tous" ? lireManagersPresents() : [],
+    perimetre === "mes" ? [] : lireCompetencesActives(),
+  ]);
+  const conserves = { statut: statut ?? undefined, service: filtres.service ?? undefined, manager: filtres.manager ?? undefined, priorite: filtres.priorite ?? undefined, source: filtres.source ?? undefined, competence: filtres.competence ?? undefined, du: filtres.du ?? undefined, au: filtres.au ?? undefined };
   const couts = perimetre !== "mes" && acces.voirCouts;
   await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: besoins.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: perimetre === "equipe" ? "Liste des besoins de mon équipe" : "Liste de tous les besoins" });
   return (
@@ -70,16 +90,31 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
           {perimetre === "mes" ? "Mes besoins de formation" : perimetre === "equipe" ? "Besoins de mon équipe" : "Tous les besoins"} ({besoins.length})
         </h2>
         <div className="flex gap-2">
-          <BoutonFichier charger={exporterBesoins.bind(null, "xlsx", perimetre)} libelle="Excel" />
-          <BoutonFichier charger={exporterBesoins.bind(null, "csv", perimetre)} libelle="CSV" />
+          <BoutonFichier charger={exporterBesoins.bind(null, "xlsx", perimetre, filtres)} libelle="Excel" />
+          <BoutonFichier charger={exporterBesoins.bind(null, "csv", perimetre, filtres)} libelle="CSV" />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrer par statut">
-        <Filtre href={lien({ vue: perimetre })} actif={!statut} libelle="Tous" />
+        <Filtre href={lien({ ...conserves, vue: perimetre, statut: undefined })} actif={!statut} libelle="Tous" />
         {STATUTS_BESOIN.map((s) => (
-          <Filtre key={s} href={lien({ vue: perimetre, statut: s })} actif={statut === s} libelle={LIBELLES_STATUT_BESOIN[s]} />
+          <Filtre key={s} href={lien({ ...conserves, vue: perimetre, statut: s })} actif={statut === s} libelle={LIBELLES_STATUT_BESOIN[s]} />
         ))}
       </div>
+      {perimetre !== "mes" && (
+        <FiltresGet
+          libelle="Filtres des besoins"
+          fixes={{ onglet: "besoins", vue: perimetre, statut: statut ?? undefined }}
+          champs={[
+            { type: "select", nom: "service", libelle: "Service", valeur: filtres.service, options: services.map((x) => [x.code, x.libelle]) },
+            ...(perimetre === "tous" ? [{ type: "select" as const, nom: "manager", libelle: "Manager", valeur: filtres.manager ? String(filtres.manager) : null, options: managers.map((m) => [String(m.id), m.nom] as [string, string]) }] : []),
+            { type: "select", nom: "priorite", libelle: "Priorité", valeur: filtres.priorite, options: Object.entries(PRIORITES) },
+            { type: "select", nom: "source", libelle: "Source", valeur: filtres.source, options: Object.entries(SOURCES_BESOIN) },
+            { type: "select", nom: "competence", libelle: "Compétence", valeur: filtres.competence, options: competences.map((c) => [c, c]), tous: "Toutes" },
+            { type: "date", nom: "du", libelle: "Soumis à partir du", valeur: filtres.du },
+            { type: "date", nom: "au", libelle: "Soumis jusqu’au", valeur: filtres.au },
+          ]}
+        />
+      )}
       <ListeBesoins besoins={besoins} couts={couts} vide={perimetre === "mes" ? "Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." : "Aucun besoin pour ces critères."} />
     </section>
   );
@@ -141,14 +176,20 @@ async function personnesSaisie(acces: AccesFormation) {
   return [{ id: acces.utilisateur.id, nom: `${acces.utilisateur.prenom} (moi : validation par mon N+1)`, detail: libelleService(acces.codeService) }, ...equipe];
 }
 
-async function NouveauBesoin({ acces }: { acces: AccesFormation }) {
+async function NouveauBesoin({ acces, competence }: { acces: AccesFormation; competence?: string }) {
   const [personnes, formations, competences] = await Promise.all([personnesSaisie(acces), lireOptionsFormations(), lireCompetencesActives()]);
   return (
     <section aria-labelledby="titre-nouveau" className={CARTE}>
       <h2 id="titre-nouveau" className="mb-3 font-titre text-lg font-semibold">
         Exprimer un besoin de formation
       </h2>
-      <FormulaireBesoin personnes={personnes} formations={formations} competences={competences} voirCouts={acces.voirCouts} />
+      <FormulaireBesoin
+        personnes={personnes}
+        formations={formations}
+        competences={competences}
+        voirCouts={acces.voirCouts}
+        prerempli={competence ? { competence, intitule: `Montée en compétence : ${competence}`.slice(0, 150), justification: `Écart constaté sur la compétence « ${competence} » (référentiel de compétences).` } : undefined}
+      />
     </section>
   );
 }

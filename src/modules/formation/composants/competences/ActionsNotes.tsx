@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Undo2, X } from "lucide-react";
-import { completerNote, deciderNote } from "../../donnees/actionsCompetences";
+import { Check, Megaphone, Send, Undo2, X } from "lucide-react";
+import { completerNote, deciderNote, enregistrerAutoEvaluation, solliciterExperts } from "../../donnees/actionsCompetences";
 import { ErreurChamp, FormAction } from "../FormAction";
-import { BOUTON, BOUTON_DANGER, BOUTON_PRINCIPAL, CHAMP, LIBELLE } from "../styles";
+import { BOUTON, BOUTON_DANGER, BOUTON_PRINCIPAL, CHAMP, LIBELLE, ZONE } from "../styles";
 
 /** Décision RH sur une proposition de note (commentaire obligatoire pour refuser ou demander un complément). */
 export function DecisionNote({ id }: { id: number }) {
@@ -65,6 +65,72 @@ export function CompleterNote({ id, aCompleter }: { id: number; aCompleter: bool
           )}
           <button type="submit" name="envoi" value="annuler" disabled={enCours} className={BOUTON_DANGER}>
             Annuler
+          </button>
+        </>
+      )}
+    </FormAction>
+  );
+}
+
+/** Auto-évaluation du salarié (À VALIDER) : compétence, niveau 1-10, commentaire ; jamais note officielle. */
+export function AutoEvaluation({ competences, echelle }: { competences: string[]; echelle: string }) {
+  return (
+    <FormAction action={enregistrerAutoEvaluation} className="grid gap-3 sm:grid-cols-3">
+      {(enCours, e) => (
+        <>
+          <label className="block">
+            <span className={LIBELLE}>
+              Compétence
+              <ErreurChamp id="err-auto-comp" message={e.competenceAuto} />
+            </span>
+            <select name="competence" className={CHAMP}>
+              <option value="">—</option>
+              {competences.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={LIBELLE}>
+              Mon niveau (1 à 10)
+              <ErreurChamp id="err-auto-note" message={e.note} />
+            </span>
+            <input name="note" type="number" min={1} max={10} className={`${CHAMP} tabular-nums`} aria-describedby="aide-auto-echelle" />
+            <span id="aide-auto-echelle" className="mt-1 block text-xs text-texte-2">
+              {echelle}
+            </span>
+          </label>
+          <label className="block">
+            <span className={LIBELLE}>Commentaire</span>
+            <textarea name="commentaire" rows={2} maxLength={1000} className={ZONE} />
+          </label>
+          <div className="sm:col-span-3">
+            <button type="submit" disabled={enCours} className={BOUTON}>
+              <Send size={16} aria-hidden="true" />
+              Enregistrer mon auto-évaluation
+            </button>
+          </div>
+        </>
+      )}
+    </FormAction>
+  );
+}
+
+/** Sollicitation des experts d'une compétence depuis une alerte d'analyse (F3-44). */
+export function SolliciterExperts({ competence, experts }: { competence: string; experts: number }) {
+  return (
+    <FormAction action={solliciterExperts} className="flex flex-wrap items-center gap-1" confirmer={`Solliciter ${experts} expert(s) en ${competence} ?`}>
+      {(enCours) => (
+        <>
+          <input type="hidden" name="competence" value={competence} />
+          <label>
+            <span className="sr-only">Message aux experts en {competence}</span>
+            <input name="message" maxLength={500} placeholder="Message (facultatif)" className={`${CHAMP} min-h-8 w-40 text-xs`} />
+          </label>
+          <button type="submit" disabled={enCours} className="inline-flex min-h-8 items-center gap-1 underline-offset-2 hover:underline">
+            <Megaphone size={14} aria-hidden="true" />
+            Solliciter l’expert
+            <span className="sr-only"> en {competence}</span>
           </button>
         </>
       )}

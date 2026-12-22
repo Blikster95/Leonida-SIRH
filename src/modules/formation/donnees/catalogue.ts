@@ -119,7 +119,7 @@ async function lireSessions(ids: number[]): Promise<Map<number, Session[]>> {
 // --- Formations ---------------------------------------------------------------------------------------
 const COLONNES = `f.id::int as id, f.reference, f.intitule, f.id_theme::int as "idTheme", th.libelle as theme, f.certifiante,
   f.certif_intitule as "certifIntitule", f.certif_organisme as "certifOrganisme", f.certif_validite_mois as "certifValiditeMois",
-  f.origine, f.modalite, f.id_langue::int as "idLangue", la.libelle as langue, f.duree_heures::float8 as "dureeHeures",
+  f.origine, f.modalite, f.id_modalite_detail::int as "idModaliteDetail", md.libelle as "modaliteDetail", f.id_langue::int as "idLangue", la.libelle as langue, f.duree_heures::float8 as "dureeHeures",
   f.description, f.public_cible as "publicCible", f.prerequis, f.competences, f.niveau_cible as "niveauCible",
   f.id_organisme::int as "idOrganisme", og.libelle as organisme, f.formateur, f.module_interne as "moduleInterne",
   f.id_auteur as "idAuteur", au.prenom as "prenomAuteur", au.nom as "nomAuteur", f.cout_participant::float8 as "cout",
@@ -128,6 +128,7 @@ const COLONNES = `f.id::int as id, f.reference, f.intitule, f.id_theme::int as "
 const JOINTURES = `from public.formation_formations f
   left join public.formation_listes th on th.id = f.id_theme
   left join public.formation_listes la on la.id = f.id_langue
+  left join public.formation_listes md on md.id = f.id_modalite_detail
   left join public.formation_listes og on og.id = f.id_organisme
   left join public.collaborateurs au on au.id_collaborateur = f.id_auteur`;
 
@@ -246,6 +247,8 @@ export async function lireFiche(id: number, a: AccesFormation): Promise<Formatio
     ...versCarte(r, s),
     idTheme: r.idTheme,
     idLangue: r.idLangue,
+    idModaliteDetail: r.idModaliteDetail,
+    modaliteDetail: r.modaliteDetail,
     idOrganisme: r.idOrganisme,
     langue: r.langue,
     certifOrganisme: r.certifOrganisme,
@@ -290,7 +293,7 @@ export async function lireListes(actifsSeulement = true): Promise<Record<TypeLis
   const { rows } = await db().query<ElementListe>(
     `select id::int as id, type, libelle, actif, ordre from public.formation_listes ${actifsSeulement ? "where actif" : ""} order by type, ordre, libelle`,
   );
-  const r: Record<TypeListe, ElementListe[]> = { THEME: [], ORGANISME: [], LANGUE: [], MOTIF_ANNULATION: [] };
+  const r: Record<TypeListe, ElementListe[]> = { THEME: [], MODALITE: [], ORGANISME: [], LANGUE: [], MOTIF_ANNULATION: [] };
   for (const e of rows) r[e.type].push(e);
   return r;
 }

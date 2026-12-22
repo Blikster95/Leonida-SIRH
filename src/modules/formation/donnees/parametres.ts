@@ -1,11 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/core/db";
-import { FORMATS_FICHIER, type FormatFichier, type ParametresFormation } from "./types";
+import { FORMATS_FICHIER, SEUILS_DEFAUT, seuilsValides, type FormatFichier, type ParametresFormation } from "./types";
 
 /** Valeurs par défaut sûres si un paramètre est absent ou mal formé (points « À VALIDER »). */
 export const DEFAUTS: ParametresFormation = {
   palierExpert: 9,
+  seuils: SEUILS_DEFAUT,
+  autoEvaluation: true,
   maxPropositions: 2,
   delaiValidationJours: 5,
   propositionMaintenue: true,
@@ -16,6 +18,8 @@ export const DEFAUTS: ParametresFormation = {
   pjFormats: [...FORMATS_FICHIER],
   budgetDefaut: 100000,
   budgetSeuilAlerte: 80,
+  budgetDerogation: true,
+  sessionCompleteAttente: false,
   budgetReportSolde: true,
   budgetServicesLecture: ["COMPTA"],
   rappelDebutJours: 3,
@@ -36,8 +40,12 @@ export const lireParametresFormation = cache(async (): Promise<ParametresFormati
   const p = Object.fromEntries(rows.map((r) => [r.cle, r.valeur]));
   const d = DEFAUTS;
   const formats = Array.isArray(p.pj_formats) ? (p.pj_formats as unknown[]).filter((x): x is FormatFichier => (FORMATS_FICHIER as readonly unknown[]).includes(x)) : [];
+  const palierExpert = entier(p.palier_expert, d.palierExpert, 1, 10);
+  const seuils = { confirme: entier(p.palier_confirme, 4, 2, 9), senior: entier(p.palier_senior, 6, 3, 9), expert: palierExpert };
   return {
-    palierExpert: entier(p.palier_expert, d.palierExpert, 1, 10),
+    palierExpert,
+    seuils: seuilsValides(seuils) ? seuils : { ...SEUILS_DEFAUT, expert: Math.max(palierExpert, SEUILS_DEFAUT.senior + 1) },
+    autoEvaluation: booleen(p.auto_evaluation_active, d.autoEvaluation),
     maxPropositions: entier(p.max_propositions_simultanees, d.maxPropositions, 1, 20),
     delaiValidationJours: entier(p.delai_validation_jours, d.delaiValidationJours, 1, 60),
     propositionMaintenue: booleen(p.proposition_maintenue_si_niveau_baisse, d.propositionMaintenue),
@@ -49,6 +57,8 @@ export const lireParametresFormation = cache(async (): Promise<ParametresFormati
     pjFormats: formats.length ? formats : d.pjFormats,
     budgetDefaut: entier(p.budget_defaut, d.budgetDefaut, 0, 100000000),
     budgetSeuilAlerte: entier(p.budget_seuil_alerte, d.budgetSeuilAlerte, 1, 100),
+    budgetDerogation: booleen(p.budget_derogation_obligatoire, d.budgetDerogation),
+    sessionCompleteAttente: booleen(p.session_complete_liste_attente, d.sessionCompleteAttente),
     budgetReportSolde: booleen(p.budget_report_solde, d.budgetReportSolde),
     budgetServicesLecture: Array.isArray(p.budget_services_lecture)
       ? (p.budget_services_lecture as unknown[]).filter((x): x is string => typeof x === "string")

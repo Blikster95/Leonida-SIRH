@@ -15,6 +15,7 @@ import { ListePropositions } from "../Propositions";
 import { BOUTON, BOUTON_PRINCIPAL, CARTE, date, dateHeure } from "../styles";
 import { AnnulationSession, ElementListeForm, Exports, FormulaireSession, StatutFormation } from "./ActionsGestion";
 import { FormulaireFormation } from "./FormulaireFormation";
+import { erreursPublication } from "../../donnees/publication";
 
 const VUES = { formations: "Formations", demandes: "Demandes transmises", propositions: "Propositions e-learning", listes: "Listes paramétrables", journal: "Journal des consultations" } as const;
 type Vue = keyof typeof VUES;
@@ -156,7 +157,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
           <h3 id="titre-fiche-edition" className="mb-3 font-medium">
             Fiche formation
           </h3>
-          <FormulaireFormation f={f} {...d} />
+          <FormulaireFormation f={f} {...d} aCompleter={f.statut === "PUBLIEE" ? {} : erreursPublication({ ...f, formateur: f.formateur })} />
         </section>
       )}
 

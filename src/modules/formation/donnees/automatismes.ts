@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
+import { managersDe } from "./alertesBudget";
 import { lireValideursRh } from "./droits";
 import { tracer } from "./historique";
 import { notifier } from "./notifications";
@@ -33,8 +34,10 @@ export async function synchroniserSuivi() {
       returning id::int as id, id_collaborateur as collab, intitule, date_debut::text as debut`,
     [jour, p.rappelDebutJours],
   );
-  for (const r of aRappeler)
+  for (const r of aRappeler) {
     await notifier([r.collab], "VERT", `Rappel : formation le ${r.debut}`, "/formation?onglet=suivi", `Votre formation « ${r.intitule} » commence le ${r.debut}.`);
+    await notifier(await managersDe([r.collab]), "VERT", `Rappel équipe : formation le ${r.debut}`, "/formation?onglet=suivi&vue=equipe", `« ${r.intitule} » commence le ${r.debut} pour un membre de votre équipe.`);
+  }
 
   const { rows: aCloturer } = await db().query<{ id: number; charge: number | null; intitule: string }>(
     `update public.formation_realisations r set rappel_fin_le = now()
@@ -44,6 +47,21 @@ export async function synchroniserSuivi() {
       returning r.id::int as id, r.id_charge as charge, r.intitule`,
     [jour],
   );
+  // Lot 3 (RC-48) : rappel des propositions de notes en attente depuis plus de `delai_validation_jours`, au valideur
+  // désigné (manager), à l'auteur et aux RH ; renouvelé au plus une fois par délai.
+  const { rows: notesEnAttente } = await db().query<{ id: number; valideur: number | null; auteur: number; statut: string }>(
+    `update public.formation_notes_demandes set rappel_le = now()
+      where statut in ('EN_ATTENTE_MANAGER', 'EN_ATTENTE_RH') and updated_at < now() - make_interval(days => $1::int)
+        and (rappel_le is null or rappel_le < now() - make_interval(days => $1::int))
+      returning id::int as id, id_valideur_manager as valideur, id_auteur as auteur, statut`,
+    [p.delaiValidationJours],
+  );
+  if (notesEnAttente.length) {
+    const rh = (await lireValideursRh()).map((v) => v.id);
+    const managers = notesEnAttente.flatMap((n) => (n.statut === "EN_ATTENTE_MANAGER" ? [n.valideur] : [n.auteur]));
+    await notifier([...rh, ...managers], "ORANGE", `Rappel : ${notesEnAttente.length} note(s) de compétences en attente`, "/formation?onglet=competences&vue=validations", `Des propositions de notes attendent une validation depuis plus de ${p.delaiValidationJours} jour(s) (campagne d’entretiens).`);
+  }
+
   if (aCloturer.length) {
     const rh = (await lireValideursRh()).map((v) => v.id);
     const charges = [...new Set(aCloturer.map((r) => r.charge).filter((x): x is number => !!x))];

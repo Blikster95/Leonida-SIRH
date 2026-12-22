@@ -7,23 +7,26 @@ import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import { idPositif } from "@/core/outils";
 import { lireAcces, lireValideursRh, type AccesFormation } from "./droits";
-import { lireHistoriqueNote, lireImpactCompetence, lireNotes } from "./competences";
+import { carteChaleur, lireHistoriqueNote, lireImpactCompetence, lireNotes, MESURES_CARTE, type MesureCarte } from "./competences";
+import { libelleService } from "./services";
 import { fichierTableau, type Fichier } from "./export";
+import { filtrerNotes, normaliserFiltres, type FiltresNotes } from "./filtresNotes";
 import { tracer, tracerConsultation } from "./historique";
 import { notifier } from "./notifications";
 import { lireParametresFormation } from "./parametres";
 import { echec, RefusMetier, texte, transaction } from "./transaction";
 import type { EtatAction } from "./types";
 import { LIBELLES_SOURCE_OFFICIELLE, SOURCES_NOTE, type SourceNote, type StatutNote } from "./typesSuivi";
-import { palier } from "./types";
+import { palier, seuilsValides, type Seuils } from "./types";
 
 /*
  * Lot 3 – Notes de compétences et référentiel.
  *   - RH (équipe formation, paramétrage) : modification rapide appliquée immédiatement, motif et source obligatoires (F3-12).
  *   - Manager : propose une note pour ses N-1 ; sa proposition vaut première validation, puis validation RH (F3-14).
- *   - Personne ne note ses propres compétences (pas d'auto-évaluation dans ce lot).
- * Chaque note officielle est historisée (retour arrière possible, F3-17). Une perte exceptionnelle du niveau Expert
- * abandonne les modules e-learning en cours de l'intéressé sur cette compétence ; un module publié reste en ligne.
+ *   - Personne ne note ses propres compétences ; l'auto-évaluation (À VALIDER, paramètre) reste une information, jamais une note officielle.
+ * Chaque note officielle est historisée (retour arrière possible, F3-17). Une perte exceptionnelle du niveau Expert abandonne
+ * les modules e-learning non envoyés (et ceux en cours de circuit si `proposition_maintenue_si_niveau_baisse` = false) ;
+ * un module publié reste en ligne (RG-08).
  */
 
 const CHEMIN = "/formation";
@@ -34,7 +37,7 @@ const estRh = (a: AccesFormation) => a.parametrage || a.gestion;
 async function appliquerNote(
   c: PoolClient,
   x: { collab: number; competence: string; nouvelle: number; source: string; motif: string; auteur: number; valideurs: string | null; idDemande: number | null },
-): Promise<{ ancienne: number | null; abandons: string[] }> {
+): Promise<{ ancienne: number | null; abandons: string[]; valideursAbandons: number[]; expertAtteint: boolean; dependance: boolean }> {
   const { rows } = await c.query<{ niveau: number }>(
     "select niveau from public.formation_niveaux where id_collaborateur = $1 and competence = $2 and valide for update",
     [x.collab, x.competence],
@@ -54,26 +57,54 @@ async function appliquerNote(
   );
   const p = await lireParametresFormation();
   const abandons: string[] = [];
+  const valideursAbandons: number[] = [];
   if (ancienne !== null && ancienne >= p.palierExpert && x.nouvelle < p.palierExpert) {
-    const { rows: retirees } = await c.query<{ id: number; titre: string; statut: string }>(
-      `update public.formation_propositions set statut = 'RETIREE', updated_at = now()
-        where id_auteur = $1 and competence = $2
-          and statut in ('BROUILLON', 'SOUMISE', 'VALIDEE_MANAGER', 'EN_REALISATION', 'CONTENU_LIVRE', 'A_COMPLETER', 'CONTENU_A_CORRIGER')
-        returning id::int as id, titre, statut`,
-      [x.collab, x.competence],
+    // RG-08 (À VALIDER) : une proposition déjà envoyée est maintenue si le paramètre le prévoit ; un brouillon est toujours retiré.
+    const statuts = p.propositionMaintenue ? ["BROUILLON"] : ["BROUILLON", "SOUMISE", "VALIDEE_MANAGER", "EN_REALISATION", "CONTENU_LIVRE", "A_COMPLETER", "CONTENU_A_CORRIGER"];
+    const { rows: retirees } = await c.query<{ id: number; titre: string; statut: string; valideur: number | null }>(
+      `update public.formation_propositions p set statut = 'RETIREE', updated_at = now()
+         from public.formation_propositions avant
+        where avant.id = p.id and p.id_auteur = $1 and p.competence = $2 and p.statut = any($3::text[])
+        returning p.id::int as id, p.titre, avant.statut, p.id_valideur_manager as valideur`,
+      [x.collab, x.competence, statuts],
     );
     for (const r of retirees) {
       await tracer({ objet: "PROPOSITION", idObjet: r.id, action: "RETRAIT", auteur: x.auteur, nouvelle: "RETIREE", commentaire: `Perte du niveau Expert en ${x.competence} (${ancienne} → ${x.nouvelle})` }, c);
+      if (r.valideur && r.statut !== "BROUILLON") valideursAbandons.push(r.valideur);
       abandons.push(r.titre);
     }
   }
-  return { ancienne, abandons };
+  const expertAtteint = (ancienne ?? 0) < p.palierExpert && x.nouvelle >= p.palierExpert;
+  // Détection d'une dépendance (F3-41) : l'expertise ne repose plus que sur moins de `seuil_dependance` personnes.
+  let dependance = false;
+  if ((ancienne ?? 0) >= p.palierExpert !== x.nouvelle >= p.palierExpert) {
+    const { rows: e } = await c.query<{ n: number }>(
+      `select count(*)::int as n from public.formation_niveaux n join public.collaborateurs c on c.id_collaborateur = n.id_collaborateur
+        where n.competence = $1 and n.valide and n.niveau >= $2 and ${PRESENT}`,
+      [x.competence, p.palierExpert],
+    );
+    dependance = e[0].n >= 1 && e[0].n < p.seuilDependance;
+  }
+  return { ancienne, abandons, valideursAbandons, expertAtteint, dependance };
 }
 
-async function notifierAbandons(collab: number, competence: string, abandons: string[]) {
+/** Notifications après application d'une note officielle (RC-47) : salarié, palier Expert atteint, dépendance détectée. */
+async function notifierNoteAppliquee(collab: number, competence: string, nouvelle: number, res: { expertAtteint: boolean; dependance: boolean }) {
+  const p = await lireParametresFormation();
+  const rh = (await lireValideursRh()).map((v) => v.id);
+  await notifier([collab], "VERT", `Note validée : ${competence} ${nouvelle}/10`.slice(0, 120), `${lienCompetences}&vue=mes`, `Votre note en ${competence} est désormais de ${nouvelle}/10 (${palier(nouvelle, p.seuils)}).`);
+  if (res.expertAtteint) {
+    await notifier([collab], "VERT", `Palier Expert atteint : ${competence}`.slice(0, 120), "/formation?onglet=propositions&nouvelle=1", `Vous êtes reconnu expert en ${competence} : vous pouvez proposer un module e-learning interne.`);
+    await notifier(rh, "VERT", `Nouvel expert en ${competence}`.slice(0, 120), `${lienCompetences}&vue=analyses`, `Un salarié atteint le palier Expert en ${competence}.`);
+  }
+  if (res.dependance)
+    await notifier(rh, "ORANGE", `Dépendance détectée : ${competence}`.slice(0, 120), `${lienCompetences}&vue=analyses`, `L’expertise en ${competence} repose sur moins de ${p.seuilDependance} personne(s) : envisagez une formation, un transfert de savoir ou un recrutement.`);
+}
+
+async function notifierAbandons(collab: number, competence: string, abandons: string[], valideurs: number[] = []) {
   if (!abandons.length) return;
   const rh = (await lireValideursRh()).map((v) => v.id);
-  await notifier([collab, ...rh], "ORANGE", `Module e-learning abandonné : ${competence}`.slice(0, 120), "/formation?onglet=propositions", `Le niveau Expert en ${competence} n’est plus atteint : ${abandons.map((t) => `« ${t} »`).join(", ")} ${abandons.length > 1 ? "sont abandonnés" : "est abandonné"}. Les modules déjà publiés restent en ligne.`);
+  await notifier([collab, ...rh, ...valideurs], "ORANGE", `Module e-learning abandonné : ${competence}`.slice(0, 120), "/formation?onglet=propositions", `Le niveau Expert en ${competence} n’est plus atteint : ${abandons.map((t) => `« ${t} »`).join(", ")} ${abandons.length > 1 ? "sont abandonnés" : "est abandonné"}. Les modules déjà publiés restent en ligne.`);
 }
 
 type Cible = { id: number; prenom: string; nom: string; manager: number | null };
@@ -133,7 +164,7 @@ export async function enregistrerNote(_p: EtatAction, f: FormData): Promise<Etat
     await tracer({ objet: "NOTE", idObjet: rows[0].id, action: rh ? "NOTE_VALIDATION" : "NOTE_PROPOSITION", auteur: a.utilisateur.id, ancienne: ancienne === null ? null : String(ancienne), nouvelle: String(nouvelle), commentaire: `${competence} – ${motif}` }, c);
     const res = rh
       ? await appliquerNote(c, { collab: collab!, competence, nouvelle: nouvelle!, source, motif, auteur: a.utilisateur.id, valideurs: `${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)} (RH)`, idDemande: rows[0].id })
-      : { ancienne, abandons: [] as string[] };
+      : null;
     return { ok: true as const, res };
   });
   if (!r.ok) return r;
@@ -142,12 +173,16 @@ export async function enregistrerNote(_p: EtatAction, f: FormData): Promise<Etat
     const valideurs = (await lireValideursRh()).map((v) => v.id);
     await notifier(valideurs, "ORANGE", `Note à valider : ${nomCible}`.slice(0, 120), `${lienCompetences}&vue=validations`, `${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)} propose ${nouvelle}/10 en ${competence} pour ${nomCible}. Motif : ${motif}`);
   }
-  await notifierAbandons(collab!, competence, r.res.abandons);
+  if (r.res) {
+    await notifierAbandons(collab!, competence, r.res.abandons, r.res.valideursAbandons);
+    await notifierNoteAppliquee(collab!, competence, nouvelle!, r.res);
+  }
   revalidatePath(CHEMIN);
+  const seuils = (await lireParametresFormation()).seuils;
   return {
     ok: true,
-    message: rh
-      ? `Note appliquée : ${competence} ${r.res.ancienne ?? "—"} → ${nouvelle} (${palier(nouvelle!)}).${r.res.abandons.length ? ` ${r.res.abandons.length} module(s) e-learning en cours abandonné(s) (perte du niveau Expert).` : ""}`
+    message: r.res
+      ? `Note appliquée : ${competence} ${r.res.ancienne ?? "—"} → ${nouvelle} (${palier(nouvelle!, seuils)}).${r.res.abandons.length ? ` ${r.res.abandons.length} module(s) e-learning abandonné(s) (perte du niveau Expert).` : ""}`
       : "Proposition envoyée à la validation RH. La note en vigueur reste inchangée d’ici là.",
   };
 }
@@ -182,19 +217,22 @@ export async function deciderNote(_p: EtatAction, f: FormData): Promise<EtatActi
     );
     const action = { REFUSEE: "NOTE_REFUS", A_COMPLETER: "NOTE_COMPLEMENT", EN_ATTENTE_RH: "NOTE_VALIDATION", VALIDEE: "NOTE_VALIDATION" }[nouveau as string]!;
     await tracer({ objet: "NOTE", idObjet: id, action, auteur: a.utilisateur.id, nouvelle: nouveau, commentaire }, c);
-    let abandons: string[] = [];
+    let applique: Awaited<ReturnType<typeof appliquerNote>> | null = null;
     if (nouveau === "VALIDEE") {
       const { rows: noms } = await c.query<{ n: string }>(
         "select string_agg(c.prenom || ' ' || initcap(c.nom), ', ') as n from public.collaborateurs c where c.id_collaborateur in ($1, $2)",
         [d.vmPar ?? d.auteur, a.utilisateur.id],
       );
-      abandons = (await appliquerNote(c, { collab: d.collab, competence: d.competence, nouvelle: d.nouvelle, source: d.source, motif: d.motif, auteur: d.auteur, valideurs: noms[0]?.n ?? null, idDemande: id })).abandons;
+      applique = await appliquerNote(c, { collab: d.collab, competence: d.competence, nouvelle: d.nouvelle, source: d.source, motif: d.motif, auteur: d.auteur, valideurs: noms[0]?.n ?? null, idDemande: id });
     }
-    return { ok: true as const, d, nouveau, abandons };
+    return { ok: true as const, d, nouveau, applique };
   });
   if (!r.ok) return r;
   await notifier([r.d.auteur], r.nouveau === "REFUSEE" ? "ROUGE" : r.nouveau === "A_COMPLETER" ? "ORANGE" : "VERT", `Note ${r.d.competence} : ${r.nouveau === "VALIDEE" ? "validée" : r.nouveau === "REFUSEE" ? "refusée" : r.nouveau === "A_COMPLETER" ? "à compléter" : "transmise aux RH"}`.slice(0, 120), `${lienCompetences}&vue=validations`, commentaire ?? undefined);
-  await notifierAbandons(r.d.collab, r.d.competence, r.abandons);
+  if (r.applique) {
+    await notifierAbandons(r.d.collab, r.d.competence, r.applique.abandons, r.applique.valideursAbandons);
+    await notifierNoteAppliquee(r.d.collab, r.d.competence, r.d.nouvelle, r.applique);
+  }
   revalidatePath(CHEMIN);
   return { ok: true, message: r.nouveau === "VALIDEE" ? "Note validée et appliquée." : r.nouveau === "REFUSEE" ? "Proposition refusée." : r.nouveau === "A_COMPLETER" ? "Complément demandé à l’auteur." : "Validée, transmise aux RH." };
 }
@@ -244,7 +282,8 @@ export async function revenirNote(_p: EtatAction, f: FormData): Promise<EtatActi
     return { ok: true as const, h, res };
   });
   if (!r.ok) return r;
-  await notifierAbandons(r.h.collab, r.h.competence, r.res.abandons);
+  await notifierAbandons(r.h.collab, r.h.competence, r.res.abandons, r.res.valideursAbandons);
+  await notifierNoteAppliquee(r.h.collab, r.h.competence, r.h.valeur!, r.res);
   revalidatePath(CHEMIN);
   return { ok: true, message: `Note rétablie à ${r.h.valeur}/10.` };
 }
@@ -327,6 +366,10 @@ export async function fusionnerCompetences(_p: EtatAction, f: FormData): Promise
     await c.query("update public.formation_notes_demandes set statut = 'ANNULEE', updated_at = now(), commentaire_validation = 'Compétence fusionnée' where competence = $1 and statut in ('EN_ATTENTE_MANAGER', 'EN_ATTENTE_RH', 'A_COMPLETER')", [source]);
     await c.query("update public.formation_formations set competences = array(select distinct unnest(array_replace(competences, $1, $2))) where $1 = any(competences)", [source, cible]);
     await c.query("update public.formation_besoins set competence = $2 where competence = $1", [source, cible]);
+    await c.query("insert into public.formation_niveaux_attendus (code_service, competence, niveau, id_auteur) select code_service, $2, niveau, $3 from public.formation_niveaux_attendus where competence = $1 on conflict do nothing", [source, cible, a.utilisateur.id]);
+    await c.query("delete from public.formation_niveaux_attendus where competence = $1", [source]);
+    await c.query("insert into public.formation_auto_evaluations (id_collaborateur, competence, niveau, commentaire) select id_collaborateur, $2, niveau, commentaire from public.formation_auto_evaluations where competence = $1 on conflict do nothing", [source, cible]);
+    await c.query("delete from public.formation_auto_evaluations where competence = $1", [source]);
     await c.query("update public.formation_propositions set competence = $2 where competence = $1", [source, cible]);
     await c.query("update public.formation_competences set actif = false, fusionnee_dans = $2, modifiee_le = now() where competence = $1", [source, cible]);
     await tracer({ objet: "COMPETENCE", idObjet: 0, action: "COMPETENCE_FUSION", auteur: a.utilisateur.id, ancienne: source, nouvelle: cible, commentaire: `${impact.notes} note(s), ${impact.formations} formation(s), ${impact.besoins} besoin(s), ${impact.propositions} proposition(s) rattachés` }, c);
@@ -358,14 +401,163 @@ export async function enregistrerFamille(_p: EtatAction, f: FormData): Promise<E
   return r;
 }
 
-/** Export du tableau salariés × compétences du périmètre (notes validées). */
-export async function exporterNotes(format: "xlsx" | "csv"): Promise<Fichier> {
+/** Fusionne une famille dans une autre (F3-02) : ses compétences suivent la cible ; la source est archivée, l'historique conservé. */
+export async function fusionnerFamilles(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const source = texte(f, "source");
+  const cible = texte(f, "cible");
+  if (!source || !cible || source === cible) return echec("Choisissez deux familles différentes.", { cibleFamille: "Famille cible différente de la source." });
+  const r = await transaction(async (c) => {
+    const a = await exigerReferentiel();
+    const { rows } = await c.query("select libelle from public.formation_familles where libelle in ($1, $2) and actif", [source, cible]);
+    if (rows.length !== 2) throw new RefusMetier("Les deux familles doivent être actives.");
+    const { rowCount } = await c.query("update public.formation_competences set famille = $2, modifiee_le = now() where famille = $1", [source, cible]);
+    await c.query("update public.formation_familles set actif = false where libelle = $1", [source]);
+    await tracer({ objet: "FAMILLE", idObjet: 0, action: "FAMILLE_FUSION", auteur: a.utilisateur.id, ancienne: source, nouvelle: cible, commentaire: `${rowCount ?? 0} compétence(s) rattachée(s) à « ${cible} »` }, c);
+    return { ok: true as const, message: `« ${source} » fusionnée dans « ${cible} » : ${rowCount ?? 0} compétence(s) rattachée(s), famille source archivée.` };
+  });
+  revalidatePath(CHEMIN);
+  return r;
+}
+
+/** Supprime définitivement une compétence jamais utilisée (F3-03) : ni note, ni historique, ni lien. Sinon : archivage. */
+export async function supprimerCompetence(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const competence = texte(f, "competence");
+  const r = await transaction(async (c) => {
+    const a = await exigerReferentiel();
+    const impact = await lireImpactCompetence(competence);
+    const { rows } = await c.query<{ h: number; d: number; att: number }>(
+      `select (select count(*)::int from public.formation_notes_historique where competence = $1) as h,
+              (select count(*)::int from public.formation_notes_demandes where competence = $1) as d,
+              (select count(*)::int from public.formation_competences where fusionnee_dans = $1) as att`,
+      [competence],
+    );
+    const usages = impact.notes + impact.formations + impact.besoins + impact.propositions + rows[0].h + rows[0].d + rows[0].att;
+    if (usages) throw new RefusMetier("Cette compétence est utilisée (notes, historique, formations, besoins ou propositions) : archivez-la plutôt.");
+    const { rowCount } = await c.query("delete from public.formation_competences where competence = $1", [competence]);
+    if (!rowCount) throw new RefusMetier("Compétence introuvable.");
+    await tracer({ objet: "COMPETENCE", idObjet: 0, action: "COMPETENCE_SUPPRESSION", auteur: a.utilisateur.id, ancienne: competence }, c);
+    return { ok: true as const, message: `« ${competence} » supprimée du référentiel.` };
+  });
+  revalidatePath(CHEMIN);
+  return r;
+}
+
+/** Seuils des paliers (F3-04) : modifiables par le service formation, tracés (ancienne → nouvelle échelle). */
+export async function enregistrerPaliers(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const s: Seuils = { confirme: Number(texte(f, "confirme")), senior: Number(texte(f, "senior")), expert: Number(texte(f, "expert")) };
+  if (!seuilsValides(s)) return echec("Seuils incohérents : 2 ≤ Confirmé < Senior < Expert ≤ 10.", { paliers: "Seuils entiers, croissants, entre 2 et 10." });
+  const r = await transaction(async (c) => {
+    const a = await exigerReferentiel();
+    if (!a.gestion) throw new RefusMetier("Modification de l’échelle réservée au responsable et aux gestionnaires de formation.");
+    const avant = (await lireParametresFormation()).seuils;
+    for (const [cle, v] of [["palier_confirme", s.confirme], ["palier_senior", s.senior], ["palier_expert", s.expert]] as const)
+      await c.query("insert into public.formation_parametres (cle, valeur) values ($1, to_jsonb($2::int)) on conflict (cle) do update set valeur = excluded.valeur", [cle, v]);
+    const lib = (x: Seuils) => `Confirmé ${x.confirme} · Senior ${x.senior} · Expert ${x.expert}`;
+    await tracer({ objet: "PARAMETRE", idObjet: 0, action: "PALIERS_MODIFICATION", auteur: a.utilisateur.id, ancienne: lib(avant), nouvelle: lib(s) }, c);
+    return { ok: true as const, message: `Échelle enregistrée : ${lib(s)}.` };
+  });
+  revalidatePath(CHEMIN);
+  return r;
+}
+
+/** Niveau attendu d'un service sur une compétence (F3-42) : indicatif, sans obligation ni blocage. Niveau vide = suppression. */
+export async function enregistrerNiveauAttendu(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const service = texte(f, "service").slice(0, 20);
+  const competence = texte(f, "competence");
+  const brut = texte(f, "niveau");
+  const niveau = Number(brut);
+  const supprimer = texte(f, "envoi") === "supprimer" || brut === "";
+  const erreurs: Record<string, string> = {};
+  if (!service) erreurs.serviceAttendu = "Choisissez un service.";
+  if (!competence) erreurs.competenceAttendue = "Choisissez une compétence.";
+  if (!supprimer && !(Number.isInteger(niveau) && niveau >= 1 && niveau <= 10)) erreurs.niveauAttendu = "Niveau entier de 1 à 10.";
+  if (Object.keys(erreurs).length) return echec("Le niveau attendu n’est pas complet.", erreurs);
+  const r = await transaction(async (c) => {
+    const a = await exigerReferentiel();
+    const { rows: avant } = await c.query<{ niveau: number }>("select niveau from public.formation_niveaux_attendus where code_service = $1 and competence = $2", [service, competence]);
+    if (supprimer) await c.query("delete from public.formation_niveaux_attendus where code_service = $1 and competence = $2", [service, competence]);
+    else {
+      const { rowCount } = await c.query("select 1 from public.formation_competences where competence = $1 and actif", [competence]);
+      if (!rowCount) throw new RefusMetier("Compétence inconnue ou archivée.");
+      await c.query(
+        `insert into public.formation_niveaux_attendus (code_service, competence, niveau, id_auteur) values ($1, $2, $3, $4)
+         on conflict (code_service, competence) do update set niveau = excluded.niveau, id_auteur = excluded.id_auteur, modifie_le = now()`,
+        [service, competence, niveau, a.utilisateur.id],
+      );
+    }
+    await tracer({ objet: "ATTENDU", idObjet: 0, action: supprimer ? "ATTENDU_SUPPRESSION" : "ATTENDU_MODIFICATION", auteur: a.utilisateur.id, ancienne: avant[0] ? `${avant[0].niveau}/10` : null, nouvelle: supprimer ? null : `${niveau}/10`, commentaire: `${libelleService(service)} · ${competence}` }, c);
+    return { ok: true as const, message: supprimer ? "Niveau attendu supprimé." : `Niveau attendu enregistré : ${libelleService(service)} · ${competence} = ${niveau}/10 (indicatif).` };
+  });
+  revalidatePath(CHEMIN);
+  return r;
+}
+
+/** Auto-évaluation du salarié (À VALIDER, RC-18) : visible du manager et des RH, jamais note officielle. */
+export async function enregistrerAutoEvaluation(_p: EtatAction, f: FormData): Promise<EtatAction> {
   const a = await lireAcces();
-  const lignes = (await lireNotes(a)).filter((l) => l.note !== null);
-  const entetes = ["Salarié", "Service", "Manager", "Contrat", "Famille", "Compétence", "Note /10", "Palier", "Date", "Source"];
-  const data = lignes.map((l) => [l.salarie, l.service, l.manager ?? "", l.contrat, l.famille, l.competence, l.note, palier(l.note!), l.dateNote?.slice(0, 10) ?? "", LIBELLES_SOURCE_OFFICIELLE[l.source ?? ""] ?? l.source ?? ""]);
-  await tracer({ objet: "EXPORT", idObjet: a.utilisateur.id, action: "EXPORT_SUIVI", auteur: a.utilisateur.id, nouvelle: `Compétences ${format.toUpperCase()} : ${data.length}` });
+  const p = await lireParametresFormation();
+  if (!p.autoEvaluation) return echec("L’auto-évaluation n’est pas activée.");
+  const competence = texte(f, "competence");
+  const niveau = lireNoteSaisie(f);
+  const commentaire = texte(f, "commentaire").slice(0, 1000) || null;
+  if (!competence) return echec("Choisissez une compétence.", { competenceAuto: "Choisissez une compétence." });
+  if (niveau === null) return echec("Niveau entier de 1 à 10.", { note: "Niveau entier de 1 à 10." });
+  const { rowCount } = await db().query("select 1 from public.formation_competences where competence = $1 and actif", [competence]);
+  if (!rowCount) return echec("Compétence inconnue ou archivée.");
+  await db().query(
+    `insert into public.formation_auto_evaluations (id_collaborateur, competence, niveau, commentaire) values ($1, $2, $3, $4)
+     on conflict (id_collaborateur, competence) do update set niveau = excluded.niveau, commentaire = excluded.commentaire, modifie_le = now()`,
+    [a.utilisateur.id, competence, niveau, commentaire],
+  );
+  const { rows } = await db().query<{ manager: number | null }>("select id_manager as manager from public.collaborateurs where id_collaborateur = $1", [a.utilisateur.id]);
+  await notifier([rows[0]?.manager], "VERT", `Auto-évaluation : ${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)}`.slice(0, 120), `${lienCompetences}&vue=tableau&collaborateur=${a.utilisateur.id}`, `${competence} : ${niveau}/10 (auto-évaluation, à discuter en entretien ; la note officielle est inchangée).`);
+  revalidatePath(CHEMIN);
+  return { ok: true, message: `Auto-évaluation enregistrée (${competence} : ${niveau}/10). Elle sera discutée en entretien ; votre note officielle ne change pas.` };
+}
+
+/** Sollicite les experts d'une compétence (F3-44) : notification aux experts présents, sans donnée de note. */
+export async function solliciterExperts(_p: EtatAction, f: FormData): Promise<EtatAction> {
+  const a = await lireAcces();
+  if (!estRh(a) && !a.manager) return echec("Action réservée aux managers et aux RH.");
+  const competence = texte(f, "competence");
+  const message = texte(f, "message").slice(0, 500);
+  const p = await lireParametresFormation();
+  const { rows } = await db().query<{ id: number }>(
+    `select n.id_collaborateur as id from public.formation_niveaux n join public.collaborateurs c on c.id_collaborateur = n.id_collaborateur
+      where n.competence = $1 and n.valide and n.niveau >= $2 and n.id_collaborateur <> $3 and ${PRESENT}`,
+    [competence, p.palierExpert, a.utilisateur.id],
+  );
+  if (!rows.length) return echec("Aucun expert présent sur cette compétence.");
+  await notifier(rows.map((x) => x.id), "VERT", `Sollicitation d’expert : ${competence}`.slice(0, 120), "/formation?onglet=propositions&nouvelle=1", `${a.utilisateur.prenom} ${nomPropre(a.utilisateur.nom)} sollicite votre expertise en ${competence} (transfert de savoir, tutorat ou module e-learning).${message ? ` Message : ${message}` : ""}`);
+  await tracer({ objet: "COMPETENCE", idObjet: 0, action: "SOLLICITATION_EXPERT", auteur: a.utilisateur.id, nouvelle: `${competence} : ${rows.length} expert(s)`, commentaire: message || null });
+  return { ok: true, message: `${rows.length} expert(s) sollicité(s) en ${competence}.` };
+}
+
+/** Export du tableau salariés × compétences : exactement la vue filtrée à l'écran, dans le périmètre (RC-46). */
+export async function exporterNotes(format: "xlsx" | "csv", filtres?: Partial<FiltresNotes>): Promise<Fichier> {
+  const a = await lireAcces();
+  if (!estRh(a) && !a.manager) return { ok: false, erreur: "Export réservé aux managers et aux RH." };
+  const p = await lireParametresFormation();
+  const lignes = filtrerNotes(await lireNotes(a), normaliserFiltres(filtres ?? {}), p.seuils);
+  const entetes = ["Salarié", "Service", "Manager", "Contrat", "Famille", "Compétence", "Note /10", "Palier", "Niveau attendu", "Écart", "Statut", "Date", "Source"];
+  const data = lignes.map((l) => [
+    l.salarie, l.service, l.manager ?? "", l.contrat, l.famille, l.competence, l.note ?? "", l.note !== null ? palier(l.note, p.seuils) : "", l.attendu ?? "", l.ecart ?? "",
+    l.enAttente ? `En attente (${l.enAttente.nouvelle}/10)` : l.note !== null ? "Validée" : "Non notée", l.dateNote?.slice(0, 10) ?? "", LIBELLES_SOURCE_OFFICIELLE[l.source ?? ""] ?? l.source ?? "",
+  ]);
+  await tracer({ objet: "EXPORT", idObjet: a.utilisateur.id, action: "EXPORT_SUIVI", auteur: a.utilisateur.id, nouvelle: `Compétences ${format.toUpperCase()} : ${data.length} ligne(s) filtrée(s)` });
   return fichierTableau("competences", "Compétences", entetes, data, format);
+}
+
+/** Export de la cartographie (agrégats) : cellules sous l'effectif minimal masquées comme à l'écran (RG-05). */
+export async function exporterCarte(format: "xlsx" | "csv", mesure: MesureCarte = "moyenne", famille?: string): Promise<Fichier> {
+  const a = await lireAcces();
+  if (!estRh(a) && !a.manager) return { ok: false, erreur: "Export réservé aux managers et aux RH." };
+  const p = await lireParametresFormation();
+  const m: MesureCarte = mesure in MESURES_CARTE ? mesure : "moyenne";
+  const cellules = carteChaleur(await lireNotes(a), p.seuilEffectifMin, m, p.palierExpert, famille || undefined);
+  const data = cellules.map((c) => [c.service, c.famille, c.masque ? `masqué (moins de ${p.seuilEffectifMin} personnes)` : (c.valeur ?? "—"), c.personnes]);
+  await tracer({ objet: "EXPORT", idObjet: a.utilisateur.id, action: "EXPORT_SUIVI", auteur: a.utilisateur.id, nouvelle: `Cartographie ${format.toUpperCase()} : ${MESURES_CARTE[m]}` });
+  return fichierTableau("cartographie-competences", "Cartographie", ["Service", famille ? `Compétence (${famille})` : "Famille", MESURES_CARTE[m], "Personnes notées"], data, format);
 }
 
 

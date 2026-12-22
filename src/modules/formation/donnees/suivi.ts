@@ -13,6 +13,7 @@ import {
   type BesoinResume,
   type Enveloppe,
   type EtatJauge,
+  type Justificatif,
   type Realisation,
   type StatutBesoin,
   type StatutRealisation,
@@ -79,7 +80,7 @@ function visibilite(perimetre: Perimetre, a: AccesFormation) {
   return `(b.id_demandeur = $1 or exists (select 1 from public.formation_besoins_beneficiaires x where x.id_besoin = b.id and x.id_collaborateur = $1))`;
 }
 
-export type FiltresBesoins = { statut?: StatutBesoin | null; service?: string | null; manager?: number | null; priorite?: string | null; source?: string | null; competence?: string | null; annee?: number | null };
+export type FiltresBesoins = { statut?: StatutBesoin | null; service?: string | null; manager?: number | null; priorite?: string | null; source?: string | null; competence?: string | null; annee?: number | null; du?: string | null; au?: string | null };
 
 export async function lireBesoins(a: AccesFormation, perimetre: Perimetre, filtres: FiltresBesoins = {}): Promise<BesoinResume[]> {
   const conditions = [visibilite(perimetre, a), "(b.statut <> 'BROUILLON' or b.id_demandeur = $1)"];
@@ -93,6 +94,8 @@ export async function lireBesoins(a: AccesFormation, perimetre: Perimetre, filtr
   if (filtres.source) ajouter("b.source = ?", filtres.source);
   if (filtres.competence) ajouter("b.competence = ?", filtres.competence);
   if (filtres.annee) ajouter("extract(year from b.created_at) = ?", filtres.annee);
+  if (filtres.du) ajouter("coalesce(b.soumis_le, b.created_at)::date >= ?::date", filtres.du);
+  if (filtres.au) ajouter("coalesce(b.soumis_le, b.created_at)::date <= ?::date", filtres.au);
   if (filtres.service)
     ajouter("exists (select 1 from public.formation_besoins_beneficiaires x join public.collaborateurs c on c.id_collaborateur = x.id_collaborateur where x.id_besoin = b.id and c.code_service = ?)", filtres.service);
   if (filtres.manager)
@@ -154,7 +157,7 @@ const versRealisation = (r: LigneRealisation, couts: boolean): Realisation => {
   return { ...x, salarie: nomComplet(prenom, nom), coutPrevu: couts ? x.coutPrevu : null, coutReel: couts ? x.coutReel : null };
 };
 
-export type FiltresRealisations = { statut?: StatutRealisation | null; collaborateur?: number | null; service?: string | null; annee?: number | null; session?: number | null; attente?: boolean };
+export type FiltresRealisations = { statut?: StatutRealisation | null; collaborateur?: number | null; service?: string | null; annee?: number | null; session?: number | null; attente?: boolean; du?: string | null; au?: string | null; theme?: number | null; source?: string | null };
 
 /** Réalisations selon le périmètre ; la liste d'attente n'est visible que de l'équipe formation (point 8). */
 export async function lireRealisations(a: AccesFormation, perimetre: Perimetre | "budget", filtres: FiltresRealisations = {}): Promise<Realisation[]> {
@@ -174,6 +177,10 @@ export async function lireRealisations(a: AccesFormation, perimetre: Perimetre |
   if (filtres.service) ajouter("r.code_service = ?", filtres.service);
   if (filtres.annee) ajouter("coalesce(r.annee_budget, extract(year from r.created_at)::int) = ?", filtres.annee);
   if (filtres.session) ajouter("r.id_session = ?", filtres.session);
+  if (filtres.du) ajouter("coalesce(r.date_debut, r.created_at::date) >= ?::date", filtres.du);
+  if (filtres.au) ajouter("coalesce(r.date_debut, r.created_at::date) <= ?::date", filtres.au);
+  if (filtres.theme) ajouter("f.id_theme = ?", filtres.theme);
+  if (filtres.source) ajouter("coalesce(b.source, 'RH') = ?", filtres.source);
   if (filtres.attente !== undefined) conditions.push(filtres.attente ? "r.liste_attente" : "not r.liste_attente");
   const { rows } = await db().query<LigneRealisation>(
     `select ${COLONNES_REALISATION} ${JOINTURES_REALISATION} ${conditions.length ? `where ${conditions.join(" and ")}` : ""}
@@ -182,6 +189,19 @@ export async function lireRealisations(a: AccesFormation, perimetre: Perimetre |
   );
   const couts = perimetre !== "mes" && a.voirCouts;
   return rows.map((r) => versRealisation(r, couts));
+}
+
+/** Justificatifs des réalisations données (métadonnées seulement ; le contenu passe par lireJustificatif). */
+export async function lireJustificatifs(ids: number[]): Promise<Map<number, Justificatif[]>> {
+  const m = new Map<number, Justificatif[]>();
+  if (!ids.length) return m;
+  const { rows } = await db().query<Justificatif>(
+    `select id::int as id, id_realisation::int as "idRealisation", nature, nom_fichier as nom, taille, ajoute_le::text as "ajouteLe"
+       from public.formation_justificatifs where id_realisation = any($1) order by ajoute_le, id`,
+    [ids],
+  );
+  for (const j of rows) m.set(j.idRealisation, [...(m.get(j.idRealisation) ?? []), j]);
+  return m;
 }
 
 // --- Budget (F2-20 à F2-27) -----------------------------------------------------------------------------
@@ -261,40 +281,58 @@ export async function lireServicesEquipe(idManager: number): Promise<string[]> {
 }
 
 /** Consolidation globale (F2-25) : par service, thème, origine et mois, sur les montants imputés. */
-export async function lireConsolidation(annee: number): Promise<{ parTheme: { cle: string; montant: number }[]; parOrigine: { cle: string; montant: number }[]; parMois: { cle: string; montant: number }[] }> {
+export type FiltresBudget = { service?: string | null; theme?: number | null; du?: string | null; au?: string | null };
+export async function lireConsolidation(annee: number, fb: FiltresBudget = {}): Promise<{ parTheme: { cle: string; montant: number }[]; parOrigine: { cle: string; montant: number }[]; parMois: { cle: string; montant: number }[]; parService: { cle: string; montant: number }[] }> {
   const requete = (axe: string) =>
     db().query<{ cle: string; montant: number }>(
       `select ${axe} as cle, sum(case when r.statut = 'TERMINE' then coalesce(r.cout_reel, r.cout_prevu, 0) else coalesce(r.cout_prevu, 0) end)::float8 as montant
          from public.formation_realisations r left join public.formation_formations f on f.id = r.id_formation
          left join public.formation_listes t on t.id = f.id_theme
-        where r.annee_budget = $1 and r.statut = any($2) and not r.liste_attente group by 1 order by 1`,
-      [annee, STATUTS_IMPUTES],
+        where r.annee_budget = $1 and r.statut = any($2) and not r.liste_attente
+          and ($3::text is null or r.code_service = $3) and ($4::bigint is null or f.id_theme = $4)
+          and ($5::date is null or coalesce(r.date_debut, r.planifie_le::date) >= $5) and ($6::date is null or coalesce(r.date_debut, r.planifie_le::date) <= $6)
+        group by 1 order by 1`,
+      [annee, STATUTS_IMPUTES, fb.service ?? null, fb.theme ?? null, fb.du ?? null, fb.au ?? null],
     );
   const [t, o, m] = await Promise.all([
     requete("coalesce(t.libelle, 'Hors catalogue')"),
     requete("case when f.origine = 'INTERNE' then 'Interne' when f.origine = 'EXTERNE' then 'Externe' else 'Hors catalogue' end"),
     requete("to_char(coalesce(r.date_debut, r.planifie_le::date), 'YYYY-MM')"),
   ]);
-  return { parTheme: t.rows, parOrigine: o.rows, parMois: m.rows };
+  const [s] = await Promise.all([requete("r.code_service")]);
+  return { parTheme: t.rows, parOrigine: o.rows, parMois: m.rows, parService: s.rows.map((x) => ({ cle: libelleService(x.cle), montant: x.montant })) };
 }
 
 /** Indicateurs du tableau de bord (F2-30, F2-31) sur un ensemble de salariés (null = toute l'entreprise). */
-export async function lireIndicateurs(annee: number, salaries: number[] | null, service: string | null = null) {
-  const filtre = salaries ? "and c.id_collaborateur = any($2)" : service ? "and c.code_service = $2" : "";
-  const v = salaries ? [annee, salaries] : service ? [annee, service] : [annee];
+export async function lireIndicateurs(annee: number, salaries: number[] | null, service: string | null = null, fi: { theme?: number | null; source?: string | null } = {}) {
+  const v: unknown[] = [annee];
+  const conditions: string[] = [];
+  if (salaries) { v.push(salaries); conditions.push(`c.id_collaborateur = any($${v.length})`); }
+  else if (service) { v.push(service); conditions.push(`c.code_service = $${v.length}`); }
+  const filtre = conditions.length ? `and ${conditions.join(" and ")}` : "";
+  const vb = [...v];
+  const fB: string[] = [];
+  const fR: string[] = [];
+  if (fi.theme) { vb.push(fi.theme); fB.push(`(select id_theme from public.formation_formations where id = b.id_formation) = $${vb.length}`); }
+  if (fi.source) { vb.push(fi.source); fB.push(`b.source = $${vb.length}`); }
+  const vr = [...v];
+  if (fi.theme) { vr.push(fi.theme); fR.push(`f.id_theme = $${vr.length}`); }
+  if (fi.source) { vr.push(fi.source); fR.push(`coalesce((select source from public.formation_besoins where id = r.id_besoin), 'RH') = $${vr.length}`); }
+  const filtreB = fB.length ? `and ${fB.join(" and ")}` : "";
+  const filtreR = fR.length ? `and ${fR.join(" and ")}` : "";
   const [{ rows: besoins }, { rows: realisations }] = await Promise.all([
     db().query<{ statut: StatutBesoin; n: number }>(
       `select b.statut, count(distinct b.id)::int as n from public.formation_besoins b
          join public.formation_besoins_beneficiaires x on x.id_besoin = b.id join public.collaborateurs c on c.id_collaborateur = x.id_collaborateur
-        where b.statut <> 'BROUILLON' and extract(year from b.created_at) = $1 ${filtre} group by 1`,
-      v,
+        where b.statut <> 'BROUILLON' and extract(year from b.created_at) = $1 ${filtre} ${filtreB} group by 1`,
+      vb,
     ),
     db().query<{ statut: StatutRealisation; n: number; heures: number }>(
       `select r.statut, count(*)::int as n, coalesce(sum(f.duree_heures) filter (where r.statut = 'TERMINE'), 0)::float8 as heures
          from public.formation_realisations r join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
          left join public.formation_formations f on f.id = r.id_formation
-        where coalesce(r.annee_budget, extract(year from r.created_at)::int) = $1 and not r.liste_attente ${filtre} group by 1`,
-      v,
+        where coalesce(r.annee_budget, extract(year from r.created_at)::int) = $1 and not r.liste_attente ${filtre} ${filtreR} group by 1`,
+      vr,
     ),
   ]);
   const n = (s: StatutRealisation) => realisations.find((r) => r.statut === s)?.n ?? 0;
@@ -362,4 +400,13 @@ export async function lirePropositionsEquipe(idManager: number | null): Promise<
     idManager ? [idManager] : [],
   );
   return rows.map((r) => ({ id: r.id, titre: r.titre, auteur: nomComplet(r.prenom, r.nom), competence: r.competence, statut: r.statut }));
+}
+
+/** Managers présents (au moins un subordonné direct présent), pour les filtres RH. */
+export async function lireManagersPresents(): Promise<{ id: number; nom: string }[]> {
+  const { rows } = await db().query<{ id: number; prenom: string; nom: string }>(
+    `select distinct m.id_collaborateur as id, m.prenom, m.nom from public.collaborateurs c join public.collaborateurs m on m.id_collaborateur = c.id_manager
+      where ${PRESENT} order by m.nom, m.prenom`,
+  );
+  return rows.map((r) => ({ id: r.id, nom: nomComplet(r.prenom, r.nom) }));
 }

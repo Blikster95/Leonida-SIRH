@@ -1,20 +1,24 @@
 import Link from "next/link";
 import { Info, Lightbulb } from "lucide-react";
 import { aujourdhuiParis } from "@/core/outils";
-import { exporterRealisations } from "../../donnees/actionsSuivi";
-import type { AccesFormation } from "../../donnees/droits";
+import { exporterRealisations, lireJustificatif } from "../../donnees/actionsSuivi";
+import { lireListes } from "../../donnees/catalogue";
+import { lireValideursRh, type AccesFormation } from "../../donnees/droits";
 import type { ParamsFormation } from "../../donnees/liens";
 import { tracerConsultation } from "../../donnees/historique";
 import { libelleService } from "../../donnees/services";
-import { lireBesoins, lireIndicateurs, lireOptionsFormations, lirePropositionsEquipe, lireRealisations } from "../../donnees/suivi";
-import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_REALISATION, STATUTS_REALISATION, type Realisation, type StatutRealisation } from "../../donnees/typesSuivi";
+import { lireBesoins, lireEnveloppes, lireIndicateurs, lireJustificatifs, lireOptionsFormations, lirePropositionsEquipe, lireRealisations, lireServicesEquipe } from "../../donnees/suivi";
+import { lireSalariesPerimetre } from "../../donnees/competences";
+import { lireParametresFormation } from "../../donnees/parametres";
+import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_REALISATION, NATURES_JUSTIFICATIF, PRESENCES, SOURCES_BESOIN, STATUTS_REALISATION, type Justificatif, type Realisation, type StatutRealisation } from "../../donnees/typesSuivi";
 import { LIBELLES_STATUT_PROPOSITION } from "../../donnees/types";
 import { BadgeStatutRealisation } from "../BadgesSuivi";
 import { BoutonFichier } from "../Telechargement";
 import { CARTE, date, euros, heures } from "../styles";
-import { ChangerEtat, FormulairePlanification, TerminerModule } from "./ActionsRealisation";
+import { AjouterJustificatif, ChangerEtat, FormulairePlanification, SupprimerJustificatif, TerminerModule } from "./ActionsRealisation";
+import { FiltresGet } from "./FiltresGet";
 import { ListeBesoins } from "./Besoins";
-import { Barres } from "./Graphiques";
+import { Barres, Jauge } from "./Graphiques";
 import { Filtre, SousNav } from "./SousNav";
 
 /*
@@ -25,6 +29,8 @@ import { Filtre, SousNav } from "./SousNav";
  */
 
 type Vue = "mes" | "equipe" | "pilotage";
+const dateFiltre = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+const statutFiltre = (v?: string) => (STATUTS_REALISATION.includes(v as StatutRealisation) ? (v as StatutRealisation) : null);
 const lien = (p: Record<string, string | number | undefined>) =>
   `/formation?${new URLSearchParams(Object.entries({ onglet: "suivi", ...p }).filter(([, v]) => v !== undefined && v !== "") as [string, string][])}`;
 
@@ -39,13 +45,14 @@ export async function Suivi({ acces, params }: { acces: AccesFormation; params: 
   return (
     <div>
       <SousNav libelle="Rubriques du suivi" liens={vues.filter((v) => v.ok).map((v) => ({ href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue }))} />
-      {vue === "mes" ? <MesFormations acces={acces} /> : vue === "equipe" ? <MonEquipe acces={acces} annee={annee} /> : <Pilotage acces={acces} params={params} annee={annee} />}
+      {vue === "mes" ? <MesFormations acces={acces} /> : vue === "equipe" ? <MonEquipe acces={acces} annee={annee} params={params} /> : <Pilotage acces={acces} params={params} annee={annee} />}
     </div>
   );
 }
 
 async function MesFormations({ acces }: { acces: AccesFormation }) {
   const [lignes, besoins] = await Promise.all([lireRealisations(acces, "mes"), lireBesoins(acces, "mes")]);
+  const justificatifs = await lireJustificatifs(lignes.map((r) => r.id));
   const aVenir = lignes.filter((r) => ["A_PLANIFIER", "PLANIFIE", "EN_COURS", "REPORTE"].includes(r.statut));
   const passees = lignes.filter((r) => !aVenir.includes(r));
   return (
@@ -61,22 +68,59 @@ async function MesFormations({ acces }: { acces: AccesFormation }) {
         <ListeBesoins besoins={besoins} couts={false} vide="Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." />
       </section>
       <Bloc titre="En cours et à venir" lignes={aVenir} vide="Aucune formation planifiée. Vos demandes acceptées apparaîtront ici." salarie />
-      <Bloc titre="Historique" lignes={passees} vide="Aucune formation terminée pour le moment." salarie />
+      <Bloc titre="Historique" lignes={passees} vide="Aucune formation terminée pour le moment." salarie justificatifs={justificatifs} />
     </div>
   );
 }
 
-async function MonEquipe({ acces, annee }: { acces: AccesFormation; annee: number }) {
-  const lignes = await lireRealisations(acces, "equipe", { annee });
-  const ids = [...new Set(lignes.map((r) => r.idCollaborateur))];
+async function MonEquipe({ acces, annee, params }: { acces: AccesFormation; annee: number; params: ParamsFormation }) {
+  const statut = statutFiltre(params.statut);
+  const collaborateur = Number(params.collaborateur) > 0 ? Number(params.collaborateur) : null;
+  const du = dateFiltre(params.du);
+  const au = dateFiltre(params.au);
+  const filtresEcran = { annee: du || au ? null : annee, statut, collaborateur, du, au };
+  const [toutes, lignes, personnes, servicesEquipe, p] = await Promise.all([
+    lireRealisations(acces, "equipe", { annee }),
+    lireRealisations(acces, "equipe", filtresEcran),
+    lireSalariesPerimetre(acces, "equipe"),
+    lireServicesEquipe(acces.utilisateur.id),
+    lireParametresFormation(),
+  ]);
+  const enveloppes = acces.voirCouts ? await lireEnveloppes(annee, servicesEquipe) : [];
+  const ids = [...new Set(toutes.map((r) => r.idCollaborateur))];
   await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: ids, action: "CONSULTATION_FORMATIONS", detail: `Suivi – Mon équipe (${annee})` });
   const [indic, propositions] = await Promise.all([lireIndicateurs(annee, ids.length ? ids : [-1]), lirePropositionsEquipe(acces.utilisateur.id)]);
   return (
     <div className="space-y-6">
-      <Indicateurs indic={indic} lignes={lignes} voirCouts={acces.voirCouts} annee={annee} />
+      <Indicateurs indic={indic} lignes={toutes} voirCouts={acces.voirCouts} annee={annee} />
+      {enveloppes.length > 0 && (
+        <section aria-labelledby="titre-jauge-equipe" className={CARTE}>
+          <h2 id="titre-jauge-equipe" className="mb-3 font-medium">
+            Budget formation de mon équipe – {annee}
+          </h2>
+          <ul className="grid gap-5 md:grid-cols-2">
+            {enveloppes.map((e) => (
+              <li key={e.codeService}>
+                <Jauge e={e} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-texte-2">Attention à partir de {p.budgetSeuilAlerte} % ; au-delà de 100 %, dérogation RH.</p>
+        </section>
+      )}
+      <FiltresGet
+        libelle="Filtres des formations de mon équipe"
+        fixes={{ onglet: "suivi", vue: "equipe", annee }}
+        champs={[
+          { type: "select", nom: "statut", libelle: "État", valeur: statut, options: STATUTS_REALISATION.map((s) => [s, LIBELLES_STATUT_REALISATION[s]]) },
+          { type: "select", nom: "collaborateur", libelle: "Salarié", valeur: collaborateur ? String(collaborateur) : null, options: personnes.map((x) => [String(x.id), x.nom]) },
+          { type: "date", nom: "du", libelle: "Début à partir du", valeur: du },
+          { type: "date", nom: "au", libelle: "Début jusqu’au", valeur: au },
+        ]}
+      />
       <div className="flex flex-wrap justify-end gap-2">
-        <BoutonFichier charger={exporterRealisations.bind(null, "xlsx", "equipe", annee)} libelle="Excel" />
-        <BoutonFichier charger={exporterRealisations.bind(null, "csv", "equipe", annee)} libelle="CSV" />
+        <BoutonFichier charger={exporterRealisations.bind(null, "xlsx", "equipe", annee, filtresEcran)} libelle="Excel" />
+        <BoutonFichier charger={exporterRealisations.bind(null, "csv", "equipe", annee, filtresEcran)} libelle="CSV" />
       </div>
       <Bloc titre={`Formations de mon équipe (${annee})`} lignes={lignes} vide="Aucune formation pour votre équipe cette année." couts={acces.voirCouts} />
       <PropositionsInfo propositions={propositions} />
@@ -85,26 +129,48 @@ async function MonEquipe({ acces, annee }: { acces: AccesFormation; annee: numbe
 }
 
 async function Pilotage({ acces, params, annee }: { acces: AccesFormation; params: ParamsFormation; annee: number }) {
-  const statut = STATUTS_REALISATION.includes(params.statut as StatutRealisation) ? (params.statut as StatutRealisation) : null;
+  const statut = statutFiltre(params.statut);
   const attente = params.attente === "1";
-  const [lignes, toutes, indic, formations, propositions] = await Promise.all([
-    lireRealisations(acces, "tous", { statut, service: params.service || null, annee: statut === "A_PLANIFIER" || attente ? null : annee, attente: attente ? true : undefined }),
-    lireRealisations(acces, "tous", { annee }),
-    lireIndicateurs(annee, null),
+  const theme = Number(params.theme) > 0 ? Number(params.theme) : null;
+  const source = params.source && params.source in SOURCES_BESOIN ? params.source : null;
+  const du = dateFiltre(params.du);
+  const au = dateFiltre(params.au);
+  const service = params.service || null;
+  const filtresEcran = { statut, service, theme, source, du, au, annee: statut === "A_PLANIFIER" || attente || du || au ? null : annee, attente: attente ? true : undefined };
+  const [lignes, toutes, indic, formations, propositions, listes, equipe] = await Promise.all([
+    lireRealisations(acces, "tous", filtresEcran),
+    lireRealisations(acces, "tous", { annee, service, theme, source }),
+    lireIndicateurs(annee, null, service, { theme, source }),
     lireOptionsFormations(),
     lirePropositionsEquipe(null),
+    lireListes(),
+    lireValideursRh(),
   ]);
+  const justificatifs = await lireJustificatifs(lignes.map((r) => r.id));
+  const nomsEquipe = await lireSalariesPerimetre(acces, "tous");
+  const charges = equipe.map((x) => ({ id: x.id, nom: nomsEquipe.find((n) => n.id === x.id)?.nom ?? `#${x.id}` }));
+  const filtresConserves = { theme: theme ?? undefined, source: source ?? undefined, du: du ?? undefined, au: au ?? undefined };
   await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((r) => r.idCollaborateur), action: "CONSULTATION_FORMATIONS", detail: `Suivi – Pilotage RH (${annee})` });
   const sessions = formations.filter((f) => f.sessions.length).map((f) => ({ formation: f.intitule, options: f.sessions }));
   const services = [...new Set(toutes.map((r) => r.codeService))].sort();
   return (
     <div className="space-y-6">
+      <FiltresGet
+        libelle="Filtres du tableau de bord et des formations"
+        fixes={{ onglet: "suivi", vue: "pilotage", annee, statut: statut ?? undefined, service: service ?? undefined }}
+        champs={[
+          { type: "select", nom: "theme", libelle: "Thème", valeur: theme ? String(theme) : null, options: listes.THEME.map((t) => [String(t.id), t.libelle]) },
+          { type: "select", nom: "source", libelle: "Source du besoin", valeur: source, options: Object.entries(SOURCES_BESOIN) },
+          { type: "date", nom: "du", libelle: "Début à partir du", valeur: du },
+          { type: "date", nom: "au", libelle: "Début jusqu’au", valeur: au },
+        ]}
+      />
       <Indicateurs indic={indic} lignes={toutes} voirCouts={acces.voirCouts} annee={annee} />
       <section className={CARTE} aria-labelledby="titre-planif">
         <h2 id="titre-planif" className="mb-2 font-medium">
           Regrouper et planifier
         </h2>
-        <FormulairePlanification sessions={sessions} />
+        <FormulairePlanification sessions={sessions} charges={charges} moi={acces.utilisateur.id} />
       </section>
       <section aria-labelledby="titre-pilotage" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,24 +178,24 @@ async function Pilotage({ acces, params, annee }: { acces: AccesFormation; param
             Formations planifiées et suivies ({lignes.length})
           </h2>
           <div className="flex gap-2">
-            <BoutonFichier charger={exporterRealisations.bind(null, "xlsx", "tous", annee)} libelle="Excel" />
-            <BoutonFichier charger={exporterRealisations.bind(null, "csv", "tous", annee)} libelle="CSV" />
+            <BoutonFichier charger={exporterRealisations.bind(null, "xlsx", "tous", annee, filtresEcran)} libelle="Excel" />
+            <BoutonFichier charger={exporterRealisations.bind(null, "csv", "tous", annee, filtresEcran)} libelle="CSV" />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrer par état">
-          <Filtre href={lien({ vue: "pilotage", annee })} actif={!statut && !attente} libelle="Tous" />
+          <Filtre href={lien({ vue: "pilotage", annee, service: service ?? undefined, ...filtresConserves })} actif={!statut && !attente} libelle="Tous" />
           {STATUTS_REALISATION.map((s) => (
-            <Filtre key={s} href={lien({ vue: "pilotage", statut: s, annee })} actif={statut === s} libelle={LIBELLES_STATUT_REALISATION[s]} />
+            <Filtre key={s} href={lien({ vue: "pilotage", statut: s, annee, service: service ?? undefined, ...filtresConserves })} actif={statut === s} libelle={LIBELLES_STATUT_REALISATION[s]} />
           ))}
           <Filtre href={lien({ vue: "pilotage", attente: 1 })} actif={attente} libelle="Liste d’attente" />
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrer par équipe">
-          <Filtre href={lien({ vue: "pilotage", statut: statut ?? undefined, annee })} actif={!params.service} libelle="Toutes les équipes" />
+          <Filtre href={lien({ vue: "pilotage", statut: statut ?? undefined, annee, ...filtresConserves })} actif={!params.service} libelle="Toutes les équipes" />
           {services.map((s) => (
-            <Filtre key={s} href={lien({ vue: "pilotage", statut: statut ?? undefined, service: s, annee })} actif={params.service === s} libelle={libelleService(s)} />
+            <Filtre key={s} href={lien({ vue: "pilotage", statut: statut ?? undefined, service: s, annee, ...filtresConserves })} actif={params.service === s} libelle={libelleService(s)} />
           ))}
         </div>
-        <TableRealisations lignes={lignes} couts={acces.voirCouts} gestion />
+        <TableRealisations lignes={lignes} couts={acces.voirCouts} gestion justificatifs={justificatifs} />
       </section>
       <PropositionsInfo propositions={propositions} />
     </div>
@@ -168,16 +234,16 @@ function Indicateurs({ indic, lignes, voirCouts, annee }: { indic: Awaited<Retur
   );
 }
 
-function Bloc({ titre, lignes, vide, salarie = false, couts = false }: { titre: string; lignes: Realisation[]; vide: string; salarie?: boolean; couts?: boolean }) {
+function Bloc({ titre, lignes, vide, salarie = false, couts = false, justificatifs }: { titre: string; lignes: Realisation[]; vide: string; salarie?: boolean; couts?: boolean; justificatifs?: Map<number, Justificatif[]> }) {
   return (
     <section aria-label={titre} className="space-y-2">
       <h2 className="font-titre text-lg font-semibold">{titre}</h2>
-      {lignes.length === 0 ? <p className={`${CARTE} text-sm text-texte-2`}>{vide}</p> : <TableRealisations lignes={lignes} couts={couts} salarie={salarie} />}
+      {lignes.length === 0 ? <p className={`${CARTE} text-sm text-texte-2`}>{vide}</p> : <TableRealisations lignes={lignes} couts={couts} salarie={salarie} justificatifs={justificatifs} />}
     </section>
   );
 }
 
-function TableRealisations({ lignes, couts, gestion = false, salarie = false }: { lignes: Realisation[]; couts: boolean; gestion?: boolean; salarie?: boolean }) {
+function TableRealisations({ lignes, couts, gestion = false, salarie = false, justificatifs }: { lignes: Realisation[]; couts: boolean; gestion?: boolean; salarie?: boolean; justificatifs?: Map<number, Justificatif[]> }) {
   if (!lignes.length) return <p className={`${CARTE} text-sm text-texte-2`}>Aucune ligne pour ces critères.</p>;
   return (
     <div className="relative overflow-x-auto rounded-2xl border border-bord">
@@ -244,11 +310,18 @@ function TableRealisations({ lignes, couts, gestion = false, salarie = false }: 
               )}
               <td className="px-3 py-2">
                 {gestion ? (
-                  <ChangerEtat id={r.id} statut={r.statut} voirCouts={couts} />
+                  <div className="space-y-2">
+                    <ChangerEtat id={r.id} statut={r.statut} voirCouts={couts} />
+                    <ListeJustificatifs liste={justificatifs?.get(r.id) ?? []} gestion />
+                    <AjouterJustificatif id={r.id} />
+                  </div>
                 ) : salarie && r.moduleInterne && ["PLANIFIE", "EN_COURS"].includes(r.statut) ? (
                   <TerminerModule id={r.id} />
                 ) : (
-                  <span className="text-xs text-texte-2">{r.presence ? `Présence : ${r.presence.toLowerCase()}` : r.dureeHeures ? heures(r.dureeHeures) : ""}</span>
+                  <>
+                    <span className="text-xs text-texte-2">{r.presence ? `Présence : ${PRESENCES[r.presence as keyof typeof PRESENCES] ?? r.presence}` : r.dureeHeures ? heures(r.dureeHeures) : ""}</span>
+                    {salarie && <ListeJustificatifs liste={justificatifs?.get(r.id) ?? []} />}
+                  </>
                 )}
               </td>
             </tr>
@@ -256,6 +329,22 @@ function TableRealisations({ lignes, couts, gestion = false, salarie = false }: 
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Justificatifs d'une formation (attestation, émargement, certificat) : téléchargement, suppression par l'équipe formation. */
+function ListeJustificatifs({ liste, gestion = false }: { liste: Justificatif[]; gestion?: boolean }) {
+  if (!liste.length) return null;
+  return (
+    <ul className="space-y-1 text-xs" aria-label="Justificatifs">
+      {liste.map((j) => (
+        <li key={j.id} className="flex items-center gap-1">
+          <span className="text-texte-2">{NATURES_JUSTIFICATIF[j.nature]} :</span>
+          <BoutonFichier charger={lireJustificatif.bind(null, j.id)} libelle={j.nom} ouvrir compact />
+          {gestion && <SupprimerJustificatif id={j.id} nom={j.nom} />}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -140,12 +140,16 @@ export function CarteChaleur({
   cellules,
   seuil,
   lien,
+  mesure = "moyenne",
+  titreColonne = "famille",
 }: {
   services: { code: string; libelle: string }[];
   familles: string[];
-  cellules: { codeService: string; famille: string; moyenne: number | null; personnes: number; masque: boolean }[];
+  cellules: { codeService: string; famille: string; valeur: number | null; personnes: number; masque: boolean }[];
   seuil: number;
   lien: (codeService: string, famille: string) => string;
+  mesure?: "moyenne" | "experts" | "ecart";
+  titreColonne?: string;
 }) {
   const C = 62;
   const R = 30;
@@ -154,7 +158,12 @@ export function CarteChaleur({
   const W = G + familles.length * C + 90;
   const Ht = T + services.length * R + 4;
   const cellule = (s: string, f: string) => cellules.find((c) => c.codeService === s && c.famille === f);
-  const titre = "Moyenne des notes validées par service et famille de compétences";
+  const titre = `${mesure === "experts" ? "Nombre d’experts" : mesure === "ecart" ? "Écart moyen au niveau attendu" : "Moyenne des notes validées"} par service et ${titreColonne}`;
+  const fmt = (v: number) => (mesure === "ecart" && v > 0 ? `+${v.toLocaleString("fr-FR")}` : v.toLocaleString("fr-FR"));
+  const maxExperts = Math.max(1, ...cellules.map((c) => (mesure === "experts" ? (c.valeur ?? 0) : 0)));
+  // Classe séquentielle 1-6 : moyenne sur 10, experts rapportés au maximum, écart de -4 (1) à +1 et plus (6).
+  const classe = (v: number) => (mesure === "experts" ? Math.min(6, Math.max(1, Math.ceil((v / maxExperts) * 6))) : mesure === "ecart" ? Math.min(6, Math.max(1, Math.round(v + 5))) : pas(v));
+  const unite = mesure === "moyenne" ? "/10" : mesure === "experts" ? " expert(s)" : " pt";
   return (
     <figure className="viz-formation">
       <figcaption className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -183,23 +192,23 @@ export function CarteChaleur({
                       <title>{`${s.libelle} · ${f} : aucune note`}</title>
                     </rect>
                   );
-                if (c.masque || c.moyenne === null)
+                if (c.masque || c.valeur === null)
                   return (
                     <g key={f}>
-                      <title>{`${s.libelle} · ${f} : masqué (${c.personnes} personne(s), seuil ${seuil})`}</title>
+                      <title>{c.masque ? `${s.libelle} · ${f} : masqué (${c.personnes} personne(s), seuil ${seuil})` : `${s.libelle} · ${f} : aucun niveau attendu`}</title>
                       <rect x={x + 1} y={y + 1} width={C - 2} height={R - 2} rx="4" fill="var(--seq-0)" />
                       <text x={x + C / 2} y={y + R / 2 + 4} textAnchor="middle" fontSize="10" fill="var(--texte-2)">
-                        masqué
+                        {c.masque ? "masqué" : "—"}
                       </text>
                     </g>
                   );
-                const k = pas(c.moyenne);
+                const k = classe(c.valeur);
                 return (
-                  <a key={f} href={lien(s.code, f)} className="marque" aria-label={`${s.libelle}, ${f} : moyenne ${c.moyenne.toLocaleString("fr-FR")} sur 10, ${c.personnes} personnes. Ouvrir le tableau filtré.`}>
-                    <title>{`${s.libelle} · ${f} : ${c.moyenne.toLocaleString("fr-FR")}/10 (${c.personnes} pers.)`}</title>
+                  <a key={f} href={lien(s.code, f)} className="marque" aria-label={`${s.libelle}, ${f} : ${fmt(c.valeur)}${unite}, ${c.personnes} personnes. Ouvrir le détail.`}>
+                    <title>{`${s.libelle} · ${f} : ${fmt(c.valeur)}${unite} (${c.personnes} pers.)`}</title>
                     <rect x={x + 1} y={y + 1} width={C - 2} height={R - 2} rx="4" fill={`var(--seq-${k})`} />
                     <text x={x + C / 2} y={y + R / 2 + 4} textAnchor="middle" fontSize="12" fontWeight="600" fill={`var(--seq-txt-${k})`}>
-                      {c.moyenne.toLocaleString("fr-FR")}
+                      {fmt(c.valeur)}
                     </text>
                   </a>
                 );
@@ -209,11 +218,15 @@ export function CarteChaleur({
         </svg>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-texte-2" aria-hidden="true">
-        <span>Moyenne /10 :</span>
+        <span>{mesure === "moyenne" ? "Moyenne /10" : mesure === "experts" ? "Experts" : "Écart à l’attendu"} (valeur écrite dans chaque case) :</span>
         {[1, 2, 3, 4, 5, 6].map((k) => (
           <span key={k} className="inline-flex items-center gap-1">
             <span className="inline-block h-3 w-5 rounded" style={{ background: `var(--seq-${k})` }} />
-            {k === 1 ? "≤ 1,7" : k === 6 ? "> 8,3" : `≤ ${((k * 10) / 6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`}
+            {mesure === "experts"
+              ? `≤ ${Math.ceil((k * maxExperts) / 6)}`
+              : mesure === "ecart"
+                ? k === 1 ? "≤ -4" : k === 6 ? "≥ +1" : String(k - 5)
+                : k === 1 ? "≤ 1,7" : k === 6 ? "> 8,3" : `≤ ${((k * 10) / 6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`}
           </span>
         ))}
         <span className="inline-flex items-center gap-1">
@@ -227,7 +240,7 @@ export function CarteChaleur({
           s.libelle,
           ...familles.map((f) => {
             const c = cellule(s.code, f);
-            return !c ? "—" : c.masque || c.moyenne === null ? `masqué (${c.personnes})` : `${c.moyenne.toLocaleString("fr-FR")} (${c.personnes} pers.)`;
+            return !c ? "—" : c.masque ? `masqué (${c.personnes})` : c.valeur === null ? "—" : `${fmt(c.valeur)} (${c.personnes} pers.)`;
           }),
         ])}
       />
@@ -236,20 +249,20 @@ export function CarteChaleur({
 }
 
 /** Radar (diagramme de Kiviat) comparant jusqu'à 3 profils sur les familles de compétences (F3-33). */
-export function Radar({ axes, series, axesTableau }: { axes: string[]; series: { nom: string; valeurs: Map<string, number> }[]; axesTableau?: string[] }) {
+export function Radar({ axes, series, axesTableau, libelleAxe = "Famille" }: { axes: string[]; series: { nom: string; valeurs: Map<string, number> }[]; axesTableau?: string[]; libelleAxe?: string }) {
   const S = 420;
   const c = S / 2;
   const r = 140;
   const angle = (i: number) => (Math.PI * 2 * i) / axes.length - Math.PI / 2;
   const point = (i: number, v: number) => [c + Math.cos(angle(i)) * (r * v) / 10, c + Math.sin(angle(i)) * (r * v) / 10];
-  const titre = `Profil moyen par famille : ${series.map((s) => s.nom).join(" / ")}`;
+  const titre = `Profil moyen par ${libelleAxe.toLowerCase()} : ${series.map((s) => s.nom).join(" / ")}`;
   const tableau = axesTableau ?? axes;
   const lignesTableau = tableau.map((a) => [a, ...series.map((s) => s.valeurs.get(a)?.toLocaleString("fr-FR") ?? "—")]);
   if (axes.length < 3)
     return (
       <div>
-        <p className="text-sm text-texte-2">Le radar demande au moins 3 familles notées dans tous les profils : comparaison en tableau.</p>
-        <TableauAlternatif titre={titre} entetes={["Famille", ...series.map((s) => s.nom)]} lignes={lignesTableau} ouvert />
+        <p className="text-sm text-texte-2">Le radar demande au moins 3 axes renseignés dans tous les profils : comparaison en tableau.</p>
+        <TableauAlternatif titre={titre} entetes={[libelleAxe, ...series.map((s) => s.nom)]} lignes={lignesTableau} ouvert />
       </div>
     );
   return (
@@ -306,7 +319,7 @@ export function Radar({ axes, series, axesTableau }: { axes: string[]; series: {
           </g>
         ))}
       </svg>
-      <TableauAlternatif titre={titre} entetes={["Famille", ...series.map((s) => s.nom)]} lignes={lignesTableau} />
+      <TableauAlternatif titre={titre} entetes={[libelleAxe, ...series.map((s) => s.nom)]} lignes={lignesTableau} />
     </figure>
   );
 }

@@ -5,7 +5,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { LIBELLES_STATUT_INSCRIPTION, LIBELLES_TYPE_LISTE, type EvenementHistorique, type TypeListe } from "./types";
 import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_NOTE, LIBELLES_STATUT_REALISATION } from "./typesSuivi";
 
-export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE" | "CONSULTATION";
+export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE" | "CONSULTATION" | "PARAMETRE" | "ATTENDU";
 export type Trace = {
   objet: ObjetHistorique;
   idObjet: number;
@@ -145,11 +145,34 @@ export const LIBELLES_ACTION: Record<string, string> = {
   COMPETENCE_FUSION: "Compétences fusionnées",
   FAMILLE_AJOUT: "Famille ajoutée",
   FAMILLE_MODIFICATION: "Famille modifiée",
+  FAMILLE_FUSION: "Familles fusionnées",
+  COMPETENCE_SUPPRESSION: "Compétence supprimée",
+  PALIERS_MODIFICATION: "Échelle des paliers modifiée",
+  ATTENDU_MODIFICATION: "Niveau attendu défini",
+  ATTENDU_SUPPRESSION: "Niveau attendu supprimé",
+  SOLLICITATION_EXPERT: "Experts sollicités",
+  JUSTIFICATIF_AJOUT: "Justificatif déposé",
+  DATE_CIBLE: "Date cible de livraison modifiée",
+  JUSTIFICATIF_SUPPRESSION: "Justificatif retiré",
+  AFFECTATION_CHARGE: "Chargé de formation affecté",
+  DEROGATION_BUDGET: "Dérogation budgétaire RH",
   // Consultations (RGPD)
   CONSULTATION_FORMATIONS: "Consultation des formations",
   CONSULTATION_BESOIN: "Consultation d’un besoin",
   CONSULTATION_NOTES: "Consultation des notes de compétences",
+  CONSULTATION_JUSTIFICATIF: "Consultation d’un justificatif",
 };
+
+/** Journal du référentiel de compétences (familles, compétences, échelle, niveaux attendus), le plus récent d'abord. */
+export async function lireJournalReferentiel(limite = 30): Promise<EvenementHistorique[]> {
+  const { rows } = await db().query<{ id: number; action: string; prenom: string | null; nom: string | null; ancienne: string | null; nouvelle: string | null; commentaire: string | null; creeLe: string }>(
+    `select h.id::int as id, h.action, c.prenom, c.nom, h.ancienne, h.nouvelle, h.commentaire, h.cree_le::text as "creeLe"
+       from public.formation_historique h left join public.collaborateurs c on c.id_collaborateur = h.id_auteur
+      where h.objet in ('COMPETENCE', 'FAMILLE', 'PARAMETRE', 'ATTENDU') order by h.cree_le desc, h.id desc limit $1`,
+    [limite],
+  );
+  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système", ancienne: r.ancienne, nouvelle: r.nouvelle, commentaire: r.commentaire, creeLe: r.creeLe }));
+}
 
 export async function lireHistorique(objet: ObjetHistorique, idObjet: number): Promise<EvenementHistorique[]> {
   const { rows } = await db().query<{ id: number; action: string; prenom: string | null; nom: string | null; ancienne: string | null; nouvelle: string | null; commentaire: string | null; creeLe: string }>(

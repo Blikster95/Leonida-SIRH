@@ -19,12 +19,15 @@ export function FormulaireBesoin({
   competences,
   besoin,
   voirCouts,
+  prerempli,
 }: {
   personnes: { id: number; nom: string; detail: string }[];
   formations: OptionFormation[];
   competences: string[];
   besoin?: BesoinDetail | null;
   voirCouts: boolean;
+  /** Préremplissage depuis un écart de compétence (F3-44) : compétence, intitulé et justification proposés. */
+  prerempli?: { competence?: string; intitule?: string; justification?: string };
 }) {
   const [idFormation, setIdFormation] = useState<string>(besoin?.idFormation ? String(besoin.idFormation) : "");
   const [filtre, setFiltre] = useState("");
@@ -94,7 +97,7 @@ export function FormulaireBesoin({
                   Intitulé libre <span aria-hidden="true">*</span>
                   <ErreurChamp id="err-intitule" message={e.intitule} />
                 </span>
-                <input name="intitule" maxLength={150} defaultValue={besoin && !besoin.idFormation ? besoin.intitule : ""} className={CHAMP} aria-invalid={!!e.intitule} />
+                <input name="intitule" maxLength={150} defaultValue={besoin && !besoin.idFormation ? besoin.intitule : (prerempli?.intitule ?? "")} className={CHAMP} aria-invalid={!!e.intitule} />
               </label>
             )}
             <label className="block">
@@ -102,7 +105,7 @@ export function FormulaireBesoin({
                 Compétence visée
                 <ErreurChamp id="err-competence" message={e.competence} />
               </span>
-              <select name="competence" defaultValue={besoin?.competence ?? ""} className={CHAMP}>
+              <select name="competence" defaultValue={besoin?.competence ?? (prerempli?.competence && competences.includes(prerempli.competence) ? prerempli.competence : "")} className={CHAMP}>
                 <option value="">— Aucune —</option>
                 {competences.map((c) => (
                   <option key={c}>{c}</option>
@@ -151,7 +154,7 @@ export function FormulaireBesoin({
               Justification <span aria-hidden="true">*</span>
               <ErreurChamp id="err-justif" message={e.justification} />
             </span>
-            <textarea name="justification" rows={3} maxLength={2000} defaultValue={besoin?.justification ?? ""} className={ZONE} aria-invalid={!!e.justification} />
+            <textarea name="justification" rows={3} maxLength={2000} defaultValue={besoin?.justification ?? prerempli?.justification ?? ""} className={ZONE} aria-invalid={!!e.justification} />
           </label>
           <p className="text-xs text-texte-2">
             <span aria-hidden="true">*</span> obligatoire pour soumettre. Les bénéficiaires d’un même besoin partagent le même manager direct ; si vous êtes ce manager, votre saisie vaut première validation.

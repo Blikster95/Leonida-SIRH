@@ -9,6 +9,7 @@ import { DATE_ISO, idPositif } from "@/core/outils";
 import { lireCatalogue, lireFiltres } from "./catalogue";
 import { lireAcces } from "./droits";
 import { tracer } from "./historique";
+import { erreursPublication } from "./publication";
 import { notifier } from "./notifications";
 import { decimal, echec, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import {
@@ -51,6 +52,7 @@ type Saisie = {
   certifValiditeMois: number | null;
   origine: Origine;
   modalite: Modalite;
+  idModaliteDetail: number | null;
   idLangue: number | null;
   dureeHeures: number | null;
   description: string;
@@ -68,6 +70,7 @@ type Saisie = {
 const LIBELLES_CHAMPS: Record<keyof Saisie, string> = {
   intitule: "Intitulé",
   idTheme: "Thème",
+  idModaliteDetail: "Modalité détaillée",
   certifiante: "Certifiante",
   certifIntitule: "Certification",
   certifOrganisme: "Organisme certificateur",
@@ -101,6 +104,7 @@ async function lireSaisie(f: FormData): Promise<{ s: Saisie; erreurs: Record<str
     certifValiditeMois: texte(f, "certifValiditeMois") ? Number(texte(f, "certifValiditeMois")) : null,
     origine: (ORIGINES as readonly string[]).includes(texte(f, "origine")) ? (texte(f, "origine") as Origine) : "EXTERNE",
     modalite: (MODALITES as readonly string[]).includes(texte(f, "modalite")) ? (texte(f, "modalite") as Modalite) : "PRESENTIEL",
+    idModaliteDetail: idListe("modaliteDetail"),
     idLangue: idListe("langue"),
     dureeHeures: decimal(texte(f, "duree")),
     description: texte(f, "description").slice(0, 4000),
@@ -128,29 +132,19 @@ async function lireSaisie(f: FormData): Promise<{ s: Saisie; erreurs: Record<str
   return { s, erreurs };
 }
 
-/** Contrôles de publication (RG-01, RG-02, § 2.3) : la fiche doit être complète. */
-function erreursPublication(s: Saisie): string[] {
-  const e: string[] = [];
-  if (!s.idTheme) e.push("le thème");
-  if (!s.dureeHeures) e.push("la durée");
-  if (!s.description) e.push("la description et les objectifs");
-  if (!s.publicCible) e.push("le public cible");
-  if (s.origine === "EXTERNE" && !s.idOrganisme) e.push("l’organisme (formation externe)");
-  if (s.origine === "INTERNE" && !s.idOrganisme && !s.formateur) e.push("le formateur ou l’auteur");
-  return e;
-}
 
 const COLONNES_SAISIE = `intitule, id_theme, certifiante, certif_intitule, certif_organisme, certif_validite_mois, origine, modalite, id_langue,
   duree_heures, description, public_cible, prerequis, competences, niveau_cible, id_organisme, formateur, cout_participant,
-  services_cibles, contrats_cibles`;
+  services_cibles, contrats_cibles, id_modalite_detail`;
 const valeursSaisie = (s: Saisie) => [
   s.intitule, s.idTheme, s.certifiante, s.certifiante ? s.certifIntitule : null, s.certifiante ? s.certifOrganisme : null,
   s.certifiante ? s.certifValiditeMois : null, s.origine, s.modalite, s.idLangue, s.dureeHeures, s.description, s.publicCible,
   s.prerequis, s.competences, s.niveauCible, s.idOrganisme, s.formateur, s.coutParticipant, s.servicesCibles, s.contratsCibles,
+  s.idModaliteDetail,
 ];
 
 /** Champs pointant vers une liste paramétrable : l'historique en garde le libellé, pas l'identifiant (CF-22, CF-59). */
-const CHAMPS_LISTE: (keyof Saisie)[] = ["idTheme", "idLangue", "idOrganisme"];
+const CHAMPS_LISTE: (keyof Saisie)[] = ["idTheme", "idLangue", "idOrganisme", "idModaliteDetail"];
 
 /** Libellés des éléments de liste cités par une modification (valeurs avant et après). */
 async function lireLibellesListes(c: PoolClient, ids: unknown[]): Promise<Map<number, string>> {
@@ -186,7 +180,7 @@ export async function enregistrerFormation(_p: EtatAction, f: FormData): Promise
       const reference = await prochaineReference(c, "FOR", "formation_formations");
       const { rows } = await c.query<{ id: number }>(
         `insert into public.formation_formations (reference, ${COLONNES_SAISIE}, created_by)
-         values ($1, ${valeursSaisie(s).map((_, i) => `$${i + 2}`).join(", ")}, $22) returning id::int as id`,
+         values ($1, ${valeursSaisie(s).map((_, i) => `$${i + 2}`).join(", ")}, $${valeursSaisie(s).length + 2}) returning id::int as id`,
         [reference, ...valeursSaisie(s), a.utilisateur.id],
       );
       await tracer({ objet: "FORMATION", idObjet: rows[0].id, action: "CREATION", auteur: a.utilisateur.id, nouvelle: `${reference} – ${s.intitule} (brouillon)` }, c);
@@ -196,7 +190,7 @@ export async function enregistrerFormation(_p: EtatAction, f: FormData): Promise
       `select intitule, id_theme::int as "idTheme", certifiante, certif_intitule as "certifIntitule", certif_organisme as "certifOrganisme",
               certif_validite_mois as "certifValiditeMois", origine, modalite, id_langue::int as "idLangue", duree_heures::float8 as "dureeHeures",
               description, public_cible as "publicCible", prerequis, competences, niveau_cible as "niveauCible", id_organisme::int as "idOrganisme",
-              formateur, cout_participant::float8 as "coutParticipant", services_cibles as "servicesCibles", contrats_cibles as "contratsCibles", statut
+              formateur, cout_participant::float8 as "coutParticipant", services_cibles as "servicesCibles", contrats_cibles as "contratsCibles", id_modalite_detail::int as "idModaliteDetail", statut
          from public.formation_formations where id = $1 for update`,
       [id],
     );
@@ -204,7 +198,7 @@ export async function enregistrerFormation(_p: EtatAction, f: FormData): Promise
     if (avant[0].statut === "ARCHIVEE") throw new RefusMetier("Une formation archivée n’est plus modifiable : remettez-la en brouillon.");
     if (avant[0].statut === "PUBLIEE") {
       const manque = erreursPublication(s);
-      if (manque.length) throw new RefusMetier(`Une formation publiée doit rester complète : renseignez ${manque.join(", ")}.`);
+      if (Object.keys(manque).length) throw new RefusMetier(`Une formation publiée doit rester complète : ${Object.keys(manque).length} champ(s) à compléter (signalés sous chaque champ).`, manque);
     }
     const changes = (Object.keys(LIBELLES_CHAMPS) as (keyof Saisie)[]).filter((k) => {
       const x = avant[0][k];
@@ -253,8 +247,8 @@ export async function changerStatutFormation(_p: EtatAction, f: FormData): Promi
     if (!x) throw new RefusMetier("Formation introuvable.");
     if (!TRANSITIONS[x.statut].includes(statut)) throw new RefusMetier(`Passage de « ${LIBELLES_STATUT_FORMATION[x.statut]} » à « ${LIBELLES_STATUT_FORMATION[statut]} » impossible.`);
     if (statut === "PUBLIEE") {
-      const manque = erreursPublication({ ...({} as Saisie), idTheme: x.idTheme, dureeHeures: x.duree, description: x.description, publicCible: x.publicCible, origine: x.origine, idOrganisme: x.idOrganisme, formateur: x.formateur });
-      if (manque.length) throw new RefusMetier(`Publication impossible : renseignez ${manque.join(", ")}.`);
+      const manque = erreursPublication({ idTheme: x.idTheme, dureeHeures: x.duree, description: x.description, publicCible: x.publicCible, origine: x.origine, idOrganisme: x.idOrganisme, formateur: x.formateur, certifiante: x.certifiante, certifIntitule: x.certifIntitule, certifOrganisme: x.certifOrganisme });
+      if (Object.keys(manque).length) throw new RefusMetier(`Publication impossible : ${Object.keys(manque).length} champ(s) à compléter, signalés dans la fiche ci-dessous.`, manque);
     }
     await c.query(
       `update public.formation_formations set statut = $2, updated_at = now(), publiee_le = case when $2 = 'PUBLIEE' then coalesce(publiee_le, now()) else publiee_le end where id = $1`,
@@ -304,6 +298,21 @@ export async function enregistrerSession(_p: EtatAction, f: FormData): Promise<E
         [id, idFormation, debut, fin, lieu, lien, places, cloture],
       );
       await tracer({ objet: "FORMATION", idObjet: idFormation, action: "SESSION_MODIFICATION", auteur: a.utilisateur.id, ancienne: rows[0].avant, nouvelle: resume }, c);
+      // CF-56 : inscrits (demandes positionnées et formations planifiées) informés d'un changement de date, de lieu ou de lien.
+      if (rows[0].avant !== resume) {
+        const { rows: inscrits } = await c.query<{ id: number; intitule: string }>(
+          `select distinct x.id, f.intitule from (
+              select d.id_collaborateur as id from public.formation_demandes_inscription d where d.id_session = $1 and d.statut in ('TRANSMISE', 'VALIDEE_MANAGER', 'ACCEPTEE')
+              union select r.id_collaborateur from public.formation_realisations r where r.id_session = $1 and r.statut in ('A_PLANIFIER', 'PLANIFIE', 'EN_COURS')
+            ) x cross join public.formation_formations f where f.id = $2`,
+          [id, idFormation],
+        );
+        await c.query(
+          "update public.formation_realisations set date_debut = $2, date_fin_prevue = $3, rappel_debut_le = null, updated_at = now() where id_session = $1 and statut in ('PLANIFIE', 'A_PLANIFIER')",
+          [id, debut, fin],
+        );
+        return { ok: true as const, message: `Session modifiée.${inscrits.length ? ` ${inscrits.length} inscrit(s) informé(s).` : ""}`, inscrits, resume, avant: rows[0].avant };
+      }
       return { ok: true as const, message: "Session modifiée." };
     }
     const { rowCount } = await c.query(
@@ -315,8 +324,16 @@ export async function enregistrerSession(_p: EtatAction, f: FormData): Promise<E
     await tracer({ objet: "FORMATION", idObjet: idFormation, action: "SESSION_AJOUT", auteur: a.utilisateur.id, nouvelle: resume }, c);
     return { ok: true as const, message: "Session ajoutée." };
   });
+  if (r.ok && "inscrits" in r && r.inscrits?.length)
+    await notifier(
+      r.inscrits.map((x) => x.id),
+      "ORANGE",
+      `Session modifiée : ${r.inscrits[0].intitule}`.slice(0, 120),
+      `/formation?formation=${idFormation}`,
+      `La session a changé.\n\nAvant : ${r.avant}\nMaintenant : ${r.resume}`,
+    );
   revalidatePath(CHEMIN);
-  return r;
+  return r.ok ? { ok: true, message: r.message } : r;
 }
 
 /** Annulation d'une session avec motif (liste paramétrable) ; les demandes positionnées sont informées. */

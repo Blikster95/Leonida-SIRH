@@ -3,7 +3,15 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 
 /** Refus attendu (règle de gestion) : son message est montré tel quel. */
-export class RefusMetier extends Error {}
+export class RefusMetier extends Error {
+  constructor(
+    message: string,
+    /** Erreurs par champ, affichées sous chaque champ du formulaire. */
+    public champs?: Record<string, string>,
+  ) {
+    super(message);
+  }
+}
 
 export const echec = (erreur: string, erreursChamps?: Record<string, string>) => ({ ok: false as const, erreur, ...(erreursChamps ? { erreursChamps } : {}) });
 
@@ -17,7 +25,7 @@ export async function transaction<T>(travail: (c: PoolClient) => Promise<T>): Pr
     return r;
   } catch (e) {
     await client.query("rollback").catch(() => {});
-    if (e instanceof RefusMetier) return echec(e.message);
+    if (e instanceof RefusMetier) return echec(e.message, e.champs);
     console.error("Action Formation impossible :", e instanceof Error ? e.message : e);
     return echec("L’opération n’a pas pu être enregistrée. Réessayez dans un instant.");
   } finally {

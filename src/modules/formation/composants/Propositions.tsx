@@ -6,7 +6,7 @@ import type { AccesFormation } from "../donnees/droits";
 import { lireHistorique } from "../donnees/historique";
 import { lireParametresFormation } from "../donnees/parametres";
 import { compterPropositionsEnCours, lireMesPropositions, lireProposition, lirePropositionsAValider } from "../donnees/propositions";
-import { LIBELLES_FORMAT_SUPPORT, palier, PALIERS, type PropositionResume } from "../donnees/types";
+import { LIBELLES_FORMAT_SUPPORT, palier, paliersDe, type PropositionResume } from "../donnees/types";
 import { Decisions, Realisation, Retirer, SupprimerSupport } from "./ActionsProposition";
 import { BadgeProposition, BadgeRetard } from "./Badges";
 import { FormulaireProposition } from "./FormulaireProposition";
@@ -64,7 +64,7 @@ export async function Propositions({ acces, idProposition, nouvelle, envoi }: { 
         ) : (
           <p className="mt-1 text-sm text-texte-2">
             La proposition de modules est ouverte aux salariés ayant au moins une compétence validée au niveau {p.palierExpert}/10 ou plus (
-            {PALIERS.map((x) => `${x.min}–${x.max} ${x.libelle}`).join(", ")}). Les niveaux sont attestés lors des entretiens annuels.
+            {paliersDe(p.seuils).map((x) => `${x.min}–${x.max} ${x.libelle}`).join(", ")}). Les niveaux sont attestés lors des entretiens annuels.
           </p>
         )}
       </section>
@@ -198,7 +198,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
       ) : (
         <section className={CARTE} aria-label="Contenu de la proposition">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <Info terme="Compétence et niveau attesté" valeur={`${p.competence} – ${p.niveauAtteste}/10 (${palier(p.niveauAtteste)})`} />
+            <Info terme="Compétence et niveau attesté" valeur={`${p.competence} – ${p.niveauAtteste}/10 (${palier(p.niveauAtteste, params.seuils)})`} />
             <Info terme="Format" valeur={p.format ? LIBELLES_FORMAT_SUPPORT[p.format] : "—"} />
             <Info terme="Durée estimée" valeur={p.dureeMinutes ? `${p.dureeMinutes} min` : "—"} />
             <Info terme="Temps de préparation" valeur={`${heures(p.tempsPrepaEstime)} estimé · ${heures(p.tempsPrepaConsomme)} consommé`} />
@@ -207,7 +207,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
             <Info terme="Prérequis" valeur={p.prerequis || "Aucun."} />
             <Info terme="Plan" valeur={p.plan} large />
             {p.evaluation && <Info terme="Évaluation" valeur={p.evaluation} large />}
-            {p.dateCible && <Info terme="Livraison visée" valeur={date(p.dateCible)} />}
+            {(p.dateCible || enRealisation) && <Info terme="Date cible de livraison" valeur={p.dateCible ? date(p.dateCible) : "À définir dans l’espace de réalisation"} />}
           </dl>
           {p.idFormation && (
             <Link href={`/formation?formation=${p.idFormation}`} className="mt-3 inline-block text-sm underline">
@@ -232,7 +232,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
               </li>
             ))}
           </ul>
-          {enRealisation && <Realisation id={p.id} formats={params.pjFormats} tailleMaxKo={params.pjTailleMaxKo} temps={p.tempsPrepaConsomme} nbSupports={supports.length} />}
+          {enRealisation && <Realisation id={p.id} formats={params.pjFormats} tailleMaxKo={params.pjTailleMaxKo} temps={p.tempsPrepaConsomme} nbSupports={supports.length} dateCible={p.dateCible} />}
         </section>
       )}
 

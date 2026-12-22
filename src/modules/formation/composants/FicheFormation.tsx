@@ -43,6 +43,7 @@ export function FicheFormation({ f, acces, retour }: { f: FormationFiche; acces:
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <Info icone={Clock} terme="Durée" valeur={heures(f.dureeHeures)} />
           <Info icone={Languages} terme="Langue" valeur={f.langue ?? "—"} />
+          {f.modaliteDetail && <Info icone={Clock} terme="Modalité détaillée" valeur={f.modaliteDetail} />}
           <Info icone={UserRound} terme={f.moduleInterne ? "Auteur" : f.organisme ? "Organisme" : "Formateur"} valeur={f.moduleInterne ? (f.auteur ?? "—") : (f.organisme ?? f.formateur ?? "—")} />
           {f.coutParticipant !== null && <Info icone={Coins} terme="Coût par participant" valeur={euros(f.coutParticipant)} />}
         </dl>

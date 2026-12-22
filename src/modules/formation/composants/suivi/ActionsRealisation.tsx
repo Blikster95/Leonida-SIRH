@@ -1,8 +1,8 @@
 "use client";
 
-import { CalendarPlus, CheckCircle2 } from "lucide-react";
-import { changerEtatRealisation, planifierRealisations } from "../../donnees/actionsSuivi";
-import { LIBELLES_STATUT_REALISATION, PRESENCES, type StatutRealisation } from "../../donnees/typesSuivi";
+import { CalendarPlus, CheckCircle2, Paperclip, Trash2 } from "lucide-react";
+import { ajouterJustificatif, changerEtatRealisation, planifierRealisations, supprimerJustificatif } from "../../donnees/actionsSuivi";
+import { LIBELLES_STATUT_REALISATION, NATURES_JUSTIFICATIF, PRESENCES, type StatutRealisation } from "../../donnees/typesSuivi";
 import { ErreurChamp, FormAction } from "../FormAction";
 import { BOUTON, BOUTON_PRINCIPAL, CHAMP, LIBELLE } from "../styles";
 
@@ -16,7 +16,7 @@ const TRANSITIONS: Record<StatutRealisation, StatutRealisation[]> = {
 };
 
 /** Formulaire de regroupement : les cases cochées du tableau (attribut `form`) sont planifiées sur une session ou des dates. */
-export function FormulairePlanification({ sessions }: { sessions: { formation: string; options: { id: number; libelle: string }[] }[] }) {
+export function FormulairePlanification({ sessions, charges, moi }: { sessions: { formation: string; options: { id: number; libelle: string }[] }[]; charges: { id: number; nom: string }[]; moi: number }) {
   return (
     <FormAction action={planifierRealisations} id="form-planif" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {(enCours, e) => (
@@ -60,6 +60,20 @@ export function FormulairePlanification({ sessions }: { sessions: { formation: s
               <ErreurChamp id="err-cout-planif" message={e.cout} />
             </span>
             <input name="cout" inputMode="decimal" placeholder="Inchangé si vide" className={CHAMP} />
+          </label>
+          <label className="block lg:col-span-2">
+            <span className={LIBELLE}>
+              Chargé(e) de formation (suivi et clôture)
+              <ErreurChamp id="err-charge" message={e.charge} />
+            </span>
+            <select name="charge" defaultValue={String(moi)} className={CHAMP} aria-invalid={!!e.charge}>
+              {charges.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                  {c.id === moi ? " (moi)" : ""}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="sm:col-span-2 lg:col-span-5">
             <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
@@ -155,6 +169,61 @@ export function TerminerModule({ id }: { id: number }) {
           <button type="submit" disabled={enCours} className={BOUTON}>
             <CheckCircle2 size={16} aria-hidden="true" />
             J’ai terminé ce module
+          </button>
+        </>
+      )}
+    </FormAction>
+  );
+}
+
+/** Dépôt d'un justificatif (attestation, émargement, certificat) par l'équipe formation (BS-25, BS-26). */
+export function AjouterJustificatif({ id }: { id: number }) {
+  return (
+    <details>
+      <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1 text-sm underline-offset-2 hover:underline">
+        <Paperclip size={14} aria-hidden="true" />
+        Joindre un justificatif
+      </summary>
+      <FormAction action={ajouterJustificatif} className="mt-2 w-72 space-y-2 rounded-xl border border-bord bg-fond p-3">
+        {(enCours, e) => (
+          <>
+            <input type="hidden" name="realisation" value={id} />
+            <label className="block">
+              <span className={LIBELLE}>Nature</span>
+              <select name="nature" className={CHAMP}>
+                {Object.entries(NATURES_JUSTIFICATIF).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={LIBELLE}>
+                Fichier (PDF, image, Office)
+                <ErreurChamp id={`err-just-${id}`} message={e.supports} />
+              </span>
+              <input name="supports" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.pptx" className="block w-full text-sm" aria-invalid={!!e.supports} />
+            </label>
+            <button type="submit" disabled={enCours} className={BOUTON}>
+              <Paperclip size={16} aria-hidden="true" />
+              {enCours ? "Envoi…" : "Joindre"}
+            </button>
+          </>
+        )}
+      </FormAction>
+    </details>
+  );
+}
+
+export function SupprimerJustificatif({ id, nom }: { id: number; nom: string }) {
+  return (
+    <FormAction action={supprimerJustificatif} confirmer={`Retirer le justificatif « ${nom} » ?`}>
+      {(enCours) => (
+        <>
+          <input type="hidden" name="justificatif" value={id} />
+          <button type="submit" disabled={enCours} className="inline-flex min-h-8 items-center rounded-lg px-2 text-erreur hover:bg-erreur/10" aria-label={`Retirer ${nom}`}>
+            <Trash2 size={14} aria-hidden="true" />
           </button>
         </>
       )}

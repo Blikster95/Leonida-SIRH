@@ -60,10 +60,11 @@ export type Session = {
 };
 
 // --- Listes paramétrables (F1-12) -------------------------------------------------------------------
-export const TYPES_LISTE = ["THEME", "ORGANISME", "LANGUE", "MOTIF_ANNULATION"] as const;
+export const TYPES_LISTE = ["THEME", "MODALITE", "ORGANISME", "LANGUE", "MOTIF_ANNULATION"] as const;
 export type TypeListe = (typeof TYPES_LISTE)[number];
 export const LIBELLES_TYPE_LISTE: Record<TypeListe, string> = {
   THEME: "Thèmes",
+  MODALITE: "Modalités détaillées",
   ORGANISME: "Organismes",
   LANGUE: "Langues",
   MOTIF_ANNULATION: "Motifs d’annulation",
@@ -94,6 +95,8 @@ export type FormationCarte = {
 
 export type FormationFiche = FormationCarte & {
   idTheme: number | null;
+  idModaliteDetail: number | null;
+  modaliteDetail: string | null;
   idLangue: number | null;
   idOrganisme: number | null;
   langue: string | null;
@@ -258,6 +261,10 @@ export type Support = { id: number; nom: string; type: string; taille: number; a
 // --- Paramètres « À VALIDER » ------------------------------------------------------------------------
 export type ParametresFormation = {
   palierExpert: number;
+  /** Seuils des paliers de l'échelle 1-10 (F3-04, paramétrables et tracés). */
+  seuils: Seuils;
+  /** Auto-évaluation du salarié (À VALIDER, RC-18) : jamais note officielle. */
+  autoEvaluation: boolean;
   maxPropositions: number;
   delaiValidationJours: number;
   propositionMaintenue: boolean;
@@ -269,6 +276,10 @@ export type ParametresFormation = {
   // Lots 2 et 3
   budgetDefaut: number;
   budgetSeuilAlerte: number;
+  /** À VALIDER (BS-34) : au-delà de 100 %, l’acceptation RH exige une dérogation motivée. */
+  budgetDerogation: boolean;
+  /** À VALIDER (BS-21) : session complète → liste d’attente (true) ou refus (false). */
+  sessionCompleteAttente: boolean;
   budgetReportSolde: boolean;
   budgetServicesLecture: string[];
   rappelDebutJours: number;
@@ -277,14 +288,24 @@ export type ParametresFormation = {
   seuilVigilance: number;
 };
 
-/** Repères de l'échelle de compétences sur 10 (précisions métier). */
-export const PALIERS = [
-  { min: 1, max: 3, libelle: "Junior", detail: "notions ou pratique encadrée" },
-  { min: 4, max: 5, libelle: "Confirmé", detail: "autonomie sur le périmètre courant" },
-  { min: 6, max: 8, libelle: "Senior", detail: "capacité à cadrer, transmettre ou piloter des sujets complexes" },
-  { min: 9, max: 10, libelle: "Expert", detail: "référence pointue ou transverse" },
-] as const;
-export const palier = (niveau: number) => PALIERS.find((p) => niveau >= p.min && niveau <= p.max)?.libelle ?? "";
+/** Seuils des paliers (note minimale de Confirmé, Senior et Expert), paramétrables par le service formation (F3-04). */
+export type Seuils = { confirme: number; senior: number; expert: number };
+export const SEUILS_DEFAUT: Seuils = { confirme: 4, senior: 6, expert: 9 };
+export type LibellePalier = "Junior" | "Confirmé" | "Senior" | "Expert";
+/** Repères de l'échelle de compétences sur 10 (précisions métier), selon les seuils en vigueur. */
+export const paliersDe = (s: Seuils = SEUILS_DEFAUT) =>
+  [
+    { min: 1, max: s.confirme - 1, libelle: "Junior" as LibellePalier, detail: "notions ou pratique encadrée" },
+    { min: s.confirme, max: s.senior - 1, libelle: "Confirmé" as LibellePalier, detail: "autonomie sur le périmètre courant" },
+    { min: s.senior, max: s.expert - 1, libelle: "Senior" as LibellePalier, detail: "capacité à cadrer, transmettre ou piloter des sujets complexes" },
+    { min: s.expert, max: 10, libelle: "Expert" as LibellePalier, detail: "référence pointue ou transverse" },
+  ] as const;
+export const PALIERS = paliersDe();
+export const palier = (niveau: number, s: Seuils = SEUILS_DEFAUT) => paliersDe(s).find((p) => niveau >= p.min && niveau <= p.max)?.libelle ?? "";
+/** « Junior 1-3 · Confirmé 4-5 · Senior 6-8 · Expert 9-10 ». */
+export const echelle = (s: Seuils = SEUILS_DEFAUT) => paliersDe(s).map((x) => `${x.libelle} ${x.min}-${x.max}`).join(" · ");
+/** Seuils valides : 2 ≤ Confirmé < Senior < Expert ≤ 10. */
+export const seuilsValides = (s: Seuils) => [s.confirme, s.senior, s.expert].every(Number.isInteger) && s.confirme >= 2 && s.confirme < s.senior && s.senior < s.expert && s.expert <= 10;
 
 export type EvenementHistorique = {
   id: number;

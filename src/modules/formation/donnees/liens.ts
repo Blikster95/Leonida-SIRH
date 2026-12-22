@@ -38,6 +38,12 @@ export type ParamsFormation = {
   comparer?: string | string[];
   palier?: string;
   min?: string;
+  mesure?: string;
+  detail?: string;
+  familleRadar?: string;
+  manager?: string;
+  du?: string;
+  au?: string;
 };
 
 export const BASE = "/formation";

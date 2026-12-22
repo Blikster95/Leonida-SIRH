@@ -133,8 +133,42 @@ export async function lireSupportFormation(idSupport: number): Promise<{ ok: tru
   if (!s) return { ok: false, erreur: "Support introuvable." };
   if (s.idFormation) {
     if (!(await lireFiche(s.idFormation, a))) return { ok: false, erreur: "Support non autorisé." };
+    await suivreModule(a.utilisateur.id, s.idFormation, idSupport).catch((e) => console.error("Suivi e-learning non mis à jour :", e instanceof Error ? e.message : e));
   } else {
     if (!s.idProposition || !(await lireProposition(s.idProposition, a))) return { ok: false, erreur: "Support non autorisé." };
   }
   return { ok: true, nom: s.nom, type: s.type, base64: s.contenu.toString("base64") };
+}
+
+/**
+ * BS-24 (F2-13) : à l'ouverture d'un support d'un module e-learning interne, la formation du salarié passe
+ * automatiquement « En cours » ; une fois tous les supports ouverts, elle passe « Terminé » (présence enregistrée).
+ */
+async function suivreModule(idCollaborateur: number, idFormation: number, idSupport: number) {
+  const { rows } = await db().query<{ id: number; statut: string; intitule: string; total: number }>(
+    `select r.id::int as id, r.statut, r.intitule, (select count(*)::int from public.formation_supports s where s.id_formation = r.id_formation) as total
+       from public.formation_realisations r join public.formation_formations f on f.id = r.id_formation
+      where r.id_collaborateur = $1 and r.id_formation = $2 and f.module_interne and r.statut in ('PLANIFIE', 'EN_COURS') and not r.liste_attente
+      order by r.id desc limit 1`,
+    [idCollaborateur, idFormation],
+  );
+  const r = rows[0];
+  if (!r) return;
+  await db().query("insert into public.formation_supports_consultes (id_realisation, id_support) values ($1, $2) on conflict do nothing", [r.id, idSupport]);
+  if (r.statut === "PLANIFIE") {
+    await db().query("update public.formation_realisations set statut = 'EN_COURS', debut_le = coalesce(debut_le, now()), updated_at = now() where id = $1 and statut = 'PLANIFIE'", [r.id]);
+    await tracer({ objet: "REALISATION", idObjet: r.id, action: "REALISATION_ETAT", auteur: idCollaborateur, ancienne: "PLANIFIE", nouvelle: "EN_COURS", commentaire: "Démarrage automatique : module ouvert" });
+  }
+  const { rows: vus } = await db().query<{ n: number }>("select count(*)::int as n from public.formation_supports_consultes where id_realisation = $1", [r.id]);
+  if (r.total > 0 && vus[0].n >= r.total) {
+    const { rowCount } = await db().query(
+      "update public.formation_realisations set statut = 'TERMINE', termine_le = now(), presence = coalesce(presence, 'PRESENT'), updated_at = now() where id = $1 and statut = 'EN_COURS'",
+      [r.id],
+    );
+    if (rowCount) {
+      await tracer({ objet: "REALISATION", idObjet: r.id, action: "REALISATION_ETAT", auteur: idCollaborateur, ancienne: "EN_COURS", nouvelle: "TERMINE", commentaire: "Fin automatique : tous les supports du module ont été ouverts" });
+      await notifier([idCollaborateur], "VERT", `Module terminé : ${r.intitule}`.slice(0, 120), "/formation?onglet=suivi", "Vous avez parcouru tous les supports de ce module : il est enregistré comme terminé.");
+    }
+  }
+  revalidatePath(CHEMIN);
 }

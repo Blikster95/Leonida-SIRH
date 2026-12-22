@@ -79,6 +79,10 @@ export const STATUTS_IMPUTES: readonly StatutRealisation[] = ["PLANIFIE", "EN_CO
 export const PRESENCES = { PRESENT: "Présent", PARTIEL: "Présence partielle", ABSENT: "Absent" } as const;
 export type Presence = keyof typeof PRESENCES;
 
+export const NATURES_JUSTIFICATIF = { ATTESTATION: "Attestation", EMARGEMENT: "Feuille d’émargement", CERTIFICAT: "Certificat", AUTRE: "Autre justificatif" } as const;
+export type NatureJustificatif = keyof typeof NATURES_JUSTIFICATIF;
+export type Justificatif = { id: number; idRealisation: number; nature: NatureJustificatif; nom: string; taille: number; ajouteLe: string };
+
 export type Realisation = {
   id: number;
   idBesoin: number | null;
@@ -177,7 +181,13 @@ export type LigneNote = {
   source: string | null;
   /** Proposition en cours (F3-14) : la note officielle reste en vigueur. */
   enAttente: { id: number; nouvelle: number; statut: StatutNote } | null;
+  /** Niveau attendu pour le service du salarié (F3-42, indicatif) ; écart = note - attendu. */
+  attendu: number | null;
+  ecart: number | null;
+  /** Auto-évaluation du salarié (À VALIDER) : information, jamais note officielle. */
+  autoEvaluation: number | null;
 };
+export type NiveauAttendu = { codeService: string; service: string; competence: string; famille: string; niveau: number; modifieLe: string };
 
 export type DemandeNote = {
   id: number;

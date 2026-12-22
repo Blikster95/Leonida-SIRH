@@ -15,12 +15,13 @@ import {
   Send,
   ShieldAlert,
   Star,
+  TrendingDown,
   TrendingUp,
   Undo2,
   XCircle,
   type LucideIcon,
 } from "lucide-react";
-import { palier } from "../donnees/types";
+import { palier, SEUILS_DEFAUT, type Seuils } from "../donnees/types";
 import {
   LIBELLES_COUVERTURE,
   LIBELLES_JAUGE,
@@ -82,7 +83,15 @@ export const BadgeStatutNote = ({ s }: { s: StatutNote }) => <Pastille icone={NO
 
 /** Palier de l'échelle 1-10 (Junior, Confirmé, Senior, Expert) : icône + libellé + valeur. */
 const ICONE_PALIER: Record<string, LucideIcon> = { Junior: CircleDashed, Confirmé: CheckCircle2, Senior: TrendingUp, Expert: Star };
-export const BadgePalier = ({ n }: { n: number }) => {
-  const p = palier(n);
-  return <Pastille icone={ICONE_PALIER[p] ?? CircleDashed} ton={n >= 9 ? "ok" : "neutre"} libelle={`${n}/10 · ${p}`} />;
+export const BadgePalier = ({ n, s = SEUILS_DEFAUT }: { n: number; s?: Seuils }) => {
+  const p = palier(n, s);
+  return <Pastille icone={ICONE_PALIER[p] ?? CircleDashed} ton={n >= s.expert ? "ok" : "neutre"} libelle={`${n}/10 · ${p}`} />;
+};
+
+/** Écart au niveau attendu (F3-42) : icône + valeur signée (au-dessus, conforme, en dessous). */
+export const BadgeEcart = ({ ecart, attendu }: { ecart: number | null; attendu: number | null }) => {
+  if (attendu === null) return <span className="text-texte-2">—</span>;
+  if (ecart === null) return <Pastille icone={CircleDashed} libelle={`attendu ${attendu}`} />;
+  const signe = ecart > 0 ? `+${ecart}` : String(ecart);
+  return <Pastille icone={ecart < 0 ? TrendingDown : CheckCircle2} ton={ecart < 0 ? "attente" : "ok"} libelle={`${signe} (attendu ${attendu})`} titre={ecart < 0 ? "Sous le niveau attendu" : "Niveau attendu atteint"} />;
 };

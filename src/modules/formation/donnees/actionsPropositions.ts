@@ -294,6 +294,9 @@ export async function deciderProposition(_p: EtatAction, f: FormData): Promise<E
   if (decision === "valider" && p.statut === "SOUMISE")
     await notifier(await idsRh(p.idAuteur), "ORANGE", `Module e-learning à valider (RH) : ${p.titre}`, lien(p.id), "Le manager a validé cette proposition : seconde validation attendue.");
   if (decision === "publier" && p.idValideur) await notifier([p.idValideur], "VERT", `Module publié : ${p.titre}`, `/formation?formation=${"idFormation" in r ? r.idFormation : ""}`);
+  // CF-55 : le manager (premier valideur) est informé de chaque décision RH du circuit (autorisation, refus, complément, correction).
+  else if (p.idValideur && p.idValideur !== a.utilisateur.id && p.statut !== "SOUMISE")
+    await notifier([p.idValideur], auteurNiveau === "ROUGE" ? "ORANGE" : "VERT", `Pour information – ${messages[decision]}`.slice(0, 120), lien(p.id), commentaire ? `Décision RH. Commentaire : ${commentaire}` : "Décision de l’équipe formation sur une proposition que vous avez validée.");
   revalidatePath(CHEMIN);
   return { ok: true, message: r.message };
 }
@@ -370,14 +373,19 @@ export async function enregistrerTemps(_p: EtatAction, f: FormData): Promise<Eta
   const a = await lireAcces();
   const id = idPositif(texte(f, "id"));
   const temps = decimal(texte(f, "temps"));
+  const dateCible = texte(f, "dateCible") || null;
   if (!id) return echec("Proposition invalide.");
-  if (temps === null || !Number.isFinite(temps) || temps < 0 || temps > 500) return echec("Temps consommé entre 0 et 500 heures.");
+  if (temps === null || !Number.isFinite(temps) || temps < 0 || temps > 500) return echec("Temps consommé entre 0 et 500 heures.", { temps: "Temps consommé entre 0 et 500 heures." });
+  if (dateCible && !DATE_ISO.test(dateCible)) return echec("Date cible invalide.", { dateCible: "Date invalide." });
   const r = await transaction(async (c) => {
     await exigerAuteurEnRealisation(c, id, a.utilisateur.id);
-    const { rows } = await c.query<{ avant: number | null }>("select temps_prepa_consomme::float8 as avant from public.formation_propositions where id = $1", [id]);
-    await c.query("update public.formation_propositions set temps_prepa_consomme = $2, updated_at = now() where id = $1", [id, temps]);
-    await tracer({ objet: "PROPOSITION", idObjet: id, action: "TEMPS", auteur: a.utilisateur.id, ancienne: rows[0].avant === null ? "—" : `${rows[0].avant} h`, nouvelle: `${temps} h` }, c);
-    return { ok: true as const, message: "Temps consommé enregistré." };
+    const { rows } = await c.query<{ avant: number | null; cible: string | null }>("select temps_prepa_consomme::float8 as avant, date_cible::text as cible from public.formation_propositions where id = $1", [id]);
+    await c.query("update public.formation_propositions set temps_prepa_consomme = $2, date_cible = $3, updated_at = now() where id = $1", [id, temps, dateCible]);
+    if (rows[0].avant !== temps)
+      await tracer({ objet: "PROPOSITION", idObjet: id, action: "TEMPS", auteur: a.utilisateur.id, ancienne: rows[0].avant === null ? "—" : `${rows[0].avant} h`, nouvelle: `${temps} h` }, c);
+    if ((rows[0].cible ?? null) !== dateCible)
+      await tracer({ objet: "PROPOSITION", idObjet: id, action: "DATE_CIBLE", auteur: a.utilisateur.id, ancienne: rows[0].cible ?? "—", nouvelle: dateCible ?? "—" }, c);
+    return { ok: true as const, message: "Suivi de réalisation enregistré (temps consommé et date cible)." };
   });
   revalidatePath(CHEMIN);
   return r;
@@ -398,7 +406,8 @@ export async function livrerContenu(_p: EtatAction, f: FormData): Promise<EtatAc
   });
   if (r.ok) {
     await notifier(await idsRh(a.utilisateur.id), "ORANGE", `Contenu livré à contrôler : ${r.p.titre}`, lien(r.p.id));
-    if (params.controleContenuManager && r.p.idValideur) await notifier([r.p.idValideur], "VERT", `Contenu livré (pour avis) : ${r.p.titre}`, lien(r.p.id));
+    // CF-55 : le manager est toujours informé de la livraison (pour avis si le contrôle manager est activé).
+    if (r.p.idValideur) await notifier([r.p.idValideur], "VERT", `Contenu livré ${params.controleContenuManager ? "(pour avis)" : "(pour information)"} : ${r.p.titre}`, lien(r.p.id));
   }
   revalidatePath(CHEMIN);
   return r.ok ? { ok: true, message: r.message } : r;
