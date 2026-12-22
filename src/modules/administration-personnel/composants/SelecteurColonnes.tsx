@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Info, Lock, X } from "lucide-react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ChevronDown, Info, ListFilter, Lock, X } from "lucide-react";
 import { CATEGORIES_IMPORT, CHAMPS_IMPORT, type CategorieImport, type ChampImport } from "../donnees/configImportMasse";
 import { colonnesMatrice, type CleImport } from "../donnees/reglesImportMasse";
 
 /** Champs ayant leur propre case (les autres accompagnent la case de `avec`). */
 const AVEC_CASE = CHAMPS_IMPORT.filter((c) => !c.avec);
 const LIBRES = AVEC_CASE.filter((c) => !c.required);
+/** Catégories proposées au filtre : toutes celles de la configuration qui ont une case, hors clé obligatoire (toujours affichée). */
+const FILTRABLES = (Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).filter((k) => k !== "CLE" && LIBRES.some((c) => c.category === k));
 /** Cases cochées à l'ouverture (hors clé obligatoire, toujours incluse). */
 export const cochesParDefaut = (): ReadonlySet<CleImport> => new Set(LIBRES.filter((c) => c.defaultSelected).map((c) => c.id));
 
@@ -15,7 +17,7 @@ const bouton = "inline-flex h-10 items-center justify-center rounded-xl border b
 
 /**
  * Choix des colonnes, commun à l'import et à l'export en masse : une case par champ de `configImportMasse.ts`, par thème.
- * Le matricule reste coché. L'icône « i » ouvre la description et le format attendu du champ.
+ * Le filtre des catégories ne change que l'affichage : un champ coché puis masqué reste dans le fichier. Le matricule reste coché. L'icône « i » ouvre la description et le format attendu du champ.
  */
 export function SelecteurColonnes({
   titre,
@@ -32,6 +34,10 @@ export function SelecteurColonnes({
   children?: React.ReactNode;
 }) {
   const [info, setInfo] = useState<CleImport | null>(null);
+  // Catégories masquées (et non affichées) : une catégorie ajoutée à la configuration est visible d'office.
+  const [masquees, setMasquees] = useState<ReadonlySet<CategorieImport>>(new Set());
+  const visibles = LIBRES.filter((c) => !masquees.has(c.category));
+  const cochesMasques = LIBRES.filter((c) => masquees.has(c.category) && coches.has(c.id)).length;
   const basculer = (id: CleImport) => {
     const suite = new Set(coches);
     if (!suite.delete(id)) suite.add(id);
@@ -46,10 +52,10 @@ export function SelecteurColonnes({
           <p className="mt-1 text-texte-2">{aide}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={bouton} disabled={coches.size === LIBRES.length} onClick={() => changer(new Set(LIBRES.map((c) => c.id)))}>
+          <button type="button" className={bouton} disabled={visibles.every((c) => coches.has(c.id))} onClick={() => changer(new Set([...coches, ...visibles.map((c) => c.id)]))}>
             Tout sélectionner
           </button>
-          <button type="button" className={bouton} disabled={coches.size === 0} onClick={() => changer(new Set())}>
+          <button type="button" className={bouton} disabled={!visibles.some((c) => coches.has(c.id))} onClick={() => changer(new Set([...coches].filter((id) => !visibles.some((c) => c.id === id))))}>
             Tout désélectionner
           </button>
         </div>
@@ -58,7 +64,7 @@ export function SelecteurColonnes({
       <div className="mt-4 space-y-5">
         {(Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).map((categorie) => {
           const champs = AVEC_CASE.filter((c) => c.category === categorie);
-          if (champs.length === 0) return null;
+          if (champs.length === 0 || masquees.has(categorie)) return null;
           return (
             <fieldset key={categorie}>
               <legend className="mb-2 text-xs font-medium text-texte-2">{CATEGORIES_IMPORT[categorie]}</legend>
@@ -73,6 +79,7 @@ export function SelecteurColonnes({
                     ouvrir={(o) => setInfo(o ? c.id : null)}
                   />
                 ))}
+                {categorie === "CLE" && <FiltreCategories masquees={masquees} changer={setMasquees} />}
               </div>
             </fieldset>
           );
@@ -83,27 +90,23 @@ export function SelecteurColonnes({
         {children}
         <p className="text-texte-2" role="status">
           {coches.size === 0 ? "Cochez au moins une information en plus du matricule." : `${total} colonnes, matricule compris.`}
+          {cochesMasques > 0 && ` Dont ${cochesMasques} case${cochesMasques > 1 ? "s" : ""} cochée${cochesMasques > 1 ? "s" : ""} dans une catégorie masquée.`}
         </p>
       </div>
     </section>
   );
 }
 
-function Case({ champ, coche, basculer, ouvert, ouvrir }: { champ: ChampImport; coche: boolean; basculer: () => void; ouvert: boolean; ouvrir: (o: boolean) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const bouton = useRef<HTMLButtonElement>(null);
-  const suite = CHAMPS_IMPORT.filter((x) => x.avec === champ.id);
-  const idBulle = `info-${champ.id}`;
-
-  // Bulle ouverte : un clic ailleurs ou Échap la ferme.
+/** Panneau flottant ouvert : un clic ailleurs ou Échap le ferme (Échap rend le focus à son bouton). */
+function useFermeture(zone: RefObject<HTMLElement | null>, bouton: RefObject<HTMLButtonElement | null>, ouvert: boolean, fermer: () => void) {
   useEffect(() => {
     if (!ouvert) return;
     const clic = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) ouvrir(false);
+      if (!zone.current?.contains(e.target as Node)) fermer();
     };
     const touche = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      ouvrir(false);
+      fermer();
       bouton.current?.focus();
     };
     document.addEventListener("pointerdown", clic);
@@ -113,6 +116,61 @@ function Case({ champ, coche, basculer, ouvert, ouvrir }: { champ: ChampImport; 
       document.removeEventListener("keydown", touche);
     };
   });
+}
+
+/** Liste déroulante à cases : catégories affichées à l'écran, sans effet sur les champs cochés. */
+function FiltreCategories({ masquees, changer }: { masquees: ReadonlySet<CategorieImport>; changer: (m: ReadonlySet<CategorieImport>) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  useFermeture(ref, bouton, ouvert, () => setOuvert(false));
+  const basculer = (k: CategorieImport) => {
+    const suite = new Set(masquees);
+    if (!suite.delete(k)) suite.add(k);
+    changer(suite);
+  };
+  return (
+    <div ref={ref} className="relative">
+      <button
+        ref={bouton}
+        type="button"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? "filtre-categories" : undefined}
+        onClick={() => setOuvert(!ouvert)}
+        className="flex h-full min-h-10 w-full items-center gap-2 rounded-xl border border-bord-champ px-3 text-left font-medium hover:bg-surface-2"
+      >
+        <ListFilter size={16} className="shrink-0 text-texte-2" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">
+          {masquees.size === 0 ? "Toutes les catégories" : `Catégories (${FILTRABLES.length - masquees.size}/${FILTRABLES.length})`}
+        </span>
+        <ChevronDown size={16} className={`shrink-0 text-texte-2 transition-transform ${ouvert ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {ouvert && (
+        <div
+          id="filtre-categories"
+          role="group"
+          aria-label="Catégories affichées"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border border-bord-champ bg-surface-2 p-1.5 shadow-[0_12px_32px_rgb(5_8_22/0.4)]"
+        >
+          {FILTRABLES.map((k) => (
+            <label key={k} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={!masquees.has(k)} onChange={() => basculer(k)} />
+              <span className="min-w-0">{CATEGORIES_IMPORT[k]}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Case({ champ, coche, basculer, ouvert, ouvrir }: { champ: ChampImport; coche: boolean; basculer: () => void; ouvert: boolean; ouvrir: (o: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
+  const suite = CHAMPS_IMPORT.filter((x) => x.avec === champ.id);
+  const idBulle = `info-${champ.id}`;
+
+  useFermeture(ref, bouton, ouvert, () => ouvrir(false));
 
   return (
     <div ref={ref} className={`relative flex items-center rounded-xl border ${coche ? "border-accent/60 bg-accent/5" : "border-bord"}`}>

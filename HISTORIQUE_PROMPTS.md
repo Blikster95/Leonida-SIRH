@@ -4872,3 +4872,21 @@ Reproduis le même système de sélection de colonnes par cases à cocher (en r�
 
 **Résumé :** « Mes documents » découpé en Synthèse (statut par type, « Expiré » prévu), Demandes et Dépôts ; matrice Excel tracée avec en-tête vert ; cases réduites à l'intitulé avec bulle « i » (`SelecteurColonnes`).
 Écran « Export de données » sur la même configuration `configImportMasse.ts` : choix des colonnes et des salariés, IBAN et NIR tracés au journal d'audit ; `exceljs` passé en dépendance, fiches SIRH et `CLAUDE.md` à jour.
+
+## 195. 2026-12-22 — Filtre des catégories à l'import et à l'export
+
+**Auteur :** Naoufel
+
+````text
+Fais l'ajustement suivant sur les deux écrans "Import de masse" et "Export de données" (en réutilisant toujours le même fichier de configuration centralisé) :
+
+- Ajoute une **liste déroulante multi-sélection (dropdown avec cases à cocher)** placée **juste à côté de la clé obligatoire (Matricule)**, permettant de filtrer les **catégories de champs** à afficher à l'écran.
+- **Fonctionnement :**
+  - L'utilisateur ouvre la liste déroulante et coche / décoche les catégories qu'il souhaite voir affichées (ex. *Identité & Coordonnées*, *Contrat & Affectation*, *Données bancaires / Admin*, ainsi que toutes les futures catégories ajoutées dans le fichier de configuration).
+  - Seules les cases à cocher appartenant aux catégories sélectionnées s'affichent dans la zone principale, afin d'éviter la surcharge visuelle quand de nouveaux champs seront ajoutés.
+  - **Important :** masquer une catégorie dans l'affichage ne décoche **pas** automatiquement les champs déjà sélectionnés à l'intérieur (et la clé obligatoire `Matricule` reste toujours active et visible).
+  - Prévois un indicateur court sur le bouton de la liste déroulante (ex. *"Catégories (2/3)"* ou *"Toutes les catégories"*).
+````
+
+**Résumé :** Liste déroulante à cases à côté du matricule (`SelecteurColonnes`, commun aux deux écrans) : filtre les catégories de `configImportMasse.ts` affichées, sans décocher les champs masqués.
+« Tout sélectionner / désélectionner » limités aux catégories affichées, rappel des cases cochées masquées ; fiches SIRH et `CLAUDE.md` à jour.

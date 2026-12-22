@@ -54,7 +54,8 @@ date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` 
 
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
-`SENSITIVE_FIELD_REVEAL`, refusé sans trace). Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
+`SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`
+apparaît d'elle-même dans le filtre d'affichage. Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

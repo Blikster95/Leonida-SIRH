@@ -346,6 +346,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
+- La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
 
 **Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
 
