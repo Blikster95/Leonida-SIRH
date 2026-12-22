@@ -117,7 +117,7 @@ export function DocumentsAdministratifs({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id={`titre-documents-${espace}`} className="font-titre text-base font-medium text-accent">
-            {rh ? "Documents administratifs du salarié" : "Mes documents administratifs"}
+            {rh ? "Documents administratifs du salarié" : "Mes documents déposés"}
           </h2>
           <p className="text-xs text-texte-2">
             PDF, JPG ou PNG, 10 Mo au maximum par pièce jointe.
@@ -147,7 +147,8 @@ export function DocumentsAdministratifs({
         </p>
       )}
 
-      <PiecesAttendues types={types} documents={documents} />
+      {/* Côté salarié, ce suivi est dans la vue « Synthèse ». */}
+      {rh && <PiecesAttendues types={types} documents={documents} />}
 
       {documents.length === 0 ? (
         <p className="rounded-xl border border-dashed border-bord p-6 text-center text-sm text-texte-2">Aucun document déposé.</p>

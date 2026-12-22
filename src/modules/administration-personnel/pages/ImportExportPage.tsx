@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { ImportMasse } from "../composants/ImportMasse";
 import { VUE_GLOBALE } from "../donnees/chemins";
-import { exigerAccesContrats } from "../donnees/contrats";
+import { ExportMasse } from "../composants/ExportMasse";
+import { exigerAccesContrats, listerSalariesExport } from "../donnees/contrats";
 
 /**
  * Import en masse des fiches salariés (service RH et RH_ADMIN), affiché dans la brique « Vue globale » :
@@ -11,6 +12,12 @@ import { exigerAccesContrats } from "../donnees/contrats";
 export async function ImportMasseSection() {
   await exigerAccesContrats();
   return <ImportMasse />;
+}
+
+/** Export en masse (service RH et RH_ADMIN), dans la même brique : colonnes de la même configuration, salariés au choix. */
+export async function ExportMasseSection() {
+  await exigerAccesContrats();
+  return <ExportMasse salaries={await listerSalariesExport()} />;
 }
 
 /** Ancienne adresse « /administration/import-export » : renvoi vers la brique « Vue globale ». */

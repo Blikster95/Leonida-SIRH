@@ -1,8 +1,8 @@
 /**
- * CONFIGURATION DES COLONNES DE L'IMPORT EN MASSE (Vue globale > Import en masse).
+ * CONFIGURATION DES COLONNES DE L'IMPORT ET DE L'EXPORT EN MASSE (Vue globale > Import en masse, Export de données).
  *
  * Pour proposer une nouvelle colonne, ajoutez UNE entrée à `CHAMPS_IMPORT` : la case à cocher, la matrice Excel, sa notice,
- * le contrôle du fichier et l'enregistrement en découlent, sans autre code à écrire. Exemple :
+ * le contrôle du fichier, l'enregistrement et l'export en découlent, sans autre code à écrire. Exemple :
  *
  *   {
  *     id: "ville_naissance",

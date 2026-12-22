@@ -33,7 +33,7 @@ const bouton =
   "inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-2.5 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * « Demandes du service RH » de Mon dossier > Mes documents : demandes reçues (en attente et refusées en tête ;
+ * Vue « Demandes » de Mon dossier > Mes documents : demandes reçues (en attente et refusées en tête ;
  * mises en valeur en orange tant que la demande ou le refus n'est pas lu), réponse par fichier (10 Mo au plus) et / ou commentaire, aperçu intégré.
  */
 export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: DemandeDocument[]; types: Choix[]; /** Liens des notifications non lues. */ nonLus: string[] }) {
@@ -45,7 +45,6 @@ export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: De
   const [apercu, setApercu] = useState<number | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState<number | null>(null);
-  if (demandes.length === 0) return null;
 
   const telecharger = async (d: DemandeDocument) => {
     const f = fichierDemande(d);
@@ -71,6 +70,9 @@ export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: De
         <p role="alert" className="mb-3 flex items-start gap-2 rounded-xl border border-erreur/50 bg-erreur/10 p-3 text-sm">
           <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" /> {erreur}
         </p>
+      )}
+      {demandes.length === 0 && (
+        <p className="rounded-xl border border-dashed border-bord p-6 text-center text-sm text-texte-2">Le service RH ne vous a demandé aucun document.</p>
       )}
       <ul className="space-y-3">
         {demandes.map((d) => {

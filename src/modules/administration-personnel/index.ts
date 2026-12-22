@@ -22,7 +22,7 @@ export { default as MonTicketPage, generateMetadata as generateMetadataTicket } 
 export { SuiviTickets } from "./pages/TicketsPage";
 export { TicketSuivi } from "./pages/TicketPage";
 export { SuiviDocuments } from "./pages/DocumentsSalariesPage";
-export { ImportMasseSection } from "./pages/ImportExportPage";
+export { ExportMasseSection, ImportMasseSection } from "./pages/ImportExportPage";
 // Anciennes adresses (notifications déjà envoyées, favoris) : redirections.
 export { VersTickets } from "./pages/TicketsPage";
 export { VersTicket } from "./pages/TicketPage";

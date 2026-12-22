@@ -4,6 +4,7 @@
  * Administration du personnel. Chaque section revérifie elle-même l'identité et le rôle côté serveur.
  */
 export {
+  ExportMasseSection,
   ImportMasseSection,
   SuiviDocuments,
   SuiviTickets,

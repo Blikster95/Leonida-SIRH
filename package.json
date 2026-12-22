@@ -17,6 +17,7 @@
     "test:securite": "node scripts/tester-securite.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "jose": "^6.2.19",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
@@ -36,7 +37,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "exceljs": "^4.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

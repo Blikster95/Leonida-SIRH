@@ -218,17 +218,18 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Informations | Ses coordonnées, son contrat, son équipe et sa protection sociale. | Collaborateur, Manager, RH / Admin |
-| Mes documents | Dépôt de justificatifs et réponses aux demandes du service RH. | Collaborateur, Manager, RH / Admin |
+| Mes documents | Synthèse du statut de chaque document, demandes du service RH et dépôts, en 3 vues. | Collaborateur, Manager, RH / Admin |
 
 ### Actions principales
 
 - Cliquer sur son nom, en bas du menu, puis sur « Mon dossier ».
 - Vérifier ses informations.
-- Déposer un justificatif ou répondre à une demande du service RH dans « Mes documents ».
+- Dans « Mes documents », vérifier la « Synthèse », répondre au service RH dans « Demandes » et déposer un justificatif dans « Dépôts ».
 
 ### Règles clés
 
 - Une pastille orange, sur son nom et sur « Mon dossier », signale un document demandé ou refusé.
+- La « Synthèse » suit le dernier dépôt ou la dernière demande de chaque document : À fournir, En attente, À jour, Refusé, Expiré ou Non déposé.
 - Dans « Mes documents », la demande ou le refus non lu est sur fond orange. Il redevient neutre dès qu'on consulte le document, qu'on commence à répondre ou qu'on clique sur « Marquer lu ».
 
 **Mots-clés :** mon dossier, profil, documents, justificatif, mutuelle, prévoyance, équipe, organigramme
@@ -322,26 +323,29 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - **Adresse :** `/vue-globale`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Mettre à jour les fiches salariés en masse, par fichier Excel.
+**Objectif :** Mettre à jour ou exporter les données des salariés en masse, par fichier Excel.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
-| Export de données | Exports des données salariés, bientôt disponibles. | RH / Admin, service RH |
+| Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
 
 ### Actions principales
 
 - Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
+- Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».
 
 ### Règles clés
 
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
 - Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
+- Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
+- L'icône « i » à côté de chaque information affiche sa description et le format attendu.
 
 **Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
 

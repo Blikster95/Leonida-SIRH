@@ -4835,3 +4835,40 @@ Sous les boutons **"Télécharger la matrice"** et **"Importer & contrôler"**, 
 
 **Résumé :** Même fond et barre orange pour tout ticket, document ou demande non lu, côté RH et salarié (`miseEnValeur`), avec un lien de notification par demande ou document côté salarié et un bouton « Marquer lu ».
 Import en masse piloté par `configImportMasse.ts` : cases à cocher, matrice à la carte, contrôle des seules colonnes présentes, IBAN et NIR chiffrés ; fiches d'utilisation SIRH et `CLAUDE.md` à jour.
+
+## 194. 2026-12-22 — Mes documents en 3 vues, matrice Excel mise en forme et export à la carte
+
+**Auteur :** Naoufel
+
+````text
+Fais les ajustements suivants sur "Mon dossier > Mes documents", l'Import de masse et l'Export :
+
+### 1. Sous-onglets dans "Mon dossier > Mes documents"
+Découpe la vue "Mes documents" en 3 sous-onglets horizontaux :
+- **"Synthèse"** (onglet principal par défaut) : tableau de suivi des types de documents du salarié avec leur statut : **En attente**, **À jour**, **Refusé**, **Expiré** (prévois le statut "Expiré" basé sur une future date d'expiration ; pour le moment, aucun document n'a de date d'expiration, donc aucun n'apparaît expiré).
+- **"Demandes"** : regroupe uniquement les demandes de documents envoyées par les RH (avec la pastille orange sur les demandes en attente / refusées).
+- **"Dépôts"** : regroupe l'historique des documents déposés par le salarié (avec prévisualisation et statut).
+
+### 2. Formatage visuel de la matrice Excel (Import de masse)
+Dans la génération du fichier matrice (Excel) :
+- Applique des **bordures tracées** (quadrillage propre et visible) sur les colonnes et cellules du tableau généré.
+- Mets les **titres de colonnes (ligne d'en-tête) sur fond vert** avec un texte bien lisible (ex. gras blanc ou vert très foncé selon la charte).
+
+### 3. Cases à cocher épurées avec icône d'information (Import & Export)
+Dans le sélecteur de colonnes (Import de masse ET Export) :
+- N'affiche **plus** le texte de description/format directement sous chaque case à cocher : affiche uniquement l'**intitulé** court.
+- Ajoute une petite icône **"i"** à côté de chaque intitulé : au clic sur cette icône (popover / infobulle interactive), la description complète et le format attendu s'affichent proprement.
+
+### 4. Écran "Export" calqué sur le même système que l'Import de masse
+Reproduis le même système de sélection de colonnes par cases à cocher (en réutilisant **le même fichier de configuration centralisé** que l'Import de masse, sans génération de matrice vide) :
+- L'utilisateur coche les données qu'il souhaite exporter (avec le même principe d'icône "i" au clic et les boutons *Tout sélectionner / Tout désélectionner*).
+- **Panneau / colonne latérale de sélection des salariés :**
+  - Recherche et ajout manuel de salariés par **Matricule, Nom ou Prénom** (liste des salariés retenus affichée avec possibilité de retirer un salarié).
+  - Option/bouton **"Ajouter tous les salariés présents dans l'entreprise"** : ajoute automatiquement tous les salariés disposant d'un contrat actuel dont la date de fin est vide ou non encore dépassée.
+- Un bouton **"Exporter"** qui génère le fichier Excel (avec les mêmes colonnes tracées et en-têtes sur fond vert) contenant les données des salariés sélectionnés pour les colonnes cochées.
+
+À la fin, confirme-moi le **chemin exact du fichier de configuration centralisé** partagé entre l'import et l'export.
+````
+
+**Résumé :** « Mes documents » découpé en Synthèse (statut par type, « Expiré » prévu), Demandes et Dépôts ; matrice Excel tracée avec en-tête vert ; cases réduites à l'intitulé avec bulle « i » (`SelecteurColonnes`).
+Écran « Export de données » sur la même configuration `configImportMasse.ts` : choix des colonnes et des salariés, IBAN et NIR tracés au journal d'audit ; `exceljs` passé en dépendance, fiches SIRH et `CLAUDE.md` à jour.

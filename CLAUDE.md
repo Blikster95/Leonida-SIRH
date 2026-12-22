@@ -44,7 +44,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
 les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
 Le salarié ouvre et suit ses tickets dans « Mes échanges > Mes tickets » (`/mes-echanges/tickets`, page servie par l'ADP),
-et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=documents`). Barre de sous-onglets
+et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=documents`, en 3 vues `&vue=` : Synthèse par défaut, `demandes`, `depots`). Barre de sous-onglets
 horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
 `/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
 
@@ -52,8 +52,9 @@ horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizont
 adresses inchangées. ADP : la sélection du salarié vit dans l'adresse (`/administration/<onglet>/<matricule>?periode=N`), reprise par chaque onglet ;
 date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` (`donnees/emploiContinu.ts`), à partir des périodes de contrat.
 
-Import en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
-ajouter une entrée ; cases, matrice, contrôle et enregistrement en découlent. Donnée sensible : `sensible: true`.
+Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
+ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
+`SENSITIVE_FIELD_REVEAL`, refusé sans trace). Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

@@ -2,6 +2,9 @@
 export const MON_DOSSIER = "/administration/mon-dossier";
 /** Sous-onglet « Mes documents » de Mon dossier (dépôt des justificatifs). */
 export const MES_DOCUMENTS = `${MON_DOSSIER}?onglet=documents`;
+/** Ses vues : Synthèse (par défaut), Demandes du service RH et Dépôts. */
+export const MES_DEMANDES = `${MES_DOCUMENTS}&vue=demandes`;
+export const MES_DEPOTS = `${MES_DOCUMENTS}&vue=depots`;
 export const ANNUAIRE = "/administration/annuaire";
 /* Onglets de l'ADP. */
 /** Gestion des contrats (service RH et RH_ADMIN) : recherche, puis page entière par salarié. */

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { FileDown, FileUp, Hourglass } from "lucide-react";
+import { FileDown, FileUp } from "lucide-react";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
-import { ImportMasseSection } from "@/workflows/briques-adp";
+import { ExportMasseSection, ImportMasseSection } from "@/workflows/briques-adp";
 import { exigerAccesVueGlobale } from "../donnees/droits";
 
 export const metadata: Metadata = { title: "Vue globale" };
@@ -14,7 +14,7 @@ const ONGLETS = [
 
 /**
  * Brique « Vue globale » (service RH et RH_ADMIN) : Import / Export des données salariés. « Import en masse » par défaut
- * (`?onglet=export` : exports). L'import (matrice, contrôle à blanc, import partiel) reste servi par le module ADP.
+ * (`?onglet=export` : export à la carte). Les deux sont servis par le module ADP, avec la même configuration de colonnes.
  */
 export default async function VueGlobale({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
   await exigerAccesVueGlobale();
@@ -28,11 +28,7 @@ export default async function VueGlobale({ searchParams }: { searchParams: Promi
         {onglet === "import" ? (
           <ImportMasseSection />
         ) : (
-          <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
-            <Hourglass size={32} className="mx-auto text-texte-2" aria-hidden="true" />
-            <p className="mt-3 font-titre text-base font-medium">Bientôt disponible — Exports PDF/Excel</p>
-            <p className="mt-1 text-sm text-texte-2">Cet espace accueillera les exports des données salariés.</p>
-          </div>
+          <ExportMasseSection />
         )}
       </div>
     </div>

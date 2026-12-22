@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
+import { emploiContinu, type BornesPeriode } from "./emploiContinu";
 import { libelleCycle } from "./libellesCycles";
 import { referentielsMigres } from "./referentiels";
 import type { CollaborateurResume } from "./types";
@@ -59,6 +60,26 @@ export async function listerSalariesRecherche() {
     date_sortie: date_fin_contrat && date_fin_contrat < jour ? date_fin_contrat : null,
   }));
 }
+
+/**
+ * Salariés proposés à l'export, avec `present` : contrat actuel commencé, sans date de fin ou non encore terminé (mêmes règles que
+ * le récapitulatif de l'ADP, `emploiContinu` ; sans période de contrat, les dates de la fiche centrale font foi).
+ */
+export async function listerSalariesExport() {
+  await exigerAccesContrats();
+  const jour = aujourdhuiParis();
+  const [salaries, { rows }] = await Promise.all([
+    listerSalariesContrats(),
+    db().query<{ id: number } & BornesPeriode>("select id_collaborateur as id, date_debut::text, date_fin::text from public.adp_periodes_contrat"),
+  ]);
+  const periodes = Map.groupBy(rows, (p) => p.id);
+  return salaries.map((s) => {
+    const emploi = emploiContinu(periodes.get(s.id_collaborateur) ?? [], s.date_embauche, s.date_fin_contrat, jour);
+    const present = emploi.debut <= jour && (emploi.fin === null || emploi.fin >= jour);
+    return { id: s.id_collaborateur, nom: s.nom, prenom: s.prenom, code_service: s.code_service, present };
+  });
+}
+export type SalarieExport = Awaited<ReturnType<typeof listerSalariesExport>>[number];
 
 export type SalarieContrat = {
   id_collaborateur: number;
