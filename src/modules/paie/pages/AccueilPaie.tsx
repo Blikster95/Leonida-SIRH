@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { FileCode2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
-import { AVenir } from "../composants/AVenir";
 import { MentionPedagogique } from "../composants/commun";
+import { Dsn } from "../composants/Dsn";
 import { MasseSalariale } from "../composants/MasseSalariale";
 import { MesBulletins } from "../composants/MesBulletins";
 import { Preparation } from "../composants/Preparation";
@@ -16,7 +15,7 @@ export const metadata: Metadata = { title: "Paie" };
 /**
  * Accueil du module Paie (`/paie`). RH / Admin : `?onglet=preparation` (par défaut, `&periode=2026-12`), `bulletins`
  * (`&salarie=<matricule>|tous&mois=2026-12`), `masse-salariale`
- * (`&periode=2026-12`, ou `2026` pour le cumul annuel, `&service=IT&contrat=CDI`) et `dsn`. Autres profils : « Mes bulletins » seul. Un onglet non autorisé renvoie vers `/paie`.
+ * (`&periode=2026-12`, ou `2026` pour le cumul annuel, `&service=IT&contrat=CDI`) et `dsn` (`&periode=2026-12`). Autres profils : « Mes bulletins » seul. Un onglet non autorisé renvoie vers `/paie`.
  */
 export default async function AccueilPaie({ searchParams }: { searchParams: Promise<{ onglet?: string; periode?: string; salarie?: string; mois?: string; service?: string; contrat?: string }> }) {
   const u = await exigerUtilisateur();
@@ -42,9 +41,7 @@ export default async function AccueilPaie({ searchParams }: { searchParams: Prom
         {onglet === "preparation" && <Preparation periode={params.periode} />}
         {onglet === "bulletins" && <MesBulletins u={u} salarie={params.salarie} mois={params.mois} />}
         {onglet === "masse-salariale" && <MasseSalariale periode={params.periode} service={params.service} contrat={params.contrat} />}
-        {onglet === "dsn" && (
-          <AVenir icone={FileCode2} titre="DSN" texte="Cet écran arrive avec un prochain lot : génération d'un fichier DSN d'essai, sans aucun envoi aux organismes." />
-        )}
+        {onglet === "dsn" && <Dsn periode={params.periode} />}
       </div>
     </div>
   );

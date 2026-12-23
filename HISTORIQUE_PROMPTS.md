@@ -5206,3 +5206,67 @@ En respectant strictement la charte graphique « Aurore Numérique » de Leonida
 
 **Résumé :** dans `src/modules/paie/`, onglet « Masse salariale » (`donnees/masseSalariale.ts`, `composants/MasseSalariale.tsx`, `EvolutionMasse.tsx`) : filtres période ou année, service et contrat, 7 indicateurs, répartitions et évolution ; export CSV `GET /api/paie/masse-salariale` (401 / 403). Pas de filtre par genre : colonne absente de `collaborateurs`.
 Aucune période validée dans la base commune (lue seulement) : agrégats, filtres et droits contrôlés sur une base jetable en mémoire, sans écart. Fiches d'utilisation (`src/core/`) non modifiées, hors du périmètre autorisé.
+
+## 206. 2026-12-23 — Paie : Lot 4, onglet « DSN » (mode ESSAI)
+
+**Auteur :** Naoufel
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `OngletsHorizontaux` de `@/core/navigation/`, `journaliserAction()` de `@/core/securite/`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 4** du **Module E — Paie** (`src/modules/paie/`) : l'onglet **`DSN`** (réservé `RH_ADMIN`).
+
+### CONTEXTE & PÉRIMÈTRE STRICT
+- **Déjà en place :** `paie_parametres` (incluant `dsn_code_urssaf`, `dsn_ctp_deplafonne`, `dsn_ctp_plafonne`, `dsn_contact_*`, `dsn_jour_echeance`), `paie_periodes`, `paie_bulletins` (avec `detail_json` contenant `base_02`, `base_03`, `base_31`), `paie_dsn_exports`. Lots 1, 2 et 3 terminés.
+- **Simulation pédagogique obligatoire :** la DSN est strictement en **mode `ESSAI`**, non transmissible à Net-Entreprises. Cette mention doit figurer sur l'écran, dans les contrôles et dans l'en-tête/commentaire de suivi.
+- **Fichiers autorisés uniquement :**
+  - `src/modules/paie/`
+  - `src/app/(app)/paie/`
+  - `src/app/api/paie/` *(route API sécurisée pour le téléchargement du fichier `.dsn`/`.txt`)*
+  - `HISTORIQUE_PROMPTS.md`
+- **Interdictions :** ne modifie aucun autre module métier, ni `src/core/`, ni aucune migration existante. Aucune nouvelle dépendance dans `package.json`. Aucun `git commit` ni `git push`.
+
+### 1. Générateur DSN mensuelle pédagogique (NEODeS simplifiée)
+Remplace le placeholder de l'onglet **`DSN`** par :
+- **Sélection d'une période `VALIDEE`** (état vide propre si aucune période n'est validée, avec lien vers `Préparation & Variables`).
+- **Type de déclaration :** `NORMALE` ou `ANNULE_REMPLACE` (`mode_envoi` figé à `'ESSAI'`).
+- **Contrôles de cohérence avant génération** (affichés sous forme de checklist lisible avec statut `OK` / `ALERTE` / `ERREUR`) :
+  - SIRET (14 chiffres) et NAF renseignés dans `parametrage_entreprise`.
+  - Paramètres DSN renseignés (`dsn_code_urssaf`, CTP, contact déclarant).
+  - Cohérence de chaque individu inclus : NIR/matricule, nom, prénom, contrat actif, absence de doublon.
+  - Égalité exacte entre le total brut des bulletins de la période et le total brut des rubriques DSN générées.
+- **Contenu du fichier DSN (format texte `S10` / `S20` / `S21` NEODeS simplifié, UTF-8) :**
+  - `S10` (envoi & émetteur, mode essai `01`),
+  - `S20` (déclaration mensuelle, type `NORMALE` ou `ANNULE_REMPLACE`),
+  - `S21` (entreprise Leonida SAS, établissement SIRET, individus couverts avec bases `02` déplafonné, `03` plafonné, `31` net fiscal pédagogique lues depuis `paie_bulletins.detail_json`, et agrégat cotisations URSSAF avec `dsn_ctp_deplafonne` / `dsn_ctp_plafonne`).
+
+### 2. Historique & Téléchargement sécurisé
+- Bouton **« Générer la DSN (ESSAI) »** : enregistre la trace dans `paie_dsn_exports` (`statut = 'GENERE'` ou `'ERREUR'`, `nb_individus`, `nb_rubriques`, `total_brut`, `total_cotisations`, `controles_json`, `id_auteur`).
+- Tableau **Historique des exports DSN** (date, période, type, mode `ESSAI`, statut, effectif, total brut, total cotisations, contrôles, bouton **Télécharger**).
+- Route de téléchargement sécurisée : session obligatoire + `RH_ADMIN` uniquement (`401`/`403`), régénération déterministe ou lecture du snapshot sans faille de traversal sur `nom_fichier`.
+
+### 3. Vérifications & Journal
+- Teste la génération, les contrôles de cohérence, le mode `ANNULE_REMPLACE` et les droits (`401`/`403`) sur une base jetable en mémoire sans rien écrire dans la base commune.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** dans `src/modules/paie/`, onglet « DSN » (`donnees/dsn.ts`, `lectureDsn.ts`, `actionsDsn.ts`, `telechargementDsn.ts`, `composants/Dsn.tsx`, `GenererDsn.tsx`, `ListeControles.tsx`) : 14 contrôles, génération d'essai, historique ; `GET /api/paie/dsn/<id>` (401 / 403) régénère le fichier, vérifie son empreinte et trace le téléchargement. NIR jamais repris : le matricule identifie le salarié.
+Testé sur une base jetable en mémoire (75 contrôles sans échec), rien écrit dans la base commune. Fiches d'utilisation (`src/core/`, `docs/`) non modifiées, hors du périmètre autorisé.
+
+## 207. 2026-12-23 — Paie : action d'audit dédiée à la DSN
+
+**Auteur :** Naoufel
+
+````text
+Oui, c'est validé : ajoute l'action d'audit dédiée à la DSN (ex. `PAYROLL_DSN_EXPORTED`, libellé « Paie : export DSN ») avant de commiter le Lot 4.
+
+1. Déclare l'action dans `src/core/securite/types.ts`.
+2. Crée la migration rejouable `supabase/migrations/0057_audit_paie_dsn.sql` pour mettre à jour la contrainte SQL de `security_audit_logs` sans toucher aux données existantes.
+3. Mets à jour la liste de cette contrainte dans les migrations `0045`, `0047`, `0048`, `0055` et `0056` pour que tout rejeu complet reste cohérent.
+4. Utilise cette action dans `src/modules/paie/` pour tracer la génération et le téléchargement DSN.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+6. Applique **uniquement** `0057_audit_paie_dsn.sql` avec `node scripts/migrate.mjs 0057_audit_paie_dsn.sql`, puis vérifie en lecture seule que la contrainte accepte bien la nouvelle action.
+7. Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** action `PAYROLL_DSN_EXPORTED` (« Paie : export DSN », niveau Attention) ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048`, `0055`, `0056` et la nouvelle `0057_audit_paie_dsn.sql` ; elle trace chaque génération de DSN (réussie ou en erreur, dans la même transaction) et chaque téléchargement, à la place de `SENSITIVE_FIELD_REVEAL`.
+`0057` appliquée seule sur la base Supabase commune ; vérifié en lecture seule : la contrainte accepte la nouvelle action et garde les 18 précédentes, 446 lignes du journal intactes.

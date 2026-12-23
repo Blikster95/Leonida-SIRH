@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { CarteVerre } from "./commun";
 
-/** Écran vide : onglet d'un prochain lot, ou rien à afficher. `children` : action proposée. */
+/** Écran vide : rien à afficher pour l'instant. `children` : action proposée. */
 export function AVenir({ icone: Icone, titre, texte, children }: { icone: LucideIcon; titre: string; texte: string; children?: React.ReactNode }) {
   return (
     <CarteVerre className="flex flex-col items-center px-6 py-14 text-center">

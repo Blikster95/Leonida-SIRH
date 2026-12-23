@@ -19,8 +19,8 @@ import {
 type Requeteur = Pick<PoolClient, "query">;
 
 /** Identité de l'entreprise, saisie dans Paramétrage > Entreprise. */
-export async function lireEntreprise(): Promise<Entreprise | null> {
-  const { rows } = await db().query<Entreprise>(
+export async function lireEntreprise(q: Requeteur = db()): Promise<Entreprise | null> {
+  const { rows } = await q.query<Entreprise>(
     `select raison_sociale as "raisonSociale", siret, code_naf as "codeNaf", convention_collective as convention,
             adresse_siege as adresse, code_postal as "codePostal", ville
        from public.parametrage_entreprise where id = 1`,
