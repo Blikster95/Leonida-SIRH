@@ -26,6 +26,7 @@ import {
   lireIndicateurs,
 } from "../../donnees/cooptations";
 import type { AccesRecrutement } from "../../donnees/droits";
+import { ongletProduction } from "../../donnees/ecran";
 import { LIBELLES_ACTION, lireHistorique, tracerConsultation } from "../../donnees/historique";
 import { lienProduction, type ParamsRecrutement } from "../../donnees/liens";
 import { lireOffresProduction } from "../../donnees/offres";
@@ -66,9 +67,9 @@ export async function EcranProduction({
   integre?: boolean;
 }) {
   // RGPD : anonymisation des cooptations et des candidatures dont la durée de conservation est dépassée.
-  await appliquerConservation();
-  const onglets = ["demandes", "tableau", "offres", "candidatures", "cooptations"] as const;
-  const onglet = (onglets as readonly string[]).includes(params.onglet ?? "") ? (params.onglet as (typeof onglets)[number]) : params.cooptation ? "cooptations" : "accueil";
+  // Jamais pendant la visite guidée, qui n'écrit rien : la purge se fera au prochain affichage ordinaire.
+  if (params.visite !== "1") await appliquerConservation();
+  const onglet = ongletProduction(params);
   const indicateurs = await lireIndicateurs(acces.idPortefeuille);
 
   return (
@@ -150,14 +151,14 @@ async function ListeCooptations({
       <h2 id="titre-cooptations" className="sr-only">
         Cooptations reçues
       </h2>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl data-tour="recrutement-cooptations-chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicateur libelle="Cooptations reçues" valeur={indicateurs.total} icone={Inbox} />
         <Indicateur libelle="À traiter (Reçues)" valeur={indicateurs.aTraiter} icone={AlertTriangle} />
         <Indicateur libelle="Transformées en candidature" valeur={indicateurs.transformees} icone={FileText} />
         <Indicateur libelle="Retenues (recrutement abouti)" valeur={indicateurs.recrutees} icone={Trophy} />
       </dl>
       {/* Recette C-09 / C-10 : les cooptations traitées (Retenue, Non retenue, Recrutement clôturé) quittent la liste en cours. */}
-      <nav aria-label="En cours ou archives" className="flex flex-wrap gap-2">
+      <nav aria-label="En cours ou archives" data-tour="recrutement-cooptations-vues" className="flex flex-wrap gap-2">
         {[
           { archive: false, libelle: `En cours (${enCours})`, icone: ListTodo },
           { archive: true, libelle: `Archives (${indicateurs.archivees})`, icone: Archive },
@@ -176,7 +177,7 @@ async function ListeCooptations({
           );
         })}
       </nav>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div data-tour="recrutement-cooptations-filtres" className="flex flex-wrap items-end justify-between gap-4">
         <FiltresCooptations filtres={filtres} offres={offres.map((o) => ({ id: o.id, libelle: `${o.reference} · ${o.intitule}` }))} />
         <ExportCooptations filtres={filtres} />
       </div>
@@ -184,7 +185,7 @@ async function ListeCooptations({
         {lignes.length === 0 ? "Aucune cooptation ne correspond." : `${lignes.length} cooptation(s)${filtres.statut ? "" : filtres.archive ? " archivée(s)" : " en cours"}`}
       </p>
       {lignes.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-bord">
+        <div data-tour="recrutement-cooptations-liste" className="overflow-x-auto rounded-2xl border border-bord">
           <table className="w-full min-w-[960px] text-left text-sm">
             <caption className="sr-only">Cooptations reçues, de la plus récente à la plus ancienne</caption>
             <thead className="bg-surface text-xs text-texte-2">
@@ -276,7 +277,7 @@ async function DetailCooptation({ acces, id, parametres, params }: { acces: Acce
     <div>
       {retour}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <article aria-labelledby="titre-cooptation" className="space-y-5 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
+        <article aria-labelledby="titre-cooptation" data-tour="recrutement-cooptation-detail" className="space-y-5 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs text-texte-2">Cooptation n° {c.id} · déposée le {dateHeureFr(c.deposeLe)}</p>
@@ -364,11 +365,11 @@ async function DetailCooptation({ acces, id, parametres, params }: { acces: Acce
 
         <div className="space-y-6">
           {!c.anonymisee && (
-            <section aria-label="Traitement" className="rounded-2xl border border-bord bg-surface p-5">
+            <section aria-label="Traitement" data-tour="recrutement-cooptation-traitement" className="rounded-2xl border border-bord bg-surface p-5">
               <ActionsCooptation key={c.id} idCooptation={c.id} statut={c.statut} idCandidature={c.idCandidature} evaluation={c.evaluation} />
             </section>
           )}
-          <section aria-labelledby="titre-historique" className="rounded-2xl border border-bord bg-surface p-5">
+          <section aria-labelledby="titre-historique" data-tour="recrutement-cooptation-historique" className="rounded-2xl border border-bord bg-surface p-5">
             <h3 id="titre-historique" className="mb-3 flex items-center gap-2 text-sm font-medium">
               <History size={16} aria-hidden="true" />
               Historique

@@ -56,9 +56,17 @@ export function FormulaireDemande({
   const [s, setS] = useState<SaisieDemande>(initial);
   const [touches, setTouches] = useState<Partial<Record<ChampDemande, boolean>>>({});
   const [envoiTente, setEnvoiTente] = useState(false);
+  // Saisie pas encore enregistrée : la visite guidée ne quitte pas l'écran (`data-saisie-en-cours`).
+  const [modifie, setModifie] = useState(false);
   const [reponse, setReponse] = useState("");
   const [filtre, setFiltre] = useState("");
-  const [etat, envoyer, enCours] = useActionState<EtatFormulaireDemande, FormData>(enregistrerDemande, null);
+  const [etat, envoyer, enCours] = useActionState<EtatFormulaireDemande, FormData>(async (precedent, f) => {
+    const r = await enregistrerDemande(precedent, f);
+    if (r && !r.ok) setModifie(true);
+    return r;
+  }, null);
+  // Compétences ajoutées ou retirées par un bouton : sans événement `change` du formulaire.
+  const saisie = modifie || enCours || s.competences.join("\n") !== initial.competences.join("\n");
   const resume = useRef<HTMLDivElement>(null);
   const champPieces = useRef<HTMLInputElement>(null);
   const [alertePieces, setAlertePieces] = useState("");
@@ -106,6 +114,7 @@ export function FormulaireDemande({
     }
     const f = new FormData(e.currentTarget);
     f.set("operation", operation);
+    setModifie(false);
     startTransition(() => envoyer(f));
   };
 
@@ -147,7 +156,7 @@ export function FormulaireDemande({
   const visibles = competences.filter((x) => x.toLowerCase().includes(filtre.toLowerCase()));
 
   return (
-    <form onSubmit={soumettre} noValidate className="space-y-6">
+    <form onSubmit={soumettre} onChange={() => setModifie(true)} data-saisie-en-cours={saisie ? "" : undefined} noValidate className="space-y-6">
       {id && <input type="hidden" name="id" value={id} />}
       <p className="text-xs text-texte-2">
         Les champs marqués d’un <span className="text-erreur">*</span> sont obligatoires pour l’envoi aux RH. Un brouillon peut rester incomplet.
@@ -163,7 +172,7 @@ export function FormulaireDemande({
         </div>
       )}
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset data-tour="recrutement-saisie-poste" className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-titre text-base font-semibold">Le poste</legend>
         <div className="sm:col-span-2">
           {champ("intitule", "Intitulé du poste", true, <input {...attributs("intitule")} value={s.intitule} onChange={(e) => maj("intitule", e.target.value)} maxLength={150} className={`${CHAMP} w-full`} />)}
@@ -224,7 +233,7 @@ export function FormulaireDemande({
         {champ("datePrisePoste", "Date de prise de poste souhaitée", true, <input {...attributs("datePrisePoste")} type="date" value={s.datePrisePoste} onChange={(e) => maj("datePrisePoste", e.target.value)} className={CHAMP} />)}
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset data-tour="recrutement-saisie-besoin" className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 font-titre text-base font-semibold">Le besoin</legend>
         {champ(
           "motif",
@@ -274,7 +283,7 @@ export function FormulaireDemande({
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4">
+      <fieldset data-tour="recrutement-saisie-profil" className="grid gap-4">
         <legend className="mb-2 font-titre text-base font-semibold">Missions et profil</legend>
         {champ("missions", "Missions", true, <textarea {...attributs("missions")} rows={4} maxLength={4000} value={s.missions} onChange={(e) => maj("missions", e.target.value)} className={`${CHAMP} h-auto w-full py-2`} />)}
         <div>
@@ -418,7 +427,7 @@ export function FormulaireDemande({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div data-tour="recrutement-saisie-envoi" className="flex flex-wrap gap-3">
         <button type="submit" value="envoyer" disabled={enCours} className={BOUTON_PRINCIPAL}>
           <Send size={16} aria-hidden="true" />
           {renvoi ? "Répondre et renvoyer aux RH" : "Envoyer aux RH"}

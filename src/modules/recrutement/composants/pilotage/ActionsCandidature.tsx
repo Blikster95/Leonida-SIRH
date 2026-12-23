@@ -418,14 +418,21 @@ export function Fusionner({ garder, doublon, libelle }: { garder: number; doublo
 export function NouvelleCandidature({ offres, information, idOffre }: { offres: { id: number; libelle: string }[]; information: string; idOffre: number | null }) {
   const uid = useId();
   const [source, setSource] = useState("MANUELLE");
-  const [etat, envoyer, enCours] = useActionState<EtatCreation, FormData>(creerCandidature, null);
+  // Saisie pas encore enregistrée : la visite guidée ne quitte pas l'écran (`data-saisie-en-cours`).
+  const [modifie, setModifie] = useState(false);
+  const [etat, envoyer, enCours] = useActionState<EtatCreation, FormData>(async (precedent, f) => {
+    const r = await creerCandidature(precedent, f);
+    if (r && !r.ok) setModifie(true);
+    return r;
+  }, null);
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    setModifie(false);
     startTransition(() => envoyer(f));
   };
   return (
-    <form onSubmit={soumettre} className="space-y-3">
+    <form onSubmit={soumettre} onChange={() => setModifie(true)} data-saisie-en-cours={modifie || enCours ? "" : undefined} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor={`${uid}-offre`} className="mb-1 block text-sm">

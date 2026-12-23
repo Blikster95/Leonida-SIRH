@@ -137,7 +137,7 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
           pieces={<PiecesJointesObjet objet="DEMANDE" id={d!.id} acces={acces} />}
           actions={
             editable && d!.statut !== "BROUILLON" ? (
-              <div className="rounded-2xl border border-alerte/70 bg-surface p-5">
+              <div data-tour="recrutement-demande-repondre" className="rounded-2xl border border-alerte/70 bg-surface p-5">
                 <p className="mb-3 text-sm">L’équipe recrutement attend votre réponse. Complétez la demande puis renvoyez-la.</p>
                 <Link href={lienSalarie({ onglet: "besoin", demande: d!.id, statut: "modifier" })} className={BOUTON_PRINCIPAL}>
                   <PenLine size={16} aria-hidden="true" />
@@ -159,7 +159,7 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
         <h2 id="titre-besoin" className="font-titre text-lg font-semibold">
           Mes demandes de recrutement
         </h2>
-        <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} className={BOUTON_PRINCIPAL}>
+        <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} data-tour="recrutement-besoin-creer" className={BOUTON_PRINCIPAL}>
           <FilePlus2 size={16} aria-hidden="true" />
           Créer une demande de recrutement
         </Link>
@@ -178,7 +178,7 @@ export async function OngletBesoin({ acces, params }: { acces: AccesRecrutement;
       {demandes.length === 0 ? (
         <Vide>Créez votre première demande : elle sera transmise à l’équipe recrutement après envoi.</Vide>
       ) : (
-        <ul className="space-y-2">
+        <ul data-tour="recrutement-besoin-liste" className="space-y-2">
           {demandes.map((d) => {
             const action = d.idDemandeur === acces.utilisateur.id && (d.statut === "COMPLEMENT" || d.statut === "REFUSEE");
             return (

@@ -15,7 +15,7 @@ export async function DetailDemande({ d, rh, actions, pieces }: { d: DemandeDeta
   const historique = await lireHistorique("DEMANDE", d.id);
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <article aria-labelledby="titre-demande" className="space-y-5 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
+      <article aria-labelledby="titre-demande" data-tour="recrutement-demande-detail" className="space-y-5 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
         <div>
           <p className="text-xs text-texte-2">
             {d.reference} · créée le {dateFr(d.creeLe)} par {d.demandeur}
@@ -122,7 +122,7 @@ export async function DetailDemande({ d, rh, actions, pieces }: { d: DemandeDeta
       <div className="space-y-6">
         {actions}
         {pieces}
-        <Carte titre="Historique" id="titre-historique-demande">
+        <Carte repere="recrutement-demande-historique" titre="Historique" id="titre-historique-demande">
           <ol className="space-y-3 text-sm">
             {historique.map((h) => (
               <li key={h.id} className="border-l-2 border-bord pl-3">

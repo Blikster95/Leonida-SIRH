@@ -30,7 +30,7 @@ import { idPositif } from "@/core/outils";
 /** Bouton « Créer une demande de recrutement », visible depuis tous les onglets de l'espace manager (L2-N02). */
 export function BoutonCreerDemande() {
   return (
-    <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} className={BOUTON_PRINCIPAL}>
+    <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} data-tour="recrutement-creer-demande" className={BOUTON_PRINCIPAL}>
       <FilePlus2 size={16} aria-hidden="true" />
       Créer une demande de recrutement
     </Link>
@@ -92,7 +92,7 @@ export async function AccueilManager({ acces }: { acces: AccesRecrutement }) {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="titre-a-faire" className="space-y-3">
+      <section aria-labelledby="titre-a-faire" data-tour="recrutement-accueil-actions" className="space-y-3">
         <h2 id="titre-a-faire" className="font-titre text-lg font-semibold">
           Ce qui attend votre action
         </h2>
@@ -130,7 +130,7 @@ export async function AccueilManager({ acces }: { acces: AccesRecrutement }) {
         )}
       </section>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl data-tour="recrutement-accueil-indicateurs" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { l: "Recrutements en cours", v: processus.length, i: Briefcase },
           { l: "Demandes en traitement RH", v: enAttente.length, i: ClipboardList },
@@ -147,7 +147,7 @@ export async function AccueilManager({ acces }: { acces: AccesRecrutement }) {
         ))}
       </dl>
 
-      <section aria-labelledby="titre-recrutements" className="space-y-3">
+      <section aria-labelledby="titre-recrutements" data-tour="recrutement-accueil-encours" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="titre-recrutements" className="font-titre text-lg font-semibold">
             Mes recrutements en cours
@@ -203,7 +203,7 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
     return (
       <div className="max-w-3xl space-y-5">
         {retour}
-        <article aria-labelledby="titre-candidat" className="space-y-4 rounded-2xl border border-bord bg-surface p-5">
+        <article aria-labelledby="titre-candidat" data-tour="recrutement-poste-candidat" className="space-y-4 rounded-2xl border border-bord bg-surface p-5">
           <div>
             <p className="text-xs text-texte-2">
               {k.intituleOffre ?? "Candidature spontanée"} · reçue le {dateFr(k.creeLe)} · {LIBELLES_SOURCE[k.source]}
@@ -240,7 +240,7 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
             Commentaires internes et évaluations de l’équipe recrutement non visibles depuis l’espace manager.
           </p>
         </article>
-        <Carte titre="Entretiens" id="titre-entretiens-manager">
+        <Carte repere="recrutement-poste-entretiens" titre="Entretiens" id="titre-entretiens-manager">
           {k.entretiens.length === 0 ? (
             <p className="text-sm text-texte-2">Aucun entretien programmé.</p>
           ) : (
@@ -280,8 +280,10 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
           <Vide>Recrutement introuvable ou hors de votre périmètre.</Vide>
         ) : (
           <>
-            <CarteProcessus p={x} accesCandidatures={false} />
-            <section aria-labelledby="titre-candidatures-poste">
+            <div data-tour="recrutement-poste-resume">
+              <CarteProcessus p={x} accesCandidatures={false} />
+            </div>
+            <section aria-labelledby="titre-candidatures-poste" data-tour="recrutement-poste-candidatures">
               <h2 id="titre-candidatures-poste" className="mb-3 font-titre text-lg font-semibold">
                 Candidatures du poste ({x.nbCandidatures})
               </h2>
@@ -360,7 +362,7 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
       <h2 id="titre-mon-equipe" className="font-titre text-lg font-semibold">
         Les recrutements de mon équipe
       </h2>
-      <form action="/recrutement" className="flex flex-wrap items-end gap-3">
+      <form action="/recrutement" data-tour="recrutement-equipe-filtres" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="onglet" value="mon-equipe" />
         <div>
           <label htmlFor="filtre-statut-equipe" className="mb-1 block text-xs text-texte-2">
@@ -398,7 +400,7 @@ export async function OngletMonEquipe({ acces, params }: { acces: AccesRecruteme
       {lignes.length === 0 ? (
         <Vide>Aucun recrutement ne correspond.</Vide>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul data-tour="recrutement-equipe-liste" className="grid gap-3 lg:grid-cols-2">
           {lignes.map((x) => (
             <li key={x.cle}>
               <CarteProcessus p={x} accesCandidatures={limite} />

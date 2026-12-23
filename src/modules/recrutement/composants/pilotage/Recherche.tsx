@@ -14,7 +14,7 @@ export async function Recherche({ acces, q, cache }: { acces: AccesRecrutement; 
   const resultats = q ? await rechercherRecrutement(q, acces) : [];
   return (
     <div className="mb-4">
-      <form role="search" action="/recrutement" className="flex max-w-xl gap-2">
+      <form role="search" action="/recrutement" data-tour="recrutement-recherche" className="flex max-w-xl gap-2">
         {Object.entries(cache).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         <label htmlFor="recherche-recrutement" className="sr-only">
           Rechercher une demande, une offre ou une candidature

@@ -20,6 +20,7 @@ import { AccueilManager, BoutonCreerDemande, OngletMonEquipe } from "../pilotage
 import { OngletBesoin } from "../pilotage/OngletBesoin";
 import { service, SERVICES } from "@/core/auth/identite";
 import { lireCooptationsEquipe, lireMesCooptations } from "../../donnees/cooptations";
+import { ongletSalarie } from "../../donnees/ecran";
 import { lienSalarie, type ParamsRecrutement } from "../../donnees/liens";
 import { lireFiltresOffres, lireOffreOuverte, lireOffresOuvertes, lireValeursFiltres } from "../../donnees/offres";
 import { estArchivee, LIBELLE_CLOTURE_SALARIE, type CooptationEquipe, type MaCooptation, type OffreSalarie, type Parametres } from "../../donnees/types";
@@ -51,19 +52,8 @@ export async function EcranSalarie({
   integre?: boolean;
 }) {
   const idUtilisateur = acces.utilisateur.id;
-  const managerPoste = acces.managerPoste;
-  // Lot 2 : un manager arrive sur l'accueil du module ; Besoin et Mon équipe lui sont réservés.
-  const manager = acces.manager;
-  const onglet =
-    params.onglet === "mes-cooptations"
-      ? "mes-cooptations"
-      : params.onglet === "suivi-equipe" && managerPoste
-        ? "suivi-equipe"
-        : (params.onglet === "besoin" && (manager || acces.production)) || (params.onglet === "mon-equipe" && manager)
-          ? params.onglet
-          : manager && (params.onglet === "accueil" || (!params.onglet && !params.offre))
-            ? "accueil"
-            : "offres";
+  const { manager, managerPoste } = acces;
+  const onglet = ongletSalarie(params, acces);
   const archive = params.archive === "1";
   const [mes, equipe] = await Promise.all([lireMesCooptations(idUtilisateur), managerPoste ? lireCooptationsEquipe(idUtilisateur) : []]);
   const mesEnCours = mes.filter((c) => !c.archivee).length;
@@ -143,7 +133,7 @@ async function Catalogue({ params, parametres }: { params: ParamsRecrutement; pa
           Aucune offre n’est ouverte à la cooptation avec ces critères pour le moment.
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul data-tour="recrutement-catalogue-liste" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {offres.map((o) => (
             <li key={o.id}>
               <CarteOffre offre={o} mention={parametres.primeMention} />
@@ -235,7 +225,7 @@ async function FicheOffre({ idOffre, coopter, parametres }: { idOffre: number; c
     <div>
       {retour}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <article aria-labelledby="titre-offre" className="rounded-2xl border border-bord bg-surface p-5 sm:p-6">
+        <article aria-labelledby="titre-offre" data-tour="recrutement-offre-lecture" className="rounded-2xl border border-bord bg-surface p-5 sm:p-6">
           <div className="mb-3 flex items-start justify-between gap-4">
             <div>
               <p className="mb-1 text-xs text-texte-2">Réf. {offre.reference}</p>
@@ -287,7 +277,7 @@ async function FicheOffre({ idOffre, coopter, parametres }: { idOffre: number; c
             </Link>
           )}
         </article>
-        <section aria-label="Formulaire de cooptation" className={`rounded-2xl border border-bord bg-surface p-5 sm:p-6 ${coopter ? "" : "hidden lg:block"}`}>
+        <section aria-label="Formulaire de cooptation" data-tour="recrutement-offre-formulaire" className={`rounded-2xl border border-bord bg-surface p-5 sm:p-6 ${coopter ? "" : "hidden lg:block"}`}>
           <FormulaireCooptation
             offre={{ id: offre.id, intitule: offre.intitule }}
             regles={{
@@ -330,6 +320,7 @@ function MesCooptations({ lignes, archive }: { lignes: MaCooptation[]; archive: 
       </h2>
       <SousOnglets
         label="En cours ou archives"
+        repere="recrutement-mes-vues"
         liens={[
           { href: lienSalarie({ onglet: "mes-cooptations" }), libelle: `En cours (${enCours.length})`, icone: ListTodo, actif: !archive },
           { href: lienSalarie({ onglet: "mes-cooptations", archive: true }), libelle: `Archives (${archivees.length})`, icone: Archive, actif: archive },
@@ -345,7 +336,7 @@ function MesCooptations({ lignes, archive }: { lignes: MaCooptation[]; archive: 
           {archive ? "Aucune cooptation archivée." : "Aucune cooptation en cours."}
         </p>
       ) : (
-        <ul className="space-y-3">
+        <ul data-tour="recrutement-mes-liste" className="space-y-3">
           {affichees.map((c) => (
             <li key={c.id} className="flex flex-col gap-3 rounded-2xl border border-bord bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -377,6 +368,7 @@ function SuiviEquipe({ lignes, archive, parametres }: { lignes: CooptationEquipe
       </h2>
       <SousOnglets
         label="En cours ou archives"
+        repere="recrutement-suivi-vues"
         liens={[
           { href: lienSalarie({ onglet: "suivi-equipe" }), libelle: `En cours (${enCours.length})`, icone: ListTodo, actif: !archive },
           { href: lienSalarie({ onglet: "suivi-equipe", archive: true }), libelle: `Archives (${archivees.length})`, icone: Archive, actif: archive },
@@ -388,7 +380,7 @@ function SuiviEquipe({ lignes, archive, parametres }: { lignes: CooptationEquipe
           Aucune cooptation {archive ? "archivée" : "en cours"}.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-bord">
+        <div data-tour="recrutement-suivi-liste" className="overflow-x-auto rounded-2xl border border-bord">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Cooptations sur les postes de mon équipe</caption>
             <thead className="bg-surface text-xs text-texte-2">
@@ -420,9 +412,9 @@ function SuiviEquipe({ lignes, archive, parametres }: { lignes: CooptationEquipe
   );
 }
 
-function SousOnglets({ label, liens }: { label: string; liens: { href: string; libelle: string; icone: typeof Archive; actif: boolean }[] }) {
+function SousOnglets({ label, repere, liens }: { label: string; repere: string; liens: { href: string; libelle: string; icone: typeof Archive; actif: boolean }[] }) {
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-2">
+    <nav aria-label={label} data-tour={repere} className="flex flex-wrap gap-2">
       {liens.map((l) => (
         <Link
           key={l.href}

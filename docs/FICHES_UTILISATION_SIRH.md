@@ -2,7 +2,7 @@
 
 Miroir lisible de `src/core/home/fichesUtilisationSirh.ts`, qui alimente la « Visite guidée » de la page d'accueil.
 Toute modification se fait d'abord dans ce fichier source.
-Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance](FICHES_UTILISATION_ENTRETIENS.md).
+Détail par module : [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance](FICHES_UTILISATION_ENTRETIENS.md).
 
 # Socle commun
 
@@ -20,7 +20,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
+- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
 
 ### Règles clés
 
@@ -376,6 +376,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Manager : créer une demande de recrutement.
 - Équipe recrutement : traiter les demandes, publier les offres et faire avancer les candidatures.
 - Équipe recrutement : consigner l'origine des données et l'information du candidat, et exporter ses données.
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 

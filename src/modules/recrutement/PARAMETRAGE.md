@@ -144,3 +144,11 @@ ouvrent le bon onglet (`lireVue` dans `composants/EspaceRecruteur.tsx`). Manager
 
 Fichiers stockés en base (`recrutement_pieces_jointes`, `recrutement_documents` pour les candidatures), jamais exposés
 par une adresse publique ; droits recalculés à chaque appel ; ajouts, suppressions et consultations tracés.
+
+# Visite guidée (lecture seule)
+
+- Bouton « Visite guidée » en haut de chaque écran (`composants/VisiteGuidee.tsx`, `etatVisite.ts`) ; textes et étapes dans
+  `donnees/fichesUtilisation.ts` (miroir : `docs/FICHES_UTILISATION_RECRUTEMENT.md`), filtrés par les droits de `lireAcces`.
+- Les écrans ouverts par la visite portent `visite=1` : la purge RGPD de l'écran de pilotage n'est pas jouée.
+- Les fiches dont la consultation est tracée (`tracerConsultation`) ne sont jamais ouvertes par la visite. Lancée depuis l'une d'elles,
+  ou depuis un écran propre à un élément, elle y reste. Même règle avec une saisie non enregistrée (`data-saisie-en-cours`).

@@ -72,7 +72,7 @@ export async function AccueilRh({ acces, indicateursCooptation }: { acces: Acces
   return (
     <div className="space-y-6">
       {/* Recette Lot 2 (évolution C) : actions prioritaires en un clic depuis la vue d'ensemble. */}
-      <nav aria-label="Actions rapides" className="flex flex-wrap gap-2">
+      <nav aria-label="Actions rapides" data-tour="recrutement-ensemble-actions" className="flex flex-wrap gap-2">
         <Link href={lienSalarie({ onglet: "besoin", nouvelle: true })} className={BOUTON_PRINCIPAL}>
           <Plus size={16} aria-hidden="true" />
           Créer une demande
@@ -86,7 +86,7 @@ export async function AccueilRh({ acces, indicateursCooptation }: { acces: Acces
           Saisir une candidature
         </Link>
       </nav>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div data-tour="recrutement-ensemble-compteurs" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi libelle="Demandes à traiter" valeur={aTraiter.length} icone={ClipboardList} href={lienProduction({ onglet: "demandes" })} />
         <Kpi libelle="Processus bloqués ou en retard" valeur={bloques.length} icone={AlertTriangle} href={lienProduction({ onglet: "demandes", filtre: "retard" })} />
         <Kpi libelle="Offres à créer" valeur={sansOffre.length} icone={Briefcase} href={lienProduction({ onglet: "offres" })} />
@@ -94,7 +94,7 @@ export async function AccueilRh({ acces, indicateursCooptation }: { acces: Acces
         <Kpi libelle="Cooptations à traiter" valeur={indicateursCooptation.aTraiter} icone={UsersRound} href={lienProduction({ onglet: "cooptations" })} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div data-tour="recrutement-ensemble-urgences" className="grid gap-6 xl:grid-cols-2">
         <Carte titre="Demandes qui attendent une action" id="titre-accueil-demandes">
           {aTraiter.length === 0 ? (
             <p className="text-sm text-texte-2">Aucune demande à traiter.</p>
@@ -182,7 +182,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
           rh
           pieces={<PiecesJointesObjet objet="DEMANDE" id={d.id} acces={acces} />}
           actions={
-            <Carte titre="Traitement" id="titre-traitement-demande">
+            <Carte repere="recrutement-demande-traitement" titre="Traitement" id="titre-traitement-demande">
               <ActionsDemande
                 key={`${d.id}-${d.statut}`}
                 id={d.id}
@@ -221,7 +221,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
       <h2 id="titre-demandes-rh" className="sr-only">
         Demandes et processus
       </h2>
-      <nav aria-label="Demandes ou processus" className="flex flex-wrap gap-2">
+      <nav aria-label="Demandes ou processus" data-tour="recrutement-demandes-vues" className="flex flex-wrap gap-2">
         {[
           { v: "demandes", l: "Demandes des managers", i: ClipboardList },
           { v: "processus", l: "Processus en cours", i: Briefcase },
@@ -255,7 +255,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
 
       {vue === "demandes" ? (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div data-tour="recrutement-demandes-filtres" className="flex flex-wrap items-end justify-between gap-3">
             <form action="/recrutement" className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="vue" value="production" />
               <input type="hidden" name="onglet" value="demandes" />
@@ -288,7 +288,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
           {lignesDemandes.length === 0 ? (
             <Vide>Aucune demande ne correspond.</Vide>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-bord">
+            <div data-tour="recrutement-demandes-liste" className="overflow-x-auto rounded-2xl border border-bord">
               <table className="w-full min-w-[980px] text-left text-sm">
                 <caption className="sr-only">Demandes de recrutement, à traiter d’abord</caption>
                 <thead className="bg-surface text-xs text-texte-2">
@@ -338,7 +338,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
           {lignesProcessus.length === 0 ? (
             <Vide>Aucun processus ne correspond.</Vide>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-bord">
+            <div data-tour="recrutement-processus-liste" className="overflow-x-auto rounded-2xl border border-bord">
               <table className="w-full min-w-[1100px] text-left text-sm">
                 <caption className="sr-only">Processus de recrutement en cours</caption>
                 <thead className="bg-surface text-xs text-texte-2">
@@ -447,7 +447,7 @@ export async function OngletTableau({ acces, params }: { acces: AccesRecrutement
           libelle="Exporter les indicateurs"
         />
       </div>
-      <form action="/recrutement" className="flex flex-wrap items-end gap-3">
+      <form action="/recrutement" data-tour="recrutement-indicateurs-filtres" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="vue" value="production" />
         <input type="hidden" name="onglet" value="tableau" />
         <div>
@@ -472,7 +472,7 @@ export async function OngletTableau({ acces, params }: { acces: AccesRecrutement
         </button>
       </form>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div data-tour="recrutement-indicateurs-chiffres" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi libelle="Demandes" valeur={i.demandes} icone={ClipboardList} />
         <Kpi libelle="En attente de validation" valeur={i.demandesEnAttente} icone={Hourglass} />
         <Kpi libelle="Postes ouverts" valeur={i.postesOuverts} icone={Briefcase} />
@@ -485,7 +485,7 @@ export async function OngletTableau({ acces, params }: { acces: AccesRecrutement
         <Kpi libelle="Recrutements issus de la cooptation" valeur={i.recrutementsCooptation} icone={Trophy} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div data-tour="recrutement-indicateurs-repartitions" className="grid gap-6 xl:grid-cols-2">
         <Carte titre="Candidatures par source" id="titre-par-source">
           <ul className="space-y-2">
             {Object.entries(i.parSource).map(([s, n]) => (

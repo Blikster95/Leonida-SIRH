@@ -43,7 +43,7 @@ export async function OngletCandidaturesRh({ acces, params }: { acces: AccesRecr
         <h2 id="titre-candidatures-rh" className="font-titre text-lg font-semibold">
           Candidatures
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="recrutement-candidatures-actions" className="flex flex-wrap gap-2">
           <Link href={lienProduction({ onglet: "candidatures", offre: f.offre, nouvelle: !nouvelle })} className={nouvelle ? BOUTON : BOUTON_PRINCIPAL}>
             <UserPlus size={16} aria-hidden="true" />
             {nouvelle ? "Fermer la saisie" : "Saisir une candidature"}
@@ -56,12 +56,12 @@ export async function OngletCandidaturesRh({ acces, params }: { acces: AccesRecr
       </div>
 
       {nouvelle && (
-        <Carte titre="Nouvelle candidature" id="titre-nouvelle-candidature">
+        <Carte repere="recrutement-candidature-saisie" titre="Nouvelle candidature" id="titre-nouvelle-candidature">
           <NouvelleCandidature offres={offres.filter((o) => o.statut !== "CLOTUREE")} information={p.informationCandidat} idOffre={f.offre} />
         </Carte>
       )}
 
-      <form action="/recrutement" className="flex flex-wrap items-end gap-3">
+      <form action="/recrutement" data-tour="recrutement-candidatures-filtres" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="vue" value="production" />
         <input type="hidden" name="onglet" value="candidatures" />
         {!colonnes && <input type="hidden" name="affichage" value="liste" />}
@@ -131,7 +131,7 @@ export async function OngletCandidaturesRh({ acces, params }: { acces: AccesRecr
         <p role="status" className="text-sm text-texte-2">
           {lignes.length} candidature(s)
         </p>
-        <nav aria-label="Affichage" className="flex rounded-xl border border-bord p-1">
+        <nav aria-label="Affichage" data-tour="recrutement-candidatures-affichage" className="flex rounded-xl border border-bord p-1">
           {[
             { v: null, l: "Colonnes du parcours", i: Columns3, actif: colonnes },
             { v: "liste", l: "Liste", i: List, actif: !colonnes },
@@ -181,7 +181,7 @@ function CarteCandidat({ k }: { k: CandidatureListe }) {
 /** Parcours en colonnes (L2-C04) : une liste par étape, chaque colonne titrée et comptée. */
 function Colonnes({ lignes, compteurs, etapes }: { lignes: CandidatureListe[]; compteurs: Record<StatutCandidature, number>; etapes: readonly StatutCandidature[] }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2">
+    <div data-tour="recrutement-candidatures-liste" className="-mx-4 overflow-x-auto px-4 pb-2">
       <div className="flex min-w-max gap-3">
         {etapes.map((e) => {
           const Icone = ICONES_ETAPE[e];
@@ -211,7 +211,7 @@ function Colonnes({ lignes, compteurs, etapes }: { lignes: CandidatureListe[]; c
 
 function Liste({ lignes }: { lignes: CandidatureListe[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-bord">
+    <div data-tour="recrutement-candidatures-liste" className="overflow-x-auto rounded-2xl border border-bord">
       <table className="w-full min-w-[960px] text-left text-sm">
         <caption className="sr-only">Candidatures, de la plus ancienne étape à la plus récente</caption>
         <thead className="bg-surface text-xs text-texte-2">
@@ -285,7 +285,7 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
       {retour}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
-          <article aria-labelledby="titre-fiche-candidat" className="space-y-4 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
+          <article aria-labelledby="titre-fiche-candidat" data-tour="recrutement-candidat-fiche" className="space-y-4 rounded-2xl border border-bord bg-surface p-5 sm:p-6">
             <div>
               <p className="text-xs text-texte-2">
                 Candidature n° {k.id} · reçue le {dateHeureFr(k.creeLe)} · à cette étape depuis {k.joursSansAction} j
@@ -414,7 +414,7 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
             <PiecesJointesObjet objet="CANDIDATURE" id={k.id} acces={acces} titre="Documents de la candidature" />
           </article>
 
-          <Carte titre="Entretiens et évaluations" id="titre-entretiens">
+          <Carte repere="recrutement-candidat-entretiens" titre="Entretiens et évaluations" id="titre-entretiens">
             <ul className="space-y-4">
               {k.entretiens.map((e) => {
                 const moi = e.intervenants.find((i) => i.id === acces.utilisateur.id);
@@ -449,7 +449,7 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
             )}
           </Carte>
 
-          <Carte titre="Commentaires internes et échanges" id="titre-notes">
+          <Carte repere="recrutement-candidat-notes" titre="Commentaires internes et échanges" id="titre-notes">
             <p className="mb-3 flex items-center gap-1.5 text-xs text-texte-2">
               <Lock size={14} aria-hidden="true" />
               Invisibles des managers.
@@ -470,7 +470,7 @@ async function FicheCandidat({ acces, id, params }: { acces: AccesRecrutement; i
 
         <div className="space-y-6">
           {actif && (
-            <Carte titre="Parcours" id="titre-parcours">
+            <Carte repere="recrutement-candidat-parcours" titre="Parcours" id="titre-parcours">
               <ChangerEtape key={`${k.id}-${k.statut}`} id={k.id} statut={k.statut} motifs={p.motifsRefus} />
             </Carte>
           )}

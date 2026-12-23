@@ -17,7 +17,7 @@ export function FiltresOffres({ filtres, services, lieux }: { filtres: Filtres; 
   const select = "h-11 w-full rounded-xl border border-bord-champ bg-fond px-3 text-base sm:text-sm";
 
   return (
-    <form role="search" aria-label="Filtrer les offres" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end">
+    <form role="search" aria-label="Filtrer les offres" data-tour="recrutement-catalogue-filtres" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] sm:items-end">
       <div>
         <label htmlFor={`${id}-service`} className="mb-1.5 block text-xs text-texte-2">
           Service

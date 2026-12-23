@@ -5496,3 +5496,37 @@ En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Au
 **Résumé :**
 Formation : bouton « Visite guidée » sur chaque écran, étapes filtrées selon les droits, repères `data-tour`, fiches typées (`donnees/fichesUtilisation.ts`, `donnees/ecran.ts`, `docs/FICHES_UTILISATION_FORMATION.md`) ; écrans ouverts par la visite en `visite=1` (ni automatisme, ni mémoire de filtres), écrans à consultation tracée jamais ouverts, saisies protégées.
 Accueil : Formation ajoutée au registre des visites et à la fiche SIRH ; `CLAUDE.md` et README du module à jour. Testé sur base jetable : 6 profils, 97 tables identiques avant et après.
+
+## 215. 2026-12-23 — Recrutement : visite guidée en lecture seule et règle de maintenance des visites
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, réalise ces deux points :
+
+### 1. Ajouter la règle de maintenance dans `CLAUDE.md`
+Ajoute une consigne courte et claire dans la section adaptée de `CLAUDE.md` :
+> Tout ajout, renommage ou retrait d'onglet, d'écran, d'action clé ou de règle métier sur un module disposant d'une visite guidée doit mettre à jour dans le même lot ses repères `data-tour`, son fichier `fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_*.md`. (Les petits correctifs internes ou visuels ne nécessitent pas de mise à jour.)
+
+### 2. Visite guidée interactive en lecture seule sur le module Recrutement
+Sur le même modèle technique et visuel que `Paie`, `ADP`, `Formation` et `GTA` :
+- **100 % lecture seule :** aucune écriture, modification, suppression, purge ou journalisation de consultation pendant la visite. Neutralise tout effet de bord à l'ouverture et évite toute redirection qui perdrait `?visite=1`.
+- **Saisies protégées :** ne change pas d'onglet et ne réinitialise aucun formulaire si une saisie non enregistrée est en cours.
+- **Défilement commun :** utilise `defilement.ts` avec retour fluide au point de départ et restitution du focus sur le bouton déclencheur à la fermeture (`Terminer`, `Passer`, `Échap` ou croix).
+- **Couverture & rôles :** inspecte tous les onglets/écrans réellement présents dans Recrutement, pose les repères `data-tour="..."` sans modifier la logique métier, et filtre dynamiquement les étapes selon les droits réels du compte connecté.
+- **Fiches d'utilisation IA (`fichesUtilisation.ts` + `docs/FICHES_UTILISATION_RECRUTEMENT.md`) :** source unique typée alimentant la visite guidée, avec pour chaque onglet/sous-onglet : `id`, `onglet`, `rolesAutorises`, `objectif`, `prerequis`, `etapesProcess`, `reglesEtBlocages`, `actionsDisponibles`, `questionsFrequentes`, `sourceDonnees` / `droitsAcces`.
+- **Intégration UI :** bouton discret **« ? Visite guidée »** en haut de chaque écran concerné (mode spotlight, compteur `Étape X / N`, `Précédent` / `Suivant` / `Passer` / `Terminer`, clavier `←`, `→`, `Échap`, modes clair et sombre).
+- **Visite de l'accueil :** vérifie qu'elle mentionne bien Recrutement selon le profil.
+
+### Vérifications & Journal
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste dans le navigateur sur base jetable (vérification qu'aucune table n'est modifiée par la visite, défilement fluide, retour au départ, saisies protégées, rôles, clair/sombre et mobile).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi sans faire de `git commit` ni de `git push`.
+`````
+
+**Résumé :**
+Recrutement : visite guidée filtrée par les droits, fiches d'utilisation et miroir `docs/`, purge RGPD suspendue avec `visite=1`, saisies protégées ; règle de maintenance dans `CLAUDE.md`, module ajouté au registre et à la fiche SIRH.
+Types, lint et compilation sans erreur ; testé sur base jetable (6 profils, 97 tables identiques avant et après, clair, sombre et mobile). Aucune migration, base Supabase non touchée.

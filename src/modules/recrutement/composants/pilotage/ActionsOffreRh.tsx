@@ -137,7 +137,7 @@ export function FicheOffre({ o, services, competences }: { o: OffreFiche; servic
             {champ("profilRecherche", "Profil recherché", true)}
             <div className="sm:col-span-2">
               <p className="mb-1 text-sm">Compétences attendues</p>
-              <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="Compétences de l’offre">
+              <ul data-saisie-en-cours={choisies.join("\n") !== o.competences.join("\n") ? "" : undefined} className="mb-2 flex flex-wrap gap-1.5" aria-label="Compétences de l’offre">
                 {choisies.map((c) => (
                   <li key={c}>
                     <input type="hidden" name="competences" value={c} />

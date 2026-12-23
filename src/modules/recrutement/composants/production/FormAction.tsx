@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import type { EtatAction } from "../../donnees/types";
 
@@ -20,15 +20,22 @@ export function FormAction({
   /** Question de confirmation avant un envoi irréversible. */
   confirmer?: string;
 }) {
-  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(action, null);
+  // Saisie pas encore enregistrée : la visite guidée ne quitte pas l'écran (`data-saisie-en-cours`).
+  const [modifie, setModifie] = useState(false);
+  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(async (precedent, f) => {
+    const r = await action(precedent, f);
+    if (r && !r.ok) setModifie(true);
+    return r;
+  }, null);
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (confirmer && !window.confirm(confirmer)) return;
     const f = new FormData(e.currentTarget);
+    setModifie(false);
     startTransition(() => envoyer(f));
   };
   return (
-    <form onSubmit={soumettre} className={className}>
+    <form onSubmit={soumettre} onChange={() => setModifie(true)} data-saisie-en-cours={modifie || enCours ? "" : undefined} className={className}>
       {children(enCours)}
       {etat && (
         <p

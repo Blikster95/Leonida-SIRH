@@ -6,6 +6,8 @@
 
 > Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`.
 
+> Maintenance des visites guidées : Tout ajout, renommage ou retrait d'onglet, d'écran, d'action clé ou de règle métier sur un module disposant d'une visite guidée doit mettre à jour dans le même lot ses repères `data-tour`, son fichier `fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_*.md`. (Les petits correctifs internes ou visuels ne nécessitent pas de mise à jour.)
+
 > Registre des visites guidées : À chaque ajout, modification ou suppression d'un module avec visite guidée (nom, adresse, rôles), mets à jour `src/core/visiteGuidee/registre.ts` et le `fichesUtilisation.ts` du module. La dernière étape de la visite de l'accueil se construit seule à partir de ce registre. Défilement fluide et retour à la position de départ : toujours par `src/core/visiteGuidee/defilement.ts`.
 
 Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
@@ -57,6 +59,7 @@ date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` 
 
 Formation, visite guidée : fiches et étapes dans `donnees/fichesUtilisation.ts`, écran affiché et droits dans `donnees/ecran.ts` (à tenir à jour avec toute nouvelle vue).
 Un écran ouvert par la visite porte `visite=1` : ni automatisme, ni mémoire de filtres. Un écran qui appelle `tracerConsultation` a une fiche `adresse: null` : la visite ne l'ouvre jamais.
+Recrutement : mêmes règles et mêmes fichiers ; `visite=1` y suspend la purge RGPD de l'écran de pilotage (`appliquerConservation`), et `donnees/ecran.ts` décide aussi de l'onglet affiché.
 
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé

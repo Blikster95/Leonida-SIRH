@@ -140,10 +140,10 @@ export const dateFr = (iso: string | null) =>
 export const dateHeureFr = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(iso)) : "—";
 
-/** Carte titre + contenu, cohérente avec le Lot 1. */
-export function Carte({ titre, id, children, className = "", actions }: { titre?: string; id?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode }) {
+/** Carte titre + contenu, cohérente avec le Lot 1. `repere` : attribut `data-tour` de la visite guidée. */
+export function Carte({ titre, id, children, className = "", actions, repere }: { titre?: string; id?: string; children: React.ReactNode; className?: string; actions?: React.ReactNode; repere?: string }) {
   return (
-    <section aria-labelledby={titre ? id : undefined} className={`rounded-2xl border border-bord bg-surface p-5 ${className}`}>
+    <section aria-labelledby={titre ? id : undefined} data-tour={repere} className={`rounded-2xl border border-bord bg-surface p-5 ${className}`}>
       {titre && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 id={id} className="text-sm font-medium">

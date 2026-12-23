@@ -5,11 +5,14 @@ import type { LucideIcon } from "lucide-react";
  * En-tête du module. La bascule « Écran salarié / Écran production » a été supprimée (recette Lot 2,
  * évolution C) : l'équipe recrutement dispose d'un espace unique à deux onglets (Cooptation, Pilotage recrutement).
  */
-export function EnTete({ sousTitre }: { sousTitre: string }) {
+export function EnTete({ sousTitre, children }: { sousTitre: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-5">
-      <h1 className="font-titre text-2xl font-semibold">Recrutement</h1>
-      <p className="text-sm text-texte-2">{sousTitre}</p>
+    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="font-titre text-2xl font-semibold">Recrutement</h1>
+        <p className="text-sm text-texte-2">{sousTitre}</p>
+      </div>
+      {children}
     </header>
   );
 }
@@ -17,7 +20,7 @@ export function EnTete({ sousTitre }: { sousTitre: string }) {
 /** Onglets internes d'un écran, soulignés du dégradé de la charte (même rendu que la GTA). */
 export function Onglets({ onglets, label }: { onglets: { href: string; libelle: string; actif: boolean; icone: LucideIcon; compteur?: number }[]; label: string }) {
   return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <nav aria-label={label} data-tour="recrutement-onglets" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {onglets.map(({ href, libelle, actif, icone: Icone, compteur }) => (
           <li key={href}>

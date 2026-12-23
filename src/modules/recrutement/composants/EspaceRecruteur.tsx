@@ -14,36 +14,13 @@ import {
 } from "lucide-react";
 import { lireIndicateurs, lireMesCooptations } from "../donnees/cooptations";
 import type { AccesRecrutement } from "../donnees/droits";
+import { lireVue } from "../donnees/ecran";
 import { lienProduction, lienSalarie, type ParamsRecrutement } from "../donnees/liens";
 import type { Parametres } from "../donnees/types";
 import { Onglets } from "./EnTete";
 import { Recherche } from "./pilotage/Recherche";
 import { EcranProduction } from "./production/EcranProduction";
 import { EcranSalarie } from "./salarie/EcranSalarie";
-
-type Section = "cooptation" | "pilotage";
-type Vue = { section: Section; sous: string | null; ecran: "production" | "salarie" };
-
-const ONGLETS_PILOTAGE = ["demandes", "offres", "candidatures", "tableau"];
-
-/**
- * Traduit l'adresse (inchangée, donc liens, favoris et notifications restent valables) en onglet principal,
- * sous-onglet et écran à rendre. Sans paramètre : « Pilotage recrutement › Vue d'ensemble ».
- */
-export function lireVue(p: ParamsRecrutement, acces: AccesRecrutement): Vue {
-  if (p.vue === "production") {
-    if (p.onglet === "cooptations" || (!p.onglet && p.cooptation)) return { section: "cooptation", sous: "recues", ecran: "production" };
-    if (ONGLETS_PILOTAGE.includes(p.onglet ?? "")) return { section: "pilotage", sous: p.onglet!, ecran: "production" };
-    return { section: "pilotage", sous: "accueil", ecran: "production" };
-  }
-  if (p.onglet === "mes-cooptations") return { section: "cooptation", sous: "mes", ecran: "salarie" };
-  if (p.onglet === "suivi-equipe" && acces.managerPoste) return { section: "cooptation", sous: "suivi", ecran: "salarie" };
-  if (p.onglet === "offres" || p.offre) return { section: "cooptation", sous: "offres", ecran: "salarie" };
-  // Formulaire « Besoin » (création ou suite d'une demande) : rattaché à Pilotage › Demandes.
-  if (p.onglet === "besoin") return { section: "pilotage", sous: "demandes", ecran: "salarie" };
-  if (p.onglet === "mon-equipe" && acces.manager) return { section: "pilotage", sous: "mon-equipe", ecran: "salarie" };
-  return { section: "pilotage", sous: "accueil", ecran: "production" };
-}
 
 /**
  * Espace unique de l'équipe recrutement (matricules de `recrutement_equipe`), recette Lot 2, évolution C :
@@ -76,7 +53,7 @@ export async function EspaceRecruteur({ acces, params, parametres }: { acces: Ac
 
   return (
     <>
-      <nav aria-label="Espaces du recrutement" className="mb-4 grid gap-2 sm:grid-cols-2 lg:max-w-2xl">
+      <nav aria-label="Espaces du recrutement" data-tour="recrutement-espaces" className="mb-4 grid gap-2 sm:grid-cols-2 lg:max-w-2xl">
         <OngletPrincipal
           href={lienProduction()}
           actif={vue.section === "cooptation"}

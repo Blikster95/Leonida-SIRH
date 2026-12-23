@@ -35,6 +35,8 @@ export type ParamsRecrutement = {
   q?: string;
   /** Accusé de réception affiché après un envoi (envoyee | brouillon). */
   retour?: string;
+  /** « 1 » : écran ouvert par la visite guidée, en lecture seule (aucune purge). */
+  visite?: string;
 };
 
 export const BASE = "/recrutement";

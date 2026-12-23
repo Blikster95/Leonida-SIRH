@@ -29,12 +29,12 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
           <h2 id="titre-liste-offres" className="text-sm font-medium">
             Offres ({offres.length})
           </h2>
-          <Link href={lienProduction({ onglet: "offres", nouvelle: true })} className={BOUTON_PRINCIPAL}>
+          <Link href={lienProduction({ onglet: "offres", nouvelle: true })} data-tour="recrutement-offres-creer" className={BOUTON_PRINCIPAL}>
             <FilePlus2 size={16} aria-hidden="true" />
             Créer une offre
           </Link>
         </div>
-        <nav aria-label="Filtrer par statut" className="flex flex-wrap gap-1.5">
+        <nav aria-label="Filtrer par statut" data-tour="recrutement-offres-statuts" className="flex flex-wrap gap-1.5">
           {[null, ...STATUTS_OFFRE].map((s) => (
             <Link
               key={s ?? "tous"}
@@ -54,7 +54,7 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
             </Link>
           </p>
         )}
-        <ul className="space-y-2">
+        <ul data-tour="recrutement-offres-liste" className="space-y-2">
           {offres.map((x) => (
             <li key={x.id}>
               <Link
@@ -93,7 +93,7 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
 
       <section aria-label="Détail de l’offre" className="space-y-5">
         {nouvelle ? (
-          <Carte titre="Créer une offre" id="titre-creer-offre">
+          <Carte repere="recrutement-offre-creation" titre="Créer une offre" id="titre-creer-offre">
             <CreerOffre demandes={demandesSansOffre} idDemande={idPositif(params.demande)} />
           </Carte>
         ) : o ? (
@@ -113,7 +113,7 @@ async function DetailOffre({ acces, o }: { acces: AccesRecrutement; o: NonNullab
   const services = Object.keys(SERVICES).map((code) => ({ code, libelle: service(code).libelle }));
   return (
     <>
-      <div className="rounded-2xl border border-bord bg-surface p-5">
+      <div data-tour="recrutement-offre-resume" className="rounded-2xl border border-bord bg-surface p-5">
         <p className="text-xs text-texte-2">
           {o.reference} · {service(o.codeService).libelle} · {o.lieu} · {o.typeContrat}
           {o.datePublication && ` · publiée le ${dateFr(o.datePublication)}`}
@@ -162,11 +162,11 @@ async function DetailOffre({ acces, o }: { acces: AccesRecrutement; o: NonNullab
         </ul>
       </div>
 
-      <Carte titre="Cycle de vie" id="titre-cycle">
+      <Carte repere="recrutement-offre-cycle" titre="Cycle de vie" id="titre-cycle">
         <CycleOffre key={`${o.id}-${o.statut}`} idOffre={o.id} statut={o.statut} />
       </Carte>
 
-      <Carte titre="Cooptation (Lot 1) et responsables" id="titre-cooptation-offre">
+      <Carte repere="recrutement-offre-cooptation" titre="Cooptation (Lot 1) et responsables" id="titre-cooptation-offre">
         <ActionsOffre
           key={o.id}
           idOffre={o.id}
@@ -185,7 +185,7 @@ async function DetailOffre({ acces, o }: { acces: AccesRecrutement; o: NonNullab
 
       <PiecesJointesObjet objet="OFFRE" id={o.id} acces={acces} titre="Pièces jointes de l’offre" />
 
-      <Carte titre="Fiche de l’offre et diffusion" id="titre-fiche-offre">
+      <Carte repere="recrutement-offre-fiche" titre="Fiche de l’offre et diffusion" id="titre-fiche-offre">
         <FicheOffre key={`${o.id}-fiche`} o={o} services={services} competences={competences} />
       </Carte>
 

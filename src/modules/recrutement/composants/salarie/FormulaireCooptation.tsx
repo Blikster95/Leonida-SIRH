@@ -52,6 +52,8 @@ export function FormulaireCooptation({
   const [touches, setTouches] = useState<Set<ChampCooptation>>(new Set());
   const [erreurCv, setErreurCv] = useState<string | null>(null);
   const [tentative, setTentative] = useState(false);
+  // Saisie pas encore envoyée : la visite guidée ne quitte pas l'écran (`data-saisie-en-cours`).
+  const [modifie, setModifie] = useState(false);
   const [etat, envoyer, enCours] = useActionState<EtatDepot, FormData>(deposerCooptation, null);
 
   const erreurServeur = etat && !etat.ok ? etat.erreursChamps ?? {} : {};
@@ -107,7 +109,7 @@ export function FormulaireCooptation({
   const nbErreurs = tentative ? CHAMPS_SAISIE.filter((c) => verifierChamp(c, saisie, regles)).length + (erreurCv ? 1 : 0) : 0;
 
   return (
-    <form ref={formulaire} onSubmit={soumettre} noValidate aria-labelledby={`${id}-titre`} className="space-y-5">
+    <form ref={formulaire} onSubmit={soumettre} onChange={() => setModifie(true)} data-saisie-en-cours={modifie ? "" : undefined} noValidate aria-labelledby={`${id}-titre`} className="space-y-5">
       <h3 id={`${id}-titre`} className="font-titre text-xl font-semibold">
         Recommander une personne
       </h3>
