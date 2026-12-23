@@ -36,7 +36,7 @@ export async function Propositions({ acces, idProposition, nouvelle, envoi }: { 
             Vous avez déjà {enCours} proposition(s) en cours (maximum {p.maxPropositions}) : vous pouvez préparer un brouillon, mais l’envoi attendra la fin de l’une d’elles.
           </p>
         )}
-        <div className={CARTE}>
+        <div className={CARTE} data-tour="formation-proposition-formulaire">
           <FormulaireProposition expertises={acces.expertises} p={null} />
         </div>
       </section>
@@ -46,7 +46,7 @@ export async function Propositions({ acces, idProposition, nouvelle, envoi }: { 
   const [mes, aValider] = await Promise.all([lireMesPropositions(acces.utilisateur.id), lirePropositionsAValider(acces)]);
   return (
     <div className="space-y-6">
-      <section className={CARTE} aria-labelledby="titre-proposer">
+      <section className={CARTE} aria-labelledby="titre-proposer" data-tour="formation-propositions-partager">
         <h2 id="titre-proposer" className="flex items-center gap-2 font-titre text-lg font-semibold">
           <Lightbulb size={18} aria-hidden="true" />
           Partager votre expertise
@@ -70,7 +70,7 @@ export async function Propositions({ acces, idProposition, nouvelle, envoi }: { 
       </section>
 
       {aValider.length > 0 && (
-        <section aria-labelledby="titre-a-valider">
+        <section aria-labelledby="titre-a-valider" data-tour="formation-propositions-a-valider">
           <h2 id="titre-a-valider" className="mb-2 font-titre text-lg font-semibold">
             À valider ({aValider.length})
           </h2>
@@ -78,7 +78,7 @@ export async function Propositions({ acces, idProposition, nouvelle, envoi }: { 
         </section>
       )}
 
-      <section aria-labelledby="titre-mes-propositions">
+      <section aria-labelledby="titre-mes-propositions" data-tour="formation-propositions-mes">
         <h2 id="titre-mes-propositions" className="mb-2 font-titre text-lg font-semibold">
           Mes propositions
         </h2>
@@ -142,7 +142,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
           Brouillon {p.reference} enregistré.
         </p>
       )}
-      <header className={CARTE}>
+      <header className={CARTE} data-tour="formation-proposition-entete">
         <p className="text-xs text-texte-2">
           {p.reference} · proposé par {p.auteur}
         </p>
@@ -172,7 +172,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
       )}
 
       {(valideurManager || valideurRh) && (
-        <section className={CARTE} aria-labelledby="titre-decision">
+        <section className={CARTE} aria-labelledby="titre-decision" data-tour="formation-proposition-decision">
           <h3 id="titre-decision" className="mb-2 font-medium">
             {valideurManager ? "Votre validation (première étape)" : "Validation de l’équipe formation (seconde étape)"}
           </h3>
@@ -180,7 +180,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
         </section>
       )}
       {controleur && (
-        <section className={CARTE} aria-labelledby="titre-controle">
+        <section className={CARTE} aria-labelledby="titre-controle" data-tour="formation-proposition-decision">
           <h3 id="titre-controle" className="mb-2 font-medium">
             Contrôle du contenu livré
           </h3>
@@ -189,14 +189,14 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
       )}
 
       {modifiable ? (
-        <section className={CARTE} aria-labelledby="titre-modifier">
+        <section className={CARTE} aria-labelledby="titre-modifier" data-tour="formation-proposition-contenu">
           <h3 id="titre-modifier" className="mb-3 font-medium">
             {p.statut === "A_COMPLETER" ? "Compléter la proposition" : "Modifier le brouillon"}
           </h3>
           <FormulaireProposition expertises={acces.expertises} p={p} />
         </section>
       ) : (
-        <section className={CARTE} aria-label="Contenu de la proposition">
+        <section className={CARTE} aria-label="Contenu de la proposition" data-tour="formation-proposition-contenu">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <Info terme="Compétence et niveau attesté" valeur={`${p.competence} – ${p.niveauAtteste}/10 (${palier(p.niveauAtteste, params.seuils)})`} />
             <Info terme="Format" valeur={p.format ? LIBELLES_FORMAT_SUPPORT[p.format] : "—"} />
@@ -218,7 +218,7 @@ async function DetailProposition({ acces, id, envoi }: { acces: AccesFormation; 
       )}
 
       {(supports.length > 0 || enRealisation) && (
-        <section className={CARTE} aria-labelledby="titre-supports-p">
+        <section className={CARTE} aria-labelledby="titre-supports-p" data-tour="formation-proposition-supports">
           <h3 id="titre-supports-p" className="mb-2 font-medium">
             Supports ({supports.length})
           </h3>

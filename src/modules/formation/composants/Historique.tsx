@@ -6,7 +6,7 @@ import { CARTE, dateHeure } from "./styles";
 /** Historique des actions clés : auteur, date, ancienne et nouvelle valeur, commentaire. */
 export function Historique({ evenements, titre = "Historique" }: { evenements: EvenementHistorique[]; titre?: string }) {
   return (
-    <section className={CARTE} aria-label={titre}>
+    <section className={CARTE} aria-label={titre} data-tour="formation-historique">
       <details>
         <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 font-medium">
           <History size={16} aria-hidden="true" />

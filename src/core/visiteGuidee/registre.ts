@@ -24,6 +24,7 @@ const VISITES_MODULES: VisiteModule[] = [
   { id: "administration-personnel", label: "Administration du personnel", href: "/administration", roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "gta", label: "GTA", href: "/gta", roles: TOUS },
   { id: "entretiens", label: "Entretiens", href: "/entretiens", roles: TOUS },
+  { id: "formation", label: "Formation", href: "/formation", roles: TOUS },
   { id: "paie", label: "Paie", href: "/paie", roles: TOUS },
   { id: "parametrage", label: "Paramétrage", href: "/parametrage", roles: ["RH_ADMIN"] },
 ];

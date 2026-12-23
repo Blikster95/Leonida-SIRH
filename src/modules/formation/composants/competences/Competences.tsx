@@ -106,7 +106,8 @@ export async function Competences({ acces, params }: { acces: AccesFormation; pa
     <div>
       <SousNav
         libelle="Rubriques des compétences"
-        liens={vues.filter((v) => v.ok && (!v.cache || v.cle === vue)).map((v) => ({ href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue, compteur: v.compteur }))}
+        tour="formation-competences"
+        liens={vues.filter((v) => v.ok && (!v.cache || v.cle === vue)).map((v) => ({ cle: v.cle, href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue, compteur: v.compteur }))}
       />
       {pilotage && ["tableau", "carte", "analyses", "fiche"].includes(vue) && (
         <p className="mb-3 flex items-start gap-2 text-sm text-texte-2">
@@ -132,9 +133,9 @@ async function MesCompetences({ acces, seuils, seuil, autoEvaluation }: { acces:
   return (
     <div className="space-y-6">
       {mes.length === 0 ? (
-        <p className={`${CARTE} text-sm text-texte-2`}>Aucune compétence notée pour le moment. Vos notes sont attribuées par votre manager et validées par les RH.</p>
+        <p data-tour="formation-competences-notes" className={`${CARTE} text-sm text-texte-2`}>Aucune compétence notée pour le moment. Vos notes sont attribuées par votre manager et validées par les RH.</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul data-tour="formation-competences-notes" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {[...parFamille.entries()].map(([famille, ls]) => (
             <li key={famille} className={CARTE}>
               <h2 className="mb-2 font-medium">{famille}</h2>
@@ -168,7 +169,7 @@ async function MesCompetences({ acces, seuils, seuil, autoEvaluation }: { acces:
         </ul>
       )}
       {autoEvaluation && (
-        <section className={CARTE} aria-labelledby="titre-auto-eval">
+        <section className={CARTE} aria-labelledby="titre-auto-eval" data-tour="formation-competences-auto">
           <h2 id="titre-auto-eval" className="mb-1 font-medium">
             Mon auto-évaluation (avant entretien)
           </h2>
@@ -177,7 +178,7 @@ async function MesCompetences({ acces, seuils, seuil, autoEvaluation }: { acces:
         </section>
       )}
       {axes.length >= 3 && (
-        <section className={CARTE}>
+        <section className={CARTE} data-tour="formation-competences-profil">
           <Radar
             axes={axes}
             series={[{ nom: "Mon profil", valeurs: moi }, ...(effectif >= seuil ? [{ nom: "Moyenne de mon service", valeurs: profilFamilles(service) }] : [])]}
@@ -210,7 +211,7 @@ async function FicheSalarie({ acces, lignes, id, seuils }: { acces: AccesFormati
           {s.service} · {s.contrat} · Manager : {s.manager ?? "—"}
         </p>
       </section>
-      <div className="relative overflow-x-auto rounded-2xl border border-bord">
+      <div data-tour="formation-competences-fiche-notes" className="relative overflow-x-auto rounded-2xl border border-bord">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Compétences de {s.salarie}</caption>
           <thead className="bg-surface text-texte-2">
@@ -242,7 +243,7 @@ async function FicheSalarie({ acces, lignes, id, seuils }: { acces: AccesFormati
           </tbody>
         </table>
       </div>
-      <section aria-labelledby="titre-courbes" className="space-y-2">
+      <section aria-labelledby="titre-courbes" data-tour="formation-competences-fiche-courbes" className="space-y-2">
         <h2 id="titre-courbes" className="font-titre text-lg font-semibold">
           Évolution des notes
         </h2>
@@ -280,7 +281,7 @@ function Cartographie({ lignes, seuil, palierExpert, params }: { lignes: LigneNo
   });
   const parFamilleMobile = [...new Set(lignes.filter((l) => l.note !== null).map((l) => l.famille))].sort((a, b) => a.localeCompare(b, "fr"));
   return (
-    <div className="space-y-4">
+    <div data-tour="formation-competences-carte-bloc" className="space-y-4">
       <form method="get" action="/formation" className={`${CARTE} flex flex-wrap items-end gap-3`}>
         <input type="hidden" name="onglet" value="competences" />
         <input type="hidden" name="vue" value="carte" />
@@ -463,7 +464,7 @@ async function Comparaison({ acces, lignes, params, seuil }: { acces: AccesForma
   const options = [...profils, ...(perimetre === "moi" ? [] : profils.filter(([k]) => k.startsWith("s:") || k.startsWith("c:") || k.startsWith("m:")).map(([k, v]) => [`a:${k}`, `Niveau attendu – ${v}`] as [string, string]))];
   return (
     <div className="space-y-4">
-      <form method="get" action="/formation" className={`${CARTE} grid gap-3 sm:grid-cols-5`}>
+      <form method="get" action="/formation" data-tour="formation-radar-choix" className={`${CARTE} grid gap-3 sm:grid-cols-5`}>
         <input type="hidden" name="onglet" value="competences" />
         <input type="hidden" name="vue" value="radar" />
         {[0, 1, 2].map((i) => (
@@ -501,7 +502,7 @@ async function Comparaison({ acces, lignes, params, seuil }: { acces: AccesForma
           Masqué (moins de {seuil} personnes notées) : {masquees.join(", ")}.
         </p>
       )}
-      <section className={CARTE}>
+      <section className={CARTE} data-tour="formation-radar-resultat">
         {series.length ? <Radar axes={axes} series={series} axesTableau={toutes} libelleAxe={famille ? "Compétence" : "Famille"} /> : <p className="text-sm text-texte-2">Choisissez au moins un profil comportant des notes validées (ou des niveaux attendus).</p>}
         {exclues.length > 0 && <p className="mt-2 text-sm text-texte-2">Axes non renseignés dans tous les profils (ou au-delà de 8), exclus du radar : {exclues.join(", ")}.</p>}
       </section>
@@ -520,7 +521,7 @@ function Analyses({ lignes, palierExpert, seuilDependance, seuilVigilance, seuil
   const avecAttendus = cov.some((c) => c.avecAttendu > 0);
   return (
     <div className="space-y-6">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <ul data-tour="formation-analyses-synthese" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
           { t: "Compétences notées", v: cov.length },
           { t: "Normal", v: cov.filter((c) => c.etat === "NORMAL").length },
@@ -575,7 +576,7 @@ function Analyses({ lignes, palierExpert, seuilDependance, seuilVigilance, seuil
           )}
         </section>
       </div>
-      <section aria-labelledby="titre-dependances" className="space-y-2">
+      <section aria-labelledby="titre-dependances" data-tour="formation-analyses-actions" className="space-y-2">
         <h2 id="titre-dependances" className="font-titre text-lg font-semibold">
           Dépendances, compétences peu couvertes et écarts
         </h2>
@@ -674,7 +675,7 @@ function TableAnalyse({ titre, lignes }: { titre: string; lignes: ReturnType<typ
 function Validations({ demandes }: { demandes: Awaited<ReturnType<typeof lireDemandesNotes>> }) {
   return (
     <div className="space-y-6">
-      <section aria-labelledby="titre-a-valider" className="space-y-2">
+      <section aria-labelledby="titre-a-valider" data-tour="formation-validations-a-valider" className="space-y-2">
         <h2 id="titre-a-valider" className="font-titre text-lg font-semibold">
           Propositions à valider ({demandes.aValider.length})
         </h2>
@@ -699,7 +700,7 @@ function Validations({ demandes }: { demandes: Awaited<ReturnType<typeof lireDem
           </ul>
         )}
       </section>
-      <section aria-labelledby="titre-emises" className="space-y-2">
+      <section aria-labelledby="titre-emises" data-tour="formation-validations-emises" className="space-y-2">
         <h2 id="titre-emises" className="font-titre text-lg font-semibold">
           Mes propositions récentes
         </h2>

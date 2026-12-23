@@ -48,14 +48,19 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
   else if (demandee === "nouveau") contenu = <NouveauBesoin acces={acces} competence={params.competence} />;
   else if (demandee === "avalider") {
     await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: aValider.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: "Besoins à valider" });
-    contenu = <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />;
+    contenu = (
+      <div data-tour="formation-besoins-a-valider">
+        <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />
+      </div>
+    );
   } else contenu = <ListeFiltree acces={acces} perimetre={demandee as Perimetre} params={params} />;
 
   return (
     <div>
       <SousNav
         libelle="Rubriques des besoins"
-        liens={vues.filter((v) => v.ok).map((v) => ({ href: lien({ vue: v.cle }), libelle: v.libelle, actif: !idBesoin && v.cle === demandee, compteur: v.compteur }))}
+        tour="formation-besoins"
+        liens={vues.filter((v) => v.ok).map((v) => ({ cle: v.cle, href: lien({ vue: v.cle }), libelle: v.libelle, actif: !idBesoin && v.cle === demandee, compteur: v.compteur }))}
       />
       {contenu}
     </div>
@@ -89,12 +94,12 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
         <h2 id="titre-besoins" className="font-titre text-lg font-semibold">
           {perimetre === "mes" ? "Mes besoins de formation" : perimetre === "equipe" ? "Besoins de mon équipe" : "Tous les besoins"} ({besoins.length})
         </h2>
-        <div className="flex gap-2">
+        <div data-tour="formation-besoins-exports" className="flex gap-2">
           <BoutonFichier charger={exporterBesoins.bind(null, "xlsx", perimetre, filtres)} libelle="Excel" />
           <BoutonFichier charger={exporterBesoins.bind(null, "csv", perimetre, filtres)} libelle="CSV" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrer par statut">
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrer par statut" data-tour="formation-besoins-statuts">
         <Filtre href={lien({ ...conserves, vue: perimetre, statut: undefined })} actif={!statut} libelle="Tous" />
         {STATUTS_BESOIN.map((s) => (
           <Filtre key={s} href={lien({ ...conserves, vue: perimetre, statut: s })} actif={statut === s} libelle={LIBELLES_STATUT_BESOIN[s]} />
@@ -115,7 +120,9 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
           ]}
         />
       )}
-      <ListeBesoins besoins={besoins} couts={couts} vide={perimetre === "mes" ? "Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." : "Aucun besoin pour ces critères."} />
+      <div data-tour="formation-besoins-liste">
+        <ListeBesoins besoins={besoins} couts={couts} vide={perimetre === "mes" ? "Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." : "Aucun besoin pour ces critères."} />
+      </div>
     </section>
   );
 }
@@ -179,7 +186,7 @@ async function personnesSaisie(acces: AccesFormation) {
 async function NouveauBesoin({ acces, competence }: { acces: AccesFormation; competence?: string }) {
   const [personnes, formations, competences] = await Promise.all([personnesSaisie(acces), lireOptionsFormations(), lireCompetencesActives()]);
   return (
-    <section aria-labelledby="titre-nouveau" className={CARTE}>
+    <section aria-labelledby="titre-nouveau" data-tour="formation-besoins-formulaire" className={CARTE}>
       <h2 id="titre-nouveau" className="mb-3 font-titre text-lg font-semibold">
         Exprimer un besoin de formation
       </h2>
@@ -216,7 +223,7 @@ async function FicheBesoin({ acces, id, modifier }: { acces: AccesFormation; id:
         <ArrowLeft size={16} aria-hidden="true" />
         Retour aux besoins
       </Link>
-      <article className={CARTE} aria-labelledby="titre-besoin">
+      <article className={CARTE} aria-labelledby="titre-besoin" data-tour="formation-besoin-fiche">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-xs text-texte-2">{b.reference}</p>
@@ -279,7 +286,7 @@ async function FicheBesoin({ acces, id, modifier }: { acces: AccesFormation; id:
         </section>
       )}
       {(acces.manager || acces.gestion) && (
-        <section className={etapeManager || etapeRh ? CARTE : ""} aria-labelledby={etapeManager || etapeRh ? "titre-decision" : undefined}>
+        <section className={etapeManager || etapeRh ? CARTE : ""} aria-labelledby={etapeManager || etapeRh ? "titre-decision" : undefined} data-tour={etapeManager || etapeRh ? "formation-besoin-decision" : undefined}>
           {(etapeManager || etapeRh) && (
             <h3 id="titre-decision" className="mb-2 font-medium">
               {etapeRh ? "Validation RH" : "Validation manager"}

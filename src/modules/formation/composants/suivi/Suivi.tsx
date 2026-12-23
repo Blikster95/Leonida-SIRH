@@ -44,7 +44,7 @@ export async function Suivi({ acces, params }: { acces: AccesFormation; params: 
   const annee = Number(params.annee) || Number(aujourdhuiParis().slice(0, 4));
   return (
     <div>
-      <SousNav libelle="Rubriques du suivi" liens={vues.filter((v) => v.ok).map((v) => ({ href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue }))} />
+      <SousNav libelle="Rubriques du suivi" tour="formation-suivi" liens={vues.filter((v) => v.ok).map((v) => ({ cle: v.cle, href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue }))} />
       {vue === "mes" ? <MesFormations acces={acces} /> : vue === "equipe" ? <MonEquipe acces={acces} annee={annee} params={params} /> : <Pilotage acces={acces} params={params} annee={annee} />}
     </div>
   );
@@ -61,14 +61,14 @@ async function MesFormations({ acces }: { acces: AccesFormation }) {
         <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
         Vos formations acceptées, leur planification et votre historique. Une formation terminée ne modifie pas vos notes de compétences.
       </p>
-      <section aria-labelledby="titre-mes-besoins" className="space-y-2">
+      <section aria-labelledby="titre-mes-besoins" data-tour="formation-suivi-besoins" className="space-y-2">
         <h2 id="titre-mes-besoins" className="font-titre text-lg font-semibold">
           Mes besoins et demandes ({besoins.length})
         </h2>
         <ListeBesoins besoins={besoins} couts={false} vide="Aucun besoin vous concernant. Utilisez « Demander à m’inscrire » depuis le catalogue." />
       </section>
-      <Bloc titre="En cours et à venir" lignes={aVenir} vide="Aucune formation planifiée. Vos demandes acceptées apparaîtront ici." salarie />
-      <Bloc titre="Historique" lignes={passees} vide="Aucune formation terminée pour le moment." salarie justificatifs={justificatifs} />
+      <Bloc tour="formation-suivi-a-venir" titre="En cours et à venir" lignes={aVenir} vide="Aucune formation planifiée. Vos demandes acceptées apparaîtront ici." salarie />
+      <Bloc tour="formation-suivi-historique" titre="Historique" lignes={passees} vide="Aucune formation terminée pour le moment." salarie justificatifs={justificatifs} />
     </div>
   );
 }
@@ -94,7 +94,7 @@ async function MonEquipe({ acces, annee, params }: { acces: AccesFormation; anne
     <div className="space-y-6">
       <Indicateurs indic={indic} lignes={toutes} voirCouts={acces.voirCouts} annee={annee} />
       {enveloppes.length > 0 && (
-        <section aria-labelledby="titre-jauge-equipe" className={CARTE}>
+        <section aria-labelledby="titre-jauge-equipe" data-tour="formation-suivi-jauge" className={CARTE}>
           <h2 id="titre-jauge-equipe" className="mb-3 font-medium">
             Budget formation de mon équipe – {annee}
           </h2>
@@ -122,7 +122,7 @@ async function MonEquipe({ acces, annee, params }: { acces: AccesFormation; anne
         <BoutonFichier charger={exporterRealisations.bind(null, "xlsx", "equipe", annee, filtresEcran)} libelle="Excel" />
         <BoutonFichier charger={exporterRealisations.bind(null, "csv", "equipe", annee, filtresEcran)} libelle="CSV" />
       </div>
-      <Bloc titre={`Formations de mon équipe (${annee})`} lignes={lignes} vide="Aucune formation pour votre équipe cette année." couts={acces.voirCouts} />
+      <Bloc tour="formation-suivi-liste" titre={`Formations de mon équipe (${annee})`} lignes={lignes} vide="Aucune formation pour votre équipe cette année." couts={acces.voirCouts} />
       <PropositionsInfo propositions={propositions} />
     </div>
   );
@@ -166,13 +166,13 @@ async function Pilotage({ acces, params, annee }: { acces: AccesFormation; param
         ]}
       />
       <Indicateurs indic={indic} lignes={toutes} voirCouts={acces.voirCouts} annee={annee} />
-      <section className={CARTE} aria-labelledby="titre-planif">
+      <section className={CARTE} aria-labelledby="titre-planif" data-tour="formation-suivi-planifier">
         <h2 id="titre-planif" className="mb-2 font-medium">
           Regrouper et planifier
         </h2>
         <FormulairePlanification sessions={sessions} charges={charges} moi={acces.utilisateur.id} />
       </section>
-      <section aria-labelledby="titre-pilotage" className="space-y-3">
+      <section aria-labelledby="titre-pilotage" data-tour="formation-suivi-liste" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="titre-pilotage" className="font-titre text-lg font-semibold">
             Formations planifiées et suivies ({lignes.length})
@@ -216,7 +216,7 @@ function Indicateurs({ indic, lignes, voirCouts, annee }: { indic: Awaited<Retur
     ...(voirCouts ? [{ t: "Montant engagé", v: euros(cout) }] : []),
   ];
   return (
-    <section aria-label="Indicateurs" className="space-y-4">
+    <section aria-label="Indicateurs" data-tour="formation-suivi-indicateurs" className="space-y-4">
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {tuiles.map((x) => (
           <li key={x.t} className={CARTE}>
@@ -234,9 +234,9 @@ function Indicateurs({ indic, lignes, voirCouts, annee }: { indic: Awaited<Retur
   );
 }
 
-function Bloc({ titre, lignes, vide, salarie = false, couts = false, justificatifs }: { titre: string; lignes: Realisation[]; vide: string; salarie?: boolean; couts?: boolean; justificatifs?: Map<number, Justificatif[]> }) {
+function Bloc({ tour, titre, lignes, vide, salarie = false, couts = false, justificatifs }: { tour: string; titre: string; lignes: Realisation[]; vide: string; salarie?: boolean; couts?: boolean; justificatifs?: Map<number, Justificatif[]> }) {
   return (
-    <section aria-label={titre} className="space-y-2">
+    <section aria-label={titre} data-tour={tour} className="space-y-2">
       <h2 className="font-titre text-lg font-semibold">{titre}</h2>
       {lignes.length === 0 ? <p className={`${CARTE} text-sm text-texte-2`}>{vide}</p> : <TableRealisations lignes={lignes} couts={couts} salarie={salarie} justificatifs={justificatifs} />}
     </section>

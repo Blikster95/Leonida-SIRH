@@ -18,7 +18,7 @@ export async function Catalogue({ acces, params }: { acces: AccesFormation; para
   const familles = [...new Set(competences.map((c) => c.famille))];
   const enListe = params.affichage === "liste";
   const nbFiltres = filtresActifs(filtres);
-  const courant = new URLSearchParams(Object.entries(params).filter(([k, v]) => k !== "reinit" && typeof v === "string" && v) as [string, string][]);
+  const courant = new URLSearchParams(Object.entries(params).filter(([k, v]) => k !== "reinit" && k !== "visite" && typeof v === "string" && v) as [string, string][]);
   const avec = (k: string, v: string) => {
     const q = new URLSearchParams(courant);
     q.set(k, v);
@@ -27,11 +27,12 @@ export async function Catalogue({ acces, params }: { acces: AccesFormation; para
 
   return (
     <section aria-labelledby="titre-catalogue">
-      <MemoireFiltres courant={courant.toString()} reinit={params.reinit === "1"} />
+      {/* Visite guidée : la mémoire du navigateur n'est ni lue, ni écrite. */}
+      {params.visite !== "1" && <MemoireFiltres courant={courant.toString()} reinit={params.reinit === "1"} />}
       <h2 id="titre-catalogue" className="sr-only">
         Catalogue des formations
       </h2>
-      <form role="search" action="/formation" className={`${CARTE} mb-4 space-y-3`}>
+      <form role="search" action="/formation" data-tour="formation-catalogue-recherche" className={`${CARTE} mb-4 space-y-3`}>
         {enListe && <input type="hidden" name="affichage" value="liste" />}
         <div className="flex gap-2">
           <label htmlFor="q" className="sr-only">
@@ -72,7 +73,7 @@ export async function Catalogue({ acces, params }: { acces: AccesFormation; para
         <input type="hidden" name="tri" value={filtres.tri} />
       </form>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div data-tour="formation-catalogue-tri" className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-texte-2">
           {cartes.length} formation{cartes.length > 1 ? "s" : ""}
           {nbFiltres ? " correspondant à votre recherche" : " au catalogue"}
@@ -105,19 +106,21 @@ export async function Catalogue({ acces, params }: { acces: AccesFormation; para
         </div>
       </div>
 
-      {cartes.length === 0 ? (
-        <p className={`${CARTE} text-sm text-texte-2`}>Aucune formation ne correspond. Élargissez la recherche ou réinitialisez les filtres.</p>
-      ) : enListe ? (
-        <ListeFormations cartes={cartes} />
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {cartes.map((c) => (
-            <li key={c.id}>
-              <CarteFormation c={c} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div data-tour="formation-catalogue-resultats">
+        {cartes.length === 0 ? (
+          <p className={`${CARTE} text-sm text-texte-2`}>Aucune formation ne correspond. Élargissez la recherche ou réinitialisez les filtres.</p>
+        ) : enListe ? (
+          <ListeFormations cartes={cartes} />
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {cartes.map((c) => (
+              <li key={c.id}>
+                <CarteFormation c={c} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

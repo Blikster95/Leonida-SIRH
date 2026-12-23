@@ -190,7 +190,7 @@ export function TableauNotes({
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" role="search" aria-label="Filtres du tableau des compétences">
+      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6" role="search" aria-label="Filtres du tableau des compétences" data-tour="formation-tableau-filtres">
         <label className="block">
           <span className={LIBELLE}>Recherche</span>
           <input type="search" value={f.recherche} onChange={(e) => maj("recherche", e.target.value)} placeholder="Nom, compétence, famille" className={CHAMP} />
@@ -237,7 +237,7 @@ export function TableauNotes({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-tour="formation-tableau-actions" className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" aria-live="polite" className="text-sm">
           <strong className="tabular-nums">{compteurs.salaries}</strong> salarié(s) · <strong className="tabular-nums">{compteurs.notes}</strong> note(s) validée(s)
           {compteurs.moyenne !== null && (
@@ -274,7 +274,7 @@ export function TableauNotes({
         </div>
       </div>
       {matrice && colonnesMatrice.length > 15 && <p className="text-sm text-texte-2">Astuce : choisissez une famille pour une matrice plus lisible ({colonnesMatrice.length} compétences affichées).</p>}
-      <div className="relative max-h-[70vh] overflow-auto rounded-2xl border border-bord">
+      <div data-tour="formation-tableau-notes" className="relative max-h-[70vh] overflow-auto rounded-2xl border border-bord">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Notes de compétences, triables (Maj + clic pour un tri sur plusieurs colonnes)</caption>
           <thead className="sticky top-0 z-10 bg-surface text-texte-2">

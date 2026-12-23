@@ -44,6 +44,8 @@ export type ParamsFormation = {
   manager?: string;
   du?: string;
   au?: string;
+  /** « 1 » : écran ouvert par la visite guidée, à afficher sans rien enregistrer (ni automatismes, ni filtres mémorisés). */
+  visite?: string;
 };
 
 export const BASE = "/formation";

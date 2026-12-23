@@ -29,7 +29,7 @@ export async function Gestion({ acces, params }: { acces: AccesFormation; params
   const idFormation = Number(params.formation);
   return (
     <div className="space-y-4">
-      <nav aria-label="Vues de gestion" className="flex flex-wrap gap-2">
+      <nav aria-label="Vues de gestion" data-tour="formation-gestion-vues" className="flex flex-wrap gap-2">
         {(Object.keys(VUES) as Vue[])
           .filter((v) => acces.gestion || v === "listes")
           .map((v) => (
@@ -66,7 +66,7 @@ async function ListeGestion({ acces, statut }: { acces: AccesFormation; statut?:
         <h2 id="titre-gestion" className="font-titre text-lg font-semibold">
           Formations ({cartes.length})
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="formation-gestion-actions" className="flex flex-wrap gap-2">
           <Link href="/formation?onglet=gestion&nouvelle=1" className={BOUTON_PRINCIPAL}>
             <Plus size={16} aria-hidden="true" />
             Nouvelle formation
@@ -74,16 +74,16 @@ async function ListeGestion({ acces, statut }: { acces: AccesFormation; statut?:
           <Exports />
         </div>
       </div>
-      <nav aria-label="Filtrer par statut" className="flex flex-wrap gap-1 text-sm">
+      <nav aria-label="Filtrer par statut" data-tour="formation-gestion-statuts" className="flex flex-wrap gap-1 text-sm">
         <Filtre href="/formation?onglet=gestion" actif={!filtre} libelle="Tous" />
         {STATUTS_FORMATION.map((s) => (
           <Filtre key={s} href={`/formation?onglet=gestion&statut=${s}`} actif={filtre === s} libelle={LIBELLES_STATUT_FORMATION[s]} />
         ))}
       </nav>
       {cartes.length === 0 ? (
-        <p className={`${CARTE} text-sm text-texte-2`}>Aucune formation pour ce statut.</p>
+        <p data-tour="formation-gestion-liste" className={`${CARTE} text-sm text-texte-2`}>Aucune formation pour ce statut.</p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul data-tour="formation-gestion-liste" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {cartes.map((c) => (
             <li key={c.id}>
               <CarteFormation c={c} gestion />
@@ -109,7 +109,7 @@ async function Creation() {
       <h2 id="titre-creation" className="font-titre text-lg font-semibold">
         Nouvelle formation
       </h2>
-      <div className={CARTE}>
+      <div className={CARTE} data-tour="formation-edition-fiche">
         <FormulaireFormation f={null} {...d} />
       </div>
     </section>
@@ -129,7 +129,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
   return (
     <article aria-labelledby="titre-edition" className="space-y-4">
       <Retour />
-      <header className={`${CARTE} flex flex-wrap items-start justify-between gap-3`}>
+      <header data-tour="formation-edition-statut" className={`${CARTE} flex flex-wrap items-start justify-between gap-3`}>
         <div>
           <p className="text-xs text-texte-2">
             {f.reference} · version {f.version} · mise à jour le {date(f.misAJourLe)}
@@ -153,7 +153,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
       </header>
 
       {f.statut !== "ARCHIVEE" && (
-        <section className={CARTE} aria-labelledby="titre-fiche-edition">
+        <section className={CARTE} aria-labelledby="titre-fiche-edition" data-tour="formation-edition-fiche">
           <h3 id="titre-fiche-edition" className="mb-3 font-medium">
             Fiche formation
           </h3>
@@ -161,7 +161,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
         </section>
       )}
 
-      <section className={CARTE} aria-labelledby="titre-sessions-gestion">
+      <section className={CARTE} aria-labelledby="titre-sessions-gestion" data-tour="formation-edition-sessions">
         <h3 id="titre-sessions-gestion" className="mb-3 flex items-center gap-2 font-medium">
           <CalendarDays size={16} aria-hidden="true" />
           Sessions ({f.sessions.length})
@@ -210,7 +210,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
 async function Demandes() {
   const demandes = await lireDemandesTransmises();
   return (
-    <section aria-labelledby="titre-demandes-rh" className="space-y-3">
+    <section aria-labelledby="titre-demandes-rh" data-tour="formation-gestion-demandes-liste" className="space-y-3">
       <h2 id="titre-demandes-rh" className="font-titre text-lg font-semibold">
         Demandes d’inscription transmises ({demandes.length})
       </h2>
@@ -224,7 +224,7 @@ async function SuiviPropositions({ statut }: { statut?: string }) {
   const filtre = (STATUTS_PROPOSITION as readonly string[]).includes(statut ?? "") ? (statut as StatutProposition) : null;
   const liste = await lireToutesPropositions(filtre);
   return (
-    <section aria-labelledby="titre-suivi" className="space-y-3">
+    <section aria-labelledby="titre-suivi" data-tour="formation-gestion-propositions-liste" className="space-y-3">
       <h2 id="titre-suivi" className="flex items-center gap-2 font-titre text-lg font-semibold">
         <ListChecks size={18} aria-hidden="true" />
         Suivi des propositions ({liste.length})
@@ -244,7 +244,7 @@ async function SuiviPropositions({ statut }: { statut?: string }) {
 async function Journal() {
   const lignes = await lireJournalConsultations();
   return (
-    <section aria-labelledby="titre-journal" className="space-y-3">
+    <section aria-labelledby="titre-journal" data-tour="formation-gestion-journal-bloc" className="space-y-3">
       <h2 id="titre-journal" className="font-titre text-lg font-semibold">
         Journal des consultations et exports ({lignes.length})
       </h2>
@@ -287,7 +287,7 @@ async function Journal() {
 async function Listes() {
   const listes = await lireListes(false);
   return (
-    <section aria-labelledby="titre-listes" className="space-y-4">
+    <section aria-labelledby="titre-listes" data-tour="formation-gestion-listes-bloc" className="space-y-4">
       <h2 id="titre-listes" className="font-titre text-lg font-semibold">
         Listes paramétrables
       </h2>

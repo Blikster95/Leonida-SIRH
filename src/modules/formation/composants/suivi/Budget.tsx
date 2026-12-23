@@ -35,7 +35,7 @@ export async function Budget({ acces, params }: { acces: AccesFormation; params:
   );
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-tour="formation-budget-annee" className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Année budgétaire">
           {[courante - 1, courante, courante + 1].map((a) => (
             <Filtre key={a} href={`/formation?onglet=budget&annee=${a}${fb.service ? `&service=${encodeURIComponent(fb.service)}` : ""}`} actif={a === annee} libelle={String(a)} />
@@ -65,7 +65,7 @@ export async function Budget({ acces, params }: { acces: AccesFormation; params:
         Année civile. Consommé = planifié + en cours + réalisé (coût réel si connu). Attention à partir de {p.budgetSeuilAlerte} % (notification aux managers et RH) ; au-delà de 100 %, {p.budgetDerogation ? "toute nouvelle acceptation exige une dérogation RH motivée" : "alerte non bloquante"} (paramètre à valider).
         {p.budgetReportSolde ? " Le solde positif de l’année précédente est reporté." : ""}
       </p>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul data-tour="formation-budget-synthese" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tuile t={acces.budget ? "Enveloppes (toutes équipes)" : "Mes enveloppes"} v={euros(total.disponible)} />
         <Tuile t="Consommé" v={euros(total.consomme)} />
         <Tuile t="Solde" v={euros(total.disponible - total.consomme)} />
@@ -74,7 +74,7 @@ export async function Budget({ acces, params }: { acces: AccesFormation; params:
       {enveloppes.length === 0 ? (
         <p className={`${CARTE} text-sm text-texte-2`}>Aucune équipe dans votre périmètre budgétaire.</p>
       ) : (
-        <section aria-labelledby="titre-jauges" className={CARTE}>
+        <section aria-labelledby="titre-jauges" data-tour="formation-budget-jauges" className={CARTE}>
           <h2 id="titre-jauges" className="mb-3 font-medium">
             Consommation par équipe – {annee}
           </h2>
@@ -87,7 +87,7 @@ export async function Budget({ acces, params }: { acces: AccesFormation; params:
           </ul>
         </section>
       )}
-      <section aria-labelledby="titre-detail-budget" className="space-y-2">
+      <section aria-labelledby="titre-detail-budget" data-tour="formation-budget-detail" className="space-y-2">
         <h2 id="titre-detail-budget" className="font-titre text-lg font-semibold">
           Détail par équipe
         </h2>
@@ -130,7 +130,7 @@ export async function Budget({ acces, params }: { acces: AccesFormation; params:
         </div>
       </section>
       {conso && (
-        <section aria-labelledby="titre-conso" className="grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="titre-conso" data-tour="formation-budget-consolidation" className="grid gap-4 lg:grid-cols-2">
           <h2 id="titre-conso" className="font-titre text-lg font-semibold lg:col-span-2">
             Consolidation {annee}
           </h2>

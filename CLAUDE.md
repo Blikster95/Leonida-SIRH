@@ -55,6 +55,9 @@ visites guidées (ADP, Annuaire, Mon dossier) alimentées par `donnees/fichesUti
 (son chargement purge les dossiers échus) et `AcquitterLecture` n'acquitte rien pendant une visite ;
 date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` (`donnees/emploiContinu.ts`), à partir des périodes de contrat.
 
+Formation, visite guidée : fiches et étapes dans `donnees/fichesUtilisation.ts`, écran affiché et droits dans `donnees/ecran.ts` (à tenir à jour avec toute nouvelle vue).
+Un écran ouvert par la visite porte `visite=1` : ni automatisme, ni mémoire de filtres. Un écran qui appelle `tracerConsultation` a une fiche `adresse: null` : la visite ne l'ouvre jamais.
+
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
 `SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`

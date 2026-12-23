@@ -74,7 +74,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Paie et du Paramétrage, selon votre profil.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -505,7 +505,7 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "Propositions e-learning", description: "Modules proposés par les salariés experts, validés par le manager puis les RH, réalisés puis publiés au catalogue.", rolesAutorises: TOUS },
       { nom: "Gestion", description: "Catalogue, sessions, demandes transmises, suivi des propositions, listes paramétrables et journal des consultations (équipe formation).", rolesAutorises: ["RH_ADMIN"] }
     ],
-    actionsPrincipales: ["S’inscrire à une formation ou l’ajouter à ses souhaits.", "Exprimer, valider et planifier un besoin de formation.", "Suivre les formations, clôturer et joindre un justificatif.", "Consulter et faire valider ses niveaux de compétences.", "Proposer un module e-learning (salarié expert)."],
+    actionsPrincipales: ["S’inscrire à une formation ou l’ajouter à ses souhaits.", "Exprimer, valider et planifier un besoin de formation.", "Suivre les formations, clôturer et joindre un justificatif.", "Consulter et faire valider ses niveaux de compétences.", "Proposer un module e-learning (salarié expert).", "Lancer la « Visite guidée » en haut de la page."],
     reglesCles: ["Droits recalculés côté serveur à chaque lecture et action ; nul ne valide sa propre demande ou proposition.", "Les coûts ne sont jamais visibles des collaborateurs ; les consultations de données d’autres salariés sont tracées.", "Paramètres « À VALIDER » configurables (paliers, délais, session complète, dérogation budgétaire)."],
     motsCles: ["formation", "catalogue", "e-learning", "inscription", "besoins", "suivi", "budget", "compétences", "niveau attendu", "cartographie", "radar"],
     visite: [],

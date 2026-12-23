@@ -20,7 +20,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Paie et du Paramétrage, selon votre profil.
+- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
 
 ### Règles clés
 
@@ -476,6 +476,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Suivre les formations, clôturer et joindre un justificatif.
 - Consulter et faire valider ses niveaux de compétences.
 - Proposer un module e-learning (salarié expert).
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 

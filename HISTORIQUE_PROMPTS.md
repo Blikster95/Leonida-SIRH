@@ -5456,3 +5456,43 @@ Les textes de la visite guidée restent alimentés depuis ce même fichier, pour
 
 **Résumé :** Visites en lecture seule de l'ADP (4 onglets), de l'Annuaire et de Mon dossier (`VisiteGuidee.tsx`, `etatVisite.ts`, repères `data-tour`), étapes selon le rôle ou le service RH, saisie protégée, aucune notification acquittée ni dossier purgé par la visite.
 13 fiches structurées dans `src/modules/administration-personnel/donnees/fichesUtilisation.ts` et miroir `docs/FICHES_UTILISATION_ADP.md` ; registre, visite de l'accueil, fiches SIRH et `CLAUDE.md` mis à jour. Aucune migration.
+
+## 214. 2026-12-23 — Visite guidée en lecture seule et fiches d'utilisation du module Formation
+
+**Auteur :** Naoufel
+
+````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, ajoute une **visite guidée interactive en lecture seule** sur le module **Formation** (et ses différents écrans/routes s'il est réparti sur plusieurs pages), sur le même modèle technique et visuel que `Paie`, `ADP` et `GTA`.
+
+### Règle stricte : 100 % lecture seule
+- La visite ne doit **en aucun cas** modifier, enregistrer, supprimer, purger ou soumettre de données, ni déclencher d'effet de bord à l'ouverture d'un onglet (marquage de notifications comme lues, purge auto, recalcul, etc.) — neutralise ces effets pendant la visite si nécessaire.
+- Protège toute saisie non enregistrée (ne pas changer d'onglet ni réinitialiser un formulaire en cours).
+- Utilise le mécanisme commun de défilement fluide et de retour au point de départ (`defilement.ts`), avec restitution du focus sur le bouton déclencheur à la fermeture (`Terminer`, `Passer`, `Échap` ou croix).
+
+### Livrables attendus pour le module Formation
+1. **Couverture complète :** inspecte tous les onglets/sous-onglets/écrans réellement présents dans le module Formation et ajoute des repères `data-tour="..."` propres sans modifier la logique métier.
+2. **Adaptation au rôle :** filtre dynamiquement les étapes selon le rôle connecté (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`, etc.) pour ne montrer que les zones réellement accessibles.
+3. **Fiches d'utilisation pour le futur assistant IA (`fichesUtilisation.ts` + `docs/FICHES_UTILISATION_FORMATION.md`) :**
+   Structure typée et exploitable en base de connaissances (seule source de vérité alimentant aussi la visite guidée), avec pour chaque onglet / sous-onglet :
+   - `id` et `onglet` (identifiant stable + libellé exact dans l'interface)
+   - `rolesAutorises`
+   - `objectif` (en une phrase claire)
+   - `prerequis`
+   - `etapesProcess` (procédure pas à pas numérotée : « comment faire X »)
+   - `reglesEtBlocages` (contraintes métier, champs obligatoires, verrous, cas d'erreur fréquents)
+   - `actionsDisponibles` (boutons/exports présents et leur effet réel)
+   - `questionsFrequentes` (paires `question` / `reponse` concises sur les vrais cas d'usage)
+   - `sourceDonnees` / `droitsAcces`
+4. **Intégration UI :** ajoute le bouton discret **« ? Visite guidée »** en haut de chaque écran concerné (mode spotlight, compteur `Étape X / N`, `Précédent` / `Suivant` / `Passer` / `Terminer`, clavier `←`, `→`, `Échap`, modes clair et sombre).
+5. **Visite de l'accueil :** vérifie qu'elle mentionne bien Formation selon le profil.
+
+### Vérifications & Journal
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste dans le navigateur sur base jetable (vérification qu'aucune table n'est modifiée par la visite, défilement fluide, retour au départ, saisies protégées, rôles, clair/sombre et mobile).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :**
+Formation : bouton « Visite guidée » sur chaque écran, étapes filtrées selon les droits, repères `data-tour`, fiches typées (`donnees/fichesUtilisation.ts`, `donnees/ecran.ts`, `docs/FICHES_UTILISATION_FORMATION.md`) ; écrans ouverts par la visite en `visite=1` (ni automatisme, ni mémoire de filtres), écrans à consultation tracée jamais ouverts, saisies protégées.
+Accueil : Formation ajoutée au registre des visites et à la fiche SIRH ; `CLAUDE.md` et README du module à jour. Testé sur base jetable : 6 profils, 97 tables identiques avant et après.

@@ -49,7 +49,7 @@ export function Referentiel({
   const impact = competences.find((c) => c.competence === source);
   return (
     <div className="space-y-6">
-      <section className={CARTE} aria-labelledby="titre-echelle">
+      <section className={CARTE} aria-labelledby="titre-echelle" data-tour="formation-referentiel-echelle">
         <h2 id="titre-echelle" className="mb-1 font-medium">
           Échelle et paliers
         </h2>
@@ -85,7 +85,7 @@ export function Referentiel({
         )}
       </section>
 
-      <section className={CARTE} aria-labelledby="titre-familles">
+      <section className={CARTE} aria-labelledby="titre-familles" data-tour="formation-referentiel-familles">
         <h2 id="titre-familles" className="mb-3 font-medium">
           Familles ({famillesActives.length} actives)
         </h2>
@@ -244,7 +244,7 @@ export function Referentiel({
 
       <NiveauxAttendus attendus={attendus} services={services} competences={actives} />
 
-      <section aria-labelledby="titre-liste-comp" className="space-y-2">
+      <section aria-labelledby="titre-liste-comp" data-tour="formation-referentiel-liste" className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 id="titre-liste-comp" className="font-titre text-lg font-semibold">
             Compétences ({actives.length} actives / {competences.length})
@@ -339,7 +339,7 @@ export function Referentiel({
 /** Niveaux attendus par service (F3-42) : indicatifs, ils servent à calculer les écarts, sans obligation pour les salariés. */
 function NiveauxAttendus({ attendus, services, competences }: { attendus: NiveauAttendu[]; services: { code: string; libelle: string }[]; competences: CompetenceRef[] }) {
   return (
-    <section className={CARTE} aria-labelledby="titre-attendus">
+    <section className={CARTE} aria-labelledby="titre-attendus" data-tour="formation-referentiel-attendus">
       <h2 id="titre-attendus" className="mb-1 flex items-center gap-2 font-medium">
         <Target size={16} aria-hidden="true" />
         Niveaux attendus par service ({attendus.length})

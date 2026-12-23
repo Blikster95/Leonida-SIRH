@@ -25,7 +25,7 @@ export function FicheFormation({ f, acces, retour }: { f: FormationFiche; acces:
         <ArrowLeft size={16} aria-hidden="true" />
         Retour
       </Link>
-      <header className={CARTE}>
+      <header className={CARTE} data-tour="formation-fiche-entete">
         <p className="text-xs text-texte-2">
           {f.theme ?? "Thème à préciser"} · {f.reference}
         </p>
@@ -56,7 +56,7 @@ export function FicheFormation({ f, acces, retour }: { f: FormationFiche; acces:
       </header>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div data-tour="formation-fiche-contenu" className="space-y-4 lg:col-span-2">
           <Bloc titre="Description et objectifs" icone={Target} texte={f.description} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Bloc titre="Public cible" icone={UserRound} texte={f.publicCible} />
@@ -110,7 +110,7 @@ export function FicheFormation({ f, acces, retour }: { f: FormationFiche; acces:
           )}
         </div>
 
-        <aside className="space-y-4" aria-labelledby="titre-sessions">
+        <aside data-tour="formation-fiche-sessions" className="space-y-4" aria-labelledby="titre-sessions">
           <section className={CARTE}>
             <h3 id="titre-sessions" className="mb-2 font-medium">
               Sessions

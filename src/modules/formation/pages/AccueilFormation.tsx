@@ -11,6 +11,8 @@ import { Competences } from "../composants/competences/Competences";
 import { relancerPropositions } from "../donnees/actionsPropositions";
 import { lireFiche } from "../donnees/catalogue";
 import { lireAcces } from "../donnees/droits";
+import { droitsVisite, ecranAffiche } from "../donnees/ecran";
+import { construireVisite } from "../donnees/fichesUtilisation";
 import type { OngletFormation, ParamsFormation } from "../donnees/liens";
 import { lirePropositionsAValider } from "../donnees/propositions";
 import { Catalogue } from "../composants/Catalogue";
@@ -21,6 +23,7 @@ import { Gestion } from "../composants/gestion/Gestion";
 import { MesDemandes } from "../composants/MesDemandes";
 import { Propositions } from "../composants/Propositions";
 import { CARTE } from "../composants/styles";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 
 export const metadata: Metadata = { title: "Formation" };
 
@@ -53,11 +56,13 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
     budget: acces.manager || acces.budget,
     competences: true,
   };
-  if (!(onglet in autorises) || !autorises[onglet]) redirect("/formation");
+  // Écran ouvert par la visite guidée : lecture seule, les automatismes (idempotents) attendront la prochaine ouverture ordinaire.
+  const visite = params.visite === "1";
+  if (!(onglet in autorises) || !autorises[onglet]) redirect(visite ? "/formation?visite=1" : "/formation");
   // Une relance qui échoue ne bloque jamais l’affichage du module.
-  if (acces.gestion) await relancerPropositions().catch((e) => console.error("Relance Formation impossible :", e instanceof Error ? e.message : e));
+  if (acces.gestion && !visite) await relancerPropositions().catch((e) => console.error("Relance Formation impossible :", e instanceof Error ? e.message : e));
   // Automatismes du Lot 2 (démarrage e-learning, rappels) : idempotents, jamais bloquants.
-  await synchroniserSuivi().catch((e) => console.error("Suivi Formation non synchronisé :", e instanceof Error ? e.message : e));
+  if (!visite) await synchroniserSuivi().catch((e) => console.error("Suivi Formation non synchronisé :", e instanceof Error ? e.message : e));
   const [propositions, besoinsAValider, notes] = await Promise.all([lirePropositionsAValider(acces), lireBesoinsAValider(acces), lireDemandesNotes(acces)]);
   const aValider = propositions.length;
 
@@ -73,6 +78,7 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
     ...(autorises.gestion ? [{ cle: "gestion", libelle: "Gestion", icone: Settings2 }] : []),
   ].map((o) => ({ ...o, href: o.cle === "catalogue" ? "/formation" : `/formation?onglet=${o.cle}`, actif: o.cle === onglet || (!pilotageBesoins && onglet === "besoins" && o.cle === "suivi") }));
 
+  const ecran = ecranAffiche(acces, onglet, params, besoinsAValider.length);
   const idFormation = Number(params.formation);
   const idProposition = Number(params.proposition);
   let contenu: React.ReactNode;
@@ -92,7 +98,9 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
 
   return (
     <div className="max-w-7xl min-w-0">
-      <EnTete sousTitre="Catalogue, besoins et suivi des formations, budget et référentiel de compétences" />
+      <EnTete sousTitre="Catalogue, besoins et suivi des formations, budget et référentiel de compétences">
+        <VisiteGuidee etapes={construireVisite(droitsVisite(acces), ecran)} page={ecran} />
+      </EnTete>
       <Onglets onglets={onglets} />
       {contenu}
     </div>

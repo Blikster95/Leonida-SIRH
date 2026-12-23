@@ -39,6 +39,15 @@ règle de conservation à arbitrer (suppression, anonymisation ou exception art.
   un complément ou une correction (RG-05).
 - **Coûts** : visibles par l’équipe formation et, si `couts_visibles_managers` = true, par les managers ; jamais par les collaborateurs.
 
+## Visite guidée (lecture seule)
+
+- Bouton « Visite guidée » en haut de chaque écran (`composants/VisiteGuidee.tsx`, `etatVisite.ts`) ; textes et étapes dans
+  `donnees/fichesUtilisation.ts` (miroir : `docs/FICHES_UTILISATION_FORMATION.md`), filtrés par les droits de `lireAcces`.
+- Les écrans ouverts par la visite portent `visite=1` : relances et automatismes ne sont pas joués, la mémoire des filtres n'est ni lue ni écrite.
+- Les écrans dont la consultation est tracée (`tracerConsultation`) ne sont jamais ouverts par la visite : elle montre leur bouton.
+  Lancée depuis l'un d'eux, ou depuis une fiche, elle y reste. Même règle avec une saisie non enregistrée (`data-saisie-en-cours`).
+- Nouvelle vue : ajouter sa fiche, son cas dans `donnees/ecran.ts` et ses repères `data-tour`.
+
 ## Paramètres « À VALIDER » (`formation_parametres`, modifiables en SQL)
 
 | Clé | Défaut | Rôle |

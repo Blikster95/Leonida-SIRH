@@ -12,7 +12,7 @@ export async function Equipe({ acces }: { acces: AccesFormation }) {
   const [demandes, equipe] = await Promise.all([lireDemandesEquipe(acces.utilisateur.id), lireEquipe(acces.utilisateur.id)]);
   await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: equipe.map((x) => x.id), action: "CONSULTATION_FORMATIONS", detail: "Demandes d’inscription de mon équipe" });
   return (
-    <section aria-labelledby="titre-equipe" className="space-y-3">
+    <section aria-labelledby="titre-equipe" data-tour="formation-equipe-demandes" className="space-y-3">
       <h2 id="titre-equipe" className="font-titre text-lg font-semibold">
         Demandes de mon équipe
       </h2>

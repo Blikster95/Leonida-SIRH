@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import type { EtatAction } from "../donnees/types";
 
@@ -23,18 +23,25 @@ export function FormAction({
   /** Identifiant du formulaire (champs rattachés ailleurs via l’attribut `form`). */
   id?: string;
 }) {
-  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(action, null);
+  // Saisie pas encore enregistrée : la visite guidée ne quitte pas l'écran (`data-saisie-en-cours`).
+  const [modifie, setModifie] = useState(false);
+  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(async (precedent, f) => {
+    const r = await action(precedent, f);
+    if (r && !r.ok) setModifie(true);
+    return r;
+  }, null);
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (confirmer && !window.confirm(confirmer)) return;
     const f = new FormData(e.currentTarget);
     const bouton = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     if (bouton?.name) f.set(bouton.name, bouton.value);
+    setModifie(false);
     startTransition(() => envoyer(f));
   };
   const erreurs = etat && !etat.ok ? (etat.erreursChamps ?? {}) : {};
   return (
-    <form id={id} onSubmit={soumettre} className={className} noValidate>
+    <form id={id} onSubmit={soumettre} onChange={() => setModifie(true)} data-saisie-en-cours={modifie || enCours ? "" : undefined} className={className} noValidate>
       {children(enCours, erreurs)}
       {etat && (
         <p

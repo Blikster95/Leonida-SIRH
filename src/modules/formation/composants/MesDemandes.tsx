@@ -12,13 +12,13 @@ export async function MesDemandes({ acces }: { acces: AccesFormation }) {
   const [demandes, souhaits] = await Promise.all([lireMesDemandes(acces.utilisateur.id), lireSouhaits(acces)]);
   return (
     <div className="space-y-6">
-      <section aria-labelledby="titre-mes-demandes">
+      <section aria-labelledby="titre-mes-demandes" data-tour="formation-demandes-liste">
         <h2 id="titre-mes-demandes" className="mb-2 font-titre text-lg font-semibold">
           Mes demandes d’inscription
         </h2>
         <TableDemandes demandes={demandes} annulable vide="Aucune demande pour le moment. Parcourez le catalogue et cliquez sur « Demander à m’inscrire »." />
       </section>
-      <section aria-labelledby="titre-souhaits">
+      <section aria-labelledby="titre-souhaits" data-tour="formation-demandes-souhaits">
         <h2 id="titre-souhaits" className="mb-2 font-titre text-lg font-semibold">
           Mes souhaits
         </h2>
