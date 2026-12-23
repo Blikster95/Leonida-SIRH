@@ -5164,3 +5164,45 @@ Oui, c'est validé : ajoute l'action dédiée `PAYROLL_PERIOD_VALIDATED` pour la
 
 **Résumé :** action `PAYROLL_PERIOD_VALIDATED` (« Paie : période validée », niveau Attention) ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048`, `0055` et la nouvelle `0056_audit_paie_validation.sql` ; la validation de période l'utilise à la place de `PAYROLL_VARIABLES_CHANGED`.
 `0056` appliquée seule sur la base Supabase commune ; vérifié en lecture seule : la contrainte accepte la nouvelle action et garde les 17 précédentes, 446 lignes du journal intactes.
+
+## 205. 2026-12-23 — Paie : Lot 3, tableau de bord « Masse salariale » et export CSV
+
+**Auteur :** Naoufel
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `OngletsHorizontaux` de `@/core/navigation/`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 3** du **Module E — Paie** (`src/modules/paie/`) : l'onglet **`Masse salariale`** (réservé `RH_ADMIN`).
+
+### CONTEXTE & PÉRIMÈTRE STRICT
+- **Déjà en place :** `paie_parametres`, `paie_periodes`, `paie_variables`, `paie_bulletins`, `paie_dsn_exports` (migrations `0054` à `0056`), onglet `Paramétrage > Paie`, onglets `Préparation & Variables` et `Mes bulletins` (Lot 1 `b7d72d8`, Lot 2 `6f15bc4`).
+- **Simulation pédagogique obligatoire :** afficher la mention (« Simulation pédagogique — cotisations forfaitaires non conformes à la législation ») sur l'écran et dans les exports CSV.
+- **Fichiers autorisés uniquement :**
+  - `src/modules/paie/`
+  - `src/app/(app)/paie/`
+  - `src/app/api/paie/` *(si besoin d'une route sécurisée pour l'export CSV)*
+  - `HISTORIQUE_PROMPTS.md`
+- **Interdictions :** ne modifie aucun autre module métier, ni `src/core/`, ni aucune migration existante. Aucune nouvelle migration SQL nécessaire. Aucune nouvelle dépendance dans `package.json`. Aucun `git commit` ni `git push`.
+
+### 1. Données & Filtres (`RH_ADMIN` uniquement)
+- Remplace le placeholder de l'onglet **`Masse salariale`** par un tableau de bord analytique alimenté **exclusivement** par les périodes `VALIDEE` (via `paie_bulletins` + `paie_periodes`).
+- Sélecteur de période : une période précise (mois/année) ou un filtre par année (cumul annuel).
+- Filtres supplémentaires : par **service**, par **type de contrat** et par **genre** (si la colonne existe dans `collaborateurs`, sinon omets-le proprement sans inventer).
+- **État vide propre :** si aucune période n'est encore `VALIDEE`, affiche un état vide pédagogique clair avec un lien vers `Préparation & Variables`.
+
+### 2. Indicateurs clés (KPI) & Tableaux
+- **KPI cards :** Effectif payé, Masse salariale brute totale, Total cotisations salariales, Total cotisations patronales, Total net à payer, Coût employeur total, Salaire brut moyen (et écart vs période précédente validée si elle existe).
+- **Répartition par service :** tableau synthétique (effectif, brut total, charges patronales, coût employeur, % du coût total) + visualisation graphique propre (barres CSS ou lib déjà présente dans le dépôt).
+- **Répartition par type de contrat :** CDI, CDD, Stage, Alternance, etc. (effectif, brut moyen, coût employeur total).
+- **Évolution mensuelle** (sur l'année sélectionnée) : brut, net et coût employeur par période validée.
+
+### 3. Export CSV sécurisé
+- Bouton **« Exporter la masse salariale (CSV) »** : télécharge un fichier CSV encodé UTF-8 avec BOM (`\uFEFF`), séparateur `;`, compatible Excel, respectant les filtres actifs.
+- Protection côté serveur : session obligatoire + rôle `RH_ADMIN` uniquement (`401`/`403` sinon).
+
+### 4. Vérifications & Journal
+- Vérifie la cohérence des agrégations (test sur une base jetable en mémoire si aucune période n'est validée dans la base commune).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** dans `src/modules/paie/`, onglet « Masse salariale » (`donnees/masseSalariale.ts`, `composants/MasseSalariale.tsx`, `EvolutionMasse.tsx`) : filtres période ou année, service et contrat, 7 indicateurs, répartitions et évolution ; export CSV `GET /api/paie/masse-salariale` (401 / 403). Pas de filtre par genre : colonne absente de `collaborateurs`.
+Aucune période validée dans la base commune (lue seulement) : agrégats, filtres et droits contrôlés sur une base jetable en mémoire, sans écart. Fiches d'utilisation (`src/core/`) non modifiées, hors du périmètre autorisé.

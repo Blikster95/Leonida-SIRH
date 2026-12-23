@@ -2,3 +2,4 @@
 export { default as AccueilPaie, metadata as metadataAccueilPaie } from "./pages/AccueilPaie";
 export { default as FicheBulletin, metadata as metadataFicheBulletin } from "./pages/FicheBulletin";
 export { telechargerBulletin } from "./donnees/telechargement";
+export { exporterMasseSalariale } from "./donnees/exportMasse";
