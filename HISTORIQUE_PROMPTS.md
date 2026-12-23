@@ -5321,3 +5321,58 @@ Oui, fais ces deux derniers ajustements puis commite et pousse le lot de finitio
 
 **Résumé :** export RGPD (`src/core/securite/portabilite.ts`) : les variables de paie sont limitées aux périodes validées, comme les bulletins (remplace le comportement décrit en 208).
 Prime d'ancienneté « en % du salaire de base » dans `ReglagesPaie.tsx`, `fichesUtilisation.ts` (Paramétrage) et `docs/FICHES_UTILISATION_PARAMETRAGE.md` ; la fiche Paie n'était pas concernée.
+
+## 210. 2026-12-23 — Paie : recette de bout en bout sur décembre 2026 (base jetable)
+
+**Auteur :** Naoufel
+
+````text
+Lance l'application en arrière-plan sur une **base jetable en mémoire** (sans rien écrire ni valider dans la base Supabase commune, même méthode que pour tes tests des Lots 2, 3 et 4) et exécute de bout en bout le plan de recette du **Module E — Paie & DSN** pour la période **décembre 2026**.
+
+### JEU DE DONNÉES À VÉRIFIER (6 profils + 1 témoin négatif)
+- `1023` Thomas Dubois (CDI · 39H · IT · 3 150,00 €) → HS importées GTA, absence, ancienneté > 8 ans
+- `1016` Valerie David (CDI · FORFAIT_JOURS · IT · 4 483,17 €) → blocage HS, ancienneté > 8 ans, plafond SS
+- `1044` Pierre Blanc (CDI · FORFAIT_JOURS · VENTES · 4 200,00 €) → répartition service VENTES vs IT, palier 3 ans
+- `1021` Emmanuel Morin (Alternance · 35H · IT · 1 650,00 €) → cas alternant 35H, bas salaire, code contrat DSN
+- `1024` Nicolas Lacroix (CDI · FORFAIT_JOURS · IT · 5 800,00 €) → palier max ancienneté (15 ans), droits `MANAGER`
+- `1012` Maxime Durand (CDI · FORFAIT_JOURS · RH · 7 133,85 €) → droits `RH_ADMIN`, ancienneté < 3 ans (0 %)
+- `1034` Manon Leroy (Freelance) → témoin négatif (exclue partout)
+
+### RECETTE À EXÉCUTER
+1. **Lot 1 — Paramétrage & Variables**
+   - Vérifie `Paramétrage > Paie` (`IDCC 1513`, taux `22 %` / `42 %`, prime d'ancienneté en `% du salaire de base`) et renseigne un contact déclarant DSN factice pour les tests.
+   - Ouvre **décembre 2026**, clique sur **« Importer depuis la GTA »**.
+   - Contrôle les 6 profils, les paliers d'ancienneté, le blocage HS sur les `FORFAIT_JOURS` et l'exclusion de `1034`.
+   - Vérifie la trace `PAYROLL_VARIABLES_CHANGED` dans le journal d'audit.
+
+2. **Lot 2 — Validation & Bulletins PDF**
+   - Prévisualise puis valide **décembre 2026** (uniquement sur la base jetable) et vérifie le verrouillage en lecture seule + la trace `PAYROLL_PERIOD_VALIDATED`.
+   - Contrôle les PDF des 6 profils (en-tête `IDCC 1513`, mention pédagogique, aucun NIR/IBAN en clair).
+   - Vérifie côté `COLLABORATEUR` / `MANAGER` que chacun ne voit que ses propres bulletins et jamais ceux d'un autre salarié.
+
+3. **Lot 3 — Masse salariale & Export CSV**
+   - Vérifie les 7 KPI, la répartition par service (`IT` / `VENTES` / `RH`) et par type de contrat.
+   - Exporte le CSV UTF-8 (`;`) et vérifie l'égalité exacte des totaux avec la période validée.
+
+4. **Lot 4 — DSN (ESSAI)**
+   - Génère la DSN `NORMALE` de **décembre 2026** et vérifie tous les contrôles au vert.
+   - Inspecte le fichier `.dsn`/`.txt` téléchargé : présence de `IDCC 1513`, des 6 profils, absence de `1034`, aucun NIR/IBAN en clair, égalité des totaux brut/cotisations entre nominatif et agrégé, et trace `PAYROLL_DSN_EXPORTED`.
+
+### RESTITUTION
+- Donne-moi une checklist `OK / KO` point par point avec les montants clés (brut, net, coût employeur) pour les 6 salariés.
+- Si tu trouves un bug, corrige-le proprement sans modifier la base commune, sinon arrête le serveur de test et n'effectue aucun `git commit` ni `git push`.
+````
+
+**Résumé :** recette jouée dans le navigateur, puis 63 contrôles automatisés sans échec (base en mémoire, migrations du dépôt, salariés de `BDD.xlsx`) : 6 bulletins, brut 27 872,10 €, net 21 113,23 €, coût employeur 40 403,39 €. Aucun bug du module Paie.
+Aucun fichier applicatif modifié, rien lu ni écrit dans la base commune ; serveur et base de test arrêtés.
+
+## 211. 2026-12-23 — Paie : serveur de recette laissé ouvert (base jetable)
+
+**Auteur :** Naoufel
+
+````text
+Relance le serveur sur la base jetable en mémoire (avec les mêmes 6 profils + décembre 2026 validé et la DSN générée), mais laisse-le ouvert cette fois pour que je puisse regarder les écrans dans mon navigateur. Donne-moi l'URL exacte et les identifiants de test (RH_ADMIN 1012, MANAGER 1024, COLLABORATEUR 1023). Ne touche pas à la base Supabase commune.
+````
+
+**Résumé :** serveur local relancé sur une base en mémoire (décembre 2026 validé, DSN d'essai générée) et laissé ouvert ; connexions 1012, 1024 et 1023 vérifiées.
+Aucun fichier applicatif modifié, base commune non touchée ; mot de passe de test dans un fichier local ignoré par git.
