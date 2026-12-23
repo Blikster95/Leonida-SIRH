@@ -17,6 +17,16 @@ function lundiDe(iso: string): string {
 
 export type VariablesGta = { heuresSup: number; tauxHeuresSup: number; absences: number };
 
+/** Jours non travaillés du mois saisis dans le Paramétrage (ponts, fermetures), « AAAA-MM-JJ ». */
+export async function lireFermetures(periode: Pick<PeriodePaie, "annee" | "mois">, client: Pick<PoolClient, "query">): Promise<string[]> {
+  const { debut, fin } = bornesMois(periode);
+  const { rows } = await client.query<{ date: string }>(
+    "select date_ferie::text as date from public.gta_jours_feries where date_ferie between $1::date and $2::date",
+    [debut, fin],
+  );
+  return rows.map((r) => r.date);
+}
+
 /**
  * Variables du mois tirées des demandes GTA validées, par matricule (lecture seule de `gta_demandes`).
  * Absences : coupées aux bornes du mois. Heures sup : rattachées au mois de leur date de début ; le taux est la moyenne
@@ -24,10 +34,7 @@ export type VariablesGta = { heuresSup: number; tauxHeuresSup: number; absences:
  */
 export async function lireVariablesGta(periode: Pick<PeriodePaie, "annee" | "mois">, client: Pick<PoolClient, "query">): Promise<Map<number, VariablesGta>> {
   const { debut, fin } = bornesMois(periode);
-  const { rows: fermetures } = await client.query<{ date: string }>(
-    "select date_ferie::text as date from public.gta_jours_feries where date_ferie between $1::date and $2::date",
-    [debut, fin],
-  );
+  const joursFermes = await lireFermetures(periode, client);
   const { rows } = await client.query<Absence & { matricule: number; type: string; heures: number | null }>(
     `select id_collaborateur as matricule, type_demande as type, date_debut::text as "dateDebut", demi_journee_debut as "demiJourneeDebut",
             date_fin::text as "dateFin", demi_journee_fin as "demiJourneeFin", nb_heures::float8 as heures
@@ -38,7 +45,6 @@ export async function lireVariablesGta(periode: Pick<PeriodePaie, "annee" | "moi
 
   const absences = new Map<number, number>();
   const semaines = new Map<number, Map<string, number>>();
-  const joursFermes = fermetures.map((f) => f.date);
   for (const d of rows) {
     if (d.type !== "HEURES_SUP") absences.set(d.matricule, (absences.get(d.matricule) ?? 0) + joursOuvresDansMois(d, debut, fin, joursFermes));
     else if (d.dateDebut >= debut) {

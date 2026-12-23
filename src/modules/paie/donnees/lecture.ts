@@ -2,11 +2,13 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerRhAdmin } from "./droits";
+import type { DetailBulletin } from "./moteur";
 import {
   anneesRevolues,
   bornesMois,
   palierAtteint,
   VARIABLES_VIDES,
+  type Entreprise,
   type LigneVariables,
   type PalierAnciennete,
   type PeriodePaie,
@@ -17,9 +19,10 @@ import {
 type Requeteur = Pick<PoolClient, "query">;
 
 /** Identité de l'entreprise, saisie dans Paramétrage > Entreprise. */
-export async function lireEntreprise() {
-  const { rows } = await db().query<{ raisonSociale: string; siret: string; codeNaf: string; convention: string }>(
-    `select raison_sociale as "raisonSociale", siret, code_naf as "codeNaf", convention_collective as convention
+export async function lireEntreprise(): Promise<Entreprise | null> {
+  const { rows } = await db().query<Entreprise>(
+    `select raison_sociale as "raisonSociale", siret, code_naf as "codeNaf", convention_collective as convention,
+            adresse_siege as adresse, code_postal as "codePostal", ville
        from public.parametrage_entreprise where id = 1`,
   );
   return rows[0] ?? null;
@@ -49,10 +52,11 @@ export async function lireSalaries(periode: Pick<PeriodePaie, "annee" | "mois">,
     `select c.id_collaborateur as matricule, c.prenom, c.nom, c.code_service as "codeService",
             coalesce(p.type_contrat, c.type_contrat) as contrat, coalesce(g.libelle, p.cycle_travail, c.cycle_travail) as cycle,
             coalesce(g.est_forfait_jours, false) as forfait, coalesce(c.date_anciennete, c.date_embauche)::text as "ancienneteDepuis",
-            coalesce(p.salaire_brut, c.salaire_brut_mensuel)::float8 as salaire
+            coalesce(p.salaire_brut, c.salaire_brut_mensuel)::float8 as salaire,
+            coalesce(p.etp, c.taux_temps_travail, 1)::float8 as etp, coalesce(g.heures_hebdo, 35)::float8 as "heuresHebdo"
        from public.collaborateurs c
        left join lateral (
-         select x.id, x.type_contrat, x.cycle_travail, x.salaire_brut from public.adp_periodes_contrat x
+         select x.id, x.type_contrat, x.cycle_travail, x.salaire_brut, x.etp from public.adp_periodes_contrat x
           where x.id_collaborateur = c.id_collaborateur and x.date_debut <= $2::date and (x.date_fin is null or x.date_fin >= $1::date)
           order by x.date_debut desc, x.id desc limit 1
        ) p on true
@@ -81,6 +85,7 @@ export async function lireVariables(idPeriode: number, q: Requeteur = db()): Pro
 /** Tableau de saisie : une ligne par salarié, ancienneté arrêtée au dernier jour du mois. Réservé aux RH / Admin. */
 export async function lireTableau(periode: PeriodePaie): Promise<LigneVariables[]> {
   await exigerRhAdmin();
+  if (periode.statut === "VALIDEE") return lireTableauFige(periode);
   const [salaries, variables, parametres] = await Promise.all([
     lireSalaries(periode),
     lireVariables(periode.id),
@@ -92,4 +97,31 @@ export async function lireTableau(periode: PeriodePaie): Promise<LigneVariables[
     const annees = anneesRevolues(s.ancienneteDepuis, fin);
     return { ...s, annees, tauxAnciennete: palierAtteint(paliers, annees)?.taux ?? 0, variables: variables.get(s.matricule) ?? VARIABLES_VIDES };
   });
+}
+
+/** Période validée : contrat, salaire et ancienneté tels que retenus par les bulletins, même si le contrat a changé depuis. */
+async function lireTableauFige(periode: PeriodePaie): Promise<LigneVariables[]> {
+  const { rows } = await db().query<Pick<SalariePaie, "matricule" | "prenom" | "nom" | "codeService"> & Pick<DetailBulletin, "contrat" | "anciennete">>(
+    `select c.id_collaborateur as matricule, c.prenom, c.nom, c.code_service as "codeService",
+            b.detail_json -> 'contrat' as contrat, b.detail_json -> 'anciennete' as anciennete
+       from public.paie_bulletins b
+       join public.collaborateurs c using (id_collaborateur)
+      where b.id_periode = $1
+      order by c.nom, c.prenom, c.id_collaborateur`,
+    [periode.id],
+  );
+  const variables = await lireVariables(periode.id);
+  return rows.map(({ contrat, anciennete, ...s }) => ({
+    ...s,
+    contrat: contrat.type,
+    cycle: contrat.cycle,
+    ancienneteDepuis: contrat.ancienneteDepuis,
+    salaire: contrat.salaireMensuel,
+    etp: contrat.etp,
+    heuresHebdo: contrat.heuresHebdo,
+    blocageHeuresSup: contrat.blocageHeuresSup,
+    annees: anciennete.annees,
+    tauxAnciennete: anciennete.taux,
+    variables: variables.get(s.matricule) ?? VARIABLES_VIDES,
+  }));
 }

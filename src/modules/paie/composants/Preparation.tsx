@@ -1,6 +1,7 @@
 import { CalendarRange, Lock } from "lucide-react";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { aujourdhuiParis } from "@/core/outils";
+import { lireRecapitulatif } from "../donnees/bulletins";
 import { lirePeriodes, lireTableau, paieMigree } from "../donnees/lecture";
 import { cleMois, libelleMois, LIBELLES_STATUT, type PeriodePaie } from "../donnees/types";
 import { AVenir } from "./AVenir";
@@ -60,7 +61,12 @@ export async function Preparation({ periode: demandee }: { periode?: string }) {
       {!periode ? (
         <AVenir icone={CalendarRange} titre="Ouvrez une période pour commencer" texte="Choisissez un mois et une année : le tableau des variables s'affiche avec les salariés à payer sur ce mois." />
       ) : (
-        <TableauVariables key={periode.id} periode={periode} lignes={await lireTableau(periode)} />
+        <TableauVariables
+          key={periode.id}
+          periode={periode}
+          lignes={await lireTableau(periode)}
+          bulletins={periode.statut === "VALIDEE" ? await lireRecapitulatif(periode) : null}
+        />
       )}
     </div>
   );

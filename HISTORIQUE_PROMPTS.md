@@ -5086,3 +5086,81 @@ Tu as mon accord pour débloquer la journalisation des modifications de variable
 
 **Résumé :** action `PAYROLL_VARIABLES_CHANGED` ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048` et la nouvelle `0055_audit_paie_action.sql` ; trace activée dans `src/modules/paie/`, bandeau retiré.
 `0055` appliquée seule sur la base Supabase commune, lancée par l'utilisateur (commande bloquée par le mode automatique) ; vérifié en lecture seule : la contrainte accepte `PAYROLL_VARIABLES_CHANGED` et garde les 16 actions précédentes. Lot 1 commité et poussé sur `main` à sa demande (entrées 200 à 202).
+
+## 203. 2026-12-23 — Paie : Lot 2, moteur de calcul, validation, bulletins PDF et « Mes bulletins »
+
+**Auteur :** Naoufel
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `OngletsHorizontaux` de `@/core/navigation/`, `journaliserAction()` de `@/core/securite/`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 2** du **Module E — Paie** (`src/modules/paie/`) : **moteur de calcul, validation de période, bulletins PDF et onglet `Mes bulletins`**.
+
+### CONTEXTE & PÉRIMÈTRE STRICT
+- **Déjà en place (Lot 1, commit `b7d72d8`) :** tables `paie_parametres` (singleton `id = 1`, `IDCC 1513`), `paie_periodes`, `paie_variables`, `paie_bulletins`, `paie_dsn_exports` (migrations `0054` et `0055`), onglet `Paramétrage > Paie`, et onglet `Préparation & Variables` dans `/paie`.
+- **Simulation pédagogique obligatoire :** mention explicite (« Simulation pédagogique — cotisations forfaitaires non conformes à la législation ») sur l'aperçu de calcul, sur chaque bulletin affiché et dans le PDF téléchargé.
+- **Fichiers autorisés uniquement :**
+  - `src/modules/paie/`
+  - `src/app/(app)/paie/`
+  - `src/app/api/paie/` *(si besoin d'une route API pour le téléchargement PDF sécurisé)*
+  - `HISTORIQUE_PROMPTS.md`
+  - **Aucune modification** de `0001` à `0055`, ni des autres modules métier (`gta/`, `administration-personnel/`, `recrutement/`, `communication/`, `vue-globale/`, `entretiens/`, `formation/`), ni de `src/core/` (n'ajoute pas de nouvelle action dans `types.ts` sans me demander : utilise une trace compatible existante ou signale-le moi si nécessaire). Aucune nouvelle dépendance dans `package.json` (utilise la lib PDF déjà présente dans le dépôt si installée, sinon génère une vue imprimable HTML/PDF propre ou signale-le). Aucun `git commit` ni `git push`.
+
+### 1. Moteur de calcul serveur (`src/modules/paie/`)
+Crée une fonction pure et testable qui calcule un bulletin à partir de `paie_parametres` (ou du `parametres_snapshot_json` de la période), des données collaborateur/contrat et de la ligne `paie_variables` :
+- **Salaire de base :** lu depuis le contrat actif sur la période (proratisé si entrée/sortie en cours de mois selon la base `base_jours_absence` = `21,67`).
+- **Prime d'ancienneté (`IDCC 1513`) :** % appliqué au salaire de base selon `paliers_anciennete_json` et l'ancienneté à la fin du mois (`date_anciennete` prioritaire sur `date_embauche`).
+- **Heures supplémentaires :** `heures_sup_nb × taux_horaire × (1 + heures_sup_taux / 100)` (strictement `0` pour `FORFAIT_JOURS` et `Stage`).
+- **Prime ponctuelle :** `prime_ponctuelle_montant`.
+- **Retenue absences non rémunérées :** `jours_absence_non_remuneree × (salaire_base / base_jours_absence)`.
+- **Brut total :** `salaire_base + prime_anciennete + montant_heures_sup + prime_ponctuelle - retenue_absences`.
+- **Cotisations forfaitaires :**
+  - Salariales : `brut_total × taux_cotisations_salariales / 100` (défaut `22 %`).
+  - Patronales : `brut_total × taux_cotisations_patronales / 100` (défaut `42 %`).
+- **Mutuelle & Prévoyance (part salariale) :** lues depuis `paie_parametres` selon le choix du collaborateur (sinon valeur standard par défaut, `0` si non éligible / stage selon les données existantes).
+- **Titres-restaurant :** calcul sur les jours ouvrés du mois diminués des absences, valeur faciale `tr_valeur_faciale` (`9,00 €`), part employeur `tr_part_employeur_pct` (`50 %`) et part salariale restante.
+- **Indemnité transport :** `indemnite_transport_mensuelle` (`40,00 €`, proratisée si besoin ou `0` selon les données contrat).
+- **Net à payer :** `brut_total - cotisations_salariales - mutuelle_salariale - prevoyance_salariale - tr_part_salariale + indemnite_transport`.
+- **Coût employeur :** `brut_total + cotisations_patronales + tr_part_employeur + indemnite_transport`.
+- **`detail_json` :** stocke les paramètres utilisés, le détail des calculs et les **bases DSN** prêtes pour le Lot 4 (`base_02` brut déplafonné, `base_03` brut plafonné, `base_31` rémunération nette fiscale pédagogique).
+
+### 2. Prévisualisation & Validation de la période (`RH_ADMIN`)
+Dans `Préparation & Variables` :
+- Bouton **« Prévisualiser les bulletins »** : calcule et affiche un tableau récapitulatif (brut, cotisations salariales/patronales, net à payer, coût employeur) sans rien écrire ni verrouiller.
+- Bouton **« Calculer et valider la période »** (avec modale de confirmation claire précisant l'irréversibilité) :
+  - Dans **une seule transaction** (`enTransaction()`): fige `parametres_snapshot_json` dans `paie_periodes`, passe `statut = 'VALIDEE'`, `date_validation = now()`, `id_valideur`, et insère/met à jour toutes les lignes dans `paie_bulletins` (`ON CONFLICT (id_periode, id_collaborateur) DO UPDATE`).
+  - Une fois validée, les variables restent strictement verrouillées en lecture seule côté interface et côté serveur.
+
+### 3. Onglet `Mes bulletins` (tous rôles)
+- **Sécurité stricte côté serveur :**
+  - `COLLABORATEUR` et `MANAGER` ne peuvent voir et télécharger **que leurs propres bulletins** (uniquement sur les périodes `VALIDEE`, jamais `EN_COURS`). Toute tentative d'accès par ID à un autre bulletin renvoie `403` ou `404`.
+  - `RH_ADMIN` peut consulter ses propres bulletins et filtrer par salarié / période sur les périodes `VALIDEE`.
+- **Vue bulletin & téléchargement PDF :**
+  - Fiche détaillée lisible (en-tête Leonida SAS dynamique, SIRET, NAF, IDCC 1513, salarié, période, lignes de brut, cotisations, retenues, net à payer, mentions pédagogiques).
+  - Téléchargement PDF sécurisé (vérification de session + propriété du bulletin côté serveur).
+
+### 4. Vérifications & Journal
+- Vérifie les arrondis à 2 décimales et la cohérence comptable (ex. sur 2–3 salariés réels lus en lecture seule, sans modifier la base).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** dans `src/modules/paie/`, moteur pur (`donnees/moteur.ts`), prévisualisation et validation en une transaction, « Mes bulletins », fiche `/paie/bulletins/<id>` et PDF serveur (`/api/paie/bulletins/<id>`, jsPDF déjà installé), 404 hors de ses propres bulletins.
+Contrôlé en lecture seule sur 3 mois réels (211 bulletins, aucun écart au centime) ; validation testée sur une base jetable. Rien d'écrit sur la base commune ; validation tracée sous `PAYROLL_VARIABLES_CHANGED` (origine `VALIDATION_PERIODE`).
+
+## 204. 2026-12-23 — Paie : action d'audit dédiée à la validation d'une période
+
+**Auteur :** Naoufel
+
+````text
+Oui, c'est validé : ajoute l'action dédiée `PAYROLL_PERIOD_VALIDATED` pour la validation d'une période de paie, et profite-en pour boucler proprement le Lot 2.
+
+1. Déclare `PAYROLL_PERIOD_VALIDATED` dans `src/core/securite/types.ts` (libellé clair, ex. « Paie : période validée »).
+2. Crée la migration rejouable `supabase/migrations/0056_audit_paie_validation.sql` pour mettre à jour la contrainte SQL de `security_audit_logs` sans toucher aux données existantes.
+3. Mets à jour la liste de cette contrainte dans les migrations `0045`, `0047`, `0048` et `0055` pour que tout rejeu complet reste cohérent.
+4. Utilise `PAYROLL_PERIOD_VALIDATED` dans la validation de période de `src/modules/paie/`.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+6. Applique **uniquement** `0056_audit_paie_validation.sql` avec `node scripts/migrate.mjs 0056_audit_paie_validation.sql`, puis vérifie en lecture seule que la contrainte accepte bien `PAYROLL_PERIOD_VALIDATED`.
+7. Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** action `PAYROLL_PERIOD_VALIDATED` (« Paie : période validée », niveau Attention) ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048`, `0055` et la nouvelle `0056_audit_paie_validation.sql` ; la validation de période l'utilise à la place de `PAYROLL_VARIABLES_CHANGED`.
+`0056` appliquée seule sur la base Supabase commune ; vérifié en lecture seule : la contrainte accepte la nouvelle action et garde les 17 précédentes, 446 lignes du journal intactes.

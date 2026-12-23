@@ -18,7 +18,7 @@ export function MentionPedagogique() {
   return (
     <p role="note" className="flex items-start gap-2 rounded-xl border border-alerte/40 bg-alerte/10 px-3 py-2 text-sm">
       <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-alerte" />
-      {MENTION_PEDAGOGIQUE}
+      <span>{MENTION_PEDAGOGIQUE}</span>
     </p>
   );
 }

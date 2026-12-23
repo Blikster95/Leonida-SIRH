@@ -30,12 +30,14 @@ export type Absence = {
   demiJourneeFin: "JOURNEE" | "MATIN";
 };
 
+// 1er janvier 1970 = jeudi : (n + 4) % 7 vaut 0 le dimanche et 6 le samedi.
+const enSemaine = (n: number) => (n + 4) % 7 !== 0 && (n + 4) % 7 !== 6;
+const joursFermes = (annee: number, fermetures: readonly string[]) => new Set([...feriesLegaux(annee), ...fermetures.map(numero)]);
+
 /** `debut` et `fin` : bornes du mois ; `fermetures` : jours non travaillés du Paramétrage (« AAAA-MM-JJ »). */
 export function joursOuvresDansMois(a: Absence, debut: string, fin: string, fermetures: readonly string[]): number {
-  const annee = Number(debut.slice(0, 4));
-  const fermes = new Set([...feriesLegaux(annee), ...fermetures.map(numero)]);
-  // 1er janvier 1970 = jeudi : (n + 4) % 7 vaut 0 le dimanche et 6 le samedi.
-  const ouvre = (n: number) => (n + 4) % 7 !== 0 && (n + 4) % 7 !== 6 && !fermes.has(n);
+  const fermes = joursFermes(Number(debut.slice(0, 4)), fermetures);
+  const ouvre = (n: number) => enSemaine(n) && !fermes.has(n);
   const [d, f] = [numero(a.dateDebut), numero(a.dateFin)];
   let jours = 0;
   for (let n = Math.max(d, numero(debut)); n <= Math.min(f, numero(fin)); n++) {
@@ -45,4 +47,22 @@ export function joursOuvresDansMois(a: Absence, debut: string, fin: string, ferm
     if (n === f && a.demiJourneeFin === "MATIN") jours -= 0.5;
   }
   return Math.max(0, jours);
+}
+
+/** Emploi du salarié, bornes comprises ; `fin` null : sans terme. */
+export type Intervalle = { debut: string; fin: string | null };
+
+/** Présence dans le mois : union des intervalles, une journée couverte deux fois ne compte qu'une fois. */
+export function presenceDansMois(intervalles: readonly Intervalle[], debut: string, fin: string, fermetures: readonly string[]) {
+  const fermes = joursFermes(Number(debut.slice(0, 4)), fermetures);
+  const bornes = intervalles.map((i) => [numero(i.debut), i.fin === null ? Infinity : numero(i.fin)]);
+  const r = { joursSemaine: 0, joursSemainePresents: 0, joursOuvresPresents: 0 };
+  for (let n = numero(debut); n <= numero(fin); n++) {
+    if (!enSemaine(n)) continue;
+    r.joursSemaine++;
+    if (!bornes.some(([d, f]) => n >= d && n <= f)) continue;
+    r.joursSemainePresents++;
+    if (!fermes.has(n)) r.joursOuvresPresents++;
+  }
+  return r;
 }

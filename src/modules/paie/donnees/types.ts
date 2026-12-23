@@ -1,10 +1,20 @@
 /** Types, bornes et contrôles partagés (serveur et navigateur) du module Paie. */
 
 /** À afficher partout où un paramètre, un calcul, un bulletin ou une DSN apparaît. */
-export const MENTION_PEDAGOGIQUE = "Simulation pédagogique : cotisations forfaitaires, non conformes à la législation.";
+export const MENTION_PEDAGOGIQUE = "Simulation pédagogique — cotisations forfaitaires non conformes à la législation";
 
 /** `matricule` : ligne du tableau en faute. */
 export type EtatAction = { ok: true; message: string; jeton: number } | { ok: false; erreur: string; matricule?: number } | null;
+
+export type Entreprise = {
+  raisonSociale: string;
+  siret: string;
+  codeNaf: string;
+  convention: string;
+  adresse: string;
+  codePostal: string;
+  ville: string;
+};
 
 /* ---------- Périodes (public.paie_periodes) ---------- */
 
@@ -63,6 +73,9 @@ export type SalariePaie = {
   /** Date d'ancienneté, sinon date d'embauche. */
   ancienneteDepuis: string;
   salaire: number;
+  /** Taux de temps de travail (1 = temps plein) et durée hebdomadaire du cycle à temps plein. */
+  etp: number;
+  heuresHebdo: number;
   blocageHeuresSup: BlocageHeuresSup;
 };
 export type LigneVariables = SalariePaie & { annees: number; tauxAnciennete: number; variables: Variables };
@@ -109,3 +122,22 @@ export function lireSaisie(s: SaisieVariables, blocage: BlocageHeuresSup): { val
     },
   };
 }
+
+/* ---------- Récapitulatif des bulletins d'une période ---------- */
+
+export type LigneRecapitulatif = {
+  matricule: number;
+  prenom: string;
+  nom: string;
+  /** Bulletin enregistré (période validée), null en prévisualisation. */
+  idBulletin: number | null;
+  brutTotal: number;
+  cotisationsSalariales: number;
+  cotisationsPatronales: number;
+  netAPayer: number;
+  coutEmployeur: number;
+  /** Résultats inhabituels à contrôler. */
+  points: string[];
+};
+/** `sansSalaire` : salariés dont le salaire manque, ils bloquent la validation. */
+export type Previsualisation = { ok: true; lignes: LigneRecapitulatif[]; sansSalaire: string[] } | { ok: false; erreur: string };

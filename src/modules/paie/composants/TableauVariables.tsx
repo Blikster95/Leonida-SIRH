@@ -12,11 +12,13 @@ import {
   LIBELLES_STATUT,
   MAX_LIBELLE_PRIME,
   type EtatAction,
+  type LigneRecapitulatif,
   type LigneVariables,
   type PeriodePaie,
   type SaisieVariables,
   type Variables,
 } from "../donnees/types";
+import { CalculPeriode } from "./CalculPeriode";
 import { BOUTON, BOUTON_PRINCIPAL, CarteVerre, CHAMP, Retour } from "./commun";
 
 const ENTETE = "sticky top-0 z-10 border-b border-bord bg-surface px-3 py-2.5 text-xs font-medium whitespace-nowrap text-texte-2";
@@ -34,8 +36,11 @@ const versSaisie = (matricule: number, v: Variables): SaisieVariables => ({
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const aDesVariables = (v: Variables) => v.heuresSup > 0 || v.prime > 0 || v.absences > 0;
 
-/** Saisie des variables du mois, une ligne par salarié. Période validée : lecture seule (le serveur refuse aussi). */
-export function TableauVariables({ periode, lignes }: { periode: PeriodePaie; lignes: LigneVariables[] }) {
+/**
+ * Saisie des variables du mois, une ligne par salarié, puis calcul des bulletins. Période validée : lecture seule (le
+ * serveur refuse aussi) et `bulletins` enregistrés.
+ */
+export function TableauVariables({ periode, lignes, bulletins }: { periode: PeriodePaie; lignes: LigneVariables[]; bulletins: LigneRecapitulatif[] | null }) {
   const verrouille = periode.statut === "VALIDEE";
   const [brouillons, setBrouillons] = useState<Record<number, SaisieVariables>>({});
   const [etat, setEtat] = useState<EtatAction>(null);
@@ -76,115 +81,119 @@ export function TableauVariables({ periode, lignes }: { periode: PeriodePaie; li
   const enFaute = etat && !etat.ok ? etat.matricule : undefined;
 
   return (
-    <section aria-labelledby="titre-variables" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="titre-variables" className="flex flex-wrap items-center gap-2 font-titre text-xl font-semibold">
-            <span className="first-letter:uppercase">{libelleMois(periode)}</span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-bord bg-surface-2 px-2.5 py-0.5 font-sans text-xs font-medium">
-              {verrouille && <Lock size={12} aria-hidden="true" />}
-              {LIBELLES_STATUT[periode.statut]}
-            </span>
-          </h2>
-          <p className="text-sm text-texte-2">
-            {lignes.length} salarié{lignes.length > 1 ? "s" : ""} à payer, dont {lignes.filter((l) => aDesVariables(l.variables)).length} avec des variables.
-            Hors freelances et contrats terminés avant le mois.
-          </p>
-        </div>
-        {!verrouille && (
-          <button
-            type="button"
-            disabled={enCours || modifiees.length > 0}
-            title={modifiees.length > 0 ? "Enregistrez d'abord vos modifications" : "Heures sup et absences non rémunérées validées du mois"}
-            onClick={() => executer(() => importerDepuisGta(periode.id))}
-            className={BOUTON}
-          >
-            <Download size={16} aria-hidden="true" />
-            Importer depuis la GTA
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <label className="relative grow sm:max-w-xs">
-          <span className="sr-only">Rechercher un salarié</span>
-          <Search size={16} aria-hidden="true" className="absolute top-3 left-3 text-texte-2" />
-          <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom ou matricule" className={`${CHAMP} w-full pl-9`} />
-        </label>
-        <label>
-          <span className="sr-only">Service</span>
-          <select value={codeService} onChange={(e) => setCodeService(e.target.value)} className={CHAMP}>
-            <option value="">Tous les services</option>
-            {services.map((s) => (
-              <option key={s} value={s}>
-                {service(s).libelle}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <CarteVerre className="max-h-[36rem] overflow-auto">
-        <table className="w-full border-separate border-spacing-0 text-sm">
-          <caption className="sr-only">Variables de paie, {libelleMois(periode)}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className={`${ENTETE} left-0 z-20 text-left`}>Collaborateur</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Service</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Contrat / Cycle</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Ancienneté</th>
-              <th scope="col" className={`${ENTETE} text-right`}>Salaire brut base</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Heures sup (nb, taux)</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Prime ponctuelle (montant, libellé)</th>
-              <th scope="col" className={`${ENTETE} text-left`}>Absence non rém. (j)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibles.map((l) => (
-              <Ligne
-                key={l.matricule}
-                ligne={l}
-                saisie={brouillons[l.matricule] ?? versSaisie(l.matricule, l.variables)}
-                modifiee={Boolean(brouillons[l.matricule])}
-                enFaute={enFaute === l.matricule}
-                verrouille={verrouille}
-                inactif={enCours}
-                changer={changer}
-              />
-            ))}
-            {visibles.length === 0 && (
-              <tr>
-                <td colSpan={8} className="px-4 py-6 text-texte-2">
-                  Aucun salarié ne correspond.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </CarteVerre>
-
-      <div className="flex flex-wrap items-center justify-end gap-4">
-        <Retour etat={etat} />
-        {!verrouille && (
-          <>
-            {modifiees.length > 0 && (
-              <p className="text-sm text-texte-2">
-                {modifiees.length} ligne{modifiees.length > 1 ? "s" : ""} non enregistrée{modifiees.length > 1 ? "s" : ""}
-              </p>
-            )}
+    <div className="space-y-8">
+      <section aria-labelledby="titre-variables" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="titre-variables" className="flex flex-wrap items-center gap-2 font-titre text-xl font-semibold">
+              <span className="first-letter:uppercase">{libelleMois(periode)}</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-bord bg-surface-2 px-2.5 py-0.5 font-sans text-xs font-medium">
+                {verrouille && <Lock size={12} aria-hidden="true" />}
+                {LIBELLES_STATUT[periode.statut]}
+              </span>
+            </h2>
+            <p className="text-sm text-texte-2">
+              {lignes.length} salarié{lignes.length > 1 ? "s" : ""} à payer, dont {lignes.filter((l) => aDesVariables(l.variables)).length} avec des variables.
+              Hors freelances et contrats terminés avant le mois.
+            </p>
+          </div>
+          {!verrouille && (
             <button
               type="button"
-              disabled={enCours || modifiees.length === 0}
-              onClick={() => executer(() => enregistrerVariables(periode.id, modifiees))}
-              className={BOUTON_PRINCIPAL}
+              disabled={enCours || modifiees.length > 0}
+              title={modifiees.length > 0 ? "Enregistrez d'abord vos modifications" : "Heures sup et absences non rémunérées validées du mois"}
+              onClick={() => executer(() => importerDepuisGta(periode.id))}
+              className={BOUTON}
             >
-              <Save size={16} aria-hidden="true" />
-              {enCours ? "En cours…" : "Enregistrer"}
+              <Download size={16} aria-hidden="true" />
+              Importer depuis la GTA
             </button>
-          </>
-        )}
-      </div>
-    </section>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <label className="relative grow sm:max-w-xs">
+            <span className="sr-only">Rechercher un salarié</span>
+            <Search size={16} aria-hidden="true" className="absolute top-3 left-3 text-texte-2" />
+            <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom ou matricule" className={`${CHAMP} w-full pl-9`} />
+          </label>
+          <label>
+            <span className="sr-only">Service</span>
+            <select value={codeService} onChange={(e) => setCodeService(e.target.value)} className={CHAMP}>
+              <option value="">Tous les services</option>
+              {services.map((s) => (
+                <option key={s} value={s}>
+                  {service(s).libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <CarteVerre className="max-h-[36rem] overflow-auto">
+          <table className="w-full border-separate border-spacing-0 text-sm">
+            <caption className="sr-only">Variables de paie, {libelleMois(periode)}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={`${ENTETE} left-0 z-20 text-left`}>Collaborateur</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Service</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Contrat / Cycle</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Ancienneté</th>
+                <th scope="col" className={`${ENTETE} text-right`}>Salaire brut base</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Heures sup (nb, taux)</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Prime ponctuelle (montant, libellé)</th>
+                <th scope="col" className={`${ENTETE} text-left`}>Absence non rém. (j)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map((l) => (
+                <Ligne
+                  key={l.matricule}
+                  ligne={l}
+                  saisie={brouillons[l.matricule] ?? versSaisie(l.matricule, l.variables)}
+                  modifiee={Boolean(brouillons[l.matricule])}
+                  enFaute={enFaute === l.matricule}
+                  verrouille={verrouille}
+                  inactif={enCours}
+                  changer={changer}
+                />
+              ))}
+              {visibles.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-6 text-texte-2">
+                    Aucun salarié ne correspond.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </CarteVerre>
+
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          <Retour etat={etat} />
+          {!verrouille && (
+            <>
+              {modifiees.length > 0 && (
+                <p className="text-sm text-texte-2">
+                  {modifiees.length} ligne{modifiees.length > 1 ? "s" : ""} non enregistrée{modifiees.length > 1 ? "s" : ""}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={enCours || modifiees.length === 0}
+                onClick={() => executer(() => enregistrerVariables(periode.id, modifiees))}
+                className={BOUTON_PRINCIPAL}
+              >
+                <Save size={16} aria-hidden="true" />
+                {enCours ? "En cours…" : "Enregistrer"}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+      {/* Variables enregistrées ou importées : l'ancienne prévisualisation ne vaut plus, elle est effacée. */}
+      <CalculPeriode key={etat?.ok ? etat.jeton : 0} periode={periode} enregistres={bulletins} modifications={enCours || modifiees.length > 0} />
+    </div>
   );
 }
 

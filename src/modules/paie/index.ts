@@ -1,2 +1,4 @@
 /** Seule porte d'entrée du module Paie : tout le reste est privé. */
 export { default as AccueilPaie, metadata as metadataAccueilPaie } from "./pages/AccueilPaie";
+export { default as FicheBulletin, metadata as metadataFicheBulletin } from "./pages/FicheBulletin";
+export { telechargerBulletin } from "./donnees/telechargement";

@@ -4,12 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PoolClient } from "pg";
 import { nomPropre } from "@/core/auth/identite";
+import { journaliserAction } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
+import { versRecapitulatif } from "./bulletins";
+import { calculerPeriode, lireParametresCalcul } from "./calculPeriode";
 import { exigerRhAdmin } from "./droits";
 import { lireVariablesGta } from "./gta";
 import { tracerVariables, type Changement } from "./journal";
 import { lireSalaries, lireVariables } from "./lecture";
+import { COLONNES_MONTANTS, type Montants } from "./moteur";
 import {
   ANNEES_PERIODE,
   BORNES_VARIABLES,
@@ -20,6 +24,7 @@ import {
   VARIABLES_VIDES,
   type EtatAction,
   type PeriodePaie,
+  type Previsualisation,
   type SaisieVariables,
   type SalariePaie,
   type Variables,
@@ -162,5 +167,71 @@ export async function importerDepuisGta(idPeriode: number): Promise<EtatAction> 
     if (!reprises && !changements.length) return ok(`Aucune heure sup ni absence non rémunérée validée à reprendre pour ${libelleMois(periode)}.${garde}`);
     const etat = changements.length ? `${pluriel(changements.length, "ligne")} mise${changements.length > 1 ? "s" : ""} à jour` : "tableau déjà à jour";
     return ok(`Import GTA : ${pluriel(reprises, "salarié")} avec des variables, ${etat}.${garde}`);
+  });
+}
+
+/** Calcule les bulletins d'une période en cours sans rien écrire ni verrouiller. */
+export async function previsualiserPeriode(idPeriode: number): Promise<Previsualisation> {
+  await exigerRhAdmin();
+  const id = idPositif(idPeriode);
+  try {
+    const { rows } = await db().query<PeriodePaie>("select id, annee, mois, statut from public.paie_periodes where id = $1", [id]);
+    if (!rows[0]) return { ok: false, erreur: "Période introuvable : rechargez la page." };
+    if (rows[0].statut !== "EN_COURS") return { ok: false, erreur: "Cette période est déjà validée : rechargez la page." };
+    const { bulletins, sansSalaire } = await calculerPeriode(rows[0], await lireParametresCalcul(db()), db());
+    return { ok: true, lignes: bulletins.map((b) => versRecapitulatif(b.salarie, b)), sansSalaire: sansSalaire.map(nomDe) };
+  } catch (e) {
+    console.error("Prévisualisation de la paie impossible :", e instanceof Error ? e.message : "erreur inconnue");
+    return { ok: false, erreur: "Calcul impossible. Réessayez." };
+  }
+}
+
+const CLES_MONTANTS = Object.keys(COLONNES_MONTANTS) as (keyof Montants)[];
+const COLONNES = CLES_MONTANTS.map((c) => COLONNES_MONTANTS[c]);
+
+/**
+ * Valide définitivement une période : réglages figés, bulletins enregistrés et trace, dans une seule transaction (tout ou
+ * rien). Les bulletins sont recalculés ici : aucun montant ne vient du navigateur.
+ */
+export async function validerPeriode(idPeriode: number): Promise<EtatAction> {
+  const u = await exigerRhAdmin();
+  return modifierPeriode(idPeriode, async (periode, client) => {
+    const parametres = await lireParametresCalcul(client, true);
+    const { bulletins, sansSalaire } = await calculerPeriode(periode, parametres, client);
+    if (sansSalaire.length) return refus(`Salaire manquant dans le contrat, période non validée : ${sansSalaire.map(nomDe).join(", ")}.`);
+    if (!bulletins.length) return refus("Aucun salarié à payer sur ce mois : période non validée.");
+
+    await client.query(
+      `insert into public.paie_bulletins (id_periode, id_collaborateur, ${COLONNES.join(", ")}, detail_json)
+       select $1::integer, l.id_collaborateur, ${COLONNES.map((c) => `l.${c}`).join(", ")}, l.detail_json
+         from jsonb_to_recordset($2::jsonb) as l (id_collaborateur integer, ${COLONNES.map((c) => `${c} numeric`).join(", ")}, detail_json jsonb)
+       on conflict (id_periode, id_collaborateur) do update
+         set ${[...COLONNES, "detail_json"].map((c) => `${c} = excluded.${c}`).join(", ")}, created_at = now()`,
+      [
+        periode.id,
+        JSON.stringify(
+          bulletins.map((b) => ({
+            id_collaborateur: b.salarie.matricule,
+            ...Object.fromEntries(CLES_MONTANTS.map((c) => [COLONNES_MONTANTS[c], b.montants[c]])),
+            detail_json: b.detail,
+          })),
+        ),
+      ],
+    );
+    await client.query(
+      `update public.paie_periodes set statut = 'VALIDEE', date_validation = now(), id_valideur = $2, parametres_snapshot_json = $3::jsonb
+        where id = $1`,
+      [periode.id, u.id, JSON.stringify(parametres)],
+    );
+    const total = (c: keyof Montants) => bulletins.reduce((t, b) => t + Math.round(b.montants[c] * 100), 0) / 100;
+    await journaliserAction(
+      {
+        action: "PAYROLL_PERIOD_VALIDATED",
+        ressource: { type: "paie_periodes", id: cleMois(periode) },
+        metadata: { bulletins: bulletins.length, totalBrut: total("brutTotal"), totalNet: total("netAPayer"), totalCoutEmployeur: total("coutEmployeur") },
+      },
+      client,
+    );
+    return ok(`Paie de ${libelleMois(periode)} validée : ${pluriel(bulletins.length, "bulletin")} enregistré${bulletins.length > 1 ? "s" : ""}.`);
   });
 }
