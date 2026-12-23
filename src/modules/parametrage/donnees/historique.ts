@@ -16,7 +16,7 @@ import {
  * Rubriques ajoutées après la liste fermée de `section` (contrainte reposée par la migration 0041 à chaque rejeu) :
  * enregistrées sous la section indiquée, avec leur nom dans la colonne `rubrique` (migration 0043).
  */
-const SECTION_DES_RUBRIQUES: Partial<Record<SectionHistorique, SectionHistorique>> = { "Entretiens & Performance": "Entreprise" };
+const SECTION_DES_RUBRIQUES: Partial<Record<SectionHistorique, SectionHistorique>> = { "Entretiens & Performance": "Entreprise", Paie: "Entreprise" };
 
 /**
  * Journal du module Paramétrage (migration 0036). `phrase` est la fin du message, après le nom de l'auteur

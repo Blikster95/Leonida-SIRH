@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -99,6 +99,15 @@ const MODULES: Module[] = [
     description: "Catalogue, besoins, suivi, budget et référentiel de compétences",
     icone: GraduationCap,
     href: "/formation",
+    roles: TOUS,
+    onglets: [],
+  },
+  {
+    id: "paie",
+    libelle: "Paie",
+    description: "Variables du mois, bulletins et DSN (simulation pédagogique)",
+    icone: Banknote,
+    href: "/paie",
     roles: TOUS,
     onglets: [],
   },

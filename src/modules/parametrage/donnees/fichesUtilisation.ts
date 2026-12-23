@@ -8,7 +8,7 @@ export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
 export const LIBELLES_ROLE: Record<RoleFiche, string> = { COLLABORATEUR: "Collaborateur", MANAGER: "Manager", RH_ADMIN: "RH / Admin" };
 
 /** Valeurs de `?onglet=`, dans l'ordre d'affichage. */
-export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "cybersecurite" | "historique";
+export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "paie" | "cybersecurite" | "historique";
 
 export type EtapeVisite = {
   /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance. */
@@ -176,6 +176,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Régler les cycles de travail, les majorations et les jours fériés dans « GTA ».",
     "Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».",
     "Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».",
+    "Régler les taux, les montants et les paliers de la simulation de paie dans « Paie ».",
     "Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».",
     "Retrouver qui a modifié un réglage, et quand, dans « Historique ».",
     "Lancer la « Visite guidée » en haut de la page pour découvrir les réglages, étape par étape.",
@@ -615,6 +616,41 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
         ],
       },
     },
+  },
+  paie: {
+    id: "parametrage-paie",
+    module: MODULE,
+    onglet: "Paie",
+    sousOnglet: null,
+    route: "/parametrage?onglet=paie",
+    rolesAutorises: ADMIN,
+    objectif: "Régler les taux, les montants et les paliers utilisés par le module Paie, qui est une simulation pédagogique.",
+    actionsPrincipales: [
+      "Modifier la convention collective, les cotisations forfaitaires et la base mensuelle des absences.",
+      "Modifier les titres restaurant, l'indemnité de transport, la mutuelle et la prévoyance.",
+      "Ajouter, modifier ou retirer un palier de la prime d'ancienneté.",
+      "Renseigner les paramètres DSN pédagogiques et le contact.",
+    ],
+    processEtapes: ["Ouvrez Paramétrage, puis « Paie ».", "Modifiez les valeurs.", "Cliquez sur « Enregistrer »."],
+    reglesCles: [
+      "Simulation pédagogique : les cotisations sont forfaitaires et non conformes à la législation.",
+      "Prime d'ancienneté : seul le palier le plus élevé atteint s'applique, en % du brut.",
+      "Chaque modification est inscrite dans « Historique », avec l'ancienne et la nouvelle valeur.",
+    ],
+    motsCles: ["paie", "cotisations", "IDCC 1513", "ancienneté", "titre restaurant", "transport", "mutuelle", "prévoyance", "DSN", "URSSAF", "CTP"],
+    visite: [
+      {
+        cible: "param-paie-reglages",
+        titre: "Les réglages de la paie",
+        texte: "Taux, montants et paramètres DSN utilisés par le module Paie. C'est une simulation pédagogique : les cotisations sont forfaitaires.",
+      },
+      {
+        cible: "param-paie-anciennete",
+        titre: "La prime d'ancienneté",
+        texte: "Ajoutez, modifiez ou retirez un palier. Seul le palier le plus élevé atteint par le salarié s'applique.",
+      },
+    ],
+    sousOnglets: {},
   },
   cybersecurite: {
     id: "parametrage-cybersecurite",

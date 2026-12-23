@@ -4986,3 +4986,103 @@ Ensuite :
 
 **Résumé :** contrôle avant commit : seuls les 5 fichiers prévus sont modifiés, aucun secret dans les ajouts.
 Commit du lot sur `main` (entrées 196 à 199), sans autre modification fonctionnelle.
+
+## 200. 2026-12-23 — Paie : Lot 1, socle, paramétrage et variables mensuelles
+
+**Auteur :** Naoufel
+
+````text
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés bleu/violet/magenta/corail/ambre, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()` et `enTransaction()` de `@/core/db`, `exigerUtilisateur()` de `@/core/auth/session`, `OngletsHorizontaux` de `@/core/navigation/`, `logSecurityEvent()` de `@/core/securite/`, requêtes SQL paramétrées `$1, $2`), implémente le **Lot 1** du **Module E — Paie** (`src/modules/paie/`).
+
+### CONTEXTE MÉTIER & CONFORMITÉ PÉDAGOGIQUE
+- Entreprise : **Leonida SAS** (PME agroalimentaire, lue dynamiquement depuis `public.parametrage_entreprise` : SIRET `89451237000018`, NAF `1089Z`, convention collective **`IDCC 1513`** — Activités de production des eaux embouteillées, boissons rafraîchissantes et bières / Agroalimentaire).
+- Simulation pédagogique : les cotisations sont forfaitaires et non conformes à la législation. Cette mention doit figurer partout où un paramètre, un calcul, un bulletin ou une DSN est affiché.
+
+### PÉRIMÈTRE STRICT
+- **Autorisés uniquement :**
+  - `src/modules/paie/` *(nouveau module isolé)*
+  - `src/app/(app)/paie/` *(nouvelle route)*
+  - `src/modules/parametrage/` *(uniquement pour ajouter l'onglet `Paie` réservé `RH_ADMIN` et sa journalisation dans `parametrage_historique`)*
+  - `src/core/navigation/menu.ts` *(uniquement pour déclarer l'entrée `Paie` `/paie`)*
+  - `supabase/migrations/0054_paie_socle.sql` *(nouvelle migration rejouable — ne pas toucher aux migrations 0001 à 0053)*
+  - `HISTORIQUE_PROMPTS.md`
+- **Interdictions :** ne modifie aucun fichier interne de `gta/`, `administration-personnel/`, `recrutement/`, `communication/`, `vue-globale/`, `entretiens/`, `formation/`, ni le reste de `src/core/`. Aucune nouvelle dépendance dans `package.json`. Aucun `git commit` ni `git push`. Ne lance pas `npm run db:migrate` : je validerai `0054` avant de l'appliquer seule.
+
+### 1. Migration SQL rejouable (`supabase/migrations/0054_paie_socle.sql`)
+- Active `enable row level security` et `revoke all` sur toutes les nouvelles tables (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`).
+- Crée :
+  1. `paie_parametres` (singleton `id = 1`) :
+     - `code_idcc` (text, défaut `'1513'`), `libelle_idcc` (text, défaut `'IDCC 1513 — Production des eaux embouteillées, boissons rafraîchissantes et bières'`),
+     - `taux_cotisations_salariales` (`22.00`), `taux_cotisations_patronales` (`42.00`),
+     - `tr_valeur_faciale` (`9.00`), `tr_part_employeur_pct` (`50.00`), `indemnite_transport_mensuelle` (`40.00`),
+     - `mutuelle_standard` (`35.00`), `mutuelle_option_1` (`15.00`), `mutuelle_option_2` (`28.00`), `mutuelle_famille_sup` (`25.00`),
+     - `prevoyance_standard` (`12.00`), `prevoyance_avance` (`22.00`),
+     - `base_jours_absence` (`21.67`),
+     - `paliers_anciennete_json` (JSONB configurable en % du brut sur le modèle IDCC 1513 : 3 ans = 3 %, 6 ans = 6 %, 9 ans = 9 %, 12 ans = 12 %, 15 ans = 15 %),
+     - `dsn_code_urssaf` (text, défaut `'827'`), `dsn_ctp_deplafonne` (text, défaut `'100'`), `dsn_ctp_plafonne` (text, défaut `'100'`), `dsn_contact_nom` (text), `dsn_contact_email` (text), `dsn_contact_telephone` (text), `dsn_jour_echeance` (int, défaut `15`),
+     - `updated_at`.
+  2. `paie_periodes` : `id`, `annee`, `mois` (1–12), `statut` (`'EN_COURS' | 'VALIDEE'`), `date_ouverture`, `date_validation`, `id_valideur`, `parametres_snapshot_json`, contrainte unique `(annee, mois)`.
+  3. `paie_variables` : `id`, `id_periode`, `id_collaborateur`, `heures_sup_nb` (numeric), `heures_sup_taux` (numeric, défaut 25), `prime_ponctuelle_montant` (numeric), `prime_ponctuelle_libelle` (text), `jours_absence_non_remuneree` (numeric), `source_gta` (boolean default false), `updated_at`, contrainte unique `(id_periode, id_collaborateur)`.
+  4. `paie_bulletins` (prêt pour le Lot 2) : `id`, `id_periode`, `id_collaborateur`, `salaire_base`, `prime_anciennete`, `indemnite_transport`, `montant_heures_sup`, `prime_ponctuelle`, `retenue_absences`, `brut_total`, `cotisations_salariales`, `cotisations_patronales`, `mutuelle_salariale`, `prevoyance_salariale`, `tr_part_salariale`, `tr_part_employeur`, `net_a_payer`, `cout_employeur`, `detail_json` *(stockera les bases DSN 02/03/31)*, `created_at`, contrainte unique `(id_periode, id_collaborateur)`.
+  5. `paie_dsn_exports` (prêt pour le Lot 4) : `id`, `id_periode`, `type_declaration` (`'NORMALE' | 'ANNULE_REMPLACE'`), `mode_envoi` (`'ESSAI'`), `nom_fichier` (text), `nb_individus` (int), `nb_rubriques` (int), `total_brut` (numeric), `total_cotisations` (numeric), `controles_json` (jsonb), `statut` (`'GENERE' | 'ERREUR'`), `id_auteur`, `created_at`.
+
+### 2. Onglet `Paramétrage > Paie` (`RH_ADMIN` uniquement)
+- Permet d'éditer tous les champs de `paie_parametres` (IDCC 1513, cotisations, TR, transport, mutuelle/prévoyance, base `21,67`, paliers d'ancienneté et bloc `Paramètres DSN pédagogiques`).
+- Journalise chaque modification dans `parametrage_historique`.
+
+### 3. Module `src/modules/paie/` — Lot 1 (10.1 & 10.2)
+- Navigation `OngletsHorizontaux` filtrée par rôle côté serveur :
+  - `COLLABORATEUR` / `MANAGER` : `Mes bulletins` *(placeholder propre prêt pour le Lot 2)*.
+  - `RH_ADMIN` : `Préparation & Variables` (actif par défaut) + `Mes bulletins` + `Masse salariale` *(placeholder Lot 3)* + `DSN` *(placeholder Lot 4)*.
+- **Ouvrir une période de paie** (mois + année, ex. décembre 2026) : statut `EN_COURS`.
+- **Tableau de saisie des variables mensuelles** (1 ligne par collaborateur actif éligible — **exclure** les `Freelance` et les contrats terminés avant le mois) :
+  - Colonnes : Collaborateur (matricule + nom), Service, Contrat / Cycle, Ancienneté & palier `IDCC 1513` (calculée avec `date_anciennete` prioritaire sur `date_embauche`), Salaire brut base (lu depuis `collaborateurs` / `adp_periodes_contrat`), Heures sup (nb + taux %, désactivé/bloqué visuellement et côté serveur pour `FORFAIT_JOURS` et `Stage`), Prime ponctuelle (montant + libellé), Jours d'absence non rémunérée.
+  - Bouton **« Importer depuis la GTA »** : lit en lecture seule `gta_demandes` sur le mois sélectionné (absences non rémunérées validées + heures supplémentaires validées pour les cycles horaires hors forfait jours et stagiaires) et pré-remplit les lignes en marquant `source_gta = true`.
+  - Si la période est `VALIDEE`, tout le tableau est verrouillé en lecture seule (et bloqué côté serveur).
+  - Journaliser les modifications de variables dans `security_audit_logs`.
+
+### 4. Vérifications
+- Ne développe pas encore le calcul définitif du bulletin PDF, la masse salariale ni le générateur DSN (Lots 2, 3 et 4).
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` (sans navigateur ni push), et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+````
+
+**Résumé :** nouveau module `src/modules/paie/` (ouverture d'une période, tableau des variables, import GTA), route et entrée de menu `/paie`, onglet « Paramétrage > Paie » avec historique et migration `0054_paie_socle.sql` (5 tables), non appliquée en base.
+Reste ouvert : la trace des variables dans `security_audit_logs` attend la déclaration d'une action « paie » dans `src/core/securite/types.ts` et les migrations 0045, 0047 et 0048, hors périmètre ; l'écran le signale.
+
+## 201. 2026-12-23 — Paie : migration 0054 appliquée sur la base commune
+
+**Auteur :** Naoufel
+
+````text
+C'est validé : applique **uniquement** `0054_paie_socle.sql` sur la base Supabase commune avec `node scripts/migrate.mjs 0054_paie_socle.sql`.
+
+Ensuite :
+1. Vérifie en lecture seule que les 5 tables (`paie_parametres`, `paie_periodes`, `paie_variables`, `paie_bulletins`, `paie_dsn_exports`) existent, que la RLS est bien active sur chacune avec aucun droit pour `anon` et `authenticated`, et que `paie_parametres` contient bien sa ligne singleton `id = 1`.
+2. Vérifie que `paie_parametres` est bien lisible depuis l'application (`IDCC 1513`, taux `22.00` / `42.00`).
+3. Mets à jour `HISTORIQUE_PROMPTS.md` avec l'application de `0054` et le résultat de la vérification.
+4. Arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+Confirmation, après un blocage de la commande par le mode automatique : « Oui, appliquer 0054_paie_socle.sql seule maintenant, puis fais la vérification en lecture seule et mets à jour HISTORIQUE_PROMPTS.md »
+
+**Résumé :** `0054_paie_socle.sql` appliquée seule sur la base Supabase commune, aucune autre migration rejouée.
+Vérifié en lecture seule : 5 tables `paie_*` avec RLS active, aucune policy, aucun droit pour `anon` ni `authenticated` ; ligne `id = 1` lue par les fonctions de l'application (IDCC 1513, 22,00 % / 42,00 %).
+
+## 202. 2026-12-23 — Paie : variables inscrites au journal d'audit
+
+**Auteur :** Naoufel
+
+````text
+Tu as mon accord pour débloquer la journalisation des modifications de variables de paie dans `security_audit_logs`.
+
+1. Ajoute l'action `PAYROLL_VARIABLES_CHANGED` dans `src/core/securite/types.ts`.
+2. Crée une nouvelle migration rejouable `supabase/migrations/0055_audit_paie_action.sql` qui met à jour la contrainte SQL de `security_audit_logs` pour accepter `PAYROLL_VARIABLES_CHANGED` (sans toucher aux données existantes).
+3. Mets aussi à jour la liste de cette contrainte dans les migrations `0045`, `0047` et `0048` (sur le même modèle que `0049`/`0050`/`0051` pour Formation) afin qu'un rejeu complet reste possible.
+4. Active la trace `journaliserAction` dans `src/modules/paie/` et retire le bandeau d'avertissement correspondant à l'écran.
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+6. Applique **uniquement** `0055_audit_paie_action.sql` avec `node scripts/migrate.mjs 0055_audit_paie_action.sql`, puis vérifie en lecture seule que la contrainte accepte bien `PAYROLL_VARIABLES_CHANGED`.
+7. Mets à jour `HISTORIQUE_PROMPTS.md` et arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** action `PAYROLL_VARIABLES_CHANGED` ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048` et la nouvelle `0055_audit_paie_action.sql` ; trace activée dans `src/modules/paie/`, bandeau retiré.
+`0055` appliquée seule sur la base Supabase commune, lancée par l'utilisateur (commande bloquée par le mode automatique) ; vérifié en lecture seule : la contrainte accepte `PAYROLL_VARIABLES_CHANGED` et garde les 16 actions précédentes. Lot 1 commité et poussé sur `main` à sa demande (entrées 200 à 202).

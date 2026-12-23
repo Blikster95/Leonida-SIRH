@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Building2, CalendarClock, History, Network, ShieldCheck, Target } from "lucide-react";
+import { Banknote, Building2, CalendarClock, History, Network, ShieldCheck, Target } from "lucide-react";
 
 export const ONGLETS = [
   { cle: "entreprise", libelle: "Entreprise", icone: Building2 },
   { cle: "gta", libelle: "GTA", icone: CalendarClock },
   { cle: "organisation", libelle: "Administration du personnel", icone: Network },
   { cle: "entretiens", libelle: "Entretiens & Performance", icone: Target },
+  { cle: "paie", libelle: "Paie", icone: Banknote },
   { cle: "cybersecurite", libelle: "Cybersécurité", icone: ShieldCheck },
   { cle: "historique", libelle: "Historique", icone: History },
 ] as const;
