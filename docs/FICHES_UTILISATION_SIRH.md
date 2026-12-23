@@ -83,6 +83,36 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 **Mots-clés :** recherche, palette de commandes, Ctrl + K, raccourci clavier, alertes, notifications, pastilles, rouge, orange, vert, boîte mail, point rouge, annuaire, mode sombre, mode clair, thème
 
+## Assistant
+
+- **Identifiant :** `assistant`
+- **Adresse :** présent sur toutes les pages
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Obtenir une réponse courte sur une démarche, un écran, un droit d'accès ou un blocage, depuis toutes les pages.
+
+### Actions principales
+
+- Ouvrir l'assistant avec le bouton en forme de bulle, en haut à droite, ou avec Ctrl + K puis « Poser une question à l'assistant ».
+- Écrire sa question avec les mots de l'écran (« annuler un congé », « déposer un justificatif »), puis appuyer sur Entrée.
+- Suivre les étapes numérotées, ou cliquer sur le nom de l'écran pour l'ouvrir.
+- Cliquer sur une question proposée pour continuer.
+
+### Règles clés
+
+- L'assistant cite uniquement les fiches d'utilisation du SIRH. Si la réponse n'y est pas, il le dit et propose d'ouvrir un ticket au service RH.
+- Il ne parle que des écrans et des actions ouverts à votre profil : une question sur un écran réservé reçoit la même réponse qu'une question sans réponse.
+- Il est en lecture seule : il ne consulte aucune donnée personnelle (solde, salaire, dossier) et ne fait aucune action à votre place.
+- Chaque question est traitée seule : il ne tient pas compte de la question précédente.
+- Les questions ne sont ni enregistrées ni envoyées à un service extérieur. La conversation disparaît au rechargement de la page.
+- Pour la paie, il rappelle que les résultats sont une simulation pédagogique, sans valeur légale.
+
+### Visite guidée
+
+1. **L'assistant** : Une question sur une démarche, un écran ou un droit d'accès ? L'assistant répond avec les fiches d'utilisation ouvertes à votre profil, étape par étape. Il ne consulte aucune donnée personnelle et ne modifie rien.
+
+**Mots-clés :** assistant, aide, question, comment faire, mode d'emploi, chatbot, procédure, droits
+
 ## Menu latéral
 
 - **Identifiant :** `menu-lateral`

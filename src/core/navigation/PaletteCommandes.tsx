@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ToucheReact } from "react";
 import { Search, X } from "lucide-react";
+import { ouvrirAssistant } from "@/core/assistant/ouvrir";
 import type { Role } from "@/core/auth/session";
 import { commandesPour, filtrer, type Commande, type DroitModule } from "./commandes";
 import { basculerTheme, lireTheme, type Theme } from "./theme";
@@ -148,6 +149,7 @@ function Contenu({ commandes, role, fermer, surEntree }: PropsContenu) {
     fermer();
     if (action === "theme") basculerTheme();
     else if (action === "visite") boutonVisite()?.click();
+    else if (action === "assistant") ouvrirAssistant();
     else router.push(action.href);
   };
 

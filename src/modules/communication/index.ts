@@ -8,3 +8,5 @@ export {
   metadataDocuments,
   metadataTickets,
 } from "./pages/Communication";
+/** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et adresses de leurs écrans. */
+export { ADRESSES as ADRESSES_COMMUNICATION, FICHES_COMMUNICATION } from "./donnees/fichesUtilisation";

@@ -4,6 +4,7 @@ import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
 import { nomPropre } from "@/core/auth/identite";
 import type { DroitModule } from "@/core/navigation/commandes";
+import { droitsVisite } from "./ecran";
 import { lireParametresFormation } from "./parametres";
 import type { CompetenceExpert } from "./types";
 
@@ -72,6 +73,9 @@ export async function droitsRecherche(): Promise<DroitModule[]> {
   const a = await lireAcces();
   return (["manager", "gestion", "parametrage", "budget"] as const).filter((d) => a[d]).map((d) => `formation:${d}` as const);
 }
+
+/** Droits qui ouvrent des fiches d'utilisation à l'assistant, préfixés par le module. */
+export const droitsFiches = async (): Promise<string[]> => droitsVisite(await lireAcces()).map((d) => `formation:${d}`);
 
 /** Compétences de l'utilisateur au palier expert, sur un niveau validé (Lot 3). */
 export async function lireExpertises(id: number, palierExpert: number): Promise<CompetenceExpert[]> {

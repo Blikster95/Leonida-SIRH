@@ -12,3 +12,6 @@ export { lienProduction as lienRecrutementProduction, lienSalarie as lienRecrute
 export { rechercherRecrutement } from "./donnees/recherche";
 /** Recherche globale (Ctrl + K) : droits du compte connecté, pour `src/workflows/droits-recherche.ts`. */
 export { droitsRecherche as droitsRechercheRecrutement } from "./donnees/droits";
+/** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
+export { FICHES_RECRUTEMENT } from "./donnees/fichesUtilisation";
+export { droitsFiches as droitsFichesRecrutement } from "./donnees/droits";

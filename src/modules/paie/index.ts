@@ -4,3 +4,5 @@ export { default as FicheBulletin, metadata as metadataFicheBulletin } from "./p
 export { telechargerBulletin } from "./donnees/telechargement";
 export { exporterMasseSalariale } from "./donnees/exportMasse";
 export { telechargerDsn } from "./donnees/telechargementDsn";
+/** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation. */
+export { FICHES_PAIE } from "./donnees/fichesUtilisation";

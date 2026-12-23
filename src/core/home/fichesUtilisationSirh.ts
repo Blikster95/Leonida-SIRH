@@ -1,8 +1,8 @@
 import { visitesPour } from "@/core/visiteGuidee/registre";
 
 /**
- * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et future base de
- * connaissances d'un chatbot. Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
+ * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et base de
+ * connaissances de l'assistant (`src/workflows/assistant-fiches.ts`). Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
  * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
  * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel, de la communication et du paramétrage se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
@@ -142,6 +142,37 @@ const FICHES_SOCLE: FicheSirh[] = [
         cible: "theme",
         titre: "Mode clair ou sombre",
         texte: "Ce bouton soleil / lune change l'affichage de tout le SIRH. Votre choix est conservé sur ce navigateur.",
+      },
+    ],
+  },
+  {
+    id: "assistant",
+    type: "SOCLE",
+    titre: "Assistant",
+    route: null,
+    rolesAutorises: TOUS,
+    objectif: "Obtenir une réponse courte sur une démarche, un écran, un droit d'accès ou un blocage, depuis toutes les pages.",
+    rubriques: [],
+    actionsPrincipales: [
+      "Ouvrir l'assistant avec le bouton en forme de bulle, en haut à droite, ou avec Ctrl + K puis « Poser une question à l'assistant ».",
+      "Écrire sa question avec les mots de l'écran (« annuler un congé », « déposer un justificatif »), puis appuyer sur Entrée.",
+      "Suivre les étapes numérotées, ou cliquer sur le nom de l'écran pour l'ouvrir.",
+      "Cliquer sur une question proposée pour continuer.",
+    ],
+    reglesCles: [
+      "L'assistant cite uniquement les fiches d'utilisation du SIRH. Si la réponse n'y est pas, il le dit et propose d'ouvrir un ticket au service RH.",
+      "Il ne parle que des écrans et des actions ouverts à votre profil : une question sur un écran réservé reçoit la même réponse qu'une question sans réponse.",
+      "Il est en lecture seule : il ne consulte aucune donnée personnelle (solde, salaire, dossier) et ne fait aucune action à votre place.",
+      "Chaque question est traitée seule : il ne tient pas compte de la question précédente.",
+      "Les questions ne sont ni enregistrées ni envoyées à un service extérieur. La conversation disparaît au rechargement de la page.",
+      "Pour la paie, il rappelle que les résultats sont une simulation pédagogique, sans valeur légale.",
+    ],
+    motsCles: ["assistant", "aide", "question", "comment faire", "mode d'emploi", "chatbot", "procédure", "droits"],
+    visite: [
+      {
+        cible: "assistant",
+        titre: "L'assistant",
+        texte: "Une question sur une démarche, un écran ou un droit d'accès ? L'assistant répond avec les fiches d'utilisation ouvertes à votre profil, étape par étape. Il ne consulte aucune donnée personnelle et ne modifie rien.",
       },
     ],
   },

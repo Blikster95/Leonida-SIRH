@@ -14,7 +14,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 
 ## Structure
 
-- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`, `visiteGuidee`). Ne dépend d'aucun module.
+- `src/core/` : socle commun uniquement (`db`, `auth`, `navigation`, `home`, `alertes`, `outils`, `securite`, `visiteGuidee`, `assistant`). Ne dépend d'aucun module.
   Helpers partagés : `enTransaction` (`@/core/db`, begin / commit / rollback / release) et, dans `@/core/outils`
   (purs, serveur et client), `aujourdhuiParis`, `idPositif`, `DATE_ISO`. Les réutiliser plutôt que les recopier dans un module.
 - `src/modules/<nom>/` : un module hermétique par onglet. Il n'importe que lui-même, `src/core/` et `src/workflows/`.
@@ -82,6 +82,15 @@ Liens précis : `/communication/tickets/<id>`, `/mes-echanges/tickets/<id>` (pas
 Mise en valeur d'un élément non lu (fond et barre orange) : toujours `miseEnValeur(nonLu)` (`PastilleOrange.tsx`), jamais selon le statut.
 Acquittement : ouverture de l'élément (`acquitterNotifications`, pour soi) ou traitement (`acquitterPourTous`, réponse,
 clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Communication > Suivi ticket.
+
+## Assistant (`src/core/assistant/`)
+
+- Bouton de la barre supérieure et `POST /api/assistant` (`src/workflows/assistant.ts`). Moteur local, sans LLM ni service extérieur : il cite mot pour mot
+  les fiches `fichesUtilisation*.ts`, réunies dans `src/workflows/assistant-fiches.ts` (`CORPUS`), ou répond qu'il n'a pas l'information. Aucune lecture de donnée salarié, aucune écriture.
+- Droits : compte EFFECTIF, relu en base à chaque question (`droitsFiches` de chaque module). Filtre en deux temps (`acces.ts`) : la fiche
+  (rôle, service, droit), puis chaque phrase qui nomme un écran fermé au compte.
+- Nouveau module, onglet ou droit : exporter ses fiches (et `droitsFiches` s'il calcule des droits en base) depuis son `index.ts`, l'ajouter à `assistant-fiches.ts`,
+  puis lancer `npm run test:assistant` (cloisonnement par profil, pertinence, miroirs `docs/` à jour), en y ajoutant les noms d'écrans réservés.
 
 ## Base de données universelle (`employees`)
 

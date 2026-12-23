@@ -9,3 +9,6 @@ export type { StatutFormation, StatutProposition, StatutInscription } from "./do
 export { PALIERS, palier } from "./donnees/types";
 /** Recherche globale (Ctrl + K) : droits du compte connecté, pour `src/workflows/droits-recherche.ts`. */
 export { droitsRecherche as droitsRechercheFormation } from "./donnees/droits";
+/** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
+export { FICHES_FORMATION } from "./donnees/fichesUtilisation";
+export { droitsFiches as droitsFichesFormation } from "./donnees/droits";

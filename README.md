@@ -14,6 +14,7 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `npm run db:verify` | Compare la base au fichier Excel |
 | `npm run db:purger-fichiers` | Liste les fichiers Excel et CSV laissés sur le poste (`-- --confirmer` : les supprime) |
 | `npm run db:rotation-cle` | Contrôle le rechiffrement du NIR et de l'IBAN avec une nouvelle clé (`-- --confirmer` : l'applique) |
+| `npm run test:assistant` | Vérifie l'assistant sans base ni serveur : écrans réservés par profil, pertinence, miroirs `docs/` à jour |
 | `npm run test:securite` | Tente de contourner les droits (après `npm run build`) ; crée puis efface un candidat fictif |
 
 `BDD.xlsx` et tous les fichiers Excel ou CSV sont exclus du dépôt. Après `db:import` puis `db:verify`, les supprimer avec `db:purger-fichiers`.
@@ -241,7 +242,7 @@ pour garder les compteurs et le planning en haut de page.
 
 Le bouton « Visite guidée » de chaque onglet met en surbrillance, étape par étape, les blocs de la page (attributs `data-tour`).
 Les étapes dépendent du profil : compteurs affichés, forfait jours, manager ou RH / Admin (`construireVisite`). Clavier : `←`, `→`, `Échap`.
-Les textes viennent de `src/modules/gta/donnees/fichesUtilisation.ts`, base de connaissances du futur chatbot. Son miroir lisible est
+Les textes viennent de `src/modules/gta/donnees/fichesUtilisation.ts`, base de connaissances de l'assistant. Son miroir lisible est
 `docs/FICHES_UTILISATION_GTA.md`.
 
 ### Transfert automatique vers le CET (Espace Utilisateur, Lot 1)

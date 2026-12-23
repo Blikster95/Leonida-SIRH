@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
 import type { DroitModule } from "@/core/navigation/commandes";
+import { droitsVisite } from "./ecran";
 import { lireParametres } from "./parametres";
 import { estManager } from "./perimetre";
 
@@ -62,6 +63,9 @@ export async function droitsRecherche(): Promise<DroitModule[]> {
     ...(a.managerPoste ? (["recrutement:managerPoste"] as const) : []),
   ];
 }
+
+/** Droits qui ouvrent des fiches d'utilisation à l'assistant, préfixés par le module. */
+export const droitsFiches = async (): Promise<string[]> => droitsVisite(await lireAcces()).map((d) => `recrutement:${d}`);
 
 /** Actions et écrans de gestion : réservés à l'équipe recrutement (sinon retour à l'accueil du module). */
 export async function exigerProduction(): Promise<AccesRecrutement> {

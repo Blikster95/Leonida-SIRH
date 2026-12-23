@@ -27,7 +27,7 @@ export function PastillesAlertes({ alertes }: { alertes: Alerte[] }) {
   const liste = ouvert ? alertes.filter((a) => a.niveau === ouvert) : [];
 
   return (
-    <div ref={racine} className="relative flex items-center gap-2">
+    <div ref={racine} className="relative flex items-center gap-1 sm:gap-2">
       {NIVEAUX.map((n) => {
         const nonLues = alertes.filter((a) => a.niveau === n && !a.lu).length;
         return (
@@ -39,7 +39,7 @@ export function PastillesAlertes({ alertes }: { alertes: Alerte[] }) {
             aria-label={`Alertes ${LIBELLES_NIVEAU[n].toLowerCase()}s : ${nonLues} non lue${nonLues > 1 ? "s" : ""}`}
             title={`Alertes ${LIBELLES_NIVEAU[n].toLowerCase()}s`}
             onClick={() => setOuvert((o) => (o === n ? null : n))}
-            className={`flex h-8 items-center gap-1.5 rounded-full border px-2 text-xs font-medium hover:bg-surface-2 ${
+            className={`flex h-8 items-center gap-1.5 rounded-full border px-1.5 text-xs sm:px-2 font-medium hover:bg-surface-2 ${
               ouvert === n ? "border-bord-champ bg-surface-2" : "border-bord bg-surface"
             }`}
           >

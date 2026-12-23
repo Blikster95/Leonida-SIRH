@@ -2,6 +2,7 @@ import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { BookUser, LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
 import { BarreAlertes, EchangesLateral } from "@/core/alertes/BarreAlertes";
+import { BoutonAssistant } from "@/core/assistant/BoutonAssistant";
 import { BandeauSimulation } from "./BandeauSimulation";
 import { BoutonTheme } from "./BoutonTheme";
 import { GardienSession } from "./GardienSession";
@@ -24,9 +25,9 @@ export default async function CoquilleApplication({ children }: { children: Reac
     {session && <GardienSession reste={resteS(session.jeton)} identite={`${session.reel.id}:${u.id}`} />}
     {session && simulation && <BandeauSimulation session={session} />}
     <div className="min-h-dvh lg:pl-72">
-      {/* Barre supérieure globale : recherche et annuaire à gauche, alertes au centre, mode clair/sombre à droite. */}
-      <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-between gap-2 border-b border-bord bg-fond px-4 py-2 md:justify-center lg:border-b-0`}>
-        <div className="flex items-center gap-2 md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
+      {/* Barre supérieure globale : recherche et annuaire à gauche, alertes au centre, assistant et mode clair/sombre à droite. */}
+      <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-between gap-1 border-b border-bord bg-fond px-2 py-2 sm:gap-2 sm:px-4 md:justify-center lg:border-b-0`}>
+        <div className="flex items-center gap-1 sm:gap-2 md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
           <PaletteCommandes key={u.id} role={u.role} service={u.code_service} />
           {ROLES_ANNUAIRE.includes(u.role) && (
             <Link
@@ -41,7 +42,8 @@ export default async function CoquilleApplication({ children }: { children: Reac
           )}
         </div>
         <BarreAlertes idUtilisateur={u.id} />
-        <div className="md:absolute md:top-1/2 md:right-4 md:-translate-y-1/2">
+        <div className="flex items-center gap-1 sm:gap-2 md:absolute md:top-1/2 md:right-4 md:-translate-y-1/2">
+          <BoutonAssistant key={u.id} />
           <BoutonTheme />
         </div>
       </div>

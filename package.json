@@ -14,7 +14,8 @@
     "db:purger-fichiers": "node scripts/purger-fichiers-import.mjs",
     "db:rotation-cle": "node --conditions=react-server scripts/rotation-cle.mjs",
     "db:comptes": "node scripts/creer-comptes.mjs",
-    "test:securite": "node scripts/tester-securite.mjs"
+    "test:securite": "node scripts/tester-securite.mjs",
+    "test:assistant": "node --no-warnings scripts/tester-assistant.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

@@ -35,6 +35,9 @@ export const lireAcces = cache(async (): Promise<AccesEntretiens> => {
   return { utilisateur: u, equipe: Boolean(dossiers), campagnes: false };
 });
 
+/** Droits qui ouvrent des fiches d'utilisation à l'assistant, préfixés par le module. */
+export const droitsFiches = async (): Promise<string[]> => ((await lireAcces()).equipe ? ["entretiens:manager"] : []);
+
 /** Campagnes, matrice 9-box et potentiels (RH_ADMIN) : tout autre profil est renvoyé vers ses entretiens. */
 export async function exigerCampagnes(): Promise<Utilisateur> {
   const a = await lireAcces();

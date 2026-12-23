@@ -5659,3 +5659,52 @@ En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Au
 **Résumé :**
 Raccourcis Paie, Formation et Communication selon le profil ; retour à l'onglet et au sous-onglet de départ dans les 8 visites (`defilement.ts`, écran rouvert avec `visite=1`, sans purge ni automatisme) ; étape finale de l'accueil resserrée ; Ctrl + K étendu à Paie, Formation, Recrutement et Communication, avec les droits calculés par les modules (`src/workflows/droits-recherche.ts`).
 Types, lint et compilation sans erreur ; testé sur base jetable (8 profils). Fiche SIRH, miroir `docs/` et `CLAUDE.md` à jour. Aucune migration, base Supabase non touchée.
+
+## 220. 2026-12-23 — Assistant du SIRH relié aux fiches d'utilisation
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, branche l'assistant IA sur les **fiches d'utilisation structurées** du dépôt pour qu'il puisse répondre précisément aux questions de process, de navigation et de droits d'accès.
+
+### 1. Sources de vérité à indexer / charger
+L'assistant IA doit s'appuyer exclusivement sur les fiches déjà générées dans le dépôt :
+- Fichiers source typés : tous les `fichesUtilisation.ts` présents dans `src/` (Paie, ADP, Formation, Recrutement, Communication, et tout autre module qui en dispose).
+- Miroirs Markdown lisibles : tous les fichiers `docs/FICHES_UTILISATION_*.md`.
+
+### 2. Règles strictes de fonctionnement de l'assistant
+1. **Zéro hallucination :** si une question porte sur un écran, une règle métier ou un blocage absent des fiches, l'assistant doit répondre clairement qu'il n'a pas l'information plutôt que d'inventer.
+2. **Filtrage strict selon le rôle :** avant de répondre, prends en compte le rôle et les droits réels du compte connecté (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`, service RH, droits Formation/Recrutement). Ne propose jamais d'écran, d'onglet ou d'action auquel l'utilisateur n'a pas accès.
+3. **Exploitation des champs structurés :** utilise les propriétés des fiches (`id`, `onglet`, `rolesAutorises`, `objectif`, `prerequis`, `etapesProcess`, `reglesEtBlocages`, `actionsDisponibles`, `questionsFrequentes`, `sourceDonnees` / `droitsAcces`) pour donner des réponses courtes, numérotées et avec les libellés exacts de l'interface.
+4. **100 % lecture seule & sécurité :** l'assistant n'écrit aucune donnée en base, ne déclenche aucun effet de bord et rappelle que les simulations sensibles (ex. Paie `IDCC 1513`, DSN en mode `ESSAI`) ne valent pas production légale.
+
+### 3. Vérifications & Maintenance
+- Teste l'assistant avec plusieurs profils (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`) pour vérifier qu'il retrouve bien les fiches de chaque module sans fuiter d'écrans interdits.
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHES_UTILISATION_*.md` et les entrées de la barre de recherche globale (`Ctrl + K`).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+`````
+
+(Choix du moteur, demandé en cours de tâche : « Moteur local, sans LLM (Recommended) ».)
+
+**Résumé :**
+Assistant créé (il n'en existait aucun) : bouton de la barre supérieure et Ctrl + K, `POST /api/assistant`, moteur local `src/core/assistant/` qui cite les fiches ouvertes au compte (`src/workflows/assistant*.ts`, `droitsFiches` des modules), barre mobile resserrée, fiche et étape de visite « Assistant ».
+Types, lint, compilation et `npm run test:assistant` sans erreur ; testé sur base jetable avec 6 profils et en mode proxy, aucune table modifiée. Aucune migration, base Supabase non touchée.
+
+## 221. 2026-12-23 — Assistant : commit et push
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais un `git status` rapide pour vérifier qu'aucun secret ni fichier temporaire n'est présent, puis commite et pousse tout ce lot sur `origin/main` avec le message :
+`feat(assistant): assistant local sans LLM branche sur les fiches d'utilisation avec filtrage par droits`
+Donne-moi le hash du commit poussé.
+`````
+
+**Résumé :**
+Lot de l'assistant (entrée 220) contrôlé : aucun secret ajouté, aucun fichier temporaire.
+Commité et poussé sur `origin/main` ; aucun changement de code par rapport à l'entrée 220.

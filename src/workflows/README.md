@@ -7,3 +7,5 @@ leur `index.ts`.
   affichées par les modules Communication et Vue globale ; les données et les contrôles restent dans l'ADP.
 - `droits-recherche.ts` : droits que la Formation et le Recrutement calculent en base, lus par la recherche globale (Ctrl + K)
   à son ouverture (`GET /api/recherche/droits`).
+- `assistant.ts` : réponses de l'assistant (`POST /api/assistant`), avec les droits du compte effectif relus en base par chaque module.
+- `assistant-fiches.ts` : base de connaissances de l'assistant, réunie depuis les fiches d'utilisation du socle et des modules.

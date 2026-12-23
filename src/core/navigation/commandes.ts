@@ -33,6 +33,7 @@ import {
   ListChecks,
   Mail,
   Megaphone,
+  MessageCircleQuestionMark,
   Network,
   Radar,
   Route,
@@ -78,7 +79,7 @@ export type Commande = {
   principale: boolean;
   /** Entrée portant le nom d'un module dont les vues sont aussi proposées : trouvée par ce nom seulement. */
   titreModule?: true;
-  action: { href: string } | "theme" | "visite";
+  action: { href: string } | "theme" | "visite" | "assistant";
 };
 
 /** `espace` : remplace le nom du module affiché à droite. */
@@ -258,6 +259,16 @@ export function commandesPour(role: Role, service: string, droits: DroitModule[]
       icone: CalendarPlus,
       principale: true,
       action: { href: "/gta" },
+    },
+    {
+      id: "assistant",
+      groupe: "Actions rapides",
+      libelle: "Poser une question à l'assistant",
+      espace: "SIRH",
+      motsCles: "aide comment faire process procédure règle droits accès chatbot ia mode d'emploi fiche d'utilisation",
+      icone: MessageCircleQuestionMark,
+      principale: true,
+      action: "assistant",
     },
     {
       id: "theme",

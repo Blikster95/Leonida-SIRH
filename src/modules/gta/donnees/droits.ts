@@ -34,6 +34,9 @@ export const lireAcces = cache(async (): Promise<AccesGta> => {
   return { utilisateur: u, expert: manager, idManager: u.id };
 });
 
+/** Droits qui ouvrent des fiches d'utilisation à l'assistant, préfixés par le module. */
+export const droitsFiches = async (): Promise<string[]> => ((await lireAcces()).expert ? ["gta:manager"] : []);
+
 /** Espace Expert (Manager / RH) : sinon retour à l'Espace Utilisateur. */
 export async function exigerExpert(): Promise<AccesGta> {
   const a = await lireAcces();

@@ -28,3 +28,5 @@ export { VersTickets } from "./pages/TicketsPage";
 export { VersTicket } from "./pages/TicketPage";
 export { VersDocumentsSalaries } from "./pages/DocumentsSalariesPage";
 export { VersImportExport } from "./pages/ImportExportPage";
+/** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation. */
+export { FICHES_ADP } from "./donnees/fichesUtilisation";
