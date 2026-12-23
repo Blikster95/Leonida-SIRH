@@ -5270,3 +5270,54 @@ Oui, c'est validé : ajoute l'action d'audit dédiée à la DSN (ex. `PAYROLL_DS
 
 **Résumé :** action `PAYROLL_DSN_EXPORTED` (« Paie : export DSN », niveau Attention) ajoutée à `src/core/securite/types.ts` et à la contrainte dans `0045`, `0047`, `0048`, `0055`, `0056` et la nouvelle `0057_audit_paie_dsn.sql` ; elle trace chaque génération de DSN (réussie ou en erreur, dans la même transaction) et chaque téléchargement, à la place de `SENSITIVE_FIELD_REVEAL`.
 `0057` appliquée seule sur la base Supabase commune ; vérifié en lecture seule : la contrainte accepte la nouvelle action et garde les 18 précédentes, 446 lignes du journal intactes.
+
+## 208. 2026-12-23 — Paie : documentation et export RGPD
+
+**Auteur :** Naoufel
+
+````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique », requêtes SQL paramétrées `$1, $2`), réalise le **lot de finition (documentation + export RGPD)** du **Module E — Paie** (`src/modules/paie/`).
+
+### CONTEXTE (tout est déjà poussé sur `origin/main`)
+- Le Module E — Paie est complet sur 4 lots :
+  - **Lot 1 (`b7d72d8`)** : migration `0054_paie_socle.sql` (`paie_parametres`, `paie_periodes`, `paie_variables`, `paie_bulletins`, `paie_dsn_exports`), onglet `Paramétrage > Paie`, onglet `Préparation & Variables` (import GTA), action d'audit `PAYROLL_VARIABLES_CHANGED` (`0055`).
+  - **Lot 2 (`6f15bc4`)** : moteur de calcul (`IDCC 1513`, taux forfaitaires `22 %` / `42 %`, PMSS en constante), prévisualisation, validation irréversible en transaction, onglet `Mes bulletins` + PDF (`jsPDF`), action d'audit `PAYROLL_PERIOD_VALIDATED` (`0056`).
+  - **Lot 3 (`60384b5`)** : onglet `Masse salariale` (périodes `VALIDEE` uniquement, filtres mois/année, service, type de contrat, KPI, graphiques, export CSV UTF-8 BOM `;` réservé `RH_ADMIN`).
+  - **Lot 4 (`e293d8b`)** : onglet `DSN` (mode `ESSAI`, format texte `S10`/`S20`/`S21` NEODeS simplifié, contrôles de cohérence, empreinte SHA-256 à la régénération, matricule à la place du NIR), action d'audit `PAYROLL_DSN_EXPORTED` (`0057`).
+- Mention pédagogique obligatoire partout : simulation pédagogique, cotisations forfaitaires non conformes à la législation, DSN en mode `ESSAI` non transmissible à Net-Entreprises.
+
+### TÂCHES DEMANDÉES
+1. **Fiches d'utilisation & documentation :**
+   - Mets à jour `src/core/home/fichesUtilisationSirh.ts` et son miroir dans `docs/` pour couvrir les 4 onglets du module Paie (`Préparation & Variables`, `Mes bulletins`, `Masse salariale`, `DSN`) ainsi que la mention de simulation pédagogique (`IDCC 1513`, mode `ESSAI`).
+   - Mets à jour le tableau des modules dans `CLAUDE.md` et `docs/FICHES_UTILISATION_PARAMETRAGE.md` (onglet `Paramétrage > Paie`).
+2. **Export RGPD (`src/core/securite/portabilite.ts`) :**
+   - Ajoute les données personnelles de paie du salarié (`paie_variables`, et `paie_bulletins` des périodes `VALIDEE` uniquement, en lecture seule) à l'export de portabilité.
+   - Ne touche pas encore aux tables Formation (elles seront traitées à part).
+3. **Interdictions & Vérifications :**
+   - Ne modifie aucune migration SQL (`0001` à `0057`), aucun autre module métier, ni la base Supabase commune.
+   - Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+   - Mets à jour `HISTORIQUE_PROMPTS.md`.
+   - Arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** fiche « Paie » (4 onglets) et rubrique Paramétrage > Paie dans `src/core/home/fichesUtilisationSirh.ts`, miroirs `docs/FICHES_UTILISATION_SIRH.md` et `docs/FICHES_UTILISATION_PARAMETRAGE.md`, ligne Paie dans `CLAUDE.md`.
+Export RGPD (`src/core/securite/portabilite.ts`) : variables du mois (avec le statut de la période) et bulletins des seules périodes validées ; testé sur une base jetable en mémoire, rien lu ni écrit dans la base commune.
+
+## 209. 2026-12-23 — Paie : ajustements du lot de finition, commit et push
+
+**Auteur :** Naoufel
+
+````text
+Oui, fais ces deux derniers ajustements puis commite et pousse le lot de finition Paie :
+
+1. Dans `src/core/securite/portabilite.ts`, limite aussi l'export `paie_variables` aux périodes dont le statut est `VALIDEE` (comme pour `paie_bulletins`).
+2. Dans `src/modules/parametrage/` et `docs/FICHES_UTILISATION_PARAMETRAGE.md` (ainsi que la fiche Paie si concernée), corrige la mention de la prime d'ancienneté : « en % du salaire de base » au lieu de « en % du brut », pour correspondre au moteur de calcul.
+3. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+4. Mets à jour `HISTORIQUE_PROMPTS.md`.
+5. Fais un `git status` rapide pour vérifier qu'aucun secret ni fichier temporaire n'est présent, puis commite et pousse tout ce lot sur `origin/main` avec le message :
+   `docs(paie): fiches d'utilisation, table CLAUDE.md et export RGPD`
+6. Donne-moi le hash du commit poussé.
+````
+
+**Résumé :** export RGPD (`src/core/securite/portabilite.ts`) : les variables de paie sont limitées aux périodes validées, comme les bulletins (remplace le comportement décrit en 208).
+Prime d'ancienneté « en % du salaire de base » dans `ReglagesPaie.tsx`, `fichesUtilisation.ts` (Paramétrage) et `docs/FICHES_UTILISATION_PARAMETRAGE.md` ; la fiche Paie n'était pas concernée.

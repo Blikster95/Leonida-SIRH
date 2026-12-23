@@ -110,7 +110,7 @@ function Paliers({ initiaux, enFaute }: { initiaux: PalierAnciennete[]; enFaute:
       <fieldset>
         <legend className="font-titre text-base font-semibold">Prime d&apos;ancienneté (IDCC 1513)</legend>
         <p className="mt-1 text-xs text-texte-2">
-          En % du brut, à partir du nombre d&apos;années révolues. Seul le palier le plus élevé atteint s&apos;applique.
+          En % du salaire de base, à partir du nombre d&apos;années révolues. Seul le palier le plus élevé atteint s&apos;applique.
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {lignes.map((l, i) => (

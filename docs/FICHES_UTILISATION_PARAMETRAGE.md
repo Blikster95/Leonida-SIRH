@@ -17,6 +17,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Régler les cycles de travail, les majorations et les jours fériés dans « GTA ».
 - Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».
 - Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».
+- Régler les taux, les montants et les paliers de la simulation de paie dans « Paie ».
 - Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».
 - Retrouver qui a modifié un réglage, et quand, dans « Historique ».
 - Lancer la « Visite guidée » en haut de la page pour découvrir les réglages, étape par étape.
@@ -547,6 +548,40 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Les délais du parcours professionnel** : Ces délais servent à signaler les entretiens dus dans les campagnes. Le délai légal est rappelé sous chaque champ.
 
 **Mots-clés :** parcours professionnel, entretien professionnel, délai légal, état des lieux, L6315-1
+
+## Paie
+
+- **Identifiant :** `parametrage-paie`
+- **Adresse :** `/parametrage?onglet=paie`
+- **Accès :** RH / Admin
+
+**Objectif :** Régler les taux, les montants et les paliers utilisés par le module Paie, qui est une simulation pédagogique.
+
+### Actions principales
+
+- Modifier la convention collective, les cotisations forfaitaires et la base mensuelle des absences.
+- Modifier les titres restaurant, l'indemnité de transport, la mutuelle et la prévoyance.
+- Ajouter, modifier ou retirer un palier de la prime d'ancienneté.
+- Renseigner les paramètres DSN pédagogiques et le contact.
+
+### Étapes
+
+1. Ouvrez Paramétrage, puis « Paie ».
+2. Modifiez les valeurs.
+3. Cliquez sur « Enregistrer ».
+
+### Règles clés
+
+- Simulation pédagogique : les cotisations sont forfaitaires et non conformes à la législation.
+- Prime d'ancienneté : seul le palier le plus élevé atteint s'applique, en % du salaire de base.
+- Chaque modification est inscrite dans « Historique », avec l'ancienne et la nouvelle valeur.
+
+### Visite guidée
+
+1. **Les réglages de la paie** : Taux, montants et paramètres DSN utilisés par le module Paie. C'est une simulation pédagogique : les cotisations sont forfaitaires.
+2. **La prime d'ancienneté** : Ajoutez, modifiez ou retirez un palier. Seul le palier le plus élevé atteint par le salarié s'applique.
+
+**Mots-clés :** paie, cotisations, IDCC 1513, ancienneté, titre restaurant, transport, mutuelle, prévoyance, DSN, URSSAF, CTP
 
 ## Cybersécurité
 

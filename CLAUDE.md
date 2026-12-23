@@ -37,6 +37,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
 | Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
+| Paie (simulation pédagogique, IDCC 1513, DSN en mode `ESSAI`) | `src/modules/paie/` | `/paie` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`) : « Préparation & Variables » (défaut `RH_ADMIN`), `bulletins` (« Mes bulletins », tous), `masse-salariale`, `dsn` ; sauf `bulletins`, `RH_ADMIN` seulement ; réglages dans `/parametrage?onglet=paie` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
 | Vue globale (service RH et `RH_ADMIN`) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |

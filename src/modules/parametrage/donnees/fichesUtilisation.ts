@@ -634,7 +634,7 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
     processEtapes: ["Ouvrez Paramétrage, puis « Paie ».", "Modifiez les valeurs.", "Cliquez sur « Enregistrer »."],
     reglesCles: [
       "Simulation pédagogique : les cotisations sont forfaitaires et non conformes à la législation.",
-      "Prime d'ancienneté : seul le palier le plus élevé atteint s'applique, en % du brut.",
+      "Prime d'ancienneté : seul le palier le plus élevé atteint s'applique, en % du salaire de base.",
       "Chaque modification est inscrite dans « Historique », avec l'ancienne et la nouvelle valeur.",
     ],
     motsCles: ["paie", "cotisations", "IDCC 1513", "ancienneté", "titre restaurant", "transport", "mutuelle", "prévoyance", "DSN", "URSSAF", "CTP"],

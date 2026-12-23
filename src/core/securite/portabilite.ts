@@ -103,6 +103,32 @@ const SECTIONS_SALARIE: Section[] = [
     sql: "select compteur, ancienne_valeur, nouvelle_valeur, ecart, motif, created_at from public.gta_regularisations where id_collaborateur = $1 order by created_at",
   },
   {
+    titre: "Paie : variables des périodes validées (simulation pédagogique)",
+    sql: `select p.annee, p.mois, v.heures_sup_nb, v.heures_sup_taux, v.prime_ponctuelle_montant, v.prime_ponctuelle_libelle,
+                 v.jours_absence_non_remuneree, v.source_gta as importe_de_la_gta, v.updated_at as modifie_le
+            from public.paie_variables v join public.paie_periodes p on p.id = v.id_periode and p.statut = 'VALIDEE'
+           where v.id_collaborateur = $1 order by p.annee, p.mois`,
+  },
+  {
+    // Le détail du calcul est mis à plat, sans les réglages de l'entreprise.
+    titre: "Paie : bulletins des périodes validées (simulation pédagogique, sans valeur légale)",
+    sql: `select p.annee, p.mois, p.date_validation, b.salaire_base, b.prime_anciennete, b.indemnite_transport, b.montant_heures_sup, b.prime_ponctuelle,
+                 b.retenue_absences, b.brut_total, b.cotisations_salariales, b.cotisations_patronales, b.mutuelle_salariale, b.prevoyance_salariale,
+                 b.tr_part_salariale, b.tr_part_employeur, b.net_a_payer, b.cout_employeur,
+                 b.detail_json #>> '{contrat,type}' as type_contrat, b.detail_json #>> '{contrat,cycle}' as cycle, b.detail_json #> '{contrat,etp}' as etp,
+                 b.detail_json #> '{contrat,salaireMensuel}' as salaire_mensuel_contrat, b.detail_json #> '{contrat,tauxHoraire}' as taux_horaire,
+                 b.detail_json #>> '{contrat,ancienneteDepuis}' as anciennete_depuis, b.detail_json #> '{anciennete,annees}' as anciennete_annees,
+                 b.detail_json #> '{anciennete,taux}' as anciennete_taux, b.detail_json #> '{presence,prorata}' as prorata_presence,
+                 b.detail_json #> '{heuresSup,nombre}' as heures_sup_nb, b.detail_json #> '{heuresSup,majoration}' as heures_sup_taux,
+                 b.detail_json #>> '{prime,libelle}' as prime_ponctuelle_libelle, b.detail_json #> '{absences,jours}' as jours_absence_non_remuneree,
+                 b.detail_json #>> '{protection,mutuelle,option}' as mutuelle_option, b.detail_json #> '{protection,mutuelle,famille}' as mutuelle_famille,
+                 b.detail_json #>> '{protection,prevoyance}' as prevoyance, b.detail_json #> '{titresRestaurant,nombre}' as titres_restaurant_nb,
+                 b.detail_json #> '{bases_dsn,base_02}' as base_dsn_02, b.detail_json #> '{bases_dsn,base_03}' as base_dsn_03,
+                 b.detail_json #> '{bases_dsn,base_31}' as base_dsn_31
+            from public.paie_bulletins b join public.paie_periodes p on p.id = b.id_periode and p.statut = 'VALIDEE'
+           where b.id_collaborateur = $1 order by p.annee, p.mois`,
+  },
+  {
     titre: "Entretiens",
     sql: `select k.nom as campagne, k.type_campagne, k.date_debut, k.date_cloture, d.statut, d.bilan_collaborateur, d.souhaits_mobilite, d.souhaits_formation,
                  d.souhaits_evolution, d.commentaire_collaborateur, d.vu_collaborateur_le, d.finalise_manager_le,
@@ -228,7 +254,7 @@ async function exporterSalarie(id: number, parRh: boolean): Promise<ExportRgpd |
     genere_le: new Date().toISOString(),
     personne: `Salarié, matricule ${id}`,
     information: {
-      finalites: "Gestion administrative du personnel, des temps, des entretiens et du recrutement.",
+      finalites: "Gestion administrative du personnel, des temps, de la paie (simulation pédagogique), des entretiens et du recrutement.",
       base_legale: "Exécution du contrat de travail et obligations légales de l'employeur.",
       destinataires: "Vous-même, votre manager pour ce qui concerne l'équipe, le service RH et les hébergeurs Supabase et Vercel.",
       conservation: "Durée du contrat, puis 3 ans après la sortie.",

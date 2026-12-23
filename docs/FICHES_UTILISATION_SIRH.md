@@ -481,6 +481,47 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 **Mots-clés :** formation, catalogue, e-learning, inscription, besoins, suivi, budget, compétences, niveau attendu, cartographie, radar
 
+## Paie
+
+- **Identifiant :** `paie`
+- **Adresse :** `/paie`
+- **Accès :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Préparer la paie du mois, consulter ses bulletins, suivre la masse salariale et produire une DSN d'essai. Simulation pédagogique : cotisations forfaitaires, non conformes à la législation.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Préparation & Variables | Ouvrir un mois, saisir ou importer de la GTA les variables (heures sup, primes, absences non rémunérées), prévisualiser les bulletins, puis valider la période. | RH / Admin |
+| Mes bulletins | Ses bulletins des périodes validées, à consulter ou à télécharger en PDF. RH / Admin : ceux de tous les salariés, par salarié et par période. | Collaborateur, Manager, RH / Admin |
+| Masse salariale | Effectif payé, brut, cotisations, net et coût employeur des périodes validées, avec répartition par service et par contrat, évolution mensuelle et export CSV. | RH / Admin |
+| DSN | Contrôles de cohérence, génération d'un fichier DSN simplifié en mode ESSAI, historique et téléchargement. | RH / Admin |
+
+### Actions principales
+
+- Consulter un bulletin ou télécharger son PDF dans « Mes bulletins ».
+- RH / Admin : ouvrir la période du mois, puis cliquer sur « Importer depuis la GTA » et compléter les variables.
+- RH / Admin : cliquer sur « Prévisualiser les bulletins », vérifier les montants, puis sur « Calculer et valider la période ».
+- RH / Admin : filtrer la masse salariale par mois ou par année, service et type de contrat, puis l'exporter en CSV.
+- RH / Admin : choisir une période validée et le type de déclaration (Normale, ou Annule et remplace), lire les contrôles, puis cliquer sur « Générer la DSN (ESSAI) ».
+
+### Règles clés
+
+- Simulation pédagogique (IDCC 1513) : les cotisations sont des taux forfaitaires appliqués au brut, 22 % pour la part salariale et 42 % pour la part patronale par défaut. Les bulletins n'ont aucune valeur légale.
+- Chacun ne voit que ses propres bulletins ; seuls les RH / Admin voient ceux des autres et ouvrent les 3 autres onglets.
+- Un bulletin n'apparaît qu'une fois la période validée. La prévisualisation n'enregistre rien.
+- La validation est irréversible : les variables, les réglages et les bulletins du mois sont figés.
+- L'import GTA reprend les heures sup et les absences non rémunérées validées. Il ne modifie jamais les primes et conserve une saisie manuelle différente.
+- Les heures sup sont fermées aux salariés en forfait jours et aux stagiaires.
+- La masse salariale et la DSN ne portent que sur les périodes validées.
+- La DSN reste en mode ESSAI : elle n'est pas transmissible à Net-Entreprises. Le matricule y remplace le numéro de sécurité sociale.
+- Un contrôle en erreur bloque la création du fichier DSN. Si les données d'un salarié ont changé depuis un export, son fichier n'est plus délivré : il faut générer une nouvelle DSN.
+- Les modifications de variables, les validations de période, les générations et les téléchargements de DSN sont inscrits au journal d'audit.
+- Les taux, montants et paliers se règlent dans « Paramétrage > Paie ».
+
+**Mots-clés :** paie, salaire, bulletin, fiche de paie, variables, prime, heures supplémentaires, net à payer, cotisations, masse salariale, coût employeur, DSN, mode ESSAI, IDCC 1513, simulation pédagogique
+
 ## Paramétrage
 
 - **Identifiant :** `parametrage`
@@ -497,6 +538,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
+| Paie | Convention collective, cotisations forfaitaires, titres restaurant, transport, mutuelle, prévoyance, absences, prime d'ancienneté et paramètres DSN de la simulation de paie. | RH / Admin |
 | Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
@@ -514,8 +556,9 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 - Espace réservé aux RH / Admin.
 - Un réglage modifié s'applique à tous les espaces qui l'utilisent.
+- Paie : un réglage modifié ne change pas les périodes déjà validées.
 - Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.
 - En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.
 - L'effacement RGPD est définitif, réservé au vrai compte RH / Admin et confirmé par mot de passe.
 
-**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA, RGPD, effacement
+**Mots-clés :** paramétrage, réglages, entreprise, services, postes, sites, cycles, jours fériés, paie, historique, cybersécurité, gestion de crise, cyberattaque, journal d'audit, double authentification, 2FA, RGPD, effacement
