@@ -4890,3 +4890,99 @@ Fais l'ajustement suivant sur les deux écrans "Import de masse" et "Export de d
 
 **Résumé :** Liste déroulante à cases à côté du matricule (`SelecteurColonnes`, commun aux deux écrans) : filtre les catégories de `configImportMasse.ts` affichées, sans décocher les champs masqués.
 « Tout sélectionner / désélectionner » limités aux catégories affichées, rappel des cases cochées masquées ; fiches SIRH et `CLAUDE.md` à jour.
+
+## 196. 2026-12-23 — Audit en lecture seule après le pull (Formation, ADP)
+
+**Auteur :** Naoufel
+
+````text
+Suite au `git pull` sur `main` (`4262f5c`) qui a récupéré le module **Formation** (lots 1 à 3) et les évolutions **ADP**, fais un contrôle technique propre avant toute nouvelle modification.
+
+### Périmètre strict
+- **Mode LECTURE SEULE d'abord** : ne lance **pas** `npm run db:migrate`, ne modifie aucun fichier de code et ne fais **aucun** `git commit` ni `git push`.
+- Ne touche pas à `.env.local` ni aux migrations déjà appliquées (`0001` à `0047`).
+
+### 1. Audit des 5 nouvelles migrations sur Supabase
+Vérifie en lecture seule sur la base Supabase commune si les objets créés par ces 5 migrations existent déjà :
+- `supabase/migrations/0037_formation_catalogue.sql`
+- `supabase/migrations/0049_...` à `0052_...`
+
+Pour chacune, indique clairement : **Déjà appliquée** / **Partiellement appliquée** / **Manquante**, avec les tables ou colonnes constatées.
+
+### 2. Doublon de numérotation `0037`
+Analyse l'impact du doublon entre `0037_adp_demandes_documents.sql` et `0037_formation_catalogue.sql` :
+- Sont-elles bien indépendantes (aucune collision de nom de table, index, trigger ou vue) ?
+- Quel est l'impact sur `npm run db:migrate` (ordre d'exécution alphabétique / rejouabilité) ?
+- Propose une solution propre (renommer ou laisser tel quel) avant d'y toucher.
+
+### 3. Contrôle de compilation & cohérence
+- Lance `npx tsc --noEmit` et `npm run lint` pour confirmer que le code récupéré compile sans erreur.
+- Vérifie rapidement si le module **Formation** et les nouveaux onglets **ADP** sont bien déclarés dans `src/core/navigation/menu.ts` et dans `src/core/visiteGuidee/registre.ts`.
+
+Arrête-toi après ton bilan et attends ma validation avant d'appliquer une migration ou de renommer un fichier.
+````
+
+**Résumé :** aucun fichier ni donnée modifié : `0037_formation_catalogue` et `0049` à `0052` déjà appliquées, doublon `0037` sans collision (laissé tel quel), `tsc` et lint sans erreur, menu et registre cohérents.
+Défauts relevés : rejeu bloqué à `0049` (230 lignes `CONSULTATION`), RLS absente sur 2 tables de `0051`, clés étrangères Formation bloquant l'effacement RGPD et données Formation absentes de l'export (à arbitrer).
+
+## 197. 2026-12-23 — Formation : migrations 0049 et 0050 rejouables, 0053 (RLS) préparée
+
+**Auteur :** Naoufel
+
+````text
+Oui, valide le lot suivant : corrige la rejouabilité de `0049` et `0050`, et prépare la migration `0053` pour la RLS, **sans rien appliquer en base**.
+
+### Périmètre strict
+- **Aucune écriture en base** : ne lance pas `npm run db:migrate` et n'exécute pas `0053` sur Supabase.
+- **Aucun `git commit` ni `git push` automatique.**
+- Ne touche pas aux autres migrations (`0001` à `0048`, `0051`, `0052`), ni au doublon `0037`.
+
+### 1. Corriger la rejouabilité de `0049` et `0050`
+- Aligne la liste des valeurs autorisées de la contrainte d'objets sur `formation_historique` dans `0049_formation_besoins_competences.sql` et `0050_formation_historique_consultation.sql` (comme dans `0045` pour le journal d'audit), afin qu'elle inclue toutes les valeurs actuelles (`CONSULTATION`, `PARAMETRE`, `ATTENDU`, et toute autre valeur présente dans les migrations ultérieures ou en base).
+- Vérifie que `0049` et `0050` restent 100 % idempotentes si elles sont rejouées sur la base existante.
+
+### 2. Préparer la migration `0053` (RLS)
+- Crée `supabase/migrations/0053_formation_rls_niveaux_auto_eval.sql` (adapte le nom si une convention plus précise est utilisée).
+- Active la RLS (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`) sur `formation_niveaux_attendus` et `formation_auto_evaluations`, en respectant exactement le même modèle de sécurité/policies que les autres tables du module **Formation** (sans ouvrir d'accès non prévu à `anon` ou `authenticated`).
+
+### 3. Traçabilité & contrôle
+- Mets à jour `HISTORIQUE_PROMPTS.md` avec le bilan de l'audit précédent et ce lot.
+- Lance `npx tsc --noEmit` et `npm run lint` pour vérifier qu'il n'y a aucune régression.
+- Montre-moi le diff exact des fichiers modifiés/créés et attends ma validation avant d'appliquer `0053` sur Supabase.
+````
+
+**Résumé :** `0049` et `0050` reprennent la liste complète des objets de `formation_historique` ; `0049` ne recrée plus de besoin pour une demande d'inscription déjà reliée à un besoin.
+Nouvelle migration `0053_formation_rls_niveaux_auto_eval.sql` (RLS et droits retirés sur `formation_niveaux_attendus` et `formation_auto_evaluations`), non appliquée en base ; README Formation à jour.
+
+## 198. 2026-12-23 — Formation : migration 0053 (RLS) appliquée sur la base commune
+
+**Auteur :** Naoufel
+
+````text
+Oui, c'est validé : applique **uniquement** `0053_formation_rls_niveaux_auto_eval.sql` sur la base Supabase commune avec `node scripts/migrate.mjs 0053_formation_rls_niveaux_auto_eval.sql`.
+
+Ensuite :
+1. Vérifie en base (en lecture seule) que la RLS est bien active sur `formation_niveaux_attendus` et `formation_auto_evaluations`, et qu'`anon` et `authenticated` n'ont aucun droit dessus.
+2. Mets à jour `HISTORIQUE_PROMPTS.md` avec l'application de `0053` et le résultat de la vérification.
+3. Arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** `0053_formation_rls_niveaux_auto_eval.sql` appliquée seule sur la base Supabase commune, aucune autre migration rejouée.
+Vérifié en lecture seule : RLS active sur `formation_niveaux_attendus` et `formation_auto_evaluations`, aucun droit pour `anon` ni `authenticated`, aucune policy ; plus aucune table `formation_*` sans RLS.
+
+## 199. 2026-12-23 — Formation : commit et push du lot 0049, 0050 et 0053
+
+**Auteur :** Naoufel
+
+````text
+Fais un `git status` rapide pour vérifier que seuls ces 5 fichiers sont modifiés (`0049_formation_besoins_competences.sql`, `0050_formation_historique_consultation.sql`, `0053_formation_rls_niveaux_auto_eval.sql`, `src/modules/formation/README.md`, `HISTORIQUE_PROMPTS.md`) et qu'aucun fichier sensible n'est inclus.
+
+Ensuite :
+1. Commite ces 5 fichiers avec le message :
+   `fix(formation): rejouabilite 0049/0050 et activation RLS (0053)`
+2. Exécute `git pull --rebase` (pour vérifier la synchro) puis `git push origin main`.
+3. Confirme-moi le hash du commit poussé.
+````
+
+**Résumé :** contrôle avant commit : seuls les 5 fichiers prévus sont modifiés, aucun secret dans les ajouts.
+Commit du lot sur `main` (entrées 196 à 199), sans autre modification fonctionnelle.
