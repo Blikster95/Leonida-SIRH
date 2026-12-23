@@ -87,7 +87,7 @@ async function MonEquipe({ acces, annee, params }: { acces: AccesFormation; anne
     lireParametresFormation(),
   ]);
   const enveloppes = acces.voirCouts ? await lireEnveloppes(annee, servicesEquipe) : [];
-  const ids = [...new Set(toutes.map((r) => r.idCollaborateur))];
+  const ids = [...new Set(toutes.flatMap((r) => r.idCollaborateur ?? []))];
   await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: ids, action: "CONSULTATION_FORMATIONS", detail: `Suivi – Mon équipe (${annee})` });
   const [indic, propositions] = await Promise.all([lireIndicateurs(annee, ids.length ? ids : [-1]), lirePropositionsEquipe(acces.utilisateur.id)]);
   return (

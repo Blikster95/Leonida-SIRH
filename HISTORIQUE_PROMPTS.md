@@ -5570,3 +5570,51 @@ En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Au
 **Résumé :**
 Communication : visite guidée filtrée par les droits, fiches d'utilisation et miroir `docs/`, repères `data-tour` dans les composants de l'ADP affichés par le module ; avec `visite=1`, `SuiviDocuments` n'acquitte aucune notification. Registre des visites, fiche SIRH et `CLAUDE.md` à jour.
 Types, lint et compilation sans erreur ; testé sur base jetable (service RH et RH / Admin, 97 tables identiques avant et après, saisies protégées, clair, sombre et mobile). Aucune migration, base Supabase non touchée.
+
+## 217. 2026-12-23 — RGPD Formation : effacement (art. 17) et export de portabilité (art. 15 et 20)
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et la logique RGPD déjà en place (`portabilite.ts`, effacement Art. 17, journal d'audit), traite le chantier **RGPD Formation** :
+
+### 1. Audit & correction de la suppression / effacement (Art. 17) sur Formation
+- Repère toutes les tables et clés étrangères du module **Formation** liées à un salarié.
+- Identifie ce qui bloque ou casse aujourd'hui lors de la suppression/effacement d'un salarié (Art. 17).
+- Corrige proprement la logique (suppression en cascade, anonymisation ou exception documentée selon les obligations légales / `ON DELETE` adapté), sans casser l'historique métier indispensable (ex. attestations/obligations).
+- Si une migration SQL est nécessaire, crée la migration suivante numérotée proprement (ne la pousse pas sur la base commune Supabase sans ma validation) et vérifie qu'elle s'applique sans erreur sur base jetable.
+
+### 2. Export de portabilité RGPD (Art. 15 / 20)
+- Vérifie si les données **Formation** du salarié sont bien incluses dans `portabilite.ts` (export PDF / JSON depuis le menu profil).
+- Ajoute les données pertinentes de Formation (inscriptions, réalisations, besoins, attestations, etc.) en excluant toute donnée interne RH ou sensible non destinée au salarié.
+
+### 3. Vérifications & Journal
+- Lance `npx tsc --noEmit`, `npm run lint`, `npm run build` et les tests de sécurité/RGPD existants.
+- Teste l'effacement Art. 17 et l'export de portabilité sur une base locale jetable.
+- Si ce lot ajoute ou modifie une règle métier ou une action visible, mets à jour `fichesUtilisation.ts` et son miroir `docs/FICHES_UTILISATION_FORMATION.md`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi sans faire de `git commit` ni de `git push`.
+`````
+
+**Résumé :**
+Migration `0058_rgpd_formation.sql` (23 clés étrangères corrigées, déclencheur de nettoyage, formations terminées gardées sans identité), sections Formation dans `portabilite.ts`, attestations comptées dans l'aperçu d'effacement, écrans adaptés (« Ancien salarié »), fiches, README et `CLAUDE.md` à jour.
+Testé sur base jetable uniquement ; migration appliquée ensuite sur la base Supabase commune, après validation (entrée 218).
+
+## 218. 2026-12-23 — RGPD Formation : migration 0058 sur Supabase, commit et push
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Oui, applique uniquement la migration `0058_rgpd_formation.sql` sur la base Supabase commune et vérifie qu'elle passe sans erreur.
+Ensuite, fais un `git status` rapide pour vérifier qu'aucun secret ni fichier temporaire n'est présent, puis commite et pousse tout ce lot sur `origin/main` avec le message :
+`feat(rgpd,formation): deblocage effacement art. 17 (0058) et export portabilite art. 15/20`
+Donne-moi le hash du commit poussé.
+`````
+
+**Résumé :**
+Migration `0058` appliquée seule sur la base commune, sans erreur : 23 clés étrangères bloquantes avant, 0 après, déclencheur actif, aucune ligne supprimée (aucun dossier échu).
+Lot RGPD Formation commité et poussé sur `origin/main` après contrôle de l'absence de secret et de fichier temporaire.

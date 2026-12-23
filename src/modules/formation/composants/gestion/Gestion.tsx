@@ -139,7 +139,7 @@ async function EditionFormation({ acces, id }: { acces: AccesFormation; id: numb
           </h2>
           <p className="mt-1 text-sm">
             Statut : <strong>{LIBELLES_STATUT_FORMATION[f.statut]}</strong>
-            {f.moduleInterne && ` · module interne de ${f.auteur}`}
+            {f.moduleInterne && ` · module interne de ${f.auteur ?? "un ancien salarié"}`}
           </p>
           {f.statut === "PUBLIEE" && (
             <Link href={`/formation?formation=${f.id}`} className="text-sm underline">

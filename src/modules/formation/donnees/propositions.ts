@@ -3,7 +3,7 @@ import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import type { AccesFormation } from "./droits";
 import { lireParametresFormation } from "./parametres";
-import { STATUTS_PROPOSITION_EN_COURS, type PropositionDetail, type PropositionResume, type StatutProposition } from "./types";
+import { ANCIEN_SALARIE, STATUTS_PROPOSITION_EN_COURS, type PropositionDetail, type PropositionResume, type StatutProposition } from "./types";
 
 /*
  * Lecture des propositions de modules e-learning (F1-20 à F1-32) et règles du circuit :
@@ -21,8 +21,9 @@ const COLONNES = `p.id::int as id, p.reference, p.titre, p.competence, p.niveau_
   p.derniere_action_le::text as "derniereActionLe",
   (p.statut in ('SOUMISE', 'VALIDEE_MANAGER', 'CONTENU_LIVRE') and ${JOURS_OUVRES} >= $1) as "enRetard"`;
 
-type Ligne = PropositionResume;
-const propre = (r: Ligne): Ligne => {
+type Ligne = Omit<PropositionResume, "auteur"> & { auteur: string | null };
+const propre = (r: Ligne): PropositionResume => {
+  if (!r.auteur) return { ...r, auteur: ANCIEN_SALARIE };
   const [prenom, ...reste] = r.auteur.split(" ");
   return { ...r, auteur: `${prenom} ${nomPropre(reste.join(" "))}` };
 };
@@ -60,7 +61,7 @@ export async function lirePropositionsAValider(a: AccesFormation): Promise<Propo
 export async function lireToutesPropositions(statut: StatutProposition | null): Promise<PropositionResume[]> {
   const p = await lireParametresFormation();
   const { rows } = await db().query<Ligne>(
-    `select ${COLONNES} from public.formation_propositions p join public.collaborateurs a on a.id_collaborateur = p.id_auteur
+    `select ${COLONNES} from public.formation_propositions p left join public.collaborateurs a on a.id_collaborateur = p.id_auteur
       where p.statut <> 'BROUILLON' and ($2::text is null or p.statut = $2) order by p.updated_at desc limit 300`,
     [p.delaiValidationJours, statut],
   );
@@ -79,7 +80,7 @@ export async function lireProposition(id: number, a: AccesFormation): Promise<Pr
             p.date_cible::text as "dateCible", p.complement_etape as "complementEtape", p.id_valideur_manager as "idValideurManager",
             v.prenom as "prenomValideur", v.nom as "nomValideur", p.commentaire_manager as "commentaireManager",
             p.commentaire_rh as "commentaireRh", p.id_formation::int as "idFormation"
-       from public.formation_propositions p join public.collaborateurs a on a.id_collaborateur = p.id_auteur
+       from public.formation_propositions p left join public.collaborateurs a on a.id_collaborateur = p.id_auteur
        left join public.collaborateurs v on v.id_collaborateur = p.id_valideur_manager
       where p.id = $2 and (p.id_auteur = $3 or (p.statut <> 'BROUILLON' and (p.id_valideur_manager = $3 or $4)))`,
     [p.delaiValidationJours, id, a.utilisateur.id, a.gestion],

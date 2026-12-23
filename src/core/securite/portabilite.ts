@@ -161,6 +161,70 @@ const SECTIONS_SALARIE: Section[] = [
     sql: "select potentiel, motif, updated_at from public.entretiens_potentiels where id_collaborateur = $1",
   },
   {
+    titre: "Formation : demandes d'inscription",
+    sql: `select f.reference, f.intitule as formation, s.date_debut as session_du, s.date_fin as session_au, d.statut, d.commentaire, d.created_at as demandee_le
+            from public.formation_demandes_inscription d join public.formation_formations f on f.id = d.id_formation
+            left join public.formation_sessions s on s.id = d.id_session where d.id_collaborateur = $1 order by d.created_at`,
+  },
+  {
+    titre: "Formation : souhaits",
+    sql: `select f.reference, f.intitule as formation, w.ajoute_le
+            from public.formation_souhaits w join public.formation_formations f on f.id = w.id_formation where w.id_collaborateur = $1 order by w.ajoute_le`,
+  },
+  {
+    // Coûts jamais communiqués au salarié. Besoin partagé : ses textes peuvent parler d'autres bénéficiaires, ils ne sortent pas.
+    titre: "Formation : besoins (sans le nom ni les textes concernant d'autres salariés)",
+    sql: `select b.reference, case when b.id_demandeur is distinct from $1 then 'Bénéficiaire' when x.moi then 'Demandeur et bénéficiaire' else 'Demandeur' end as role,
+                 b.source, coalesce(f.intitule, b.intitule_libre) as formation, b.competence, b.motif, b.priorite, b.periode, b.statut, b.soumis_le, b.created_at,
+                 case when not x.autres then b.justification end as justification, case when not x.autres then b.commentaire_manager end as commentaire_manager,
+                 case when not x.autres then b.commentaire_rh end as commentaire_rh
+            from public.formation_besoins b left join public.formation_formations f on f.id = b.id_formation
+           cross join lateral (select coalesce(bool_or(z.id_collaborateur = $1), false) as moi, coalesce(bool_or(z.id_collaborateur <> $1), false) as autres
+                                 from public.formation_besoins_beneficiaires z where z.id_besoin = b.id) x
+           where b.id_demandeur = $1 or (x.moi and b.statut <> 'BROUILLON') order by b.created_at`,
+  },
+  {
+    titre: "Formation : formations planifiées et suivies (attestations dans Formation > Mes formations)",
+    sql: `select r.intitule as formation, r.statut, r.date_debut, r.date_fin_prevue, r.termine_le, r.annule_le, r.motif_arret, r.presence, r.resultat,
+                 r.certification_obtenue, f.duree_heures,
+                 (select json_agg(j.nom_fichier order by j.ajoute_le) from public.formation_justificatifs j where j.id_realisation = r.id) as justificatifs
+            from public.formation_realisations r left join public.formation_formations f on f.id = r.id_formation
+           where r.id_collaborateur = $1 and not r.liste_attente order by r.created_at`,
+  },
+  {
+    titre: "Formation : notes de compétences",
+    sql: "select competence, niveau as note_sur_10, source, motif, valide_le from public.formation_niveaux where id_collaborateur = $1 and valide order by competence",
+  },
+  {
+    titre: "Formation : historique des notes de compétences",
+    sql: `select competence, ancienne, nouvelle, source, motif, date_effet
+            from public.formation_notes_historique where id_collaborateur = $1 order by date_effet, id`,
+  },
+  {
+    titre: "Formation : auto-évaluations",
+    sql: "select competence, niveau as note_sur_10, commentaire, modifie_le from public.formation_auto_evaluations where id_collaborateur = $1 order by competence",
+  },
+  {
+    titre: "Formation : modules e-learning proposés",
+    sql: `select p.reference, p.titre, p.competence, p.niveau_atteste, p.objectifs, p.public_cible, p.prerequis, p.duree_minutes, p.format, p.plan, p.evaluation,
+                 p.temps_prepa_estime, p.temps_prepa_consomme, p.date_cible, p.statut, p.commentaire_manager, p.commentaire_rh, p.soumise_le, p.created_at,
+                 (select json_agg(s.nom_fichier order by s.ajoute_le) from public.formation_supports s where s.id_proposition = p.id) as supports
+            from public.formation_propositions p where p.id_auteur = $1 order by p.created_at`,
+  },
+  { titre: "Formation : rôle dans l'équipe formation", sql: "select role, ajoute_le from public.formation_equipe where id_collaborateur = $1" },
+  {
+    // Jamais montrées au salarié dans l'application : décision en cours, ou refusée.
+    titre: "Formation : notes proposées non validées",
+    relire: true,
+    sql: `select competence, ancienne, nouvelle, source, motif, commentaire, statut, commentaire_validation, created_at
+            from public.formation_notes_demandes where id_collaborateur = $1 and statut <> 'VALIDEE' order by created_at`,
+  },
+  {
+    titre: "Formation : inscriptions en liste d'attente",
+    relire: true,
+    sql: "select intitule as formation, statut, created_at from public.formation_realisations where id_collaborateur = $1 and liste_attente order by created_at",
+  },
+  {
     titre: "Cooptations déposées (sans l'identité des candidats)",
     sql: `select o.intitule as offre, c.relation, c.statut, c.prime_montant, c.depose_le
             from public.recrutement_cooptations c join public.recrutement_offres o on o.id = c.id_offre where c.id_coopteur = $1 order by c.depose_le`,
@@ -254,7 +318,7 @@ async function exporterSalarie(id: number, parRh: boolean): Promise<ExportRgpd |
     genere_le: new Date().toISOString(),
     personne: `Salarié, matricule ${id}`,
     information: {
-      finalites: "Gestion administrative du personnel, des temps, de la paie (simulation pédagogique), des entretiens et du recrutement.",
+      finalites: "Gestion administrative du personnel, des temps, de la paie (simulation pédagogique), des entretiens, de la formation et du recrutement.",
       base_legale: "Exécution du contrat de travail et obligations légales de l'employeur.",
       destinataires: "Vous-même, votre manager pour ce qui concerne l'équipe, le service RH et les hébergeurs Supabase et Vercel.",
       conservation: "Durée du contrat, puis 3 ans après la sortie.",

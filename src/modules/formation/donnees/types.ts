@@ -3,6 +3,9 @@
  * Chaque statut s'affiche avec une icône et un libellé, jamais par la couleur seule (RGAA).
  */
 
+/** Affiché à la place du nom quand les données du salarié ont été effacées (RGPD, art. 17 ; migration 0058). */
+export const ANCIEN_SALARIE = "Ancien salarié";
+
 export type EtatAction = { ok: true; message: string } | { ok: false; erreur: string; erreursChamps?: Record<string, string> } | null;
 
 // --- Formations -------------------------------------------------------------------------------------
@@ -210,7 +213,8 @@ export type PropositionResume = {
   niveauAtteste: number;
   statut: StatutProposition;
   auteur: string;
-  idAuteur: number;
+  /** null : auteur effacé (RGPD). */
+  idAuteur: number | null;
   soumiseLe: string | null;
   derniereActionLe: string;
   enRetard: boolean;

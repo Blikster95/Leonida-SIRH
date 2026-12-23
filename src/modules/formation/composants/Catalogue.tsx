@@ -212,7 +212,7 @@ function ListeFormations({ cartes }: { cartes: FormationCarte[] }) {
               </td>
               <td className="p-3">{heures(c.dureeHeures)}</td>
               <td className="p-3">{date(c.prochaineSession)}</td>
-              <td className="p-3">{c.moduleInterne ? c.auteur : (c.organisme ?? c.formateur ?? "—")}</td>
+              <td className="p-3">{c.moduleInterne ? (c.auteur ?? "—") : (c.organisme ?? c.formateur ?? "—")}</td>
             </tr>
           ))}
         </tbody>

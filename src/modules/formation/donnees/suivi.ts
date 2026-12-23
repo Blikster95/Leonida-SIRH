@@ -5,7 +5,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import type { AccesFormation } from "./droits";
 import { lireParametresFormation } from "./parametres";
-import type { StatutProposition } from "./types";
+import { ANCIEN_SALARIE, type StatutProposition } from "./types";
 import { libelleService } from "./services";
 import {
   STATUTS_IMPUTES,
@@ -28,7 +28,7 @@ import {
  */
 
 export type Perimetre = "mes" | "equipe" | "tous";
-const nomComplet = (p: string | null, n: string | null) => (p ? `${p} ${nomPropre(n ?? "")}` : "—");
+const nomComplet = (p: string | null, n: string | null) => (p ? `${p} ${nomPropre(n ?? "")}` : ANCIEN_SALARIE);
 
 // --- Besoins --------------------------------------------------------------------------------------------
 const COLONNES_BESOIN = `b.id::int as id, b.reference, b.source, b.statut, coalesce(f.intitule, b.intitule_libre) as intitule,
@@ -45,13 +45,13 @@ const COLONNES_BESOIN = `b.id::int as id, b.reference, b.source, b.statut, coale
 const JOINTURES_BESOIN = `from public.formation_besoins b
   left join public.formation_formations f on f.id = b.id_formation
   left join public.formation_sessions s on s.id = b.id_session
-  join public.collaborateurs d on d.id_collaborateur = b.id_demandeur
+  left join public.collaborateurs d on d.id_collaborateur = b.id_demandeur
   left join public.collaborateurs v on v.id_collaborateur = b.id_valideur_manager
   left join public.collaborateurs ch on ch.id_collaborateur = b.id_charge`;
 
 type LigneBesoin = Omit<BesoinDetail, "demandeur" | "beneficiaires" | "valideurManager" | "charge"> & {
-  prenomDemandeur: string;
-  nomDemandeur: string;
+  prenomDemandeur: string | null;
+  nomDemandeur: string | null;
   prenomValideur: string | null;
   nomValideur: string | null;
   prenomCharge: string | null;
@@ -147,11 +147,11 @@ const COLONNES_REALISATION = `r.id::int as id, r.id_besoin::int as "idBesoin", b
   r.presence, r.resultat, r.certification_obtenue as "certificationObtenue", r.cout_prevu::float8 as "coutPrevu",
   r.cout_reel::float8 as "coutReel", r.hors_enveloppe as "horsEnveloppe", r.annee_budget as "anneeBudget", f.duree_heures::float8 as "dureeHeures"`;
 const JOINTURES_REALISATION = `from public.formation_realisations r
-  join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
+  left join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
   left join public.formation_formations f on f.id = r.id_formation
   left join public.formation_besoins b on b.id = r.id_besoin`;
 
-type LigneRealisation = Omit<Realisation, "salarie"> & { prenom: string; nom: string };
+type LigneRealisation = Omit<Realisation, "salarie"> & { prenom: string | null; nom: string | null };
 const versRealisation = (r: LigneRealisation, couts: boolean): Realisation => {
   const { prenom, nom, ...x } = r;
   return { ...x, salarie: nomComplet(prenom, nom), coutPrevu: couts ? x.coutPrevu : null, coutReel: couts ? x.coutReel : null };
@@ -310,6 +310,8 @@ export async function lireIndicateurs(annee: number, salaries: number[] | null, 
   if (salaries) { v.push(salaries); conditions.push(`c.id_collaborateur = any($${v.length})`); }
   else if (service) { v.push(service); conditions.push(`c.code_service = $${v.length}`); }
   const filtre = conditions.length ? `and ${conditions.join(" and ")}` : "";
+  // Formation d'un ancien salarié effacé (RGPD) : seul reste le service figé à sa création.
+  const filtreService = filtre.replace("c.code_service", "coalesce(c.code_service, r.code_service)");
   const vb = [...v];
   const fB: string[] = [];
   const fR: string[] = [];
@@ -329,9 +331,9 @@ export async function lireIndicateurs(annee: number, salaries: number[] | null, 
     ),
     db().query<{ statut: StatutRealisation; n: number; heures: number }>(
       `select r.statut, count(*)::int as n, coalesce(sum(f.duree_heures) filter (where r.statut = 'TERMINE'), 0)::float8 as heures
-         from public.formation_realisations r join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
+         from public.formation_realisations r left join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
          left join public.formation_formations f on f.id = r.id_formation
-        where coalesce(r.annee_budget, extract(year from r.created_at)::int) = $1 and not r.liste_attente ${filtre} ${filtreR} group by 1`,
+        where coalesce(r.annee_budget, extract(year from r.created_at)::int) = $1 and not r.liste_attente ${filtreService} ${filtreR} group by 1`,
       vr,
     ),
   ]);
@@ -392,9 +394,9 @@ export async function lireCompetencesActives(): Promise<string[]> {
 
 /** Propositions e-learning d'experts, pour information : celles des N-1 d'un manager, ou toutes (null) hors brouillons. */
 export async function lirePropositionsEquipe(idManager: number | null): Promise<{ id: number; titre: string; auteur: string; competence: string; statut: StatutProposition }[]> {
-  const { rows } = await db().query<{ id: number; titre: string; prenom: string; nom: string; competence: string; statut: StatutProposition }>(
+  const { rows } = await db().query<{ id: number; titre: string; prenom: string | null; nom: string | null; competence: string; statut: StatutProposition }>(
     `select p.id::int as id, p.titre, c.prenom, c.nom, p.competence, p.statut
-       from public.formation_propositions p join public.collaborateurs c on c.id_collaborateur = p.id_auteur
+       from public.formation_propositions p left join public.collaborateurs c on c.id_collaborateur = p.id_auteur
       where p.statut not in ('BROUILLON', 'RETIREE', 'REFUSEE') ${idManager ? "and c.id_manager = $1" : ""}
       order by p.updated_at desc limit 20`,
     idManager ? [idManager] : [],

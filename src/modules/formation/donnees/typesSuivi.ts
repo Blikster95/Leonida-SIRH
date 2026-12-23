@@ -43,7 +43,8 @@ export type BesoinResume = {
   priorite: Priorite;
   motif: MotifBesoin;
   demandeur: string;
-  idDemandeur: number;
+  /** null : demandeur effacé (RGPD). */
+  idDemandeur: number | null;
   beneficiaires: { id: number; nom: string; service: string }[];
   /** null pour les profils qui ne voient pas les coûts (RG-08). */
   coutEstime: number | null;
@@ -87,7 +88,8 @@ export type Realisation = {
   id: number;
   idBesoin: number | null;
   referenceBesoin: string | null;
-  idCollaborateur: number;
+  /** null : formation terminée d'un salarié effacé (RGPD), conservée sans identité pour les bilans et le budget. */
+  idCollaborateur: number | null;
   salarie: string;
   codeService: string;
   idFormation: number | null;
@@ -201,7 +203,8 @@ export type DemandeNote = {
   commentaire: string | null;
   statut: StatutNote;
   auteur: string;
-  idAuteur: number;
+  /** null : auteur effacé (RGPD). */
+  idAuteur: number | null;
   idValideurManager: number | null;
   commentaireValidation: string | null;
   creeLe: string;

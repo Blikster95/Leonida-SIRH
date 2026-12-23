@@ -150,6 +150,8 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 
 - Effacement : uniquement par `rgpd_effacer_candidat` / `rgpd_effacer_salarie`. Une nouvelle table contenant des données de personne : FK avec
   `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`).
+- Formation (migration 0058) : le déclencheur `rgpd_effacer_formation` nettoie avant la suppression et garde les formations terminées sans identité
+  (`id_collaborateur` null, « Ancien salarié » à l'écran) : lire ces lignes en `left join`, jamais en `join`, sur `collaborateurs`.
 - Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`). Export CSV : `neutraliserFormule` (`@/core/outils`) sur chaque cellule de texte.
 - Décision finale sur une candidature : renseigner `decision_validee_par`, sinon la base refuse (art. 22).
 

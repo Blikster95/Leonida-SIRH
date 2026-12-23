@@ -2,7 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { LIBELLES_STATUT_INSCRIPTION, LIBELLES_TYPE_LISTE, type EvenementHistorique, type TypeListe } from "./types";
+import { ANCIEN_SALARIE, LIBELLES_STATUT_INSCRIPTION, LIBELLES_TYPE_LISTE, type EvenementHistorique, type TypeListe } from "./types";
 import { LIBELLES_STATUT_BESOIN, LIBELLES_STATUT_NOTE, LIBELLES_STATUT_REALISATION } from "./typesSuivi";
 
 export type ObjetHistorique = "FORMATION" | "SESSION" | "PROPOSITION" | "LISTE" | "INSCRIPTION" | "EXPORT" | "BESOIN" | "REALISATION" | "BUDGET" | "NOTE" | "COMPETENCE" | "FAMILLE" | "CONSULTATION" | "PARAMETRE" | "ATTENDU";
@@ -50,8 +50,8 @@ export async function tracer(t: Trace, client?: PoolClient) {
  * formations, besoin, notes de compétences. Une consultation de ses propres données n'est pas tracée ; une même
  * consultation (auteur, objet, salarié) n'est enregistrée qu'une fois par période de 30 minutes. Jamais bloquant.
  */
-export async function tracerConsultation(c: { auteur: number; idSalaries: number[]; action: ActionConsultation; detail: string }) {
-  const ids = [...new Set(c.idSalaries.filter((id) => Number.isSafeInteger(id) && id > 0 && id !== c.auteur))];
+export async function tracerConsultation(c: { auteur: number; idSalaries: (number | null)[]; action: ActionConsultation; detail: string }) {
+  const ids = [...new Set(c.idSalaries.filter((id): id is number => id !== null && Number.isSafeInteger(id) && id > 0 && id !== c.auteur))];
   if (!ids.length) return;
   try {
     await db().query(
@@ -81,7 +81,7 @@ export async function lireJournalConsultations(limite = 200): Promise<(Evenement
   return rows.map((r) => ({
     id: r.id,
     action: r.action,
-    auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système",
+    auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : ANCIEN_SALARIE,
     salarie: r.sPrenom ? `${r.sPrenom} ${nomPropre(r.sNom ?? "")}` : null,
     ancienne: null,
     nouvelle: r.nouvelle,
@@ -171,7 +171,7 @@ export async function lireJournalReferentiel(limite = 30): Promise<EvenementHist
       where h.objet in ('COMPETENCE', 'FAMILLE', 'PARAMETRE', 'ATTENDU') order by h.cree_le desc, h.id desc limit $1`,
     [limite],
   );
-  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système", ancienne: r.ancienne, nouvelle: r.nouvelle, commentaire: r.commentaire, creeLe: r.creeLe }));
+  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : ANCIEN_SALARIE, ancienne: r.ancienne, nouvelle: r.nouvelle, commentaire: r.commentaire, creeLe: r.creeLe }));
 }
 
 export async function lireHistorique(objet: ObjetHistorique, idObjet: number): Promise<EvenementHistorique[]> {
@@ -181,5 +181,5 @@ export async function lireHistorique(objet: ObjetHistorique, idObjet: number): P
       where h.objet = $1 and h.id_objet = $2 order by h.cree_le desc, h.id desc limit 100`,
     [objet, idObjet],
   );
-  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : "Système", ancienne: valeurLisible(objet, r.ancienne), nouvelle: valeurLisible(objet, r.nouvelle), commentaire: r.commentaire, creeLe: r.creeLe }));
+  return rows.map((r) => ({ id: r.id, action: r.action, auteur: r.prenom ? `${r.prenom} ${nomPropre(r.nom ?? "")}` : ANCIEN_SALARIE, ancienne: valeurLisible(objet, r.ancienne), nouvelle: valeurLisible(objet, r.nouvelle), commentaire: r.commentaire, creeLe: r.creeLe }));
 }

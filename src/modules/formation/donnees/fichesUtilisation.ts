@@ -88,6 +88,7 @@ export const FICHES_FORMATION: FicheUtilisation[] = [
       "Les coûts ne sont jamais montrés aux collaborateurs.",
       "La consultation des formations, besoins ou notes d'un autre salarié est tracée : une ligne par salarié et par période de 30 minutes.",
       "Aucun bouton n'enregistre automatiquement : une saisie non envoyée est perdue si vous changez d'onglet.",
+      "Les données de formation d'un salarié sont gardées pendant son contrat, puis 3 ans après sa sortie. Elles sont ensuite effacées avec son dossier : notes, besoins, demandes et attestations.",
     ],
     actionsDisponibles: [
       { libelle: "Onglets du module", effet: "Changent de rubrique. Un nombre indique les éléments qui attendent une action de votre part." },
@@ -97,6 +98,7 @@ export const FICHES_FORMATION: FicheUtilisation[] = [
       { question: "Pourquoi je ne vois pas les onglets Besoins, Budget ou Gestion ?", reponse: "Besoins est réservé aux managers et à l'équipe formation, Budget aux managers et aux services autorisés, Gestion à l'équipe formation. Vos propres besoins sont dans « Mes formations »." },
       { question: "Que signifie le nombre affiché sur un onglet ?", reponse: "Le nombre d'éléments à traiter par vous : besoins, notes de compétences ou propositions à valider." },
       { question: "La visite guidée modifie-t-elle quelque chose ?", reponse: "Non. Elle ne fait que montrer les écrans. Elle n'ouvre pas les écrans dont la consultation est tracée : elle montre seulement leur bouton." },
+      { question: "Comment obtenir une copie de mes données de formation ?", reponse: "Cliquez sur votre nom, puis « Mes données personnelles » : la copie PDF ou JSON contient vos demandes, souhaits, besoins, formations suivies, notes et propositions, sans les coûts. Vos attestations se téléchargent dans « Mes formations »." },
     ],
     sourceDonnees: ["Table centrale des salariés (collaborateurs)", "Équipe formation (formation_equipe)", "Paramètres du module (formation_parametres)"],
     droitsAcces: [
@@ -106,7 +108,7 @@ export const FICHES_FORMATION: FicheUtilisation[] = [
       { profil: "Équipe formation : paramétrage", acces: "Listes paramétrables, référentiel, notes de tous les salariés et enveloppes budgétaires." },
       { profil: "Équipe formation : budget, et services lecteurs du budget", acces: "Lecture et export du budget de toutes les équipes, sans accès à Gestion." },
     ],
-    motsCles: ["formation", "onglets", "équipe formation", "droits", "circuit de validation", "visite guidée"],
+    motsCles: ["formation", "onglets", "équipe formation", "droits", "circuit de validation", "visite guidée", "RGPD", "mes données"],
     visite: [{ cible: "formation-onglets", titre: "Les rubriques de la Formation", texte: "Vous voyez uniquement les onglets ouverts à votre profil. Un nombre à côté d'un onglet signale des éléments que vous devez traiter." }],
   },
   {
@@ -523,6 +525,7 @@ export const FICHES_FORMATION: FicheUtilisation[] = [
     questionsFrequentes: [
       { question: "Pourquoi une ligne n'a-t-elle pas de case à cocher ?", reponse: "Seules les lignes « À planifier », « Reporté » et « Planifié » peuvent être sélectionnées." },
       { question: "Un module interne passe-t-il seul « En cours » ?", reponse: "Oui, à sa date de début." },
+      { question: "Pourquoi une ligne affiche-t-elle « Ancien salarié » ?", reponse: "Les données de ce salarié ont été effacées (RGPD). Sa formation terminée reste, sans nom ni attestation, pour que les bilans et le budget de l'année restent exacts." },
     ],
     sourceDonnees: ["Réalisations (formation_realisations)", "Sessions (formation_sessions)", "Justificatifs (formation_justificatifs)"],
     droitsAcces: [{ profil: "Équipe formation (responsable, gestionnaire)", acces: "Toutes les formations, avec les coûts, en lecture et en modification." }],
@@ -1093,7 +1096,10 @@ export const FICHES_FORMATION: FicheUtilisation[] = [
     etapesProcess: [{ titre: "Vérifier un accès", etapes: ["Parcourez le journal, du plus récent au plus ancien.", "Lisez l'auteur, l'action, le salarié consulté et le détail."] }],
     reglesEtBlocages: ["Les 200 dernières lignes sont affichées.", "Une seule ligne par salarié consulté et par période de 30 minutes.", "Journal en lecture seule."],
     actionsDisponibles: [],
-    questionsFrequentes: [{ question: "La visite guidée laisse-t-elle une trace ici ?", reponse: "Non : elle n'ouvre aucun écran dont la consultation est tracée." }],
+    questionsFrequentes: [
+      { question: "La visite guidée laisse-t-elle une trace ici ?", reponse: "Non : elle n'ouvre aucun écran dont la consultation est tracée." },
+      { question: "Pourquoi une ligne affiche-t-elle « Ancien salarié » ?", reponse: "L'auteur a quitté l'entreprise et ses données ont été effacées (RGPD). L'action et sa date restent. Les consultations des données d'un salarié effacé sont supprimées avec lui." },
+    ],
     sourceDonnees: ["Historique (formation_historique)"],
     droitsAcces: [{ profil: "Équipe formation (responsable, gestionnaire)", acces: "Lecture." }],
     motsCles: ["journal", "consultations", "RGPD", "exports", "traçabilité"],

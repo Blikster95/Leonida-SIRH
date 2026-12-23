@@ -33,6 +33,7 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 - Les coûts ne sont jamais montrés aux collaborateurs.
 - La consultation des formations, besoins ou notes d'un autre salarié est tracée : une ligne par salarié et par période de 30 minutes.
 - Aucun bouton n'enregistre automatiquement : une saisie non envoyée est perdue si vous changez d'onglet.
+- Les données de formation d'un salarié sont gardées pendant son contrat, puis 3 ans après sa sortie. Elles sont ensuite effacées avec son dossier : notes, besoins, demandes et attestations.
 
 ### Actions disponibles
 
@@ -53,6 +54,10 @@ Le nombre d'éléments à traiter par vous : besoins, notes de compétences ou p
 
 Non. Elle ne fait que montrer les écrans. Elle n'ouvre pas les écrans dont la consultation est tracée : elle montre seulement leur bouton.
 
+**Comment obtenir une copie de mes données de formation ?**
+
+Cliquez sur votre nom, puis « Mes données personnelles » : la copie PDF ou JSON contient vos demandes, souhaits, besoins, formations suivies, notes et propositions, sans les coûts. Vos attestations se téléchargent dans « Mes formations ».
+
 ### Source des données
 
 - Table centrale des salariés (collaborateurs)
@@ -71,7 +76,7 @@ Non. Elle ne fait que montrer les écrans. Elle n'ouvre pas les écrans dont la 
 
 1. **Les rubriques de la Formation** : Vous voyez uniquement les onglets ouverts à votre profil. Un nombre à côté d'un onglet signale des éléments que vous devez traiter.
 
-**Mots-clés :** formation, onglets, équipe formation, droits, circuit de validation, visite guidée
+**Mots-clés :** formation, onglets, équipe formation, droits, circuit de validation, visite guidée, RGPD, mes données
 
 ## Catalogue
 
@@ -852,6 +857,10 @@ Seules les lignes « À planifier », « Reporté » et « Planifié » peuvent 
 **Un module interne passe-t-il seul « En cours » ?**
 
 Oui, à sa date de début.
+
+**Pourquoi une ligne affiche-t-elle « Ancien salarié » ?**
+
+Les données de ce salarié ont été effacées (RGPD). Sa formation terminée reste, sans nom ni attestation, pour que les bilans et le budget de l'année restent exacts.
 
 ### Source des données
 
@@ -2001,6 +2010,10 @@ Pas ici : dans le module « Paramétrage ».
 **La visite guidée laisse-t-elle une trace ici ?**
 
 Non : elle n'ouvre aucun écran dont la consultation est tracée.
+
+**Pourquoi une ligne affiche-t-elle « Ancien salarié » ?**
+
+L'auteur a quitté l'entreprise et ses données ont été effacées (RGPD). L'action et sa date restent. Les consultations des données d'un salarié effacé sont supprimées avec lui.
 
 ### Source des données
 

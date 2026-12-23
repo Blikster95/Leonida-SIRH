@@ -5,9 +5,22 @@ Références : `EB_Lot1_Catalogue_Formation.docx` (F1-01 à F1-32), `EB_Lot2_Bes
 Migrations (rejouables) : `0037_formation_catalogue.sql` (Lot 1), `0049_formation_besoins_competences.sql` (Lots 2 et 3),
 `0050_formation_historique_consultation.sql` (traçabilité des consultations, RGPD),
 `0051_formation_recette_lot3.sql` et `0052_formation_recette_lots12.sql` (correctifs de recette : niveaux attendus, auto-évaluation,
-justificatifs, alertes budget, modalités détaillées), `0053_formation_rls_niveaux_auto_eval.sql` (RLS des deux tables de `0051`).
-RGPD : 22 clés étrangères `formation_*` vers `collaborateurs` sont sans `on delete` et bloquent `rgpd_effacer_salarie` (art. 17) ;
-règle de conservation à arbitrer (suppression, anonymisation ou exception art. 17 §3).
+justificatifs, alertes budget, modalités détaillées), `0053_formation_rls_niveaux_auto_eval.sql` (RLS des deux tables de `0051`),
+`0058_rgpd_formation.sql` (effacement d'un salarié).
+
+## RGPD : effacement d'un salarié (art. 17)
+
+Refusé pendant le contrat et les 3 ans qui suivent (exception art. 17 §3 b et e) : attestations et obligations restent complètes et nominatives.
+Ensuite, le déclencheur `rgpd_effacer_formation` (avant suppression dans `collaborateurs`) s'applique à l'effacement demandé et à la purge :
+
+| Sort | Données |
+| --- | --- |
+| Supprimé | besoins sans autre bénéficiaire et brouillons, demandes d'inscription, souhaits, notes, auto-évaluations, attestations et autres justificatifs, formations non terminées, propositions jamais publiées, consultations de ses données |
+| Conservé sans identité | formations terminées (intitulé, dates, présence, certification, coût, service), modules e-learning publiés |
+| Référence vidée | auteur, valideur ou chargé d'une donnée d'autrui ; l'écran affiche « Ancien salarié » |
+
+Nouvelle colonne qui référence un salarié : toujours une règle `on delete`. Nouveau texte libre ou nom recopié : compléter le déclencheur et l'export
+(`src/core/securite/portabilite.ts`). Les coûts, les noms de tiers et les avis internes ne sont jamais dans l'export du salarié.
 
 ## Écrans (une seule route `/formation`, sous-onglets en paramètres)
 

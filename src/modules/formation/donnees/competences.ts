@@ -5,6 +5,7 @@ import { PRESENT } from "@/core/auth/session";
 import type { AccesFormation } from "./droits";
 import { lireParametresFormation } from "./parametres";
 import { libelleService } from "./services";
+import { ANCIEN_SALARIE } from "./types";
 import type { CompetenceRef, DemandeNote, EtatCouverture, FamilleRef, LigneNote, NiveauAttendu, PointHistorique, StatutNote } from "./typesSuivi";
 
 /*
@@ -100,18 +101,18 @@ export async function lireHistoriqueNote(idCollaborateur: number, competence: st
 /** Propositions de notes : à valider par moi (manager désigné ou RH), et celles que j'ai émises. */
 export async function lireDemandesNotes(a: AccesFormation): Promise<{ aValider: DemandeNote[]; emises: DemandeNote[] }> {
   const rh = a.parametrage || a.gestion;
-  const { rows } = await db().query<DemandeNote & { prenom: string; nom: string; aPrenom: string; aNom: string }>(
+  const { rows } = await db().query<DemandeNote & { prenom: string; nom: string; aPrenom: string | null; aNom: string | null }>(
     `select d.id::int as id, d.id_collaborateur as "idCollaborateur", c.prenom, c.nom, d.competence, d.ancienne, d.nouvelle, d.source, d.motif,
             d.commentaire, d.statut, au.prenom as "aPrenom", au.nom as "aNom", d.id_auteur as "idAuteur", d.id_valideur_manager as "idValideurManager",
             d.commentaire_validation as "commentaireValidation", d.created_at::text as "creeLe"
        from public.formation_notes_demandes d join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
-       join public.collaborateurs au on au.id_collaborateur = d.id_auteur
+       left join public.collaborateurs au on au.id_collaborateur = d.id_auteur
       where (d.statut in ('EN_ATTENTE_MANAGER', 'EN_ATTENTE_RH', 'A_COMPLETER') or d.updated_at > now() - interval '30 days')
         and (d.id_auteur = $1 or (d.statut = 'EN_ATTENTE_MANAGER' and d.id_valideur_manager = $1) or ($2 and d.statut = 'EN_ATTENTE_RH'))
       order by d.updated_at desc limit 300`,
     [a.utilisateur.id, rh],
   );
-  const toutes = rows.map(({ prenom, nom, aPrenom, aNom, ...d }) => ({ ...d, salarie: `${prenom} ${nomPropre(nom)}`, auteur: `${aPrenom} ${nomPropre(aNom)}` }));
+  const toutes = rows.map(({ prenom, nom, aPrenom, aNom, ...d }) => ({ ...d, salarie: `${prenom} ${nomPropre(nom)}`, auteur: aPrenom ? `${aPrenom} ${nomPropre(aNom ?? "")}` : ANCIEN_SALARIE }));
   return {
     aValider: toutes.filter((d) => d.idCollaborateur !== a.utilisateur.id && ((d.statut === "EN_ATTENTE_MANAGER" && d.idValideurManager === a.utilisateur.id) || (rh && d.statut === "EN_ATTENTE_RH"))),
     emises: toutes.filter((d) => d.idAuteur === a.utilisateur.id),

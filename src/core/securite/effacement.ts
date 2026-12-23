@@ -21,7 +21,9 @@ export async function examinerEffacement(cible: CibleEffacement): Promise<Apercu
     const { rows } = await db().query<{ nom: string; echeance: string | null; echu: boolean; fichiers: number }>(
       `select prenom || ' ' || nom as nom, public.rgpd_echeance_salarie(date_fin_contrat)::text as echeance,
               public.rgpd_echeance_salarie(date_fin_contrat) < (now() at time zone 'Europe/Paris')::date as echu,
-              (select count(*)::int from public.adp_documents d where d.matricule = c.id_collaborateur) as fichiers
+              ((select count(*) from public.adp_documents d where d.matricule = c.id_collaborateur)
+                + (select count(*) from public.formation_justificatifs j join public.formation_realisations r on r.id = j.id_realisation
+                    where r.id_collaborateur = c.id_collaborateur))::int as fichiers
          from public.collaborateurs c where id_collaborateur = $1`,
       [cible.matricule],
     );
