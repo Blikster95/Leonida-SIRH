@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
+import { memoriserDepart, montrerBloc, revenirAuDepart } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "./fichesUtilisationSirh";
 
 /**
@@ -61,23 +62,23 @@ function useProposition(idCollaborateur: number) {
 export function VisiteGuideeAccueil({ idCollaborateur, etapes }: { idCollaborateur: number; etapes: EtapeParcours[] }) {
   const [parcours, setParcours] = useState<Parcours | null>(null);
   const [proposer, masquer] = useProposition(idCollaborateur);
-  const bouton = useRef<HTMLButtonElement>(null);
 
   const demarrer = () => {
+    memoriserDepart();
     masquer();
     // Étapes sans bloc pour ce profil : écartées une fois pour toutes, le total ne change plus ensuite.
     setParcours({ etapes: etapes.filter(affiche), n: 0, sens: 1 });
   };
   const terminer = () => {
     setParcours(null);
-    bouton.current?.focus({ preventScroll: true });
+    revenirAuDepart();
   };
 
   return (
     <>
       <button
-        ref={bouton}
         type="button"
+        data-visite-guidee=""
         onClick={demarrer}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-bord bg-surface/60 px-3 text-xs text-texte-2 hover:border-bord-champ hover:text-texte"
       >
@@ -170,10 +171,7 @@ function estFixe(bloc: Element): boolean {
 function montrer(bloc: Element) {
   const r = bloc.getBoundingClientRect();
   if (estFixe(bloc) || (r.top >= HAUT && r.bottom <= window.innerHeight - BORD)) return;
-  bloc.scrollIntoView({
-    block: r.height > window.innerHeight * 0.5 ? "start" : "center",
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-  });
+  montrerBloc(bloc, r.height > window.innerHeight * 0.5 ? "start" : "center");
 }
 
 /** Voile, surbrillance et carte. <dialog> natif : premier plan, page inerte et touche Échap inclus. */

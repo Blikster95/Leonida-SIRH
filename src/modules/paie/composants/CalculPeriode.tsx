@@ -34,7 +34,7 @@ export function CalculPeriode({ periode, enregistres, modifications }: { periode
   const lignes = verrouille ? enregistres : apercu?.ok && !modifications ? apercu.lignes : null;
 
   return (
-    <section aria-labelledby="titre-calcul" className="space-y-4">
+    <section aria-labelledby="titre-calcul" data-tour="paie-calcul" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="titre-calcul" className="font-titre text-xl font-semibold">

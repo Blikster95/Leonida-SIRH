@@ -12,7 +12,7 @@ export function FormulaireCycle({ id, actuel, options }: { id: number; actuel: s
   const modifie = choix !== actuel;
 
   return (
-    <form action={envoyer} className="flex flex-wrap items-end gap-3">
+    <form action={envoyer} data-saisie-en-cours={modifie || undefined} className="flex flex-wrap items-end gap-3">
       <input type="hidden" name="id" value={id} />
       <div className="min-w-0 flex-1">
         <label htmlFor={idChamp} className="text-xs text-texte-2">

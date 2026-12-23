@@ -7,7 +7,9 @@ import { Dsn } from "../composants/Dsn";
 import { MasseSalariale } from "../composants/MasseSalariale";
 import { MesBulletins } from "../composants/MesBulletins";
 import { Preparation } from "../composants/Preparation";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { ongletsPour } from "../donnees/droits";
+import { construireVisite } from "../donnees/fichesUtilisation";
 import { lireEntreprise } from "../donnees/lecture";
 
 export const metadata: Metadata = { title: "Paie" };
@@ -27,17 +29,24 @@ export default async function AccueilPaie({ searchParams }: { searchParams: Prom
 
   return (
     <div className="max-w-7xl min-w-0">
-      <header className="mb-4">
-        <h1 className="mb-1 font-titre text-2xl font-semibold">Paie</h1>
-        {entreprise && (
-          <p className="text-sm text-texte-2">
-            {entreprise.raisonSociale} · SIRET {entreprise.siret} · NAF {entreprise.codeNaf.split(" ")[0]} · {entreprise.convention}
-          </p>
-        )}
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="mb-1 font-titre text-2xl font-semibold">Paie</h1>
+          {entreprise && (
+            <p className="text-sm text-texte-2">
+              {entreprise.raisonSociale} · SIRET {entreprise.siret} · NAF {entreprise.codeNaf.split(" ")[0]} · {entreprise.convention}
+            </p>
+          )}
+        </div>
+        <VisiteGuidee etapes={construireVisite(u.role, onglets.map((o) => o.cle))} ongletParDefaut={onglets[0].cle} />
       </header>
-      <OngletsHorizontaux onglets={onglets} actif={onglet} libelle="Rubriques du module Paie" />
+      <div data-tour="paie-onglets">
+        <OngletsHorizontaux onglets={onglets} actif={onglet} libelle="Rubriques du module Paie" />
+      </div>
       <div className="space-y-5 pt-5">
-        <MentionPedagogique />
+        <div data-tour="paie-mention">
+          <MentionPedagogique />
+        </div>
         {onglet === "preparation" && <Preparation periode={params.periode} />}
         {onglet === "bulletins" && <MesBulletins u={u} salarie={params.salarie} mois={params.mois} />}
         {onglet === "masse-salariale" && <MasseSalariale periode={params.periode} service={params.service} contrat={params.contrat} />}

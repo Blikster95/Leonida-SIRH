@@ -78,7 +78,7 @@ export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResu
 
   return (
     <>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <div data-tour="adp-annuaire-filtres" className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <div className="relative grow sm:min-w-72">
           <Search
             size={18}
@@ -150,7 +150,7 @@ export function Annuaire({ collaborateurs }: { collaborateurs: CollaborateurResu
           <p className="mt-1 text-sm text-texte-2">Modifiez la recherche ou réinitialisez les filtres.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-bord bg-surface">
+        <div data-tour="adp-annuaire-liste" className="overflow-hidden rounded-2xl border border-bord bg-surface">
           <div
             aria-hidden="true"
             className={`hidden border-b border-bord px-4 py-3 text-xs font-medium text-texte-2 ${colonnes}`}

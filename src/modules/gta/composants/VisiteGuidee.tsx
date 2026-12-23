@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
+import { creerDefilement, memoriserDepart, remonterPuis, revenirAuDepart } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 
 /**
@@ -20,6 +21,11 @@ const lireServeur = () => null;
 function definir(p: Parcours | null) {
   parcours = p;
   abonnes.forEach((f) => f());
+}
+/** Fin voulue par l'utilisateur : l'écran revient où il était au lancement. */
+function terminer() {
+  definir(null);
+  revenirAuDepart();
 }
 function abonner(f: () => void) {
   abonnes.add(f);
@@ -65,13 +71,16 @@ export function VisiteGuidee({ etapes }: { etapes: EtapeParcours[] }) {
   const demarrer = () => {
     // Page encore en chargement : toutes les étapes du profil sont gardées.
     const visibles = enChargement() ? etapes : etapes.filter((e) => !surPage(e, params) || cibler(e));
-    if (visibles.length > 0) definir({ etapes: visibles, n: 0, sens: 1 });
+    if (visibles.length === 0) return;
+    memoriserDepart();
+    definir({ etapes: visibles, n: 0, sens: 1 });
   };
 
   return (
     <>
       <button
         type="button"
+        data-visite-guidee=""
         onClick={demarrer}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-3 text-xs text-texte-2 hover:border-bord-champ hover:text-texte"
       >
@@ -136,6 +145,12 @@ function placer(r: DOMRect, carte: { l: number; h: number }, f: { l: number; h: 
   return { bulle, cadre: h > 0 ? { x: r.x - MARGE, y, l: r.width + 2 * MARGE, h } : null };
 }
 
+/** Pendant le défilement (`reste` pixels à parcourir) : bulle déjà à son emplacement final, surbrillance calée sur le bloc. */
+function placerEnRoute(r: DOMRect, reste: number, ...suite: [{ l: number; h: number }, { l: number; h: number }, number]) {
+  const { bulle, cadre } = placer(new DOMRect(r.x, r.y - reste, r.width, r.height), ...suite);
+  return { bulle, cadre: cadre && { ...cadre, y: cadre.y + reste } };
+}
+
 /** Voile, surbrillance et bulle. <dialog> natif : premier plan, page inerte et touche Échap inclus. */
 function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours; ici: boolean }) {
   const router = useRouter();
@@ -146,7 +161,11 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   const etape = etapes[n];
   const derniere = n === etapes.length - 1;
 
-  const fermer = useCallback(() => dialogue.current?.close(), []);
+  // Fin immédiate, sans attendre l'événement `close`, qui peut arriver près d'une seconde plus tard.
+  const fermer = useCallback(() => {
+    dialogue.current?.close();
+    terminer();
+  }, []);
   const aller = useCallback(
     (cible: number) => {
       if (cible >= etapes.length) fermer();
@@ -164,7 +183,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   // Étape d'un autre onglet : la page est ouverte, le bloc est surligné dès qu'il apparaît.
   const lien = adresse(etape);
   useEffect(() => {
-    if (!ici) router.push(lien, { scroll: false });
+    if (!ici) return remonterPuis(() => router.push(lien, { scroll: false }));
   }, [ici, lien, router]);
 
   useEffect(() => {
@@ -182,6 +201,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   useLayoutEffect(() => {
     let image = 0;
     let precedente = "";
+    const defilement = creerDefilement();
     let disposition = "";
     let absentDepuis: number | null = null;
 
@@ -199,11 +219,10 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
         const cle = [r.width, r.height, page.scrollHeight, page.clientWidth, page.clientHeight, dims.h, haut].map(Math.round).join();
         if (cle !== disposition) {
           disposition = cle;
-          // Sans animation : la surbrillance et la bulle sont justes dès la première image.
-          window.scrollTo({ top: destination(r, dims.h, haut), behavior: "instant" });
+          defilement.vers(destination(r, dims.h, haut));
           r = bloc.getBoundingClientRect();
         }
-        m = { n, attente: false, ...placer(r, dims, fenetre, haut) };
+        m = { n, attente: false, ...placerEnRoute(r, defilement.reste(), dims, fenetre, haut) };
       } else {
         // Bloc disparu depuis le lancement : étape voisine, dans le même sens. Pendant un chargement, on l'attend.
         if (!ici || enChargement()) absentDepuis = null;
@@ -232,7 +251,11 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
       ref={dialogue}
       aria-labelledby="titre-visite"
       aria-describedby="texte-visite"
-      onClose={() => definir(null)}
+      onCancel={(e) => {
+        e.preventDefault();
+        fermer();
+      }}
+      onClose={terminer}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-texte backdrop:bg-transparent"
     >
       {c ? (

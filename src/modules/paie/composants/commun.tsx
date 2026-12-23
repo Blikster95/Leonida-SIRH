@@ -9,9 +9,9 @@ export const BOUTON_PRINCIPAL =
 export const BOUTON =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-bord-champ px-4 text-sm hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Carte « verre dépoli » de la charte : surface translucide floutée, contour fin. */
-export function CarteVerre({ className = "", children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`rounded-2xl border border-bord bg-surface/70 shadow-[0_8px_32px_rgb(5_8_22/0.25)] backdrop-blur-md ${className}`}>{children}</div>;
+/** Carte « verre dépoli » de la charte : surface translucide floutée, contour fin. `tour` : repère de la visite guidée. */
+export function CarteVerre({ className = "", tour, children }: { className?: string; tour?: string; children: React.ReactNode }) {
+  return <div data-tour={tour} className={`rounded-2xl border border-bord bg-surface/70 shadow-[0_8px_32px_rgb(5_8_22/0.25)] backdrop-blur-md ${className}`}>{children}</div>;
 }
 
 export function MentionPedagogique() {

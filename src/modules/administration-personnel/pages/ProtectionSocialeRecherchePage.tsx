@@ -8,10 +8,12 @@ export const metadata: Metadata = { title: "Protection sociale" };
 export default async function ProtectionSocialeRecherchePage() {
   return (
     <CadreAdp actif={PROTECTION_SOCIALE}>
-      <h2 className="font-titre text-xl font-semibold">Protection sociale</h2>
-      <p className="mt-1 text-sm text-texte-2">
-        Mutuelle et prévoyance des salariés. Recherchez un salarié ci-dessus pour consulter et modifier ses couvertures.
-      </p>
+      <div data-tour="adp-protection-accueil">
+        <h2 className="font-titre text-xl font-semibold">Protection sociale</h2>
+        <p className="mt-1 text-sm text-texte-2">
+          Mutuelle et prévoyance des salariés. Recherchez un salarié ci-dessus pour consulter et modifier ses couvertures.
+        </p>
+      </div>
     </CadreAdp>
   );
 }

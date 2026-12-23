@@ -4,10 +4,15 @@ import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { aujourdhuiParis } from "@/core/outils";
 import { RechercheSalarie } from "../composants/RechercheSalarie";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { DOSSIERS_PERSONNELS } from "../donnees/chemins";
 import { exigerAccesContrats, lirePeriodes, lireResumeSalarie, listerSalariesRecherche } from "../donnees/contrats";
 import { emploiContinu } from "../donnees/emploiContinu";
+import { construireVisite, type PageVisite } from "../donnees/fichesUtilisation";
 import { formaterDateCourte } from "../donnees/formats";
+
+/** Page de la visite guidée : dernier segment de l'adresse de l'onglet. */
+const pageVisite = (href: string) => href.split("/").pop() as PageVisite;
 
 /** Paramètre `?periode=` : un numéro ou « toutes » ; toute autre valeur est ignorée. */
 const lirePeriodeChoisie = (brut: string | string[] | undefined) => (typeof brut === "string" && /^([1-9]\d{0,2}|toutes)$/.test(brut) ? brut : null);
@@ -51,10 +56,19 @@ export async function CadreAdp({
 
   return (
     <div className="max-w-7xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">Administration du personnel</h1>
-      <p className="text-sm text-texte-2">Dossiers et informations des salariés</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="mb-1 font-titre text-2xl font-semibold">Administration du personnel</h1>
+          <p className="text-sm text-texte-2">Dossiers et informations des salariés</p>
+        </div>
+        <VisiteGuidee
+          etapes={construireVisite("adp", u.role, u.code_service)}
+          page={pageVisite(actif)}
+          adresses={Object.fromEntries(onglets.map((o) => [pageVisite(o.cle), o.href]))}
+        />
+      </header>
       {resume && emploi && (
-        <section aria-label="Salarié sélectionné" className="mt-4 rounded-2xl border border-bord bg-surface p-5">
+        <section aria-label="Salarié sélectionné" data-tour="adp-salarie" className="mt-4 rounded-2xl border border-bord bg-surface p-5">
           <p className="font-titre text-2xl font-semibold break-words sm:text-4xl">
             {nomPropre(resume.nom)} {resume.prenom}
           </p>
@@ -72,7 +86,7 @@ export async function CadreAdp({
           {rappel.date_fin && ` au ${formaterDateCourte(rappel.date_fin)}`}
         </p>
       )}
-      <div className="mt-5">
+      <div data-tour="adp-onglets" className="mt-5">
         <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de l'Administration du personnel" />
       </div>
       <div className="pt-6">{children}</div>

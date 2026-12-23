@@ -27,6 +27,7 @@ export async function Dsn({ periode: demandee }: { periode?: string }) {
   if (!periode)
     return (
       <AVenir
+        tour="paie-dsn-vide"
         icone={FileCode2}
         titre="Aucune période validée pour l'instant"
         texte="La DSN d'essai se construit à partir des bulletins définitifs. Ouvrez un mois, contrôlez ses variables, puis validez la période."
@@ -46,7 +47,7 @@ export async function Dsn({ periode: demandee }: { periode?: string }) {
 
   return (
     <div className="space-y-5">
-      <CarteVerre className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 p-4">
+      <CarteVerre tour="paie-dsn-periode" className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 p-4">
         <form key={cleMois(periode)} action="/paie" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="onglet" value="dsn" />
           <label className="text-xs font-medium text-texte-2">
@@ -76,7 +77,7 @@ export async function Dsn({ periode: demandee }: { periode?: string }) {
         controles={{ NORMALE: declarations[0].controles, ANNULE_REMPLACE: declarations[1].controles }}
       />
 
-      <CarteVerre className="p-4 sm:p-5">
+      <CarteVerre tour="paie-dsn-historique" className="p-4 sm:p-5">
         <h2 className="mb-3 font-titre text-xl font-semibold">Historique des exports DSN</h2>
         {historique.exports.length === 0 ? (
           <p className="text-sm text-texte-2">Aucun export pour l&apos;instant.</p>

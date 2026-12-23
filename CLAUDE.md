@@ -6,7 +6,7 @@
 
 > Mise à jour des visites guidées et fiches d'utilisation : À chaque ajout, suppression ou modification d'un module, d'un onglet, d'un droit d'accès ou d'une fonctionnalité visible, mets automatiquement à jour les fichiers `fichesUtilisation*.ts` concernés (module modifié et `src/core/home/fichesUtilisationSirh.ts` si le changement impacte la navigation, les droits ou le périmètre global) ainsi que leurs miroirs Markdown dans `docs/FICHES_UTILISATION_*.md`.
 
-> Registre des visites guidées : À chaque ajout, modification ou suppression d'un module avec visite guidée (nom, adresse, rôles), mets à jour `src/core/visiteGuidee/registre.ts` et le `fichesUtilisation.ts` du module. La dernière étape de la visite de l'accueil se construit seule à partir de ce registre.
+> Registre des visites guidées : À chaque ajout, modification ou suppression d'un module avec visite guidée (nom, adresse, rôles), mets à jour `src/core/visiteGuidee/registre.ts` et le `fichesUtilisation.ts` du module. La dernière étape de la visite de l'accueil se construit seule à partir de ce registre. Défilement fluide et retour à la position de départ : toujours par `src/core/visiteGuidee/defilement.ts`.
 
 Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou clé présent dans un prompt par `[MASQUÉ]`.
 
@@ -51,6 +51,8 @@ horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizont
 
 « Mon dossier » (menu du profil, tous) et « Annuaire » (barre supérieure, `MANAGER` et `RH_ADMIN`) sont servis par l'ADP mais hors de ses onglets ;
 adresses inchangées. ADP : la sélection du salarié vit dans l'adresse (`/administration/<onglet>/<matricule>?periode=N`), reprise par chaque onglet ;
+visites guidées (ADP, Annuaire, Mon dossier) alimentées par `donnees/fichesUtilisation.ts`, en lecture seule : elles n'ouvrent jamais « Dossier personnel »
+(son chargement purge les dossiers échus) et `AcquitterLecture` n'acquitte rien pendant une visite ;
 date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` (`donnees/emploiContinu.ts`), à partir des périodes de contrat.
 
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =

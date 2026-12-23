@@ -49,7 +49,7 @@ export default async function DossierPersonnelPage({ params, searchParams }: Pro
           aujourdhui={aujourdhuiParis()}
         />
         {/* data-gestion-dossier : les actions sur les documents ne déclenchent pas la garde de sortie du dossier. */}
-        <div data-gestion-dossier className="max-w-6xl">
+        <div data-gestion-dossier data-tour="adp-dossier-documents" className="max-w-6xl">
           <DocumentsAdministratifs key={id} matricule={id} idConnecte={u.id} espace="RH" documentsInitiaux={documents} types={(await lireReferentiels()).documents} />
         </div>
       </div>

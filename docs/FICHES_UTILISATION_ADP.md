@@ -1,0 +1,976 @@
+# Fiches d'utilisation de l'Administration du personnel (ADP)
+
+Miroir lisible de `src/modules/administration-personnel/donnees/fichesUtilisation.ts`, source unique de la « Visite guidée » et de la base de
+connaissances du futur assistant. Toute modification se fait d'abord dans ce fichier source.
+
+## Présentation générale du module
+
+- **Identifiant :** `adp`
+- **Onglet :** tous
+- **Où le trouver :** Menu latéral > Administration du personnel
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Rechercher un salarié une seule fois, puis gérer son dossier, ses contrats, ses absences et sa protection sociale.
+
+### Prérequis
+
+- Avoir le profil RH / Admin, ou appartenir au service RH.
+- Connaître le matricule, le nom ou le prénom du salarié.
+- Pour les listes de choix (services, postes, sites, types de documents, mutuelle, prévoyance) : les avoir réglées dans « Paramétrage » (RH / Admin).
+
+### Procédures
+
+**Rechercher et ouvrir un salarié**
+
+1. En haut du module, saisissez le matricule, le nom ou le prénom. Le N° période est facultatif.
+2. Cliquez sur « Rechercher ».
+3. Si plusieurs salariés correspondent, cliquez sur la bonne ligne.
+4. Si la liste des périodes s'affiche, choisissez une période ou « Toutes les périodes ».
+5. Changez d'onglet : le salarié et la période restent sélectionnés.
+
+### Règles et blocages
+
+- La recherche exige au moins le matricule, le nom ou le prénom ; le N° période seul ne suffit pas.
+- Le nom et le prénom se cherchent par leur début, sans tenir compte des accents ni des majuscules. Le matricule doit être complet.
+- Date d'embauche affichée : début du premier contrat de la suite continue actuelle. Un seul jour d'écart entre deux contrats la fait repartir au contrat suivant.
+- La date de fin n'apparaît que si le salarié en a une.
+- Salarié sorti : sa dernière période est sélectionnée automatiquement si aucun numéro n'est demandé.
+- Dossier personnel, Contrat et Protection sociale : quitter la page avec une saisie non enregistrée affiche une demande de confirmation. L'onglet Événement n'en affiche pas.
+
+### Actions disponibles
+
+- **Rechercher** : Cherche parmi tous les salariés et ouvre celui qui correspond dans l'onglet affiché. Ne modifie rien.
+- **Dossier personnel, Contrat, Événement, Protection sociale** : Changent d'onglet en gardant le salarié et la période sélectionnés.
+- **Visite guidée** : Présente les écrans étape par étape, en lecture seule. Avec une saisie en cours, la visite reste sur l'onglet affiché.
+
+### Questions fréquentes
+
+**Pourquoi la date d'embauche affichée n'est-elle pas celle du tout premier contrat ?**
+
+Elle suit l'emploi continu : après une interruption, même d'un jour, elle repart au début du contrat suivant.
+
+**Où créer un nouveau salarié ?**
+
+Pas dans ces 4 onglets : ils gèrent des salariés déjà présents dans la base. L'import en masse de « Vue globale » met à jour des salariés existants, sans en créer.
+
+**Où traiter les tickets et les documents de tous les salariés ?**
+
+Dans « Communication », onglets « Suivi ticket » et « Suivi document ».
+
+**Où importer ou exporter des salariés en masse ?**
+
+Dans « Vue globale », avec un fichier Excel.
+
+### Source des données
+
+- Table centrale des salariés (collaborateurs)
+- Périodes de contrat (adp_periodes_contrat)
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+
+### Visite guidée
+
+1. **Rechercher un salarié** : Un matricule, un nom ou un prénom suffit ; le N° période est facultatif. Une seule recherche sert aux 4 onglets.
+2. **Le salarié sélectionné** : Son nom, son matricule et sa date d'embauche sans coupure restent visibles d'un onglet à l'autre. Une date de fin s'ajoute s'il en a une.
+3. **Les 4 onglets** : Dossier personnel, Contrat, Événement et Protection sociale : changez d'onglet sans refaire la recherche, le salarié et la période sont conservés.
+4. **Dossier personnel** : Il réunit l'état civil, les coordonnées, le RIB, la famille et les documents. Pour le visiter en détail, ouvrez cet onglet puis relancez la visite.
+
+**Mots-clés :** ADP, administration du personnel, recherche salarié, matricule, période, date d'embauche, salarié sorti, visite guidée
+
+## Dossier personnel
+
+- **Identifiant :** `adp-dossier-personnel`
+- **Onglet :** Dossier personnel
+- **Où le trouver :** Administration du personnel > Dossier personnel
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Tenir à jour l'état civil, les coordonnées, le contact d'urgence, le mode de paiement et la famille d'un salarié.
+
+### Prérequis
+
+- Avoir sélectionné un salarié avec la recherche.
+
+### Procédures
+
+**Mettre à jour un dossier**
+
+1. Recherchez le salarié : son dossier s'ouvre directement.
+2. Modifiez les champs voulus.
+3. Cliquez sur « Enregistrer », puis sur « Oui, enregistrer ».
+
+**Changer l'IBAN ou le numéro de sécurité sociale**
+
+1. Pour l'IBAN, vérifiez que la méthode de rémunération est « RIB ».
+2. Cliquez sur « Remplacer » à côté du champ, puis saisissez la nouvelle valeur.
+3. Cliquez sur « Enregistrer », puis confirmez.
+
+**Ajouter un enfant ou une personne à charge**
+
+1. Activez « Possède des enfants / personnes à charge », ou cliquez sur « Ajouter » si la liste existe déjà.
+2. Saisissez le nom, le prénom et la date de naissance, puis cliquez sur « Valider ».
+3. Cliquez sur « Enregistrer » : l'ajout n'est pris en compte qu'à ce moment-là.
+
+### Règles et blocages
+
+- Champs obligatoires : nom, prénom et date de naissance.
+- Le numéro de sécurité sociale compte exactement 15 chiffres.
+- L'IBAN est contrôlé (format et clé) ; le BIC compte 8 ou 11 caractères.
+- Choisir une autre méthode que « RIB » efface l'IBAN, le BIC et la banque à l'enregistrement.
+- Le conjoint n'est conservé que pour une situation « Marié(e) » ou « Pacsé(e) ».
+- Le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. Vider le champ puis enregistrer supprime la valeur.
+- L'adresse mail professionnelle n'est pas modifiable ici.
+- Le dossier est unique par salarié : la période choisie ne le filtre pas.
+- Un dossier est conservé 3 ans après la sortie, puis supprimé automatiquement. Son matricule redevient alors disponible.
+
+### Actions disponibles
+
+- **Révéler** : Affiche le numéro ou l'IBAN pendant 15 secondes et inscrit la consultation au journal d'audit.
+- **Remplacer** : Ouvre la saisie d'une nouvelle valeur ; l'ancienne reste en place tant que le dossier n'est pas enregistré.
+- **Ajouter** : Ouvre la saisie d'une personne à charge, à confirmer avec « Valider » puis « Enregistrer ».
+- **Enfants / personnes à charge** : Affiche ou masque le tableau des personnes, pour les modifier ou les retirer.
+- **Enregistrer** : Après confirmation, enregistre le dossier et met à jour le nom, le prénom et la date de naissance dans tout le SIRH.
+- **Annuler** : Revient aux dernières valeurs enregistrées.
+
+### Questions fréquentes
+
+**Pourquoi le bouton « Enregistrer » est-il grisé ?**
+
+Aucun champ n'a changé. Il s'active dès la première modification.
+
+**Pourquoi ne puis-je pas voir l'IBAN en clair en ouvrant le dossier ?**
+
+Il est masqué par sécurité. « Révéler » l'affiche 15 secondes et laisse une trace au journal d'audit.
+
+**L'IBAN n'apparaît pas dans le formulaire, pourquoi ?**
+
+Les champs bancaires ne s'affichent que si la méthode de rémunération est « RIB ».
+
+**J'ai ajouté un enfant mais il a disparu, pourquoi ?**
+
+« Valider » ne fait que l'ajouter à la liste. Il faut ensuite cliquer sur « Enregistrer » en bas du dossier.
+
+**Peut-on encore ouvrir le dossier d'un salarié sorti ?**
+
+Oui, pendant 3 ans après sa sortie. Le dossier indique la date de sortie et la fin de conservation.
+
+### Source des données
+
+- Identité : table centrale des salariés (collaborateurs)
+- Autres champs : adp_dossiers_personnels, avec le numéro de sécurité sociale et l'IBAN chiffrés
+- Famille : adp_personnes_a_charge
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+- **Numéro de sécurité sociale et IBAN** : Masqués pour tous à l'ouverture ; chaque affichage en clair est tracé.
+
+### Visite guidée
+
+1. **Dossier personnel** : Recherchez un salarié pour ouvrir son dossier. Il reste consultable 3 ans après la sortie, puis il est supprimé automatiquement. Relancez la visite dossier ouvert pour voir chaque bloc.
+2. **Identité et état civil** : Le nom, le prénom et la date de naissance sont obligatoires et servent à tout le SIRH. Le numéro de sécurité sociale reste masqué : « Révéler » l'affiche 15 secondes et laisse une trace d'audit.
+3. **Méthode de rémunération** : Avec « RIB », l'IBAN, le BIC et la banque s'affichent. L'IBAN est masqué et contrôlé. Choisir une autre méthode efface ces coordonnées à l'enregistrement.
+4. **Enfants et personnes à charge** : Les personnes ajoutées ici pourront être rattachées à la mutuelle famille, dans « Protection sociale ».
+5. **Enregistrer le dossier** : Les boutons s'activent dès qu'un champ change. « Enregistrer » demande confirmation ; « Annuler » revient aux dernières valeurs enregistrées.
+
+**Mots-clés :** dossier personnel, état civil, adresse, contact d'urgence, numéro de sécurité sociale, IBAN, RIB, BIC, enfants, personnes à charge, conjoint, conservation 3 ans
+
+## Documents administratifs du salarié
+
+- **Identifiant :** `adp-documents-administratifs`
+- **Onglet :** Documents administratifs du salarié
+- **Où le trouver :** Administration du personnel > Dossier personnel, en bas de page
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Suivre les pièces attendues d'un salarié, vérifier ses dépôts et ajouter un document à sa place.
+
+### Prérequis
+
+- Avoir ouvert le dossier personnel du salarié.
+- Les types de documents, obligatoires ou non, sont réglés dans « Paramétrage » (RH / Admin).
+
+### Procédures
+
+**Vérifier un document déposé par le salarié**
+
+1. Repérez le document « En attente de vérification ».
+2. Cliquez sur « Consulter » pour l'afficher.
+3. Cliquez sur « Valider », ou sur « Refuser » en indiquant le motif, puis sur « Confirmer le refus ».
+
+**Déposer un document pour le salarié**
+
+1. Cliquez sur « Déposer un document ».
+2. Choisissez la catégorie et le fichier. Pour « Autre justificatif », précisez le libellé.
+3. Cliquez sur « Déposer » : le document est validé à la date du jour.
+
+### Règles et blocages
+
+- Formats acceptés : PDF, JPG et PNG, 10 Mo au maximum par fichier.
+- Le motif est obligatoire pour refuser, et le salarié le voit.
+- On ne peut pas valider ni refuser un document qui nous concerne : un autre gestionnaire doit le traiter.
+- Seuls les types de documents actifs sont proposés au dépôt.
+- Un document joint en réponse à une demande suit la même décision que cette demande.
+
+### Actions disponibles
+
+- **Consulter** : Affiche le document sous sa ligne, sans le télécharger.
+- **Télécharger** : Enregistre le fichier sur l'ordinateur.
+- **Valider** : Passe le document à « Validé » et prévient le salarié par une notification verte.
+- **Refuser** : Demande un motif, passe le document à « Refusé » et prévient le salarié par une notification rouge.
+- **Déposer un document** : Ajoute un document au dossier, validé aussitôt.
+
+### Questions fréquentes
+
+**Pourquoi « Valider » est-il grisé sur un document ?**
+
+Il s'agit de votre propre document : un autre gestionnaire doit le traiter.
+
+**Comment demander un document à un salarié ?**
+
+Dans « Communication > Suivi document ». La demande arrive dans son « Mon dossier > Mes documents ».
+
+**Pourquoi le dépôt de mon fichier est-il refusé ?**
+
+Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
+
+### Source des données
+
+- Documents et fichiers : adp_documents
+- Types de documents : Paramétrage
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+- **Salarié concerné** : Retrouve ses documents dans « Mon dossier > Mes documents ».
+
+### Visite guidée
+
+1. **Documents administratifs** : Les pièces attendues et celles déjà reçues. Validez un dépôt, ou refusez-le avec un motif que le salarié verra. Un document déposé ici par le service RH est validé aussitôt.
+
+**Mots-clés :** documents administratifs, justificatif, pièce obligatoire, valider, refuser, motif, PDF, 10 Mo
+
+## Contrat
+
+- **Identifiant :** `adp-contrat`
+- **Onglet :** Contrat
+- **Où le trouver :** Administration du personnel > Contrat
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Gérer les périodes de contrat d'un salarié : dates, poste, temps de travail, salaire, rattachements, période d'essai et ancienneté.
+
+### Prérequis
+
+- Avoir sélectionné un salarié avec la recherche.
+- Le service, le poste et le site voulus sont actifs dans « Paramétrage », et le cycle de travail existe dans la GTA.
+
+### Procédures
+
+**Créer une période de contrat**
+
+1. Cliquez sur « Nouvelle période ».
+2. Choisissez le type de contrat et saisissez la date de début.
+3. Complétez le poste, le temps de travail, le salaire et les rattachements.
+4. Cliquez sur « Enregistrer », puis sur « Oui, enregistrer ».
+
+**Corriger une période existante**
+
+1. Cliquez sur la période dans « Historique des périodes ».
+2. Modifiez les champs, puis cliquez sur « Enregistrer » : la période est remplacée, aucune n'est créée.
+
+**Renouveler un CDD**
+
+1. Affichez la période de CDD enregistrée.
+2. Cliquez sur « Renouvelable ».
+3. Saisissez la nouvelle date de fin, puis cliquez sur « Renouveler » : une nouvelle période commence le lendemain de l'ancienne fin.
+
+**Passer un CDD, un stage ou une alternance en CDI**
+
+1. Affichez la période enregistrée.
+2. Cliquez sur « Embauche CDI », puis sur « Oui, embaucher en CDI ».
+3. Une période de CDI sans date de fin est créée à la suite du contrat.
+
+**Reporter un contrat chez un autre salarié**
+
+1. Cliquez sur « Dupliquer / Copier la période ».
+2. Ouvrez l'autre salarié, puis cliquez sur « Nouvelle période » et sur « Coller la période ».
+3. Vérifiez les valeurs et les dates, puis cliquez sur « Enregistrer ».
+
+### Règles et blocages
+
+- La date de début est obligatoire, et la date de fin ne peut pas la précéder.
+- Un CDI n'a pas de date de fin à saisir ; seul un avenant peut clore sa période.
+- L'ETP va de 0,01 à 1,00, avec deux décimales au plus.
+- Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.
+- Période d'essai prévue : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée.
+- Une embauche en CDI, un renouvellement ou un avenant reprend la fin d'essai d'origine, sans la recalculer.
+- La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.
+- « Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.
+- L'écran ne contrôle pas les chevauchements entre périodes de contrat : vérifiez les dates.
+- La fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.
+
+### Actions disponibles
+
+- **Nouvelle période** : Ouvre un formulaire vierge qui reprend le service, le poste, le cycle et les rattachements. Rien n'est créé avant « Enregistrer ».
+- **Effectuer un avenant** : Ouvre une fenêtre qui guide étape par étape, sur la dernière période.
+- **Supprimer la période** : Après confirmation, supprime définitivement la période affichée. Si elle venait d'un avenant, la précédente retrouve sa date de fin d'origine.
+- **Dupliquer / Copier la période** : Garde les valeurs en mémoire dans l'onglet du navigateur. N'enregistre rien.
+- **Coller la période** : Remplace les valeurs du formulaire affiché, à vérifier puis à enregistrer.
+- **Renouvelable** : Crée la période suivante d'un CDD, avec une nouvelle date de fin.
+- **Embauche CDI** : Crée une période de CDI à la suite d'un CDD, d'un stage ou d'une alternance.
+- **Équipe** : Affiche l'organigramme du salarié et ses référents RH.
+- **Enregistrer** : Après confirmation, enregistre la période et met à jour la fiche du salarié.
+- **Annuler** : Abandonne la saisie et revient aux valeurs enregistrées.
+
+### Questions fréquentes
+
+**Faut-il modifier la période ou faire un avenant ?**
+
+Modifiez la période pour corriger une erreur. Faites un avenant pour un vrai changement à une date donnée : l'historique est alors conservé.
+
+**Pourquoi ne puis-je pas saisir de date de fin ?**
+
+Le contrat est un CDI. Choisissez un autre type de contrat si une date de fin est prévue.
+
+**Pourquoi le poste voulu n'est-il pas dans la liste ?**
+
+La liste ne montre que les postes actifs du service choisi. Un RH / Admin peut les gérer dans « Paramétrage ».
+
+**Que signifie « hors liste » à côté d'un manager ou d'un site ?**
+
+La valeur est enregistrée mais n'est plus proposée : salarié sorti, autre service ou site désactivé. Elle est conservée tant que vous ne la changez pas.
+
+**Supprimer un avenant rétablit-il l'ancien contrat ?**
+
+Oui : la période précédente retrouve sa date de fin d'origine.
+
+### Source des données
+
+- Périodes de contrat : adp_periodes_contrat
+- Postes, services et sites : Paramétrage
+- Cycles de travail : GTA (gta_cycles_travail)
+- Fiche mise à jour : table centrale des salariés (collaborateurs)
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+
+### Visite guidée
+
+1. **Contrat** : Recherchez un salarié pour afficher ses périodes de contrat et ses avenants. Relancez la visite fiche ouverte pour voir chaque bloc.
+2. **Agir sur les contrats** : Créez une période, effectuez un avenant ou copiez un contrat vers un autre salarié. La suppression est définitive et demande toujours confirmation.
+3. **Dates et type de contrat** : Un CDI n'a pas de date de fin à saisir. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
+4. **Poste et temps de travail** : Service, poste, catégorie, cycle, ETP, salaire, manager et référents RH. Les postes proposés dépendent du service choisi.
+5. **Période d'essai** : La fin est calculée : 2 mois pour un employé, 3 pour un TAM, 4 pour un cadre. Vous pouvez saisir une date manuelle ou prévoir le renouvellement.
+6. **Historique des périodes** : Toutes les périodes, dans l'ordre. Cliquez sur une ligne pour l'afficher dans le formulaire.
+
+**Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail
+
+## Effectuer un avenant
+
+- **Identifiant :** `adp-contrat-avenant`
+- **Onglet :** Effectuer un avenant
+- **Où le trouver :** Administration du personnel > Contrat > Effectuer un avenant
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Changer un élément du contrat à une date donnée, en gardant l'historique.
+
+### Prérequis
+
+- Le salarié a au moins une période de contrat enregistrée.
+- Aucune modification n'est en attente dans le formulaire.
+
+### Procédures
+
+**Effectuer un avenant**
+
+1. Cliquez sur « Effectuer un avenant ».
+2. Choisissez le motif : cycle horaire, rémunération, catégorie professionnelle, poste, service ou lieu de travail.
+3. Indiquez la nouvelle valeur.
+4. Saisissez la date d'effet, puis enregistrez.
+
+### Règles et blocages
+
+- Un avenant porte sur un seul motif. Un changement de service inclut le changement de poste.
+- Il s'applique toujours à la dernière période du salarié.
+- La date d'effet doit être postérieure au début de cette période, sans dépasser la fin du contrat.
+- La nouvelle valeur doit être différente de l'actuelle.
+- La période actuelle se termine la veille de la date d'effet ; la nouvelle reprend tout le reste.
+- Un changement de catégorie ajuste le statut : cadre pour la catégorie Cadre, non-cadre sinon.
+
+### Actions disponibles
+
+- **Enregistrer (dans la fenêtre d'avenant)** : Clôt la période actuelle et crée la suivante, marquée du motif de l'avenant.
+
+### Questions fréquentes
+
+**Comment changer à la fois le salaire et le poste ?**
+
+Un avenant ne porte que sur un motif. Faites le premier avenant, puis ajustez la nouvelle période dans le formulaire.
+
+**Pourquoi ma date d'effet est-elle refusée ?**
+
+Elle est antérieure ou égale au début de la période actuelle, ou dépasse la fin du contrat.
+
+**Comment annuler un avenant ?**
+
+Affichez la période créée par l'avenant, puis cliquez sur « Supprimer la période ».
+
+### Source des données
+
+- Périodes de contrat : adp_periodes_contrat
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+
+**Mots-clés :** avenant, augmentation, changement de poste, mobilité, changement de service, date d'effet
+
+## Événement
+
+- **Identifiant :** `adp-evenement`
+- **Onglet :** Événement
+- **Où le trouver :** Administration du personnel > Événement
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Consulter les absences validées d'un salarié, et corriger leurs dates ou les supprimer.
+
+### Prérequis
+
+- Avoir sélectionné un salarié avec la recherche.
+- L'absence a été validée dans la GTA.
+
+### Procédures
+
+**Corriger les dates d'une absence**
+
+1. Cliquez sur l'absence, puis sur « Modifier ».
+2. Changez les dates, puis cliquez sur « Appliquer les dates ».
+3. Cliquez sur « Enregistrer » : la correction est envoyée à la GTA.
+
+**Supprimer une absence**
+
+1. Cliquez sur l'absence, puis sur « Modifier ».
+2. Cliquez sur « Supprimer l'événement ».
+3. Cliquez sur « Enregistrer ». Avant cela, « Rétablir l'événement » annule la suppression.
+
+### Règles et blocages
+
+- Seules les absences validées apparaissent ; le télétravail et les heures supplémentaires n'en font pas partie.
+- On ne crée pas d'absence ici : elle se demande dans la GTA.
+- Deux absences actives qui se chevauchent bloquent l'enregistrement.
+- Une absence ne peut pas dépasser 366 jours, et sa fin ne peut pas précéder son début.
+- Changer une date remet la demi-journée concernée en journée entière.
+- Pour des congés payés, le solde du salarié est ajusté selon l'écart en jours ouvrés.
+- Une absence supprimée et enregistrée reste visible, barrée, et ne peut plus être rétablie ici.
+- La période ne peut pas être changée tant que des modifications sont en attente.
+
+### Actions disponibles
+
+- **Période** : Limite la liste à une période de contrat, ou affiche toutes les périodes.
+- **Modifier** : Ouvre la fenêtre de correction de l'absence sélectionnée. Rien n'est enregistré à ce stade.
+- **Enregistrer** : Applique toutes les corrections en attente, sans autre confirmation, et met à jour la GTA et le planning.
+- **Annuler** : Abandonne toutes les corrections en attente.
+
+### Questions fréquentes
+
+**Pourquoi une absence n'apparaît-elle pas ?**
+
+Elle n'est pas encore validée dans la GTA, elle est hors de la période choisie, ou il s'agit de télétravail ou d'heures supplémentaires.
+
+**Les congés payés sont-ils recrédités si je supprime l'absence ?**
+
+Oui, le solde de congés payés est recrédité à l'enregistrement.
+
+**Pourquoi « Modifier » est-il grisé ?**
+
+Aucune ligne n'est sélectionnée, ou l'absence a déjà été supprimée.
+
+**Que signifient les cases « Modifié » et « Supprimé » ?**
+
+Elles signalent une correction faite par le service RH. Elles se cochent toutes seules.
+
+### Source des données
+
+- Absences : GTA (gta_demandes)
+- Trace des corrections : adp_evenements_suivi
+- Solde de congés payés : table centrale des salariés (collaborateurs)
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+
+### Visite guidée
+
+1. **Événements** : Recherchez un salarié pour consulter ses absences validées dans la GTA, hors télétravail. Relancez la visite fiche ouverte pour voir chaque bloc.
+2. **Choisir une période, corriger une absence** : Filtrez par période de contrat. Sélectionnez une ligne, puis « Modifier » pour changer ses dates ou la supprimer.
+3. **Les absences du salarié** : Les corrections restent en attente jusqu'à « Enregistrer ». La GTA et le solde de congés payés sont alors mis à jour. Deux absences ne peuvent pas se chevaucher.
+
+**Mots-clés :** événement, absence, congés payés, arrêt maladie, RTT, corriger une absence, supprimer une absence, chevauchement, GTA, solde
+
+## Protection sociale
+
+- **Identifiant :** `adp-protection-sociale`
+- **Onglet :** Protection sociale
+- **Où le trouver :** Administration du personnel > Protection sociale
+- **Rôles autorisés :** RH / Admin, et salariés du service RH
+
+**Objectif :** Suivre l'adhésion d'un salarié à la mutuelle et à la prévoyance, période par période.
+
+### Prérequis
+
+- Avoir sélectionné un salarié avec la recherche.
+- Les régimes et les motifs de dispense sont réglés dans « Paramétrage » (RH / Admin).
+- Pour rattacher des ayants droit : conjoint et personnes à charge sont saisis dans « Dossier personnel ».
+
+### Procédures
+
+**Changer la couverture à une date donnée**
+
+1. Cliquez sur « Nouveau contrat ».
+2. Saisissez la date d'effet.
+3. Choisissez la mutuelle et la prévoyance.
+4. Cliquez sur « Enregistrer », puis confirmez : la période précédente se termine la veille.
+
+**Enregistrer une dispense de mutuelle**
+
+1. Créez une période avec « Nouveau contrat ».
+2. Choisissez « Non adhérent » pour la mutuelle, puis le motif de dispense.
+3. Enregistrez.
+
+**Rattacher un ayant droit**
+
+1. Choisissez un contrat de mutuelle avec famille.
+2. Cliquez sur « Ajouter un ayant droit » et choisissez la personne.
+3. Enregistrez.
+
+### Règles et blocages
+
+- Une période réunit toujours la mutuelle et la prévoyance.
+- La date d'effet est obligatoire, et deux périodes ne peuvent pas se chevaucher.
+- Le motif est obligatoire pour un salarié non adhérent à la mutuelle.
+- Le choix de l'option n'est demandé, et obligatoire, que pour un contrat de mutuelle avec option.
+- Les ayants droit ne sont proposés que pour un contrat de mutuelle avec famille.
+- La formule est obligatoire pour un salarié adhérent à la prévoyance.
+- Un nouveau salarié reçoit automatiquement une première période : mutuelle et prévoyance standard, à sa date d'embauche.
+- La période de contrat ne peut pas être changée tant qu'une saisie n'est pas enregistrée.
+
+### Actions disponibles
+
+- **Nouveau contrat** : Prépare une nouvelle période qui reprend la dernière couverture. Rien n'est créé avant « Enregistrer ».
+- **Supprimer le contrat** : Après confirmation, supprime définitivement la période. Si la précédente s'arrêtait la veille, elle est prolongée.
+- **Copier le contrat** : Garde en mémoire la mutuelle et la prévoyance, sans les dates.
+- **Coller le contrat** : Reporte la copie sur une nouvelle période. Chez un autre salarié, les ayants droit ne sont pas repris.
+- **Enregistrer** : Après confirmation, met à jour la période affichée, ou crée la nouvelle et clôt la précédente.
+- **Annuler** : Abandonne la saisie en cours.
+
+### Questions fréquentes
+
+**Modifier la période ou créer un nouveau contrat ?**
+
+Modifiez-la pour corriger une erreur. Utilisez « Nouveau contrat » si la couverture change à une date donnée.
+
+**Pourquoi aucun ayant droit n'est-il proposé ?**
+
+Le conjoint et les personnes à charge doivent d'abord être saisis dans l'onglet « Dossier personnel ».
+
+**Où le salarié voit-il sa couverture ?**
+
+Dans « Mon dossier », onglet « Informations », aux lignes Mutuelle et Prévoyance.
+
+**Que se passe-t-il si je supprime la dernière période ?**
+
+La période précédente est prolongée si elle s'arrêtait la veille, pour éviter un trou de couverture.
+
+### Source des données
+
+- Périodes d'adhésion : adp_protection_periodes
+- Ayants droit : adp_protection_ayants_droit, à partir du dossier personnel
+- Régimes et motifs : Paramétrage
+
+### Droits d'accès
+
+- **RH / Admin et salariés du service RH** : Consultation et modification, pour tous les salariés.
+- **Manager et Collaborateur hors service RH** : Aucun accès : l'onglet n'apparaît pas et son adresse affiche une page introuvable.
+- **Salarié concerné** : Voit le résumé de sa couverture en cours dans « Mon dossier ».
+
+### Visite guidée
+
+1. **Protection sociale** : Recherchez un salarié pour afficher sa mutuelle et sa prévoyance. Relancez la visite fiche ouverte pour voir chaque bloc.
+2. **Gérer les adhésions** : « Nouveau contrat » prépare un changement de couverture à une date donnée : à l'enregistrement, la période précédente se termine la veille.
+3. **Mutuelle** : Un salarié non adhérent doit avoir un motif de dispense. Les ayants droit viennent du dossier personnel et n'apparaissent qu'avec un contrat famille.
+4. **Historique des adhésions** : La période « En cours » et les précédentes. Cliquez sur une ligne pour l'afficher dans le formulaire.
+
+**Mots-clés :** protection sociale, mutuelle, prévoyance, adhésion, dispense, non adhérent, ayants droit, famille, option, date d'effet
+
+## Annuaire
+
+- **Identifiant :** `adp-annuaire`
+- **Onglet :** Annuaire
+- **Où le trouver :** Barre supérieure > Annuaire
+- **Rôles autorisés :** Manager, RH / Admin
+
+**Objectif :** Retrouver un salarié et consulter sa fiche.
+
+### Prérequis
+
+- Avoir le profil Manager ou RH / Admin.
+
+### Procédures
+
+**Consulter la fiche d'un salarié**
+
+1. Saisissez un nom, un prénom, un matricule ou un poste.
+2. Affinez si besoin par service ou par type de contrat, et triez la liste.
+3. Cliquez sur le salarié : sa fiche s'ouvre dans un panneau, sans perdre la recherche.
+
+### Règles et blocages
+
+- Un manager ne voit que son dossier et ceux de ses subordonnés directs.
+- La liste affiche 10 salariés par page.
+- Le salaire est masqué ; il ne s'affiche que sur demande.
+- Le cycle de travail n'est modifiable dans la fiche que par un RH / Admin. Pour le reste, la fiche se consulte seulement.
+- Les salariés qui ont une date de sortie sont placés en fin de liste dans le tri par défaut.
+
+### Actions disponibles
+
+- **Réinitialiser** : Efface la recherche et les filtres ; le tri est conservé.
+- **Afficher (Rémunération)** : Affiche le salaire brut mensuel du salarié ouvert ; « Masquer » le cache à nouveau.
+- **Équipe** : Affiche l'organigramme et les référents RH, avec un accès à la messagerie interne.
+- **Accéder au dossier contrat du salarié** : Ouvre l'onglet « Contrat » de l'ADP. Visible seulement pour les profils qui y ont accès.
+- **Enregistrer (Cycle de travail)** : RH / Admin seulement : change aussitôt le cycle de travail du salarié.
+
+### Questions fréquentes
+
+**Je suis manager, pourquoi un collègue n'apparaît-il pas ?**
+
+Vous ne voyez que vous-même et les salariés dont vous êtes le manager direct.
+
+**Je suis collaborateur, où est l'annuaire ?**
+
+Il est réservé aux managers et aux RH / Admin. Votre équipe est visible dans « Mon dossier », avec « Mon équipe ».
+
+**Peut-on corriger une fiche depuis l'annuaire ?**
+
+Non, sauf le cycle de travail pour un RH / Admin. Le reste se modifie dans l'Administration du personnel.
+
+### Source des données
+
+- Table centrale des salariés (collaborateurs)
+
+### Droits d'accès
+
+- **Collaborateur** : Aucun accès : il est renvoyé vers « Mon dossier ».
+- **Manager** : Son dossier et ceux de ses subordonnés directs, salaire compris sur demande.
+- **RH / Admin** : Tous les salariés.
+
+### Visite guidée
+
+1. **Rechercher et filtrer** : Cherchez par nom, prénom, matricule ou poste, puis filtrez par service ou type de contrat. Un manager ne voit que son dossier et son équipe directe.
+2. **Ouvrir une fiche** : Cliquez sur un salarié : sa fiche s'ouvre dans un panneau, avec son contrat, ses soldes et son équipe. Votre recherche est conservée.
+
+**Mots-clés :** annuaire, rechercher un collègue, équipe, fiche salarié, filtre, service, organigramme, salaire
+
+## Mon dossier
+
+- **Identifiant :** `mon-dossier`
+- **Onglet :** Mon dossier
+- **Où le trouver :** Menu du profil (votre nom) > Mon dossier
+- **Rôles autorisés :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Consulter ses informations administratives et échanger ses documents avec le service RH.
+
+### Prérequis
+
+- Être connecté.
+
+### Procédures
+
+**Ouvrir son dossier**
+
+1. Cliquez sur votre nom, puis sur « Mon dossier ».
+2. Choisissez « Informations » ou « Mes documents ».
+
+### Règles et blocages
+
+- Chacun ne voit que son propre dossier.
+- Une pastille orange sur « Mes documents » signale un document demandé ou refusé.
+
+### Actions disponibles
+
+- **Informations** : Affiche votre fiche.
+- **Mes documents** : Affiche vos documents en 3 vues. L'ouverture marque comme lues les notifications de documents validés.
+- **Visite guidée** : Présente l'écran en lecture seule : aucune notification n'est marquée comme lue par la visite.
+
+### Questions fréquentes
+
+**Qui peut voir mon dossier ?**
+
+Vous, le service RH, les RH / Admin et, pour votre fiche, votre manager direct. Vos documents ne sont pas visibles par votre manager.
+
+### Source des données
+
+- Table centrale des salariés (collaborateurs)
+- Notifications du salarié connecté
+
+### Droits d'accès
+
+- **Tous les profils** : Ses propres informations uniquement.
+
+### Visite guidée
+
+1. **Deux onglets** : « Informations » présente votre fiche. « Mes documents » sert à échanger vos justificatifs avec le service RH ; une pastille orange signale une action attendue.
+
+**Mots-clés :** mon dossier, profil, mes informations, mes documents, pastille orange
+
+## Informations
+
+- **Identifiant :** `mon-dossier-informations`
+- **Onglet :** Informations
+- **Où le trouver :** Mon dossier > Informations
+- **Rôles autorisés :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Consulter son identité, son contrat, sa rémunération, ses soldes, sa couverture sociale et son équipe.
+
+### Prérequis
+
+- Être connecté.
+
+### Procédures
+
+**Voir son salaire**
+
+1. Allez à la section « Rémunération ».
+2. Cliquez sur « Afficher », puis sur « Masquer » une fois la lecture terminée.
+
+**Contacter son équipe ou ses référents RH**
+
+1. Cliquez sur « Mon équipe ».
+2. Cliquez sur une personne, puis sur « Envoyer un mail ».
+
+### Règles et blocages
+
+- Cet écran se consulte seulement, sauf le cycle de travail, modifiable par un RH / Admin.
+- Le salaire est masqué à l'ouverture.
+- L'ancienneté suit la date d'ancienneté fixée par le service RH ou, à défaut, la date d'embauche.
+
+### Actions disponibles
+
+- **Afficher / Masquer (Rémunération)** : Affiche ou cache votre salaire brut mensuel.
+- **Mon équipe** : Ouvre l'organigramme : manager, collègues, collaborateurs encadrés et référents RH.
+- **Envoyer un mail** : Ouvre la messagerie interne avec le destinataire déjà renseigné. Rien n'est envoyé.
+
+### Questions fréquentes
+
+**Une information est fausse, comment la corriger ?**
+
+Signalez-la au service RH, avec un ticket dans « Mes échanges > Mes tickets ». Vous ne pouvez pas la modifier vous-même.
+
+**Où voir ma mutuelle ?**
+
+Dans la section « Identité », aux lignes Mutuelle et Prévoyance.
+
+**Où voir mes congés restants ?**
+
+Dans « Temps de travail et soldes ». Le détail et les demandes se trouvent dans la GTA.
+
+### Source des données
+
+- Table centrale des salariés (collaborateurs)
+- Couverture en cours : adp_protection_periodes
+- Référents RH : adp_periodes_contrat
+
+### Droits d'accès
+
+- **Tous les profils** : Ses propres informations uniquement.
+
+### Visite guidée
+
+1. **Votre fiche** : Votre poste, votre ancienneté et votre contrat. « Mon équipe », quand il est proposé, ouvre l'organigramme avec vos référents RH.
+2. **Votre rémunération** : Le salaire reste masqué tant que vous ne cliquez pas sur « Afficher ». La visite ne l'affiche pas.
+3. **Temps de travail et soldes** : Votre temps de travail, votre cycle, et vos soldes de congés payés et de RTT.
+
+**Mots-clés :** ma fiche, mon salaire, mon contrat, ancienneté, solde congés payés, solde RTT, mutuelle, mon manager, mon équipe
+
+## Synthèse
+
+- **Identifiant :** `mon-dossier-documents-synthese`
+- **Onglet :** Synthèse
+- **Où le trouver :** Mon dossier > Mes documents > Synthèse
+- **Rôles autorisés :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Voir d'un coup d'œil où en est chaque document.
+
+### Prérequis
+
+- Les types de documents attendus sont réglés par les RH / Admin.
+
+### Procédures
+
+**Savoir quels documents fournir**
+
+1. Lisez les premières lignes : ce qui demande une action est en tête.
+2. Cliquez sur « Demandes » ou « Dépôts », en bout de ligne, pour agir.
+
+### Règles et blocages
+
+- Chaque ligne suit le dernier dépôt ou la dernière demande du service RH.
+- « À fournir » : pièce obligatoire jamais déposée. « Non déposé » : pièce facultative.
+- « En attente » : vérification en cours, ou réponse attendue de votre part. Le détail de la ligne le précise.
+
+### Actions disponibles
+
+- **Déposer un document** : Ouvre la vue « Dépôts ».
+- **Demandes / Dépôts (en bout de ligne)** : Ouvre la vue où consulter ou traiter ce document.
+
+### Questions fréquentes
+
+**Que veut dire « À jour » ?**
+
+Votre dernier document de ce type a été validé par le service RH.
+
+**Un document est refusé, que faire ?**
+
+Lisez le motif dans la vue indiquée en bout de ligne, puis déposez un nouveau document ou répondez à nouveau.
+
+### Source des données
+
+- Documents : adp_documents
+- Demandes : adp_demandes_documents
+- Types de documents : Paramétrage
+
+### Droits d'accès
+
+- **Tous les profils** : Ses propres informations uniquement.
+
+### Visite guidée
+
+1. **Mes documents, en 3 vues** : « Synthèse » résume tout, « Demandes » réunit ce que le service RH attend de vous, et « Dépôts » vos envois.
+2. **Où en est chaque document** : Un statut par type de document. Ce qui demande une action est en tête, avec un lien vers la bonne vue.
+
+**Mots-clés :** synthèse, statut, à fournir, en attente, à jour, refusé, pièce obligatoire
+
+## Demandes
+
+- **Identifiant :** `mon-dossier-documents-demandes`
+- **Onglet :** Demandes
+- **Où le trouver :** Mon dossier > Mes documents > Demandes
+- **Rôles autorisés :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Répondre aux documents demandés par le service RH.
+
+### Prérequis
+
+- Le service RH vous a envoyé une demande.
+
+### Procédures
+
+**Répondre à une demande**
+
+1. Lisez les précisions du service RH.
+2. Joignez le fichier, écrivez une réponse, ou les deux.
+3. Cliquez sur « Envoyer ma réponse ».
+
+### Règles et blocages
+
+- Il faut un fichier ou une réponse écrite.
+- Fichier PDF, JPG ou PNG, 10 Mo au maximum ; réponse de 1 000 caractères au plus.
+- On ne peut répondre que si la demande est « En attente » ou « Refusé ».
+- Une demande ou un refus non lu apparaît sur fond orange.
+
+### Actions disponibles
+
+- **Envoyer ma réponse** : Transmet la réponse au service RH, qui est prévenu. La demande passe à « Déposé ».
+- **Prévisualiser** : Affiche le fichier que vous avez envoyé.
+- **Télécharger** : Enregistre ce fichier sur l'ordinateur.
+- **Marquer lu** : Retire le fond orange et la notification, sans répondre.
+
+### Questions fréquentes
+
+**Ma réponse a été refusée, puis-je recommencer ?**
+
+Oui : lisez le motif, puis répondez à nouveau sous la même demande.
+
+**Je n'ai pas le document demandé, que faire ?**
+
+Répondez par écrit, sans fichier, pour l'expliquer au service RH.
+
+### Source des données
+
+- Demandes : adp_demandes_documents
+- Fichiers joints : adp_documents
+
+### Droits d'accès
+
+- **Tous les profils** : Ses propres informations uniquement.
+
+### Visite guidée
+
+1. **Les demandes du service RH** : Répondez à chaque demande avec un fichier, un message, ou les deux. En cas de refus, le motif s'affiche et vous pouvez répondre à nouveau.
+
+**Mots-clés :** demande de document, répondre, service RH, refus, motif, pièce jointe
+
+## Dépôts
+
+- **Identifiant :** `mon-dossier-documents-depots`
+- **Onglet :** Dépôts
+- **Où le trouver :** Mon dossier > Mes documents > Dépôts
+- **Rôles autorisés :** Collaborateur, Manager, RH / Admin
+
+**Objectif :** Envoyer un justificatif au service RH et suivre sa vérification.
+
+### Prérequis
+
+- Avoir le document en PDF, JPG ou PNG.
+
+### Procédures
+
+**Déposer un justificatif**
+
+1. Cliquez sur « Déposer un document ».
+2. Choisissez la catégorie et le fichier. Pour « Autre justificatif », précisez le libellé.
+3. Ajoutez un message si besoin, puis cliquez sur « Déposer ».
+
+### Règles et blocages
+
+- Fichier PDF, JPG ou PNG, 10 Mo au maximum.
+- Un document déposé est vérifié par le service RH avant d'être validé.
+- Un document validé, ou joint à une demande en cours de vérification, ne peut plus être supprimé.
+
+### Actions disponibles
+
+- **Déposer un document** : Envoie le fichier ; vos référents RH sont prévenus.
+- **Consulter** : Affiche le document sous sa ligne.
+- **Télécharger** : Enregistre le fichier sur l'ordinateur.
+- **Supprimer** : Après confirmation, supprime définitivement un document non validé.
+
+### Questions fréquentes
+
+**Pourquoi ne puis-je pas supprimer mon document ?**
+
+Il est déjà validé, ou il répond à une demande du service RH en cours de vérification.
+
+**Comment savoir si mon document est accepté ?**
+
+Vous recevez une notification, et son statut passe à « Validé » ou « Refusé ».
+
+### Source des données
+
+- Documents et fichiers : adp_documents
+
+### Droits d'accès
+
+- **Tous les profils** : Ses propres informations uniquement.
+- **RH / Admin et service RH** : Vérifient ces documents depuis le dossier personnel ou « Communication > Suivi document ».
+
+### Visite guidée
+
+1. **Vos dépôts** : « Déposer un document » envoie un justificatif au service RH. Suivez ici sa vérification ; tant qu'il n'est pas validé, vous pouvez en général le supprimer.
+
+**Mots-clés :** déposer, justificatif, pièce d'identité, RIB, domicile, transport, PDF, 10 Mo, supprimer

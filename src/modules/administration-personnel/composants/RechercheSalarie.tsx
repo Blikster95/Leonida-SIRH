@@ -91,6 +91,9 @@ export function RechercheSalarie({
     });
   };
 
+  // Repère de la visite guidée : une recherche commencée serait perdue en changeant d'onglet.
+  const commencee = resultats !== null || choisi !== null || Object.values(saisie).some((v) => v.trim() !== "");
+
   const rechercher = (e: React.FormEvent) => {
     e.preventDefault();
     setErreur(null);
@@ -119,7 +122,7 @@ export function RechercheSalarie({
   const changer = (cle: keyof typeof saisie) => (e: React.ChangeEvent<HTMLInputElement>) => setSaisie({ ...saisie, [cle]: e.target.value });
 
   return (
-    <section data-recherche-adp aria-label="Rechercher un salarié" className="mt-4 rounded-2xl border border-bord bg-surface p-4 text-sm leading-6">
+    <section data-recherche-adp data-tour="adp-recherche" data-saisie-en-cours={commencee || undefined} aria-label="Rechercher un salarié" className="mt-4 rounded-2xl border border-bord bg-surface p-4 text-sm leading-6">
       <form onSubmit={rechercher} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[7rem_8rem_1fr_1fr_auto]">
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-texte-2">N° période</span>

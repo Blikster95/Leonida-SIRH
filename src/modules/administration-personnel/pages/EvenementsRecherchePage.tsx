@@ -8,11 +8,13 @@ export const metadata: Metadata = { title: "Suivi des événements" };
 export default async function EvenementsRecherchePage() {
   return (
     <CadreAdp actif={EVENEMENTS}>
-      <h2 className="font-titre text-xl font-semibold">Événements</h2>
-      <p className="mt-1 text-sm text-texte-2">
-        Arrêts maladie, congés, suspensions de contrat… synchronisés avec la GTA (hors télétravail). Recherchez un salarié
-        ci-dessus pour consulter et corriger ses événements d&apos;absence.
-      </p>
+      <div data-tour="adp-evenement-accueil">
+        <h2 className="font-titre text-xl font-semibold">Événements</h2>
+        <p className="mt-1 text-sm text-texte-2">
+          Arrêts maladie, congés, suspensions de contrat… synchronisés avec la GTA (hors télétravail). Recherchez un salarié
+          ci-dessus pour consulter et corriger ses événements d&apos;absence.
+        </p>
+      </div>
     </CadreAdp>
   );
 }

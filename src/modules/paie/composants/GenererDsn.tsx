@@ -24,7 +24,7 @@ export function GenererDsn({ idPeriode, mois, controles }: { idPeriode: number; 
         {MENTION_DSN}
       </p>
 
-      <div className="my-5 flex flex-wrap items-end justify-between gap-4">
+      <div data-tour="paie-dsn-generer" className="my-5 flex flex-wrap items-end justify-between gap-4">
         <fieldset disabled={enCours}>
           <legend className="mb-1 text-xs font-medium text-texte-2">Type de déclaration</legend>
           <div className="flex flex-wrap gap-2">
@@ -53,9 +53,11 @@ export function GenererDsn({ idPeriode, mois, controles }: { idPeriode: number; 
       </div>
       <Retour etat={etat} />
 
-      <h3 className="mt-5 mb-2 text-sm font-semibold">Contrôles de cohérence</h3>
-      {bloque && <p className="mb-3 text-sm text-texte-2">Un contrôle en erreur empêche la création du fichier. Une tentative serait inscrite à l&apos;historique au statut Erreur.</p>}
-      <ListeControles controles={controles[type]} colonnes />
+      <div data-tour="paie-dsn-controles" className="mt-5">
+        <h3 className="mb-2 text-sm font-semibold">Contrôles de cohérence</h3>
+        {bloque && <p className="mb-3 text-sm text-texte-2">Un contrôle en erreur empêche la création du fichier. Une tentative serait inscrite à l&apos;historique au statut Erreur.</p>}
+        <ListeControles controles={controles[type]} colonnes />
+      </div>
     </CarteVerre>
   );
 }

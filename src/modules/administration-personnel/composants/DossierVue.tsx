@@ -13,9 +13,10 @@ import type { Dossier } from "../donnees/types";
 import { ModaleEquipe } from "./ModaleEquipe";
 import { aujourdhuiParis } from "@/core/outils";
 
-function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
+/** `tour` : repère de la visite guidée. */
+function Section({ titre, tour, children }: { titre: string; tour?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-bord bg-surface p-5">
+    <section data-tour={tour} className="rounded-2xl border border-bord bg-surface p-5">
       <h3 className="mb-4 font-titre text-base font-medium text-accent">{titre}</h3>
       {children}
     </section>
@@ -69,7 +70,7 @@ export function DossierVue({
 
   return (
     <article className="space-y-4 p-4 sm:p-6">
-      <header className="flex items-start gap-4 pr-12 pb-2">
+      <header data-tour="mon-dossier-fiche" className="flex items-start gap-4 pr-12 pb-2">
         <Avatar prenom={d.prenom} nom={d.nom} code={d.code_service} grand />
         <div className="min-w-0">
           <h2 className="font-titre text-xl font-semibold">{d.prenom} {nomPropre(d.nom)}</h2>
@@ -135,12 +136,12 @@ export function DossierVue({
         </Champs>
       </Section>
 
-      <Section titre="Rémunération">
+      <Section titre="Rémunération" tour="mon-dossier-remuneration">
         {/* key : le salaire révélé ne doit jamais suivre vers un autre dossier. */}
         <Remuneration key={d.id_collaborateur} id={d.id_collaborateur} />
       </Section>
 
-      <Section titre="Temps de travail et soldes">
+      <Section titre="Temps de travail et soldes" tour="mon-dossier-soldes">
         <div className="mb-5">
           <div className="mb-2 flex justify-between text-sm">
             <span>{taux === 100 ? "Temps plein" : "Temps partiel"}</span>

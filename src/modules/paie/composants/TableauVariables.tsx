@@ -82,8 +82,8 @@ export function TableauVariables({ periode, lignes, bulletins }: { periode: Peri
 
   return (
     <div className="space-y-8">
-      <section aria-labelledby="titre-variables" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <section aria-labelledby="titre-variables" data-saisie-en-cours={modifiees.length > 0 || undefined} className="space-y-4">
+        <div data-tour="paie-import" className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="titre-variables" className="flex flex-wrap items-center gap-2 font-titre text-xl font-semibold">
               <span className="first-letter:uppercase">{libelleMois(periode)}</span>
@@ -130,7 +130,7 @@ export function TableauVariables({ periode, lignes, bulletins }: { periode: Peri
           </label>
         </div>
 
-        <CarteVerre className="max-h-[36rem] overflow-auto">
+        <CarteVerre tour="paie-variables" className="max-h-[36rem] overflow-auto">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <caption className="sr-only">Variables de paie, {libelleMois(periode)}</caption>
             <thead>

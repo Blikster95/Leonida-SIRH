@@ -163,7 +163,7 @@ export function GestionDossier({
   });
 
   return (
-    <div data-gestion-dossier className="max-w-6xl space-y-5">
+    <div data-gestion-dossier data-saisie-en-cours={modifie || saisie !== null || undefined} className="max-w-6xl space-y-5">
       <div>
         <Link href={DOSSIERS_PERSONNELS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
@@ -193,7 +193,7 @@ export function GestionDossier({
       )}
 
       <section aria-label="Formulaire du dossier personnel" className="rounded-2xl border border-bord bg-surface p-5">
-        <Bloc titre="Identité & état civil">
+        <Bloc titre="Identité & état civil" tour="adp-dossier-identite">
           <Champ id="civilite" libelle="Civilité" erreur={erreurs.civilite}>
             <select id="civilite" {...props("civilite")}>
               <option value="">—</option>
@@ -277,7 +277,7 @@ export function GestionDossier({
           </Champ>
         </Bloc>
 
-        <Bloc titre="Méthode de rémunération">
+        <Bloc titre="Méthode de rémunération" tour="adp-dossier-remuneration">
           <Champ id="methode_remuneration" libelle="Méthode de rémunération" erreur={erreurs.methode_remuneration}>
             <select id="methode_remuneration" {...props("methode_remuneration")}>
               <option value="">—</option>
@@ -317,7 +317,7 @@ export function GestionDossier({
           )}
         </Bloc>
 
-        <Bloc titre="Enfants / personnes à charge" dernier>
+        <Bloc titre="Enfants / personnes à charge" tour="adp-dossier-famille" dernier>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm" title={personnes.length ? "Supprimez d'abord les personnes à charge" : undefined}>
               <input
@@ -391,7 +391,7 @@ export function GestionDossier({
           )}
         </Bloc>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-bord pt-4">
+        <div data-tour="adp-dossier-enregistrer" className="mt-5 flex flex-wrap items-center gap-3 border-t border-bord pt-4">
           <button
             type="button"
             disabled={!modifie || enCours}
@@ -473,9 +473,10 @@ export function GestionDossier({
   );
 }
 
-function Bloc({ titre, children, dernier = false }: { titre: string; children: React.ReactNode; dernier?: boolean }) {
+/** `tour` : repère de la visite guidée. */
+function Bloc({ titre, tour, children, dernier = false }: { titre: string; tour?: string; children: React.ReactNode; dernier?: boolean }) {
   return (
-    <fieldset className={`grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 ${dernier ? "" : "mb-5 border-b border-bord pb-5"}`}>
+    <fieldset data-tour={tour} className={`grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 ${dernier ? "" : "mb-5 border-b border-bord pb-5"}`}>
       <legend className="mb-3 text-sm font-medium text-texte">{titre}</legend>
       {children}
     </fieldset>

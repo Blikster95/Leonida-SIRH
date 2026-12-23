@@ -16,7 +16,7 @@ const BADGES: Record<StatutSynthese, string> = {
 /** « Synthèse » de Mes documents : le statut de chaque type de document, avec un accès au sous-onglet concerné. */
 export function SyntheseDocuments({ lignes }: { lignes: LigneSynthese[] }) {
   return (
-    <section aria-labelledby="titre-synthese" className="rounded-2xl border border-bord bg-surface p-5">
+    <section aria-labelledby="titre-synthese" data-tour="mon-dossier-synthese" className="rounded-2xl border border-bord bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="titre-synthese" className="font-titre text-base font-medium">Suivi de mes documents</h2>

@@ -61,7 +61,7 @@ export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: De
   };
 
   return (
-    <section aria-labelledby="titre-mes-demandes" className="mb-6 rounded-2xl border border-bord bg-surface p-5">
+    <section aria-labelledby="titre-mes-demandes" data-tour="mon-dossier-demandes" className="mb-6 rounded-2xl border border-bord bg-surface p-5">
       <h2 id="titre-mes-demandes" className="font-titre text-lg font-semibold">Demandes du service RH</h2>
       <p className="mt-1 mb-4 text-sm text-texte-2">
         Documents que le service RH vous demande. Joignez le fichier (PDF, JPG ou PNG, 10 Mo au maximum) et / ou répondez par écrit.
@@ -218,7 +218,7 @@ function FormulaireReponse({ demande }: { demande: DemandeDocument }) {
   };
 
   return (
-    <form onSubmit={envoyer} className="mt-4 space-y-3 border-t border-bord pt-4">
+    <form onSubmit={envoyer} data-saisie-en-cours={fichier !== null || reponse.trim() !== "" || undefined} className="mt-4 space-y-3 border-t border-bord pt-4">
       <div>
         <label htmlFor={`${id}-fichier`} className="mb-1 block text-xs font-medium text-texte-2">Document (PDF, JPG ou PNG, 10 Mo maximum)</label>
         <input

@@ -279,7 +279,7 @@ export function GestionProtection({
   ];
 
   return (
-    <div data-gestion-protection className="max-w-6xl space-y-5">
+    <div data-gestion-protection data-saisie-en-cours={modifie || undefined} className="max-w-6xl space-y-5">
       <div>
         <Link href={PROTECTION_SOCIALE} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
@@ -295,7 +295,7 @@ export function GestionProtection({
       </div>
 
       {/* Barre d'actions sur les périodes d'adhésion (comme « Contrat ») */}
-      <div role="toolbar" aria-label="Actions sur les périodes d'adhésion" className="flex flex-wrap items-center gap-2 rounded-2xl border border-bord bg-surface p-3">
+      <div role="toolbar" aria-label="Actions sur les périodes d'adhésion" data-tour="adp-protection-actions" className="flex flex-wrap items-center gap-2 rounded-2xl border border-bord bg-surface p-3">
         <button type="button" className={bouton} disabled={enCours} onClick={() => proteger({ type: "nouvelle" })}>
           <FilePlus2 size={16} aria-hidden="true" /> Nouveau contrat
         </button>
@@ -380,7 +380,7 @@ export function GestionProtection({
             </p>
           </div>
 
-          <fieldset className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
+          <fieldset data-tour="adp-protection-couverture" className="mb-5 grid gap-x-5 gap-y-4 border-b border-bord pb-5 sm:grid-cols-2 lg:grid-cols-4">
             <legend className="mb-3 text-sm font-medium text-accent">Mutuelle</legend>
             <Champ id="mutuelle" libelle="Mutuelle *" erreur={erreurs.mutuelle}>
               <select {...props("mutuelle")}>{options(ADHESIONS)}</select>
@@ -481,7 +481,7 @@ export function GestionProtection({
         </section>
       )}
 
-      <section aria-labelledby="titre-historique" className="rounded-2xl border border-bord bg-surface">
+      <section aria-labelledby="titre-historique" data-tour="adp-protection-historique" className="rounded-2xl border border-bord bg-surface">
         <h2 id="titre-historique" className="border-b border-bord px-5 py-3 font-titre text-base font-medium">
           Historique des périodes d&apos;adhésion
           {periodeContrat && <span className="ml-2 text-sm font-normal text-texte-2">(période de contrat N° {periodeContrat.numero})</span>}

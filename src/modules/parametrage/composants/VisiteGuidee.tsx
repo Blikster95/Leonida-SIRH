@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
+import { memoriserDepart, montrerBloc, remonterPuis, revenirAuDepart } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 import { SOUS_ONGLETS_ADP } from "../donnees/typesAdp";
 import { SOUS_ONGLETS_ENTRETIENS } from "../donnees/typesEntretiens";
@@ -24,6 +25,11 @@ const lireServeur = () => null;
 function definir(p: Parcours | null) {
   parcours = p;
   abonnes.forEach((f) => f());
+}
+/** Fin voulue par l'utilisateur : l'écran revient où il était au lancement. */
+function terminer() {
+  definir(null);
+  revenirAuDepart();
 }
 function abonner(f: () => void) {
   abonnes.add(f);
@@ -70,7 +76,11 @@ export function VisiteGuidee({ etapes }: { etapes: EtapeParcours[] }) {
     <>
       <button
         type="button"
-        onClick={() => definir({ etapes, n: 0, sens: 1 })}
+        data-visite-guidee=""
+        onClick={() => {
+          memoriserDepart();
+          definir({ etapes, n: 0, sens: 1 });
+        }}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord px-3 text-xs text-texte-2 hover:border-bord-champ hover:text-texte"
       >
         <CircleHelp size={14} aria-hidden="true" />
@@ -124,7 +134,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   // sur son onglet l'utilisateur qui vient d'en ouvrir un autre. `close()` d'abord, pour rendre le focus au bouton.
   const fermer = useCallback(() => {
     dialogue.current?.close();
-    definir(null);
+    terminer();
   }, []);
   const aller = useCallback(
     (cible: number) => {
@@ -141,7 +151,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   // Étape d'un autre onglet : la page est ouverte ; le voile reste seul jusqu'à ce que le bloc y soit affiché.
   const lien = adresse(etape);
   useEffect(() => {
-    if (!ici && lien) router.push(lien, { scroll: false });
+    if (!ici && lien) return remonterPuis(() => router.push(lien, { scroll: false }));
   }, [ici, lien, router]);
 
   useEffect(() => {
@@ -172,10 +182,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
       const r = bloc?.getBoundingClientRect();
       if (bloc && r && !defile) {
         defile = true;
-        bloc.scrollIntoView({
-          block: r.height > window.innerHeight * 0.5 ? "start" : "center",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        });
+        montrerBloc(bloc, r.height > window.innerHeight * 0.5 ? "start" : "center");
       }
       const m: Mesure = {
         n,
@@ -210,7 +217,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
         e.preventDefault();
         fermer();
       }}
-      onClose={() => definir(null)}
+      onClose={terminer}
       className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-texte backdrop:bg-transparent ${visible ? "" : "cursor-progress"}`}
     >
       {c ? (

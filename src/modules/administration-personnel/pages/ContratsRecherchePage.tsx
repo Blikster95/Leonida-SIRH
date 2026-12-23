@@ -8,10 +8,12 @@ export const metadata: Metadata = { title: "Contrats" };
 export default async function ContratsRecherchePage() {
   return (
     <CadreAdp actif={CONTRATS}>
-      <h2 className="font-titre text-xl font-semibold">Contrat</h2>
-      <p className="mt-1 text-sm text-texte-2">
-        Périodes contractuelles et avenants. Recherchez un salarié ci-dessus pour afficher ses contrats.
-      </p>
+      <div data-tour="adp-contrat-accueil">
+        <h2 className="font-titre text-xl font-semibold">Contrat</h2>
+        <p className="mt-1 text-sm text-texte-2">
+          Périodes contractuelles et avenants. Recherchez un salarié ci-dessus pour afficher ses contrats.
+        </p>
+      </div>
     </CadreAdp>
   );
 }

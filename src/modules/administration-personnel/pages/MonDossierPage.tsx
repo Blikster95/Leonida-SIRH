@@ -11,7 +11,9 @@ import { DocumentsAdministratifs } from "../composants/DocumentsAdministratifs";
 import { MesDemandesDocuments } from "../composants/MesDemandesDocuments";
 import { DossierVue } from "../composants/DossierVue";
 import { SyntheseDocuments } from "../composants/SyntheseDocuments";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { MES_DEMANDES, MES_DEPOTS, MES_DOCUMENTS, MON_DOSSIER } from "../donnees/chemins";
+import { construireVisite } from "../donnees/fichesUtilisation";
 import { synthetiserDocuments } from "../donnees/syntheseDocuments";
 import { Pastille } from "@/core/navigation/Pastille";
 import { lireDossier } from "../donnees/collaborateurs";
@@ -34,6 +36,10 @@ const onglets = (aRepondre: number) =>
     { cle: "documents", libelle: "Mes documents", href: MES_DOCUMENTS, icone: FolderOpen, pastille: aRepondre },
   ] as const;
 
+/** Vue de « Mes documents » : celle demandée, sinon celle de l'élément visé par une notification, sinon la Synthèse. */
+const vueDocuments = (p: Params) =>
+  p.vue === "demandes" || (!p.vue && idPositif(p.demande)) ? "demandes" : p.vue === "depots" || (!p.vue && idPositif(p.document)) ? "depots" : "synthese";
+
 type Params = { onglet?: string; vue?: string; demande?: string; document?: string };
 
 /**
@@ -49,16 +55,27 @@ export default async function MonDossierPage({ searchParams }: { searchParams: P
   if (!d) notFound();
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">Mon dossier</h1>
-      <p className="mb-5 text-sm text-texte-2">Vos informations administratives et vos pièces justificatives</p>
-      <OngletsHorizontaux onglets={onglets(aRepondre)} actif={onglet} libelle="Rubriques de mon dossier" />
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="mb-1 font-titre text-2xl font-semibold">Mon dossier</h1>
+          <p className="text-sm text-texte-2">Vos informations administratives et vos pièces justificatives</p>
+        </div>
+        <VisiteGuidee
+          etapes={construireVisite("mon-dossier", u.role, u.code_service)}
+          page={onglet === "documents" ? vueDocuments(p) : "informations"}
+          adresses={{ informations: MON_DOSSIER, synthese: MES_DOCUMENTS, demandes: MES_DEMANDES, depots: MES_DEPOTS }}
+        />
+      </header>
+      <div data-tour="mon-dossier-onglets">
+        <OngletsHorizontaux onglets={onglets(aRepondre)} actif={onglet} libelle="Rubriques de mon dossier" />
+      </div>
       {onglet === "informations" ? (
         <>
           <AncreDocuments />
           <OngletInformations id={u.id} d={d} refs={refs} />
         </>
       ) : (
-        <OngletDocuments id={u.id} refs={refs} vue={p.vue} demande={idPositif(p.demande)} document={idPositif(p.document)} />
+        <OngletDocuments id={u.id} refs={refs} vue={vueDocuments(p)} demande={idPositif(p.demande)} document={idPositif(p.document)} />
       )}
     </div>
   );
@@ -90,11 +107,11 @@ async function OngletInformations({
 async function OngletDocuments({
   id,
   refs,
-  vue: demandee,
+  vue,
   demande,
   document,
 }: {
-  vue?: string;
+  vue: ReturnType<typeof vueDocuments>;
   id: number;
   refs: Awaited<ReturnType<typeof lireReferentiels>>;
   /** Élément visé par une notification (`&demande=` / `&document=`) : lu dès l'ouverture. */
@@ -102,7 +119,6 @@ async function OngletDocuments({
   document: number | null;
 }) {
   const [demandes, documents, nonLus] = await Promise.all([lireDemandesSalarie(id), lireDocuments(id), lireLiensNonLus(id)]);
-  const vue = demandee === "demandes" || (!demandee && demande) ? "demandes" : demandee === "depots" || (!demandee && document) ? "depots" : "synthese";
   const vues = [
     { cle: "synthese", libelle: "Synthèse", href: MES_DOCUMENTS, nonLus: 0 },
     { cle: "demandes", libelle: "Demandes", href: MES_DEMANDES, nonLus: demandes.filter((d) => nonLus.includes(lienDemandeSalarie(d.id))).length },
@@ -111,7 +127,7 @@ async function OngletDocuments({
   const lus = [MES_DOCUMENTS, ...(demande ? [lienDemandeSalarie(demande)] : []), ...(document ? [lienDocumentSalarie(document)] : [])];
   return (
     <div className="pt-4">
-      <nav aria-label="Vues de mes documents" className="mb-5 flex overflow-x-auto border-b border-bord [scrollbar-width:none]">
+      <nav aria-label="Vues de mes documents" data-tour="mon-dossier-vues" className="mb-5 flex overflow-x-auto border-b border-bord [scrollbar-width:none]">
         {vues.map((v) => (
           <Link
             key={v.cle}
@@ -130,7 +146,7 @@ async function OngletDocuments({
       {vue === "synthese" && <SyntheseDocuments lignes={synthetiserDocuments(refs.documents, documents, demandes, aujourdhuiParis())} />}
       {vue === "demandes" && <MesDemandesDocuments demandes={demandes} types={refs.documents} nonLus={nonLus} />}
       {/* Clé : un dépôt en réponse à une demande ajoute un document, la liste locale est alors rechargée. */}
-      {vue === "depots" && <DocumentsAdministratifs
+      {vue === "depots" && <div data-tour="mon-dossier-depots"><DocumentsAdministratifs
         key={documents.map((x) => `${x.id}-${x.statut}`).join()}
         matricule={id}
         idConnecte={id}
@@ -138,7 +154,7 @@ async function OngletDocuments({
         documentsInitiaux={documents}
         types={refs.documents}
         nonLus={nonLus}
-      />}
+      /></div>}
     </div>
   );
 }

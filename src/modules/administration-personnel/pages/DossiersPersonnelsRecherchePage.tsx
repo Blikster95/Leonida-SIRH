@@ -15,16 +15,18 @@ export default async function DossiersPersonnelsRecherchePage() {
   const matricule = await prochainMatricule();
   return (
     <CadreAdp actif={DOSSIERS_PERSONNELS}>
-      <h2 className="font-titre text-xl font-semibold">Dossier personnel</h2>
-      <p className="mt-1 text-sm text-texte-2">
-        Identité, coordonnées, contact d&apos;urgence, rémunération et personnes à charge. Les salariés sortis restent
-        consultables 3 ans après leur sortie, puis leur dossier est supprimé et leur matricule libéré.
-      </p>
-      {matricule !== null && (
-        <p className="mt-2 text-sm">
-          Prochain matricule attribuable : <span className="font-medium tabular-nums">{matricule}</span>
+      <div data-tour="adp-dossier-accueil">
+        <h2 className="font-titre text-xl font-semibold">Dossier personnel</h2>
+        <p className="mt-1 text-sm text-texte-2">
+          Identité, coordonnées, contact d&apos;urgence, rémunération et personnes à charge. Les salariés sortis restent
+          consultables 3 ans après leur sortie, puis leur dossier est supprimé et leur matricule libéré.
         </p>
-      )}
+        {matricule !== null && (
+          <p className="mt-2 text-sm">
+            Prochain matricule attribuable : <span className="font-medium tabular-nums">{matricule}</span>
+          </p>
+        )}
+      </div>
     </CadreAdp>
   );
 }

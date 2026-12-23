@@ -86,7 +86,7 @@ export function SuiviEvenements({
   const lignes = erreur?.split("\n") ?? [];
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div data-saisie-en-cours={enAttente > 0 || undefined} className="max-w-6xl space-y-5">
       <div>
         <Link href={EVENEMENTS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Changer de salarié
@@ -97,7 +97,7 @@ export function SuiviEvenements({
         </p>
       </div>
 
-      <div role="toolbar" aria-label="Actions sur les événements" className="flex flex-wrap items-center gap-3 rounded-2xl border border-bord bg-surface p-3">
+      <div role="toolbar" aria-label="Actions sur les événements" data-tour="adp-evenement-actions" className="flex flex-wrap items-center gap-3 rounded-2xl border border-bord bg-surface p-3">
         <label className="flex items-center gap-2 text-sm">
           <span className="text-texte-2">Période</span>
           <select
@@ -150,7 +150,7 @@ export function SuiviEvenements({
         </p>
       )}
 
-      <section aria-labelledby="titre-evenements" className="rounded-2xl border border-bord bg-surface">
+      <section aria-labelledby="titre-evenements" data-tour="adp-evenement-liste" className="rounded-2xl border border-bord bg-surface">
         <h2 id="titre-evenements" className="border-b border-bord px-5 py-3 font-titre text-base font-medium">
           Événements d&apos;absence{" "}
           <span className="text-sm font-normal text-texte-2">

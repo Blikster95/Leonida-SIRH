@@ -27,7 +27,7 @@ export async function Preparation({ periode: demandee }: { periode?: string }) {
 
   return (
     <div className="space-y-5">
-      <CarteVerre className="flex flex-wrap items-end justify-between gap-4 p-4">
+      <CarteVerre tour="paie-periodes" className="flex flex-wrap items-end justify-between gap-4 p-4">
         <div className="min-w-0">
           <h2 className="mb-2 text-xs font-medium text-texte-2">Périodes de paie</h2>
           {periodes.length === 0 ? (

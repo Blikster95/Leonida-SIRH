@@ -305,7 +305,7 @@ export function GestionContrat({
   const actionSurEnregistree = enregistree !== null && !modifie;
 
   return (
-    <div data-gestion-contrat className="max-w-6xl space-y-5">
+    <div data-gestion-contrat data-saisie-en-cours={modifie || undefined} className="max-w-6xl space-y-5">
       <div>
         <Link href={CONTRATS} className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Précédent
@@ -323,7 +323,7 @@ export function GestionContrat({
       </div>
 
       {/* Barre d'actions sur les périodes */}
-      <div role="toolbar" aria-label="Actions sur les périodes" className="flex flex-wrap items-center gap-2 rounded-2xl border border-bord bg-surface p-3">
+      <div role="toolbar" aria-label="Actions sur les périodes" data-tour="adp-contrat-actions" className="flex flex-wrap items-center gap-2 rounded-2xl border border-bord bg-surface p-3">
         <button type="button" className={bouton} disabled={enCours} onClick={() => proteger({ type: "nouvelle" })}>
           <FilePlus2 size={16} aria-hidden="true" /> Nouvelle période
         </button>
@@ -383,7 +383,7 @@ export function GestionContrat({
             {modifie && <span className="rounded-full bg-alerte/15 px-2 py-0.5 text-xs font-medium text-alerte">Modifications non enregistrées</span>}
           </div>
 
-          <Bloc titre="Dates et type de contrat">
+          <Bloc titre="Dates et type de contrat" tour="adp-contrat-dates">
             <Champ libelle="Type de contrat">
               <select
                 className={champ}
@@ -440,7 +440,7 @@ export function GestionContrat({
             </div>
           </Bloc>
 
-          <Bloc titre="Poste, service, catégorie et temps de travail">
+          <Bloc titre="Poste, service, catégorie et temps de travail" tour="adp-contrat-poste">
             <Champ libelle="Intitulé du service">
               <select
                 className={champ}
@@ -575,7 +575,7 @@ export function GestionContrat({
             </Champ>
           </Bloc>
 
-          <Bloc titre="Période d'essai">
+          <Bloc titre="Période d'essai" tour="adp-contrat-essai">
             <Champ libelle={`Fin prévisionnelle (automatique, + ${MOIS_ESSAI[valeurs.categorie]} mois)`}>
               <Lecture valeur={prevue} vide="Saisissez la date de début" />
               {valeurs.essai_conserve && <span className="mt-1 block text-xs text-texte-2">Conservée de l&apos;embauche initiale, sans recalcul.</span>}
@@ -717,9 +717,10 @@ export function GestionContrat({
   );
 }
 
-function Bloc({ titre, children, dernier = false }: { titre: string; children: React.ReactNode; dernier?: boolean }) {
+/** `tour` : repère de la visite guidée. */
+function Bloc({ titre, tour, children, dernier = false }: { titre: string; tour?: string; children: React.ReactNode; dernier?: boolean }) {
   return (
-    <fieldset className={`grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 ${dernier ? "" : "mb-5 border-b border-bord pb-5"}`}>
+    <fieldset data-tour={tour} className={`grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4 ${dernier ? "" : "mb-5 border-b border-bord pb-5"}`}>
       <legend className="mb-3 text-sm font-medium text-texte">{titre}</legend>
       {children}
     </fieldset>
@@ -763,7 +764,7 @@ function Historique({
       choisie ? "bg-blue-600/35 text-texte outline outline-1 -outline-offset-1 outline-blue-500" : i % 2 ? "bg-surface-2/60 hover:bg-blue-600/10" : "hover:bg-blue-600/10"
     }`;
   return (
-    <section aria-labelledby="titre-historique" className="rounded-2xl border border-bord bg-surface">
+    <section aria-labelledby="titre-historique" data-tour="adp-contrat-historique" className="rounded-2xl border border-bord bg-surface">
       <h2 id="titre-historique" className="border-b border-bord px-5 py-3 font-titre text-base font-medium">
         Historique des périodes
       </h2>

@@ -5376,3 +5376,83 @@ Relance le serveur sur la base jetable en mémoire (avec les mêmes 6 profils + 
 
 **Résumé :** serveur local relancé sur une base en mémoire (décembre 2026 validé, DSN d'essai générée) et laissé ouvert ; connexions 1012, 1024 et 1023 vérifiées.
 Aucun fichier applicatif modifié, base commune non touchée ; mot de passe de test dans un fichier local ignoré par git.
+
+## 212. 2026-12-23 — Paie : visite guidée ; défilement fluide et retour au départ sur toutes les visites
+
+**Auteur :** Naoufel
+
+````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, réalise ces deux chantiers :
+
+### 1. Ajouter la visite guidée interactive (mode spotlight) dans le module Paie (`/paie`)
+Inspire-toi exactement du principe et de la charte visuelle de `src/modules/gta/composants/VisiteGuidee.tsx` :
+- **Mode spotlight étape par étape :** overlay semi-transparent, mise en surbrillance de l'élément réel via des attributs `data-tour="..."`, carte flottante avec titre, explication concise, compteur `Étape X / N`, boutons `Précédent` / `Suivant` / `Passer` / `Terminer`, navigation clavier (`←`, `→`, `Échap`), compatible mode clair et sombre.
+- **Base de connaissances prête pour le futur chatbot :** crée un fichier typé `src/modules/paie/donnees/fichesUtilisation.ts` décrivant le rôle du module, de chaque onglet (`Préparation & Variables`, `Mes bulletins`, `Masse salariale`, `DSN`), les actions possibles et les étapes clés — et alimente les textes de la visite guidée depuis ce fichier. Génère aussi un miroir lisible dans `docs/FICHES_UTILISATION_PAIE.md`.
+- **Adaptation dynamique au rôle :** filtre les étapes selon le rôle connecté pour ne montrer que les zones réellement accessibles :
+  - **`COLLABORATEUR` / `MANAGER` :** onglet `Mes bulletins` (consultation, téléchargement PDF et mention de simulation pédagogique).
+  - **`RH_ADMIN` :** les 4 onglets (`Préparation & Variables` + import GTA + prévisualisation/validation irréversible, `Mes bulletins`, `Masse salariale` + export CSV, et `DSN` en mode `ESSAI`).
+- **Mention pédagogique obligatoire :** rappelle clairement qu'il s'agit d'une simulation pédagogique (`IDCC 1513`, cotisations forfaitaires non conformes à la législation, DSN en mode `ESSAI` non transmissible à Net-Entreprises).
+- **Intégration UI :** ajoute un bouton discret **« ? Visite guidée »** en haut du module `/paie` pour lancer la visite à tout moment.
+
+### 2. Défilement fluide & retour au point de départ sur TOUTES les visites guidées
+- Sur le module **Paie** ainsi que sur toutes les visites guidées déjà existantes du SIRH (Paramétrage, GTA, ADP, Formation, Entretiens, Recrutement, etc. — sans modifier le contenu métier ni les étapes de ces modules) :
+  - Au lancement d'une visite, mémorise la position de défilement initiale (`window.scrollY` / conteneur scrollable concerné) ou le bouton déclencheur.
+  - À chaque changement d'étape, effectue un défilement fluide (`behavior: "smooth"`, sans saut sec, en respectant `prefers-reduced-motion`).
+  - À la fin de la visite (**Terminer**), lors d'un **Passer** ou d'une fermeture (**Échap** / croix), ramène automatiquement et de façon fluide l'écran à la position exacte de départ (en haut / sur le bouton « Visite guidée »).
+
+### 3. Vérifications & Journal
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi là sans faire de `git commit` ni de `git push`.
+````
+
+**Résumé :** visite guidée de la Paie (17 étapes RH / Admin, 3 pour les autres profils), textes dans `src/modules/paie/donnees/fichesUtilisation.ts`, miroir `docs/FICHES_UTILISATION_PAIE.md`, registre et fiche SIRH à jour.
+Défilement fluide et retour au départ centralisés dans `src/core/visiteGuidee/defilement.ts`, utilisés par les visites Accueil, GTA, Entretiens, Paramétrage et Paie (seules existantes) ; aucune migration, base commune non touchée.
+
+## 213. 2026-12-23 — Visite guidée de l'Administration du personnel (ADP) et fiches structurées pour l'assistant
+
+**Auteur :** Naoufel
+
+````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, ajoute une **visite guidée interactive en lecture seule** sur le module **ADP** (`/adp` ou la route réelle du module), sur le même modèle technique et visuel que `Paie` et `GTA`.
+
+### Règle stricte : 100 % lecture seule
+- La visite ne doit **en aucun cas** modifier, enregistrer, supprimer ou soumettre de données, ni altérer le travail en cours de l'utilisateur.
+- Elle peut uniquement mettre en surbrillance les éléments (`data-tour="..."`) et naviguer visuellement entre les onglets/sous-onglets du module.
+- Si un formulaire contient une saisie non enregistrée, la visite doit **protéger cette saisie** (ne pas changer d'onglet ni réinitialiser le formulaire, sur le même principe que la visite `Paie`).
+- Utilise le mécanisme commun de défilement fluide et de retour au point de départ (`defilement.ts`), avec restitution du focus sur le bouton déclencheur à la fermeture (`Terminer`, `Passer`, `Échap` ou croix).
+
+### Livrables attendus pour le module ADP
+1. **Couverture complète des onglets :** inspecte tous les onglets/sous-onglets réellement présents dans le module ADP et ajoute des repères `data-tour="..."` propres sans modifier la logique métier.
+2. **Adaptation au rôle :** filtre dynamiquement les étapes selon le rôle de l'utilisateur connecté (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`) pour ne montrer que les onglets et zones auxquels il a réellement accès.
+3. **Base de connaissances prête pour le futur chatbot :**
+   - Crée `src/modules/adp/donnees/fichesUtilisation.ts` (rôle du module, chaque onglet/sous-onglet, actions possibles, étapes clés) et alimente la visite guidée depuis ce fichier.
+   - Crée le miroir lisible dans `docs/FICHES_UTILISATION_ADP.md`.
+4. **Intégration UI :** ajoute le bouton discret **« ? Visite guidée »** en haut du module ADP, avec mode spotlight (overlay semi-transparent, carte flottante, compteur `Étape X / N`, `Précédent` / `Suivant` / `Passer` / `Terminer`, clavier `←`, `→`, `Échap`, modes clair et sombre).
+5. **Visite de l'accueil :** si pertinent, vérifie que la visite de l'accueil mentionne bien ADP.
+
+### Vérifications & Journal
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste la visite dans le navigateur (en lecture seule : vérification qu'aucune donnée n'est modifiée, test du défilement fluide, retour au départ, fermeture par `Passer` / croix / `Échap`, rôles disponibles, mode clair/sombre).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi sans faire de `git commit` ni de `git push`.
+
+
+
+### Complément : structurer `fichesUtilisation.ts` pour le futur assistant IA (questions de process)
+Pour chaque onglet / sous-onglet du module, enrichis `src/modules/adp/donnees/fichesUtilisation.ts` (et son miroir `docs/FICHES_UTILISATION_ADP.md`) avec une structure typée et exploitable en RAG / base de connaissances :
+- `id` et `onglet` (identifiant stable + libellé exact dans l'interface)
+- `rolesAutorises` (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`)
+- `objectif` (à quoi sert cet onglet en une phrase claire)
+- `prerequis` (ce qu'il faut avoir fait ou configuré avant d'agir ici)
+- `etapesProcess` (procédure pas à pas numérotée : « comment faire X »)
+- `reglesEtBlocages` (contraintes métier, champs obligatoires, verrous, cas d'erreur fréquents)
+- `actionsDisponibles` (boutons/exports présents et leur effet réel)
+- `questionsFrequentes` (paires `question` / `reponse` concises sur les vrais cas d'usage du process)
+- `sourceDonnees` / `droitsAcces` (ce que voit chaque rôle, sans jamais exposer de données sensibles)
+
+Les textes de la visite guidée restent alimentés depuis ce même fichier, pour n'avoir qu'une **seule source de vérité** entre l'UI et le futur assistant IA.
+````
+
+**Résumé :** Visites en lecture seule de l'ADP (4 onglets), de l'Annuaire et de Mon dossier (`VisiteGuidee.tsx`, `etatVisite.ts`, repères `data-tour`), étapes selon le rôle ou le service RH, saisie protégée, aucune notification acquittée ni dossier purgé par la visite.
+13 fiches structurées dans `src/modules/administration-personnel/donnees/fichesUtilisation.ts` et miroir `docs/FICHES_UTILISATION_ADP.md` ; registre, visite de l'accueil, fiches SIRH et `CLAUDE.md` mis à jour. Aucune migration.

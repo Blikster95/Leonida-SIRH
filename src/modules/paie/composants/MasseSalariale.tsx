@@ -23,6 +23,7 @@ export async function MasseSalariale(params: ParametresMasse) {
   if (!r)
     return (
       <AVenir
+        tour="paie-masse-vide"
         icone={ChartColumn}
         titre="Aucune période validée pour l'instant"
         texte="La masse salariale se calcule à partir des bulletins définitifs. Ouvrez un mois, contrôlez ses variables, puis validez la période : les indicateurs s'afficheront ici."
@@ -40,7 +41,7 @@ export async function MasseSalariale(params: ParametresMasse) {
   return (
     <div className="space-y-5">
       <CarteVerre className="flex flex-wrap items-end justify-between gap-3 p-4">
-        <form key={adresse.toString()} action="/paie" className="flex flex-wrap items-end gap-3">
+        <form key={adresse.toString()} data-tour="paie-masse-filtres" action="/paie" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="onglet" value="masse-salariale" />
           <label className="text-xs font-medium text-texte-2">
             Période validée
@@ -82,7 +83,7 @@ export async function MasseSalariale(params: ParametresMasse) {
             </Link>
           )}
         </form>
-        <a href={`/api/paie/masse-salariale?${adresse}`} download className={BOUTON_PRINCIPAL}>
+        <a href={`/api/paie/masse-salariale?${adresse}`} download data-tour="paie-masse-export" className={BOUTON_PRINCIPAL}>
           <Download size={16} aria-hidden="true" />
           Exporter la masse salariale (CSV)
         </a>
@@ -113,7 +114,7 @@ function Analyse({ m, annuel }: { m: Donnees; annuel: boolean }) {
   const maxService = Math.max(...m.services.map((s) => s.coutEmployeur));
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <dl data-tour="paie-masse-indicateurs" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Indicateur icone={Users} libelle="Effectif payé" valeur={formaterNombre(t.effectif)} detail={annuel ? `${pluriel(t.bulletins, "bulletin")} sur l'année` : undefined} />
         <Indicateur icone={Banknote} libelle="Masse salariale brute" valeur={formaterEuros(t.brut)} />
         <Indicateur icone={Landmark} libelle="Cotisations salariales" valeur={formaterEuros(t.cotisationsSalariales)} />
@@ -133,7 +134,7 @@ function Analyse({ m, annuel }: { m: Donnees; annuel: boolean }) {
         />
       </dl>
 
-      <CarteVerre className="p-4 sm:p-5">
+      <CarteVerre tour="paie-masse-services" className="p-4 sm:p-5">
         <h2 className="mb-4 font-titre text-xl font-semibold">Répartition par service</h2>
         <h3 className="mb-2 text-xs font-medium text-texte-2">Coût employeur</h3>
         <ul className="mb-5 space-y-2">

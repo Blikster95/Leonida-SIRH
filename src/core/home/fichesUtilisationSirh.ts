@@ -4,7 +4,7 @@ import { visitesPour } from "@/core/visiteGuidee/registre";
  * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et future base de
  * connaissances d'un chatbot. Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
  * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
- * Le détail de la GTA et des entretiens se trouve dans les fiches de ces modules.
+ * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel et du paramétrage se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
  */
 
@@ -74,7 +74,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de la GTA, des Entretiens & Performance et du Paramétrage.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Paie et du Paramétrage, selon votre profil.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -208,6 +208,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Les indicateurs sont relus à chaque ouverture de la page.",
       "Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».",
       "La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.",
+      "À la fin d'une visite guidée, ou si vous la quittez, l'écran revient en douceur à l'endroit où vous l'avez lancée.",
     ],
     motsCles: ["accueil", "raccourcis", "personnaliser", "tableau de bord", "indicateurs", "soldes", "effectif", "espaces", "bulle", "onglets"],
     visite: [
@@ -290,6 +291,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Cliquer sur son nom, en bas du menu, puis sur « Mon dossier ».",
       "Vérifier ses informations.",
       "Dans « Mes documents », vérifier la « Synthèse », répondre au service RH dans « Demandes » et déposer un justificatif dans « Dépôts ».",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Une pastille orange, sur son nom et sur « Mon dossier », signale un document demandé ou refusé.",
@@ -310,6 +312,7 @@ const FICHES_SOCLE: FicheSirh[] = [
     actionsPrincipales: [
       "Cliquer sur « Annuaire », dans la barre supérieure, à droite de la recherche.",
       "Rechercher, filtrer ou trier, puis cliquer sur un salarié pour ouvrir sa fiche.",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "RH / Admin : tous les salariés. Manager : son dossier et ceux de son équipe directe.",
@@ -340,6 +343,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Rechercher un salarié en haut du module : N° période (facultatif), matricule, nom ou prénom.",
       "Changer d'onglet : le salarié et la période choisis restent sélectionnés.",
       "Lire le récapitulatif en haut de page : nom, matricule, date d'embauche sans coupure et, s'il y en a une, date de fin.",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Date d'embauche sans coupure : début du premier contrat de la suite continue actuelle. Un départ suivi d'un retour, même d'un jour d'écart, fait repartir la date à la dernière embauche.",
@@ -521,6 +525,7 @@ const FICHES_MODULES: FicheSirh[] = [
     ],
     actionsPrincipales: [
       "Consulter un bulletin ou télécharger son PDF dans « Mes bulletins ».",
+      "Lancer la « Visite guidée » en haut de la page.",
       "RH / Admin : ouvrir la période du mois, puis cliquer sur « Importer depuis la GTA » et compléter les variables.",
       "RH / Admin : cliquer sur « Prévisualiser les bulletins », vérifier les montants, puis sur « Calculer et valider la période ».",
       "RH / Admin : filtrer la masse salariale par mois ou par année, service et type de contrat, puis l'exporter en CSV.",
@@ -599,7 +604,7 @@ const ENUMERATION = new Intl.ListFormat("fr-FR", { type: "conjunction" });
 export function construireVisite(role: RoleFiche, service?: string): EtapeParcours[] {
   const fiches = fichesPour(role, service);
   const espaces = fiches.filter((f) => f.type === "MODULE").map((f) => f.titre).join(", ");
-  const modules = visitesPour(role);
+  const modules = visitesPour(role, service);
   const visites = ENUMERATION.format(modules.map((m) => m.label));
   return fiches.flatMap((f) =>
     f.visite.map(({ proposeVisites, texte, ...e }) => ({

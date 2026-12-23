@@ -24,7 +24,7 @@ export async function MesBulletins({ u, salarie, mois }: { u: Utilisateur; salar
   return (
     <div className="space-y-5">
       {choix && (
-        <CarteVerre className="p-4">
+        <CarteVerre tour="paie-bulletins-filtres" className="p-4">
           <form action="/paie" className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="onglet" value="bulletins" />
             <label className="text-xs font-medium text-texte-2">
@@ -59,6 +59,7 @@ export async function MesBulletins({ u, salarie, mois }: { u: Utilisateur; salar
 
       {bulletins.length === 0 ? (
         <AVenir
+          tour="paie-bulletins"
           icone={BookOpenText}
           titre="Aucun bulletin"
           texte={
@@ -68,7 +69,7 @@ export async function MesBulletins({ u, salarie, mois }: { u: Utilisateur; salar
           }
         />
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul data-tour="paie-bulletins" className="grid gap-3 lg:grid-cols-2">
           {bulletins.map((b) => {
             const titre = libelleMois(b);
             const nom = `${b.prenom} ${nomPropre(b.nom)}`;
@@ -82,7 +83,7 @@ export async function MesBulletins({ u, salarie, mois }: { u: Utilisateur; salar
                       Net à payer <span className="font-semibold text-texte">{formaterEuros(b.netAPayer)}</span> · Brut {formaterEuros(b.brutTotal)}
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div data-tour="paie-bulletin-actions" className="flex gap-2">
                     <Link href={`/paie/bulletins/${b.id}`} aria-label={`Voir le bulletin de ${titre}, ${nom}`} className={BOUTON}>
                       <FileText size={16} aria-hidden="true" />
                       Voir

@@ -20,7 +20,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de la GTA, des Entretiens & Performance et du Paramétrage.
+- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la GTA, des Entretiens & Performance, de la Paie et du Paramétrage, selon votre profil.
 
 ### Règles clés
 
@@ -151,6 +151,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Les indicateurs sont relus à chaque ouverture de la page.
 - Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».
 - La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.
+- À la fin d'une visite guidée, ou si vous la quittez, l'écran revient en douceur à l'endroit où vous l'avez lancée.
 
 ### Visite guidée
 
@@ -225,6 +226,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Cliquer sur son nom, en bas du menu, puis sur « Mon dossier ».
 - Vérifier ses informations.
 - Dans « Mes documents », vérifier la « Synthèse », répondre au service RH dans « Demandes » et déposer un justificatif dans « Dépôts ».
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
@@ -246,6 +248,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 
 - Cliquer sur « Annuaire », dans la barre supérieure, à droite de la recherche.
 - Rechercher, filtrer ou trier, puis cliquer sur un salarié pour ouvrir sa fiche.
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
@@ -277,6 +280,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 - Rechercher un salarié en haut du module : N° période (facultatif), matricule, nom ou prénom.
 - Changer d'onglet : le salarié et la période choisis restent sélectionnés.
 - Lire le récapitulatif en haut de page : nom, matricule, date d'embauche sans coupure et, s'il y en a une, date de fin.
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
@@ -501,6 +505,7 @@ Détail par module : [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance
 ### Actions principales
 
 - Consulter un bulletin ou télécharger son PDF dans « Mes bulletins ».
+- Lancer la « Visite guidée » en haut de la page.
 - RH / Admin : ouvrir la période du mois, puis cliquer sur « Importer depuis la GTA » et compléter les variables.
 - RH / Admin : cliquer sur « Prévisualiser les bulletins », vérifier les montants, puis sur « Calculer et valider la période ».
 - RH / Admin : filtrer la masse salariale par mois ou par année, service et type de contrat, puis l'exporter en CSV.
