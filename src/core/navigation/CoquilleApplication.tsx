@@ -27,7 +27,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
       {/* Barre supérieure globale : recherche et annuaire à gauche, alertes au centre, mode clair/sombre à droite. */}
       <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-between gap-2 border-b border-bord bg-fond px-4 py-2 md:justify-center lg:border-b-0`}>
         <div className="flex items-center gap-2 md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
-          <PaletteCommandes role={u.role} service={u.code_service} />
+          <PaletteCommandes key={u.id} role={u.role} service={u.code_service} />
           {ROLES_ANNUAIRE.includes(u.role) && (
             <Link
               href={ANNUAIRE}

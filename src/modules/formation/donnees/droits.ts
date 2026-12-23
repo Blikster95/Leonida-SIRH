@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
 import { nomPropre } from "@/core/auth/identite";
+import type { DroitModule } from "@/core/navigation/commandes";
 import { lireParametresFormation } from "./parametres";
 import type { CompetenceExpert } from "./types";
 
@@ -65,6 +66,12 @@ export const lireAcces = cache(async (): Promise<AccesFormation> => {
     expertises: await lireExpertises(utilisateur.id, p.palierExpert),
   };
 });
+
+/** Droits qui ouvrent des pages dans la recherche globale (Ctrl + K). */
+export async function droitsRecherche(): Promise<DroitModule[]> {
+  const a = await lireAcces();
+  return (["manager", "gestion", "parametrage", "budget"] as const).filter((d) => a[d]).map((d) => `formation:${d}` as const);
+}
 
 /** Compétences de l'utilisateur au palier expert, sur un niveau validé (Lot 3). */
 export async function lireExpertises(id: number, palierExpert: number): Promise<CompetenceExpert[]> {

@@ -2,7 +2,7 @@ import type { Role } from "@/core/auth/session";
 
 /**
  * Registre des modules qui ont leur propre visite guidée. La dernière étape de la visite de l'accueil en tire ses boutons
- * « Découvrir … » et son texte : y déclarer un module suffit. Confort d'affichage : chaque page revérifie les droits.
+ * d'accès direct : y déclarer un module suffit. Confort d'affichage : chaque page revérifie les droits.
  */
 export type VisiteModule = {
   /** Identifiant du module dans `menu.ts`, ou nom de l'écran servi hors de ce menu (« Mon dossier », « Annuaire »). */

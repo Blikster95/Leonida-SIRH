@@ -5618,3 +5618,44 @@ Donne-moi le hash du commit poussé.
 **Résumé :**
 Migration `0058` appliquée seule sur la base commune, sans erreur : 23 clés étrangères bloquantes avant, 0 après, déclencheur actif, aucune ligne supprimée (aucun dossier échu).
 Lot RGPD Formation commité et poussé sur `origin/main` après contrôle de l'absence de secret et de fichier temporaire.
+
+## 219. 2026-12-23 — Accueil, visites guidées et recherche globale : trois améliorations UX
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, réalise ces trois améliorations UX :
+
+### 1. Ajouter Paie, Formation et Communication dans « Mes raccourcis rapides » (Accueil)
+- Dans le composant de personnalisation des raccourcis rapides (accueil / dashboard) :
+  - Ajoute les nouvelles options : **Paie** (icône ticket/euro), **Formation** (icône chapeau diplôme/livre) et **Communication** (icône message/bulle de chat).
+  - Assure-toi que les droits d'accès sont respectés : un collaborateur ne doit voir que les raccourcis autorisés pour son profil (ex. pas de "Gérer la Paie" ou "Communication RH" s'il n'est pas RH/Admin).
+  - Associe bien chaque raccourci à sa route et à son ouverture immédiate (avec `?visite=1` préservé si lancé depuis la visite guidée).
+
+### 2. Visites guidées : Mémoriser et restaurer l'onglet de départ à la fermeture
+- Dans le moteur et les visites (`defilement.ts` / composants de visites) :
+  - Au clic sur « ? Visite guidée », mémorise la position de défilement (`scrollY`), le bouton déclencheur, ET **l'onglet / sous-onglet actif de départ**.
+  - À la fermeture (Terminer, Passer, Échap ou croix) : restaure fidèlement l'onglet et sous-onglet d'où l'utilisateur est parti (ex. `Espace utilisateur` dans GTA, `Suivi ticket` dans Communication, premier onglet de départ dans Paie/ADP/Formation/Recrutement).
+  - Applique ensuite le retour fluide en haut et redonne le focus au bouton.
+  - Allège visuellement l'étape finale 9/9 de l'Accueil (« Continuez dans les espaces ») en resserrant la grille des boutons pour un affichage plus compact.
+
+### 3. Mettre à jour la barre de recherche globale (`Ctrl + K`)
+- Indexe et rend accessibles tous les nouveaux écrans, onglets et sous-onglets :
+  - **Paie** (Traitement, Bulletins, Masse salariale, DSN, Paramètres de paie).
+  - **Formation** (Besoins, Catalogue, Sessions, Financement, Collaborateurs).
+  - **Recrutement** (Offres, Candidatures, Entretiens, Offres d'emploi).
+  - **Communication** (Suivi tickets, Suivi documents, Demandes).
+  - Filtre strictement les résultats selon les droits du compte connecté (un collaborateur ne doit voir que ses espaces autorisés).
+
+### Vérifications & Journal
+- Lance `npx tsc --noEmit`, `npm run lint` et `npm run build`.
+- Teste dans le navigateur sur base jetable : vérifie la mémorisation des raccourcis, le retour d'onglet en fin de visite (GTA, Communication, etc.), et la recherche `Ctrl + K`.
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+- Arrête-toi sans faire de `git commit` ni de `git push`.
+`````
+
+**Résumé :**
+Raccourcis Paie, Formation et Communication selon le profil ; retour à l'onglet et au sous-onglet de départ dans les 8 visites (`defilement.ts`, écran rouvert avec `visite=1`, sans purge ni automatisme) ; étape finale de l'accueil resserrée ; Ctrl + K étendu à Paie, Formation, Recrutement et Communication, avec les droits calculés par les modules (`src/workflows/droits-recherche.ts`).
+Types, lint et compilation sans erreur ; testé sur base jetable (8 profils). Fiche SIRH, miroir `docs/` et `CLAUDE.md` à jour. Aucune migration, base Supabase non touchée.

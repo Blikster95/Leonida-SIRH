@@ -10,3 +10,5 @@ export type { OffreProduction, CooptationProduction, StatutCooptation, StatutOff
 export type { StatutDemande, ResultatRecherche } from "./donnees/typesPilotage";
 export { lienProduction as lienRecrutementProduction, lienSalarie as lienRecrutementSalarie } from "./donnees/liens";
 export { rechercherRecrutement } from "./donnees/recherche";
+/** Recherche globale (Ctrl + K) : droits du compte connecté, pour `src/workflows/droits-recherche.ts`. */
+export { droitsRecherche as droitsRechercheRecrutement } from "./donnees/droits";

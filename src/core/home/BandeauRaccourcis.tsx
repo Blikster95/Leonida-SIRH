@@ -1,6 +1,8 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { avecVisite } from "@/core/visiteGuidee/adresse";
 import { useId, useState, useSyncExternalStore } from "react";
 import { Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { Role } from "@/core/auth/session";
@@ -40,8 +42,10 @@ function useChoixStocke(cle: string) {
   return [valeur, ecrire] as const;
 }
 
-export function BandeauRaccourcis({ idCollaborateur, role }: { idCollaborateur: number; role: Role }) {
-  const catalogue = cataloguePour(role);
+export function BandeauRaccourcis({ idCollaborateur, role, service }: { idCollaborateur: number; role: Role; service: string }) {
+  const catalogue = cataloguePour(role, service);
+  // Accueil ouvert par une visite guidée (`visite=1`) : la page du raccourci l'est aussi, en lecture seule.
+  const visite = useSearchParams().get("visite") === "1";
   const [brut, ecrire] = useChoixStocke(`leonida:raccourcis:${idCollaborateur}`);
   const [edition, setEdition] = useState(false);
   const idPanneau = useId();
@@ -87,7 +91,7 @@ export function BandeauRaccourcis({ idCollaborateur, role }: { idCollaborateur: 
           {visibles.map(({ id, libelle, href, icone: Icone }) => (
             <li key={id}>
               <Link
-                href={href}
+                href={visite ? avecVisite(href) : href}
                 className="carte-module flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-xl p-3 text-center"
               >
                 <span className="degrade-action grid size-10 place-items-center rounded-xl text-white">

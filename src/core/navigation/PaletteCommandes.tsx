@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ToucheReact } from "react";
 import { Search, X } from "lucide-react";
 import type { Role } from "@/core/auth/session";
-import { commandesPour, filtrer, type Commande } from "./commandes";
+import { commandesPour, filtrer, type Commande, type DroitModule } from "./commandes";
 import { basculerTheme, lireTheme, type Theme } from "./theme";
 
 const estMac = () => /mac|iphone|ipad/i.test(navigator.userAgent);
@@ -17,6 +17,16 @@ const boutonVisite = () =>
 /** Pause avant de précharger la page sélectionnée : parcourir la liste ne déclenche pas une requête par ligne. */
 const ATTENTE_PRECHARGE_MS = 150;
 
+/** Droits calculés par les modules (`src/workflows/droits-recherche.ts`) ; aucun si la réponse manque : rien d'interdit n'est proposé. */
+async function lireDroits(): Promise<DroitModule[]> {
+  try {
+    const r = await fetch("/api/recherche/droits", { signal: AbortSignal.timeout(10_000) });
+    return r.ok && !r.redirected ? await r.json() : [];
+  } catch {
+    return [];
+  }
+}
+
 /** État de la page relevé à l'ouverture. */
 type Contexte = { theme: Theme; visite: boolean };
 
@@ -28,6 +38,7 @@ export function PaletteCommandes({ role, service }: { role: Role; service: strin
   /** Entrée encore enfoncée après l'exécution d'une commande. */
   const entreeTenue = useRef(false);
   const [contexte, setContexte] = useState<Contexte | null>(null);
+  const [droits, setDroits] = useState<DroitModule[]>([]);
   const mac = useSyncExternalStore(sansAbonnement, estMac, () => false);
   const raccourci = mac ? "⌘ K" : "Ctrl K";
 
@@ -36,6 +47,8 @@ export function PaletteCommandes({ role, service }: { role: Role; service: strin
     if (document.querySelector("dialog:modal")) return;
     setContexte({ theme: lireTheme(), visite: boutonVisite() !== undefined });
     dialogue.current?.showModal();
+    // Relus à chaque ouverture, sans l'attendre : les pages réservées rejoignent la liste à l'arrivée de la réponse.
+    void lireDroits().then(setDroits);
   }, []);
   // `close()` rend le focus à l'élément actif avant l'ouverture.
   const fermer = useCallback(() => {
@@ -101,7 +114,7 @@ export function PaletteCommandes({ role, service }: { role: Role; service: strin
         onClick={(e) => appuiDehors.current && e.target === e.currentTarget && fermer()}
         className="mx-auto mt-4 mb-auto max-h-[calc(var(--hauteur-visible,100dvh)-2rem)] w-[min(40rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-bord-champ bg-surface/90 p-0 text-left text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl transition-opacity duration-150 backdrop:bg-[rgb(5_8_22/0.6)] open:flex sm:mt-[12dvh] sm:max-h-[calc(var(--hauteur-visible,100dvh)-12dvh-1rem)] starting:open:opacity-0"
       >
-        {contexte && <Contenu commandes={commandesPour(role, service, contexte)} role={role} fermer={fermer} surEntree={() => (entreeTenue.current = true)} />}
+        {contexte && <Contenu commandes={commandesPour(role, service, droits, contexte)} role={role} fermer={fermer} surEntree={() => (entreeTenue.current = true)} />}
       </dialog>
     </>
   );

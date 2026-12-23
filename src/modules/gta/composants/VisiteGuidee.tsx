@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
-import { creerDefilement, memoriserDepart, remonterPuis, revenirAuDepart } from "@/core/visiteGuidee/defilement";
+import { creerDefilement, memoriserDepart, remonterPuis, revenirAuDepart, type Ouvrir } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 
 /**
@@ -22,10 +22,10 @@ function definir(p: Parcours | null) {
   parcours = p;
   abonnes.forEach((f) => f());
 }
-/** Fin voulue par l'utilisateur : l'écran revient où il était au lancement. */
-function terminer() {
+/** Fin voulue par l'utilisateur : l'onglet de départ est rouvert, et l'écran revient où il était au lancement. */
+function terminer(ouvrir: Ouvrir) {
   definir(null);
-  revenirAuDepart();
+  revenirAuDepart(ouvrir);
 }
 function abonner(f: () => void) {
   abonnes.add(f);
@@ -164,8 +164,8 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
   // Fin immédiate, sans attendre l'événement `close`, qui peut arriver près d'une seconde plus tard.
   const fermer = useCallback(() => {
     dialogue.current?.close();
-    terminer();
-  }, []);
+    terminer((adresse) => router.replace(adresse, { scroll: false }));
+  }, [router]);
   const aller = useCallback(
     (cible: number) => {
       if (cible >= etapes.length) fermer();
@@ -255,7 +255,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
         e.preventDefault();
         fermer();
       }}
-      onClose={terminer}
+      onClose={fermer}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-texte backdrop:bg-transparent"
     >
       {c ? (

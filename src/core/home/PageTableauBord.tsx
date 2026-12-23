@@ -77,7 +77,7 @@ export default async function PageTableauBord() {
         </div>
       </header>
 
-      <BandeauRaccourcis idCollaborateur={u.id} role={u.role} />
+      <BandeauRaccourcis idCollaborateur={u.id} role={u.role} service={u.code_service} />
 
       <section data-tour="tableau-bord" aria-labelledby="titre-tableau-bord" className="scroll-mt-20">
         <h2 id="titre-tableau-bord" className="mb-3 font-titre text-xl font-semibold">

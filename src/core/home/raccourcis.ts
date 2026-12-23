@@ -1,4 +1,5 @@
 import {
+  Banknote,
   BookOpen,
   BookUser,
   CalendarDays,
@@ -10,11 +11,14 @@ import {
   FileSignature,
   FileUp,
   FolderOpen,
+  GraduationCap,
   Handshake,
   IdCard,
   LifeBuoy,
   Mail,
+  MessagesSquare,
   Network,
+  ReceiptEuro,
   SlidersHorizontal,
   UserPlus,
   UserRound,
@@ -29,7 +33,7 @@ import type { Role } from "@/core/auth/session";
  * Un raccourci n'est proposé qu'aux rôles dont la page cible l'accepte
  * (ex. l'annuaire renvoie un collaborateur vers « Mon dossier » : il ne lui est pas proposé).
  */
-export type Raccourci = { id: string; libelle: string; href: string; icone: LucideIcon; roles: Role[] };
+export type Raccourci = { id: string; libelle: string; href: string; icone: LucideIcon; roles: Role[]; /** Services qui y accèdent aussi, quel que soit le rôle, comme dans `menu.ts`. */ services?: string[] };
 
 export const MAX_RACCOURCIS = 6;
 
@@ -48,12 +52,16 @@ const CATALOGUE: Raccourci[] = [
   { id: "tickets", libelle: "Mes tickets RH", href: "/mes-echanges/tickets", icone: LifeBuoy, roles: TOUS },
   { id: "echanges", libelle: "Mes échanges", href: "/mes-echanges", icone: Mail, roles: TOUS },
   { id: "infos-gta", libelle: "Infos utiles GTA", href: "/gta?onglet=infos", icone: BookOpen, roles: TOUS },
+  { id: "bulletins-paie", libelle: "Mes bulletins de paie", href: "/paie?onglet=bulletins", icone: ReceiptEuro, roles: TOUS },
+  { id: "formation", libelle: "Formation", href: "/formation", icone: GraduationCap, roles: TOUS },
   // Manager
   { id: "valider-gta", libelle: "Valider les demandes GTA", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["MANAGER"] },
   { id: "planning-equipe", libelle: "Planning de mon équipe", href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, roles: ["MANAGER", "RH_ADMIN"] },
   { id: "pilotage-recrutement", libelle: "Pilotage Recrutement", href: "/recrutement", icone: UserPlus, roles: ["MANAGER"] },
   { id: "annuaire", libelle: "Annuaire", href: "/administration/annuaire", icone: BookUser, roles: ["MANAGER", "RH_ADMIN"] },
-  // RH / Admin
+  // RH / Admin, et service RH pour la Communication
+  { id: "paie", libelle: "Gérer la paie", href: "/paie", icone: Banknote, roles: ["RH_ADMIN"] },
+  { id: "communication", libelle: "Communication RH", href: "/communication/tickets", icone: MessagesSquare, roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/communication/documents", icone: FileCheck2, roles: ["RH_ADMIN"] },
   { id: "suivi-tickets", libelle: "Suivi des tickets RH", href: "/communication/tickets", icone: LifeBuoy, roles: ["RH_ADMIN"] },
   { id: "import-export", libelle: "Import / Export", href: "/vue-globale", icone: FileUp, roles: ["RH_ADMIN"] },
@@ -72,6 +80,6 @@ const PAR_DEFAUT: Record<Role, string[]> = {
   RH_ADMIN: ["documents-a-valider", "gta-attente", "recrutement", "suivi-tickets", "contrats", "annuaire"],
 };
 
-/** Raccourcis autorisés pour ce rôle, dans l'ordre du catalogue. */
-export const cataloguePour = (role: Role) => CATALOGUE.filter((r) => r.roles.includes(role));
+/** Raccourcis autorisés pour ce rôle et ce service, dans l'ordre du catalogue. */
+export const cataloguePour = (role: Role, service: string) => CATALOGUE.filter((r) => r.roles.includes(role) || (r.services ?? []).includes(service));
 export const raccourcisParDefaut = (role: Role) => PAR_DEFAUT[role];

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
-import { creerDefilement, memoriserDepart, montrerBloc, remonterPuis } from "@/core/visiteGuidee/defilement";
+import { creerDefilement, memoriserDepart, montrerBloc, remonterPuis, retourEnCours } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 import { abonner, adresseVisite, definir, lire, lireServeur, saisieEnCours, terminer, type Parcours } from "./etatVisite";
 
@@ -56,7 +56,7 @@ export function VisiteGuidee({ etapes: toutes, page }: { etapes: EtapeParcours[]
 
   // Visite finie : l'adresse redevient ordinaire, sans recharger l'écran.
   useEffect(() => {
-    if (enCours || !params.has("visite")) return;
+    if (enCours || retourEnCours() || !params.has("visite")) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("visite");
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
@@ -172,8 +172,8 @@ function Projecteur({ parcours: { etapes, n, sens, depart }, ici, lien }: { parc
   // Fin immédiate, sans attendre l'événement `close`, qui peut arriver près d'une seconde plus tard.
   const fermer = useCallback(() => {
     dialogue.current?.close();
-    terminer();
-  }, []);
+    terminer((adresse) => router.replace(adresse, { scroll: false }));
+  }, [router]);
   const aller = useCallback(
     (cible: number) => {
       if (cible >= etapes.length) fermer();
@@ -265,7 +265,7 @@ function Projecteur({ parcours: { etapes, n, sens, depart }, ici, lien }: { parc
         e.preventDefault();
         fermer();
       }}
-      onClose={terminer}
+      onClose={fermer}
       className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-texte backdrop:bg-transparent ${visible ? "" : "cursor-progress"}`}
     >
       {c ? (

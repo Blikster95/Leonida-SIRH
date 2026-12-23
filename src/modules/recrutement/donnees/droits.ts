@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import type { DroitModule } from "@/core/navigation/commandes";
 import { lireParametres } from "./parametres";
 import { estManager } from "./perimetre";
 
@@ -51,6 +52,16 @@ export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
     manager,
   };
 });
+
+/** Droits qui ouvrent des pages dans la recherche globale (Ctrl + K). */
+export async function droitsRecherche(): Promise<DroitModule[]> {
+  const a = await lireAcces();
+  return [
+    ...(a.production ? (["recrutement:equipe"] as const) : []),
+    ...(a.manager ? (["recrutement:manager"] as const) : []),
+    ...(a.managerPoste ? (["recrutement:managerPoste"] as const) : []),
+  ];
+}
 
 /** Actions et écrans de gestion : réservés à l'équipe recrutement (sinon retour à l'accueil du module). */
 export async function exigerProduction(): Promise<AccesRecrutement> {

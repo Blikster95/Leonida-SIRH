@@ -1,4 +1,4 @@
-import { revenirAuDepart } from "@/core/visiteGuidee/defilement";
+import { revenirAuDepart, type Ouvrir } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 
 /**
@@ -19,10 +19,10 @@ export function definir(p: Parcours | null) {
   parcours = p;
   abonnes.forEach((f) => f());
 }
-/** Fin voulue par l'utilisateur : l'écran revient où il était au lancement. */
-export function terminer() {
+/** Fin voulue par l'utilisateur : l'onglet de départ est rouvert, et l'écran revient où il était au lancement. */
+export function terminer(ouvrir: Ouvrir) {
   definir(null);
-  revenirAuDepart();
+  revenirAuDepart(ouvrir);
 }
 export function abonner(f: () => void) {
   abonnes.add(f);

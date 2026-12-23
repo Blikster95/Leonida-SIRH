@@ -12,19 +12,20 @@ import { exigerAccesContrats } from "../donnees/contrats";
 import { lireDossier, purgerDossiersExpires } from "../donnees/dossiers";
 import { aujourdhuiParis } from "@/core/outils";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ periode?: string | string[]; visite?: string | string[] }> };
 
-async function charger(params: Props["params"]) {
+async function charger({ params, searchParams }: Props) {
   await exigerAccesContrats();
   const id = analyserId((await params).id);
   if (id === null) return null;
-  // Un dossier arrivé au terme de sa rétention de 3 ans n'est plus consultable.
-  await purgerDossiersExpires();
+  // Un dossier arrivé au terme de sa rétention de 3 ans n'est plus consultable. `?visite=1` : retour d'une visite guidée sur un
+  // dossier que l'utilisateur venait d'ouvrir, en lecture seule ; la suppression a déjà été appliquée à cette ouverture.
+  if ((await searchParams).visite !== "1") await purgerDossiersExpires();
   return lireDossier(id);
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const d = await charger(params);
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const d = await charger(props);
   return { title: d ? `Dossier personnel · ${d.valeurs.prenom} ${nomPropre(d.valeurs.nom)}` : "Dossier introuvable" };
 }
 
@@ -32,14 +33,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Dossier personnel unique d'un salarié (service RH et RH_ADMIN uniquement). `?periode=` ne filtre rien ici : la période choisie
  * est seulement conservée pour les autres onglets.
  */
-export default async function DossierPersonnelPage({ params, searchParams }: Props) {
-  const dossier = await charger(params);
+export default async function DossierPersonnelPage(props: Props) {
+  const dossier = await charger(props);
   if (!dossier) notFound();
   const u = await exigerAccesContrats();
   const id = dossier.salarie.id_collaborateur;
   const documents = await lireDocuments(id);
   return (
-    <CadreAdp actif={DOSSIERS_PERSONNELS} id={id} periode={(await searchParams).periode}>
+    <CadreAdp actif={DOSSIERS_PERSONNELS} id={id} periode={(await props.searchParams).periode}>
       <div className="space-y-5">
         <GestionDossier
           key={id}

@@ -316,12 +316,12 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
             </button>
           </div>
           {etape.liens && (
-            <ul className="mt-4 flex flex-wrap gap-2">
+            <ul className="mt-3 grid grid-cols-2 gap-1.5">
               {etape.liens.map(({ libelle, href }) => (
-                <li key={href} className="grow">
-                  <Link href={href} className="carte-module flex h-full items-center justify-between gap-1.5 rounded-xl px-2.5 py-2.5 text-sm font-medium whitespace-nowrap">
+                <li key={href}>
+                  <Link href={href} aria-label={`Découvrir ${libelle}`} className="carte-module flex h-full min-h-8 items-center justify-between gap-1 rounded-lg px-2.5 py-1 text-xs leading-tight font-medium">
                     {libelle}
-                    <ArrowRight size={16} className="shrink-0 text-accent" aria-hidden="true" />
+                    <ArrowRight size={14} className="shrink-0 text-accent" aria-hidden="true" />
                   </Link>
                 </li>
               ))}

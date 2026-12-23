@@ -1,31 +1,108 @@
+import { avecVisite, memeAdresse, sansVisite } from "./adresse";
+
 /**
- * Défilement commun à toutes les visites guidées (navigateur uniquement) : fluide d'une étape à l'autre, puis retour à la
- * position de départ quand la visite se termine. Avec « réduire les animations », les déplacements sont immédiats.
+ * Défilement commun à toutes les visites guidées (navigateur uniquement) : fluide d'une étape à l'autre, puis retour à l'écran
+ * (onglet, sous-onglet, filtres) et à la position de départ quand la visite se termine. Avec « réduire les animations », les
+ * déplacements sont immédiats.
  */
 export const comportementDefilement = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 
-/** Position au lancement : la page, et les conteneurs défilants que la visite a déplacés. */
-let depart: { haut: number; conteneurs: Map<Element, { left: number; top: number }> } | null = null;
+type Depart = {
+  /** Écran affiché : l'onglet, le sous-onglet et les filtres vivent dans l'adresse. */
+  adresse: string;
+  haut: number;
+  /** Conteneurs défilants que la visite a déplacés. */
+  conteneurs: Map<Element, { left: number; top: number }>;
+  /** La visite a ouvert un autre onglet (`remonterPuis`) : l'écran de départ est à rouvrir. */
+  quitte: boolean;
+};
+let depart: Depart | null = null;
+
+const adresseAffichee = () => `${window.location.pathname}${window.location.search}`;
 
 /** À appeler au clic sur « Visite guidée », avant toute autre action. */
 export function memoriserDepart() {
-  depart = { haut: window.scrollY, conteneurs: new Map() };
+  retour = null;
+  depart = { adresse: sansVisite(adresseAffichee() + window.location.hash), haut: window.scrollY, conteneurs: new Map(), quitte: false };
 }
+
+/** Ouvre une adresse sans toucher au défilement : `router.replace(adresse, { scroll: false })`. */
+export type Ouvrir = (adresse: string) => void;
+
+/** Retour à l'écran de départ en cours, null sinon. */
+let retour: object | null = null;
+/** Pendant ce retour, ne pas réécrire l'adresse (`history.replaceState`) : Next.js abandonnerait l'ouverture en cours. */
+export const retourEnCours = () => retour !== null;
+
+/** Au-delà, l'écran de départ ne répond pas : la page reste telle quelle. */
+const RETOUR_MS = 30_000;
+/** Écran de départ rouvert : délai laissé à son contenu pour retrouver la hauteur nécessaire au défilement. */
+const CONTENU_MS = 2_000;
 
 /**
  * Fin de la visite (Terminer, Passer, croix ou Échap), une fois sa fenêtre fermée. Sans effet au second appel : l'événement
- * `close` peut suivre le clic de près d'une seconde. À ne pas appeler quand la page est quittée. Le focus revient au bouton
- * (`data-visite-guidee`), qui a pu être remplacé par un changement d'onglet.
+ * `close` peut suivre le clic de près d'une seconde. À ne pas appeler quand la page est quittée. Si la visite a changé d'onglet,
+ * `ouvrir` rouvre d'abord l'écran de départ. Le focus revient au bouton (`data-visite-guidee`), remplacé par ce changement.
  */
-export function revenirAuDepart() {
+export function revenirAuDepart(ouvrir?: Ouvrir) {
   if (!depart) return;
-  const { haut, conteneurs } = depart;
+  const { adresse, haut, conteneurs, quitte } = depart;
   depart = null;
-  document.querySelector<HTMLElement>("[data-visite-guidee]")?.focus({ preventScroll: true });
-  const behavior = comportementDefilement();
-  conteneurs.forEach((position, c) => c.isConnected && c.scrollTo({ ...position, behavior }));
-  window.scrollTo({ top: haut, behavior });
+  const replacer = () => {
+    boutonVisite()?.focus({ preventScroll: true });
+    const behavior = comportementDefilement();
+    conteneurs.forEach((position, c) => c.isConnected && c.scrollTo({ ...position, behavior }));
+    window.scrollTo({ top: haut, behavior });
+  };
+  if (quitte && ouvrir) rouvrir(adresse, haut, ouvrir, replacer);
+  else replacer();
+}
+
+const boutonVisite = () =>
+  [...document.querySelectorAll<HTMLButtonElement>("[data-visite-guidee]")].find((b) => !b.disabled && b.getClientRects().length > 0);
+
+/**
+ * Rouvre l'écran de départ, puis `replacer` dès que son bouton est affiché. Adresse marquée `visite=1` : ce n'est pas une ouverture
+ * par l'utilisateur, aucun automatisme (purge, notification lue…) ne doit se jouer ; la marque est retirée à l'arrivée.
+ */
+function rouvrir(adresse: string, haut: number, ouvrir: Ouvrir, replacer: () => void) {
+  const moi = {};
+  retour = moi;
+  const cible = avecVisite(adresse);
+  const origine = adresseAffichee();
+  const debut = performance.now();
+  let arrivee: number | null = null;
+  // L'utilisateur a repris la main : l'onglet est rendu, mais ni le défilement ni le focus ne lui sont imposés.
+  let repris = false;
+  const reprendre = () => {
+    repris = true;
+  };
+  const gestes = ["pointerdown", "wheel", "touchstart"] as const;
+  gestes.forEach((g) => window.addEventListener(g, reprendre, { passive: true }));
+  const finir = () => {
+    gestes.forEach((g) => window.removeEventListener(g, reprendre));
+    if (retour === moi) retour = null;
+  };
+  const suivre = () => {
+    const maintenant = performance.now();
+    const affichee = adresseAffichee();
+    if (retour !== moi || maintenant - debut > RETOUR_MS) return finir();
+    if (arrivee === null) {
+      if (memeAdresse(affichee, cible)) {
+        arrivee = maintenant;
+        window.history.replaceState(null, "", adresse);
+      } else if (!memeAdresse(affichee, origine)) return finir(); // Autre page ouverte entre-temps.
+    } else if (!memeAdresse(affichee, adresse)) return finir();
+    else if (repris) return finir();
+    else if (boutonVisite() && (maintenant - arrivee > CONTENU_MS || document.documentElement.scrollHeight - window.innerHeight >= haut)) {
+      finir();
+      return replacer();
+    }
+    requestAnimationFrame(suivre);
+  };
+  ouvrir(cible);
+  requestAnimationFrame(suivre);
 }
 
 /** Amène un bloc à l'écran, en retenant la position des conteneurs défilants qui l'entourent. */
@@ -69,7 +146,11 @@ export function creerDefilement() {
  * Avant d'ouvrir l'onglet de l'étape suivante : remonte en douceur en haut de la page, sinon un onglet plus court ferait
  * sauter l'écran. Renvoie l'annulation, à rendre par l'effet appelant.
  */
-export function remonterPuis(suite: () => void): () => void {
+export function remonterPuis(ouvrirOnglet: () => void): () => void {
+  const suite = () => {
+    if (depart) depart.quitte = true;
+    ouvrirOnglet();
+  };
   if (window.scrollY < 1 || comportementDefilement() === "instant") {
     suite();
     return () => {};

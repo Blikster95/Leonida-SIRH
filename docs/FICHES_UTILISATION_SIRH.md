@@ -60,7 +60,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 ### Actions principales
 
-- Appuyer sur Ctrl + K, taper un mot (« congés », « 9box », « export »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.
+- Appuyer sur Ctrl + K, taper un mot (« congés », « bulletin », « candidatures »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.
 - Cliquer sur une pastille pour lister ses notifications non lues.
 - Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.
 - Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».
@@ -72,7 +72,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.
 - Le mode clair ou sombre est mémorisé dans le navigateur.
 - À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.
-- La palette de commandes ne propose que les espaces ouverts au profil ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.
+- La palette de commandes ne propose que les pages ouvertes au profil, onglets et sous-onglets compris (en Formation et en Recrutement : selon l'équipe, l'encadrement et l'accès au budget) ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.
 - « Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.
 
 ### Visite guidée
@@ -147,11 +147,11 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 ### Règles clés
 
 - Les raccourcis sont enregistrés dans le navigateur : ils ne suivent pas le salarié sur un autre appareil.
-- Les raccourcis proposés dépendent du rôle.
+- Les raccourcis proposés dépendent du rôle et du service : « Mes bulletins de paie » et « Formation » pour tous, « Gérer la paie » pour les RH / Admin, « Communication RH » pour le service RH et les RH / Admin.
 - Les indicateurs sont relus à chaque ouverture de la page.
 - Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».
 - La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.
-- À la fin d'une visite guidée, ou si vous la quittez, l'écran revient en douceur à l'endroit où vous l'avez lancée.
+- À la fin d'une visite guidée, ou si vous la quittez, l'onglet et le sous-onglet de départ se rouvrent, puis l'écran revient en douceur à l'endroit où vous l'avez lancée.
 
 ### Visite guidée
 
@@ -163,9 +163,8 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). 
    - Collaborateur, Manager : Cliquez sur une carte pour ouvrir l'espace ; ses rubriques sont en haut de page.
    - RH / Admin : Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
-4. **Continuez dans les espaces** : Ces espaces ont leur propre visite pour votre profil : (modules du registre `src/core/visiteGuidee/registre.ts` ouverts au profil). Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page : elle détaille chaque bloc. Vous pouvez aussi terminer ici.
-   - Accès directs, tous profils : « Découvrir GTA » (`/gta`), « Découvrir Entretiens » (`/entretiens`)
-   - Accès direct, RH / Admin : « Découvrir Paramétrage » (`/parametrage`)
+4. **Continuez dans les espaces** : Chacun de ces espaces a sa propre visite. Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page.
+   - Accès directs : un bouton par module du registre `src/core/visiteGuidee/registre.ts` ouvert au profil
 
 **Mots-clés :** accueil, raccourcis, personnaliser, tableau de bord, indicateurs, soldes, effectif, espaces, bulle, onglets
 

@@ -7,3 +7,5 @@ export { rechercherFormations } from "./donnees/recherche";
 export type { ResultatFormation } from "./donnees/catalogue";
 export type { StatutFormation, StatutProposition, StatutInscription } from "./donnees/types";
 export { PALIERS, palier } from "./donnees/types";
+/** Recherche globale (Ctrl + K) : droits du compte connecté, pour `src/workflows/droits-recherche.ts`. */
+export { droitsRecherche as droitsRechercheFormation } from "./donnees/droits";

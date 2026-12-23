@@ -1,31 +1,50 @@
 import {
+  Banknote,
+  BarChart3,
   Bell,
   BookOpen,
+  BookOpenCheck,
+  BookOpenText,
+  Briefcase,
   BookUser,
   Building2,
   CalendarClock,
   CalendarPlus,
   CalendarRange,
+  ChartColumn,
   CircleHelp,
   ClipboardCheck,
   ClipboardList,
   FileCheck2,
+  FileCode2,
   FileDown,
   FileUp,
+  FileUser,
   FolderOpen,
+  Gauge,
+  Gift,
   Grid3x3,
   History,
   House,
+  Inbox,
+  LayoutDashboard,
   LifeBuoy,
+  Lightbulb,
+  ListChecks,
   Mail,
   Megaphone,
   Network,
+  Radar,
+  Route,
+  Settings2,
   ShieldCheck,
+  SquarePen,
   SunMoon,
   TableProperties,
   Target,
   UserRound,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/core/auth/session";
@@ -33,9 +52,18 @@ import { ANNUAIRE, MON_DOSSIER, modulesPour, ROLES_ANNUAIRE } from "./menu";
 import type { Theme } from "./theme";
 
 /*
- * Commandes de la palette (Ctrl + K). Aucune lecture en base : tout vient du menu (`modulesPour`) et des listes ci-dessous,
- * filtrés par rôle et service. Confort d'affichage uniquement : chaque page revérifie les droits côté serveur.
+ * Commandes de la palette (Ctrl + K) : tout vient du menu (`modulesPour`) et des listes ci-dessous, filtrés par rôle, service et,
+ * pour les modules qui calculent leurs droits en base, par `DroitModule`. Confort d'affichage uniquement : chaque page revérifie
+ * les droits côté serveur.
  */
+
+/**
+ * Droits propres à la Formation et au Recrutement (équipes, managers de fait, lecture du budget), calculés par ces modules et
+ * transmis par `src/workflows/droits-recherche.ts`. Un droit absent masque la page : jamais de lien qui renverrait à l'accueil.
+ */
+export type DroitModule =
+  | `formation:${"manager" | "gestion" | "parametrage" | "budget"}`
+  | `recrutement:${"equipe" | "manager" | "managerPoste"}`;
 
 export type Groupe = "Actions rapides" | "Navigation";
 export type Commande = {
@@ -54,7 +82,7 @@ export type Commande = {
 };
 
 /** `espace` : remplace le nom du module affiché à droite. */
-type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[] };
+type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[]; /** Au moins un de ces droits. */ droits?: DroitModule[] };
 
 const ENCADRANTS: Role[] = ["MANAGER", "RH_ADMIN"];
 const ADMIN: Role[] = ["RH_ADMIN"];
@@ -74,7 +102,7 @@ const PRINCIPALES: Record<Role, string[]> = {
     "/entretiens?onglet=mes-entretiens",
     "/mes-echanges",
     "/gta?onglet=infos",
-    "/recrutement",
+    "/recrutement?onglet=offres",
   ],
   MANAGER: ["/accueil", "/gta", "/gta?onglet=expert", "/gta?onglet=expert&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges"],
   RH_ADMIN: [
@@ -115,8 +143,9 @@ const SOCLE: (Vue & { espace: string })[] = [
  */
 const VUES: Record<string, Vue[]> = {
   communication: [
-    { libelle: "Suivi ticket", href: "/communication/tickets", icone: LifeBuoy, motsCles: "questions salariés réponse" },
-    { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation demande" },
+    { libelle: "Suivi ticket", href: "/communication/tickets", icone: LifeBuoy, motsCles: "questions salariés réponse demandes rh" },
+    { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation dépôts" },
+    { libelle: "Demandes de documents", href: "/communication/documents?demandes=attente", icone: Inbox, motsCles: "justificatifs demander relancer en attente suivi" },
   ],
   "vue-globale": [
     { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés" },
@@ -152,6 +181,39 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Campagnes", href: "/entretiens?onglet=campagnes", icone: Megaphone, motsCles: "lancer relancer suivi", roles: ADMIN },
     { libelle: "9-box & Talents", href: "/entretiens?onglet=9box", icone: Grid3x3, motsCles: "matrice potentiel performance", roles: ADMIN },
   ],
+  recrutement: [
+    { libelle: "Vue d'ensemble", href: "/recrutement", icone: LayoutDashboard, motsCles: "pilotage accueil urgences besoins", droits: ["recrutement:equipe", "recrutement:manager"] },
+    { libelle: "Demandes de recrutement", href: "/recrutement?vue=production&onglet=demandes", icone: ClipboardList, motsCles: "besoins postes validation pilotage", droits: ["recrutement:equipe"] },
+    { libelle: "Offres", href: "/recrutement?vue=production&onglet=offres", icone: Briefcase, motsCles: "offres d'emploi annonces postes publier pilotage", droits: ["recrutement:equipe"] },
+    { libelle: "Candidatures", href: "/recrutement?vue=production&onglet=candidatures", icone: FileUser, motsCles: "candidats cv entretiens de recrutement étapes pilotage", droits: ["recrutement:equipe"] },
+    { libelle: "Indicateurs", href: "/recrutement?vue=production&onglet=tableau", icone: BarChart3, motsCles: "statistiques délais sources tableau de bord", droits: ["recrutement:equipe"] },
+    { libelle: "Cooptations reçues", href: "/recrutement?vue=production&onglet=cooptations", icone: Gift, motsCles: "recommandations primes traiter", droits: ["recrutement:equipe"] },
+    { libelle: "Offres à coopter", href: "/recrutement?onglet=offres", icone: Megaphone, motsCles: "offres d'emploi postes ouverts recommander talent cooptation" },
+    { libelle: "Mes cooptations", href: "/recrutement?onglet=mes-cooptations", icone: ListChecks, motsCles: "recommandations prime candidat suivi" },
+    { libelle: "Besoin de recrutement", href: "/recrutement?onglet=besoin", icone: SquarePen, motsCles: "demande poste manager", droits: ["recrutement:manager"] },
+    { libelle: "Mon équipe", href: "/recrutement?onglet=mon-equipe", icone: UsersRound, motsCles: "postes candidats candidatures entretiens de recrutement manager", droits: ["recrutement:manager"] },
+    { libelle: "Suivi des cooptations de mon équipe", href: "/recrutement?onglet=suivi-equipe", icone: Gift, motsCles: "recommandations manager postes", droits: ["recrutement:managerPoste"] },
+  ],
+  formation: [
+    { libelle: "Catalogue", href: "/formation", icone: BookOpenCheck, motsCles: "formations inscription session souhait" },
+    { libelle: "Mes demandes", href: "/formation?onglet=demandes", icone: ClipboardList, motsCles: "inscriptions souhaits suivi" },
+    { libelle: "Besoins", href: "/formation?onglet=besoins", icone: ListChecks, motsCles: "recueil besoin valider équipe", droits: ["formation:manager", "formation:gestion"] },
+    { libelle: "Mes formations", href: "/formation?onglet=suivi", icone: Route, motsCles: "suivi sessions attestations réalisées à venir" },
+    { libelle: "Formations de mon équipe", href: "/formation?onglet=suivi&vue=equipe", icone: UsersRound, motsCles: "suivi collaborateurs sessions manager", droits: ["formation:manager"] },
+    { libelle: "Pilotage des sessions", href: "/formation?onglet=suivi&vue=pilotage", icone: Route, motsCles: "suivi planifier planification liste d'attente présence", droits: ["formation:gestion"] },
+    { libelle: "Budget", href: "/formation?onglet=budget", icone: Gauge, motsCles: "financement coûts dépenses enveloppes", droits: ["formation:manager", "formation:budget"] },
+    { libelle: "Compétences", href: "/formation?onglet=competences", icone: Radar, motsCles: "niveaux référentiel radar cartographie auto-évaluation" },
+    { libelle: "Propositions e-learning", href: "/formation?onglet=propositions", icone: Lightbulb, motsCles: "module expert proposer" },
+    { libelle: "Mon équipe", href: "/formation?onglet=equipe", icone: Users, motsCles: "collaborateurs demandes d'inscription valider manager", droits: ["formation:manager"] },
+    { libelle: "Gestion", href: "/formation?onglet=gestion", icone: Settings2, motsCles: "administrer catalogue formations sessions publier", droits: ["formation:gestion"] },
+    { libelle: "Listes paramétrables", href: "/formation?onglet=gestion&vue=listes", icone: Settings2, motsCles: "gestion réglages paramètres de formation", droits: ["formation:parametrage"] },
+  ],
+  paie: [
+    { libelle: "Préparation & Variables", href: "/paie", icone: SquarePen, motsCles: "traitement de la paie période calculer valider primes salaire heures supplémentaires import gta", roles: ADMIN },
+    { libelle: "Mes bulletins", href: "/paie?onglet=bulletins", icone: BookOpenText, motsCles: "bulletin de salaire fiche de paie net à payer pdf" },
+    { libelle: "Masse salariale", href: "/paie?onglet=masse-salariale", icone: ChartColumn, motsCles: "coût employeur cotisations évolution export", roles: ADMIN },
+    { libelle: "DSN", href: "/paie?onglet=dsn", icone: FileCode2, motsCles: "déclaration sociale nominative urssaf essai", roles: ADMIN },
+  ],
   parametrage: [
     { libelle: "Entreprise", href: "/parametrage?onglet=entreprise", icone: Building2, motsCles: "siren siret naf convention collective idcc adresse" },
     {
@@ -168,6 +230,12 @@ const VUES: Record<string, Vue[]> = {
     },
     { libelle: "Réglages Entretiens & Performance", href: "/parametrage?onglet=entretiens", icone: Target, motsCles: "compétences échelles matrice 9-box parcours" },
     {
+      libelle: "Réglages Paie",
+      href: "/parametrage?onglet=paie",
+      icone: Banknote,
+      motsCles: "paramètres de paie cotisations taux titres restaurant transport mutuelle prévoyance ancienneté idcc 1513 dsn",
+    },
+    {
       libelle: "Cybersécurité",
       href: "/parametrage?onglet=cybersecurite",
       icone: ShieldCheck,
@@ -177,8 +245,9 @@ const VUES: Record<string, Vue[]> = {
   ],
 };
 
-/** Commandes du profil connecté. `visite` : la page affichée propose une visite guidée. */
-export function commandesPour(role: Role, service: string, { theme, visite }: { theme: Theme; visite: boolean }): Commande[] {
+/** Commandes du profil connecté. `droits` : ceux des modules qui les calculent ; `visite` : la page affichée propose une visite guidée. */
+export function commandesPour(role: Role, service: string, droits: DroitModule[], { theme, visite }: { theme: Theme; visite: boolean }): Commande[] {
+  const ouverte = (v: Vue) => (!v.roles || v.roles.includes(role)) && (!v.droits || v.droits.some((d) => droits.includes(d)));
   const actions: Commande[] = [
     {
       id: "nouvelle-demande",
@@ -225,7 +294,7 @@ export function commandesPour(role: Role, service: string, { theme, visite }: { 
     action: { href },
   });
   const modules = modulesPour(role, service).flatMap((m) => {
-    const vues = (VUES[m.id] ?? []).filter((v) => !v.roles || v.roles.includes(role));
+    const vues = (VUES[m.id] ?? []).filter(ouverte);
     const entrees: Vue[] = !vues.length && !m.onglets.length ? [{ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: m.description }] : [];
     const onglets: Vue[] = m.onglets.map(({ libelle, href, icone }) => ({ libelle, href, icone, motsCles: MOTS_ONGLETS[href] ?? "" }));
     const commandes = [...entrees, ...onglets, ...vues].map((v) => versCommande(v, v.libelle === m.libelle ? (m.bientot ? "Bientôt" : "Espace") : m.libelle));
@@ -233,7 +302,7 @@ export function commandesPour(role: Role, service: string, { theme, visite }: { 
     const titre = versCommande({ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: "" }, "Espace");
     return [{ ...titre, id: `module:${m.id}`, principale: true, titreModule: true as const }, ...commandes];
   });
-  return [...actions, ...SOCLE.filter((v) => !v.roles || v.roles.includes(role)).map((v) => versCommande(v, v.espace)), ...modules];
+  return [...actions, ...SOCLE.filter(ouverte).map((v) => versCommande(v, v.espace)), ...modules];
 }
 
 /* ---------------------------------------------------------------- Recherche floue */

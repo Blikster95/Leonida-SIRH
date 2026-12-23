@@ -17,12 +17,17 @@ export async function purgerDossiersExpires(): Promise<number> {
   }
 }
 
-/** Prochain matricule attribuable (le plus petit libre à partir de 1001, après la purge). */
-export async function prochainMatricule(): Promise<number | null> {
+/** Même calcul que `adp_prochain_matricule()`, sans la purge. */
+const PROCHAIN_SANS_PURGE = `select min(s) as m
+    from generate_series(1001, coalesce((select max(id_collaborateur) from public.collaborateurs), 1000) + 1) s
+   where not exists (select 1 from public.collaborateurs c where c.id_collaborateur = s)`;
+
+/** Prochain matricule attribuable (le plus petit libre à partir de 1001, après la purge). `lectureSeule` : visite guidée, sans purge. */
+export async function prochainMatricule(lectureSeule = false): Promise<number | null> {
   // La fonction SQL purge aussi : le faire d'abord ici laisse une trace.
-  await purgerDossiersExpires();
+  if (!lectureSeule) await purgerDossiersExpires();
   try {
-    const { rows } = await db().query<{ m: number }>(`select public.adp_prochain_matricule() as m`);
+    const { rows } = await db().query<{ m: number }>(lectureSeule ? PROCHAIN_SANS_PURGE : `select public.adp_prochain_matricule() as m`);
     return rows[0]?.m ?? null;
   } catch (e) {
     console.error("prochainMatricule", e);

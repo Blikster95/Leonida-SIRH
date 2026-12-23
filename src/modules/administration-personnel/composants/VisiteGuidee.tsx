@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
+import { avecVisite } from "@/core/visiteGuidee/adresse";
 import { creerDefilement, memoriserDepart, remonterPuis } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours, PageVisite } from "../donnees/fichesUtilisation";
 import { abonner, definir, lire, lireServeur, terminer, type Parcours } from "./etatVisite";
@@ -17,7 +18,8 @@ const cibler = (e: EtapeParcours, page: Document = document) => page.querySelect
 
 /**
  * « Dossier personnel » n'est jamais ouvert depuis un autre onglet : son chargement applique la fin de conservation à 3 ans
- * (suppression des dossiers échus), que seule une ouverture par l'utilisateur doit déclencher.
+ * (suppression des dossiers échus), que seule une ouverture par l'utilisateur doit déclencher. Si la visite en est partie, elle y
+ * revient avec `visite=1`, qui suspend cette suppression.
  */
 const NON_OUVERTES: PageVisite[] = ["dossiers-personnels"];
 
@@ -79,6 +81,8 @@ export function VisiteGuidee({
   };
 
   const etape = enCours?.etapes[enCours.n];
+  const adresse = etape?.page ? adresses[etape.page] : undefined;
+  const lien = adresse && etape?.page && NON_OUVERTES.includes(etape.page) ? avecVisite(adresse) : (adresse ?? null);
   return (
     <>
       <button
@@ -91,7 +95,7 @@ export function VisiteGuidee({
         <CircleHelp size={14} aria-hidden="true" />
         {preparation ? "Préparation…" : "Visite guidée"}
       </button>
-      {enCours && etape && <Projecteur parcours={enCours} ici={surPage(etape)} lien={(etape.page && adresses[etape.page]) ?? null} />}
+      {enCours && etape && <Projecteur parcours={enCours} ici={surPage(etape)} lien={lien} />}
     </>
   );
 }
@@ -166,8 +170,8 @@ function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Pa
   // Fin immédiate, sans attendre l'événement `close`, qui peut arriver près d'une seconde plus tard.
   const fermer = useCallback(() => {
     dialogue.current?.close();
-    terminer();
-  }, []);
+    terminer((adresse) => router.replace(adresse, { scroll: false }));
+  }, [router]);
   const aller = useCallback(
     (cible: number) => {
       if (cible >= etapes.length) fermer();
@@ -256,7 +260,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Pa
         e.preventDefault();
         fermer();
       }}
-      onClose={terminer}
+      onClose={fermer}
       className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-texte backdrop:bg-transparent ${visible ? "" : "cursor-progress"}`}
     >
       {c ? (

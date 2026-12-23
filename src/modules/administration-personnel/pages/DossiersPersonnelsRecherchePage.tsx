@@ -8,11 +8,12 @@ export const metadata: Metadata = { title: "Dossier personnel" };
 
 /**
  * Onglet « Dossier personnel » (service RH et RH_ADMIN), ouvert par défaut : la recherche commune est en haut du module.
- * Au chargement, les dossiers sortis depuis plus de 3 ans sont purgés (via le calcul du prochain matricule).
+ * Au chargement, les dossiers sortis depuis plus de 3 ans sont purgés (via le calcul du prochain matricule), sauf avec `?visite=1` :
+ * retour d'une visite guidée sur cet écran, en lecture seule.
  */
-export default async function DossiersPersonnelsRecherchePage() {
+export default async function DossiersPersonnelsRecherchePage({ searchParams }: { searchParams: Promise<{ visite?: string | string[] }> }) {
   await exigerAccesContrats();
-  const matricule = await prochainMatricule();
+  const matricule = await prochainMatricule((await searchParams).visite === "1");
   return (
     <CadreAdp actif={DOSSIERS_PERSONNELS}>
       <div data-tour="adp-dossier-accueil">
