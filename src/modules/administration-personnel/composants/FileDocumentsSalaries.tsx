@@ -120,12 +120,12 @@ export function FileDocumentsSalaries({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
-        <div role="tablist" aria-label="Statut des documents" className="flex">
+        <div role="tablist" aria-label="Statut des documents" data-tour="communication-justificatifs-statuts" className="flex">
           {ongletLien("EN_ATTENTE", "En attente")}
           {ongletLien("TERMINE", "Terminé")}
         </div>
         {admin && (
-          <div role="group" aria-label="Périmètre" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
+          <div role="group" aria-label="Périmètre" data-tour="communication-justificatifs-perimetre" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
             {[
               { valeur: false, libelle: "Mes salariés" },
               { valeur: true, libelle: "Tous" },
@@ -153,14 +153,14 @@ export function FileDocumentsSalaries({
       )}
 
       {file.lignes.length === 0 ? (
-        <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
+        <div data-tour="communication-justificatifs-liste" className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
           <p className="font-titre text-base font-medium">{onglet === "EN_ATTENTE" ? "Aucun document en attente" : "Aucun document traité"}</p>
           <p className="mt-1 text-sm text-texte-2">
             {tous ? "Aucun document dans toute l'entreprise." : "Seuls les salariés dont vous êtes RH référent ou RRH référent apparaissent ici."}
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-bord bg-surface">
+        <div data-tour="communication-justificatifs-liste" className="overflow-hidden rounded-2xl border border-bord bg-surface">
           <div aria-hidden="true" className={`hidden border-b border-bord px-4 py-3 text-xs font-medium text-texte-2 ${colonnes}`}>
             <span>Matricule</span>
             <span>Salarié</span>
@@ -259,7 +259,7 @@ export function FileDocumentsSalaries({
                     </p>
                   )}
                   {refus?.id === d.id && (
-                    <div className="mt-3 space-y-2 rounded-xl border border-erreur/40 p-3">
+                    <div data-saisie-en-cours={!!refus.motif.trim() || undefined} className="mt-3 space-y-2 rounded-xl border border-erreur/40 p-3">
                       <label className="block text-xs">
                         <span className="mb-1 block text-texte-2">Motif du refus *</span>
                         <textarea

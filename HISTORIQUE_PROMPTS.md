@@ -5530,3 +5530,43 @@ Sur le même modèle technique et visuel que `Paie`, `ADP`, `Formation` et `GTA`
 **Résumé :**
 Recrutement : visite guidée filtrée par les droits, fiches d'utilisation et miroir `docs/`, purge RGPD suspendue avec `visite=1`, saisies protégées ; règle de maintenance dans `CLAUDE.md`, module ajouté au registre et à la fiche SIRH.
 Types, lint et compilation sans erreur ; testé sur base jetable (6 profils, 97 tables identiques avant et après, clair, sombre et mobile). Aucune migration, base Supabase non touchée.
+
+## 216. 2026-12-23 — Communication : visite guidée en lecture seule et fiches d'utilisation IA
+
+**Auteur :** Naoufel
+
+**Prompt :** (reçu coupé après « tsc --noEmit »)
+
+`````text
+En respectant les conventions du dépôt Leonida-SIRH (`CLAUDE.md`, charte « Aurore Numérique ») et sans toucher à la base Supabase ni aux migrations SQL, ajoute une **visite guidée interactive en lecture seule** sur le module **Communication** (et ses différents écrans/onglets/routes s'il est réparti sur plusieurs pages), sur le même modèle technique et visuel que `Paie`, `ADP`, `Formation`, `Recrutement` et `GTA`.
+
+### Règle stricte : 100 % lecture seule
+- La visite ne doit **en aucun cas** modifier, enregistrer, supprimer, publier ou soumettre de données, ni déclencher d'effet de bord à l'ouverture d'un onglet ou d'un écran (marquage de notifications/messages comme lus, purge auto, recalcul, journalisation de consultation, etc.) — neutralise ces effets pendant la visite si nécessaire.
+- Évite toute redirection qui perdrait le paramètre de visite (`?visite=1`).
+- Protège toute saisie non enregistrée (ne pas changer d'onglet ni réinitialiser un formulaire en cours).
+- Utilise le mécanisme commun de défilement fluide et de retour au point de départ (`defilement.ts`), avec restitution du focus sur le bouton déclencheur à la fermeture (`Terminer`, `Passer`, `Échap` ou croix).
+
+### Livrables attendus pour le module Communication
+1. **Couverture complète :** inspecte tous les onglets, sous-onglets et écrans réellement présents dans le module Communication et ajoute des repères `data-tour="..."` propres sans modifier la logique métier.
+2. **Adaptation au rôle :** filtre dynamiquement les étapes selon les droits réels du compte connecté (`COLLABORATEUR`, `MANAGER`, `RH_ADMIN`, etc.) pour ne montrer que les zones réellement accessibles.
+3. **Fiches d'utilisation pour le futur assistant IA (`fichesUtilisation.ts` + `docs/FICHES_UTILISATION_COMMUNICATION.md`) :**
+   Structure typée et exploitable en base de connaissances (seule source de vérité alimentant aussi la visite guidée), avec pour chaque onglet / sous-onglet :
+   - `id` et `onglet` (identifiant stable + libellé exact dans l'interface)
+   - `rolesAutorises`
+   - `objectif` (en une phrase claire)
+   - `prerequis`
+   - `etapesProcess` (procédure pas à pas numérotée : « comment faire X »)
+   - `reglesEtBlocages` (contraintes métier, champs obligatoires, verrous, cas d'erreur fréquents)
+   - `actionsDisponibles` (boutons/exports présents et leur effet réel)
+   - `questionsFrequentes` (paires `question` / `reponse` concises sur les vrais cas d'usage)
+   - `sourceDonnees` / `droitsAcces`
+4. **Intégration UI :** ajoute le bouton discret **« ? Visite guidée »** en haut de chaque écran concerné (mode spotlight, compteur `Étape X / N`, `Précédent` / `Suivant` / `Passer` / `Terminer`, clavier `←`, `→`, `Échap`, modes clair et sombre).
+5. **Visite de l'accueil :** vérifie qu'elle mentionne bien Communication selon le profil.
+
+### Vérifications & Journal
+- Lance `npx tsc --noEmit`,
+`````
+
+**Résumé :**
+Communication : visite guidée filtrée par les droits, fiches d'utilisation et miroir `docs/`, repères `data-tour` dans les composants de l'ADP affichés par le module ; avec `visite=1`, `SuiviDocuments` n'acquitte aucune notification. Registre des visites, fiche SIRH et `CLAUDE.md` à jour.
+Types, lint et compilation sans erreur ; testé sur base jetable (service RH et RH / Admin, 97 tables identiques avant et après, saisies protégées, clair, sombre et mobile). Aucune migration, base Supabase non touchée.

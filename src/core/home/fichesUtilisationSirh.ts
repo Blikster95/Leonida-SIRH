@@ -4,7 +4,7 @@ import { visitesPour } from "@/core/visiteGuidee/registre";
  * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et future base de
  * connaissances d'un chatbot. Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
  * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
- * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel et du paramétrage se trouve dans les fiches de ces modules.
+ * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel, de la communication et du paramétrage se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
  */
 
@@ -74,7 +74,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -364,13 +364,14 @@ const FICHES_MODULES: FicheSirh[] = [
     services: SERVICE_RH,
     objectif: "Traiter les questions et les documents des salariés.",
     rubriques: [
-      { nom: "Suivi ticket", description: "Répondre aux tickets des salariés, changer leur statut et les clôturer.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Suivi ticket", description: "Répondre aux tickets des salariés et les clôturer. Leur statut suit les réponses.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Suivi document", description: "Demander un document, puis valider ou refuser les justificatifs reçus.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Répondre à un ticket ouvert.",
       "Demander un document à un salarié.",
       "Valider un justificatif, ou le refuser en indiquant le motif.",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Chacun voit les salariés dont il est RH référent ou RRH référent ; un RH / Admin peut élargir à « Tous ».",

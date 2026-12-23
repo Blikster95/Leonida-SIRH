@@ -22,6 +22,7 @@ const VISITES_MODULES: VisiteModule[] = [
   { id: "mon-dossier", label: "Mon dossier", href: "/administration/mon-dossier", roles: TOUS },
   { id: "annuaire", label: "Annuaire", href: "/administration/annuaire", roles: ["MANAGER", "RH_ADMIN"] },
   { id: "administration-personnel", label: "Administration du personnel", href: "/administration", roles: ["RH_ADMIN"], services: ["RH"] },
+  { id: "communication", label: "Communication", href: "/communication", roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "recrutement", label: "Recrutement", href: "/recrutement", roles: TOUS },
   { id: "gta", label: "GTA", href: "/gta", roles: TOUS },
   { id: "entretiens", label: "Entretiens", href: "/entretiens", roles: TOUS },

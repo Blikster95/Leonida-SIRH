@@ -65,7 +65,7 @@ export function ListeTickets({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
-        <div role="tablist" aria-label="Statut des tickets" className="flex">
+        <div role="tablist" aria-label="Statut des tickets" data-tour="communication-tickets-statuts" className="flex">
           {onglets.map(([o, libelle]) => (
             <Link
               key={o}
@@ -83,7 +83,7 @@ export function ListeTickets({
         </div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {espace === "RH" && admin && (
-            <div role="group" aria-label="Périmètre" className="inline-flex rounded-xl border border-bord p-0.5 text-sm">
+            <div role="group" aria-label="Périmètre" data-tour="communication-tickets-perimetre" className="inline-flex rounded-xl border border-bord p-0.5 text-sm">
               {[
                 { valeur: false, libelle: "Mes salariés" },
                 { valeur: true, libelle: "Tous" },
@@ -108,7 +108,7 @@ export function ListeTickets({
       </div>
 
       {liste.lignes.length === 0 ? (
-        <div className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
+        <div data-tour="communication-tickets-liste" className="rounded-2xl border border-bord bg-surface px-6 py-16 text-center">
           <p className="font-titre text-base font-medium">{clos ? "Aucun ticket clôturé" : "Aucun ticket en cours"}</p>
           <p className="mt-1 text-sm text-texte-2">
             {espace === "PERSO"
@@ -119,7 +119,7 @@ export function ListeTickets({
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-bord bg-surface">
+        <div data-tour="communication-tickets-liste" className="overflow-hidden rounded-2xl border border-bord bg-surface">
           <div aria-hidden="true" className={`hidden border-b border-bord px-4 py-3 text-xs font-medium text-texte-2 ${colonnes}`}>
             <span>N° de ticket</span>
             <span>Salarié</span>

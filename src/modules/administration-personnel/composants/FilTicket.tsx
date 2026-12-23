@@ -79,7 +79,7 @@ export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: Detai
         <ArrowLeft size={16} aria-hidden="true" /> Retour aux tickets
       </Link>
 
-      <header className="mb-5 rounded-2xl border border-bord bg-surface p-5">
+      <header data-tour="communication-ticket-entete" className="mb-5 rounded-2xl border border-bord bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium text-accent tabular-nums">{t.numero_ticket}</p>
@@ -118,7 +118,7 @@ export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: Detai
       )}
 
       <h2 className="mb-3 font-titre text-base font-medium">Échanges</h2>
-      <ol className="space-y-3">
+      <ol data-tour="communication-ticket-echanges" className="space-y-3">
         {t.messages.map((m) => {
           const moi = m.auteur === idConnecte;
           return (
@@ -144,11 +144,11 @@ export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: Detai
       </ol>
 
       {clos ? (
-        <p className="mt-5 flex items-center gap-2 rounded-xl border border-bord bg-surface-2 p-3 text-sm text-texte-2">
+        <p data-tour="communication-ticket-clos" className="mt-5 flex items-center gap-2 rounded-xl border border-bord bg-surface-2 p-3 text-sm text-texte-2">
           <Lock size={16} aria-hidden="true" /> Ticket clôturé : l&apos;historique est en lecture seule.
         </p>
       ) : (
-        <section aria-labelledby="titre-reponse" className="mt-5 rounded-2xl border border-bord bg-surface p-4">
+        <section aria-labelledby="titre-reponse" data-tour="communication-ticket-reponse" className="mt-5 rounded-2xl border border-bord bg-surface p-4">
           <h2 id="titre-reponse" className="mb-2 font-titre text-base font-medium">Répondre</h2>
           <textarea
             rows={4}
@@ -163,7 +163,7 @@ export function FilTicket({ ticket: t, idConnecte, categories }: { ticket: Detai
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
             <ChampPieceJointe fichier={fichier} changer={setFichier} desactive={envoi} progression={progression} />
             <div className="flex gap-2">
-              <button type="button" onClick={() => setCloture(true)} disabled={envoi} className="inline-flex h-10 items-center gap-2 rounded-xl border border-bord px-4 text-sm hover:bg-surface-2 disabled:opacity-50">
+              <button type="button" data-tour="communication-ticket-cloture" onClick={() => setCloture(true)} disabled={envoi} className="inline-flex h-10 items-center gap-2 rounded-xl border border-bord px-4 text-sm hover:bg-surface-2 disabled:opacity-50">
                 <Lock size={15} aria-hidden="true" /> Clôturer le ticket
               </button>
               <button

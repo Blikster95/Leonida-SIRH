@@ -12,12 +12,13 @@ import { lireLiensNonLus } from "@/core/navigation/pastilles";
 import { idPositif } from "@/core/outils";
 import { AcquitterLecture } from "../composants/AcquitterLecture";
 
-type Params = { onglet?: string; page?: string; perimetre?: string; demandes?: string; pd?: string; document?: string; demande?: string };
+type Params = { onglet?: string; page?: string; perimetre?: string; demandes?: string; pd?: string; document?: string; demande?: string; visite?: string };
 type Props = { searchParams: Promise<Params> };
 
 /**
  * « Suivi document » de la brique Communication (service RH et RH_ADMIN) : file de validation des justificatifs des
  * salariés dont l'utilisateur est RH référent ou RRH référent. RH_ADMIN peut élargir à « Tous » (`?perimetre=tous`).
+ * `?visite=1` (visite guidée de la Communication) : même affichage, sans marquer de notification comme lue ni déplier de fichier.
  */
 export async function SuiviDocuments({ searchParams }: Props) {
   const u = await exigerAccesContrats();
@@ -29,8 +30,9 @@ export async function SuiviDocuments({ searchParams }: Props) {
   const pageDemandes = Number.parseInt(p.pd ?? "1", 10);
   // Ouverture depuis une notification (`?document=` / `?demande=`) : élément déplié et notification lue. Les anciennes
   // notifications sans élément précis (lien « /communication/documents » seul) sont lues dès l'ouverture de la page.
-  const idDocument = idPositif(p.document);
-  const idDemande = idPositif(p.demande);
+  const visite = p.visite === "1";
+  const idDocument = visite ? null : idPositif(p.document);
+  const idDemande = visite ? null : idPositif(p.demande);
   const liens = [FILE_DOCUMENTS, ...(idDocument ? [lienDocumentRh(idDocument)] : []), ...(idDemande ? [lienDemandeRh(idDemande)] : [])];
   const [file, suivi, refs, salaries, nonLus] = await Promise.all([
     lireFileDocuments(u, onglet, Number.isSafeInteger(page) ? page : 1, tous),
@@ -41,7 +43,7 @@ export async function SuiviDocuments({ searchParams }: Props) {
   ]);
   return (
     <>
-      {nonLus.some((l) => liens.includes(l)) && <AcquitterLecture action={acquitterNotifications.bind(null, liens)} />}
+      {!visite && nonLus.some((l) => liens.includes(l)) && <AcquitterLecture action={acquitterNotifications.bind(null, liens)} />}
       <SuiviDemandesDocuments
         key={String(tous)}
         nonLus={nonLus}

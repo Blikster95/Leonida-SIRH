@@ -2,7 +2,7 @@
 
 Miroir lisible de `src/core/home/fichesUtilisationSirh.ts`, qui alimente la « Visite guidée » de la page d'accueil.
 Toute modification se fait d'abord dans ce fichier source.
-Détail par module : [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance](FICHES_UTILISATION_ENTRETIENS.md).
+Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FICHES_UTILISATION_GTA.md), [Entretiens & Performance](FICHES_UTILISATION_ENTRETIENS.md).
 
 # Socle commun
 
@@ -20,7 +20,7 @@ Détail par module : [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FIC
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
+- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
 
 ### Règles clés
 
@@ -304,7 +304,7 @@ Détail par module : [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FIC
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Suivi ticket | Répondre aux tickets des salariés, changer leur statut et les clôturer. | RH / Admin, service RH |
+| Suivi ticket | Répondre aux tickets des salariés et les clôturer. Leur statut suit les réponses. | RH / Admin, service RH |
 | Suivi document | Demander un document, puis valider ou refuser les justificatifs reçus. | RH / Admin, service RH |
 
 ### Actions principales
@@ -312,6 +312,7 @@ Détail par module : [Recrutement](FICHES_UTILISATION_RECRUTEMENT.md), [GTA](FIC
 - Répondre à un ticket ouvert.
 - Demander un document à un salarié.
 - Valider un justificatif, ou le refuser en indiquant le motif.
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 

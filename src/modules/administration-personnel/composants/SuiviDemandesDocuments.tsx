@@ -109,7 +109,7 @@ export function SuiviDemandesDocuments({
   };
 
   return (
-    <section aria-labelledby="titre-demandes" className="mb-10">
+    <section aria-labelledby="titre-demandes" data-saisie-en-cours={!!refus?.motif.trim() || undefined} className="mb-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="titre-demandes" className="font-titre text-lg font-semibold">Demandes de documents</h2>
@@ -117,6 +117,7 @@ export function SuiviDemandesDocuments({
         </div>
         <button
           type="button"
+          data-tour="communication-demandes-nouvelle"
           onClick={() => setCreation(true)}
           disabled={!suivi.disponible}
           className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:opacity-50"
@@ -132,7 +133,7 @@ export function SuiviDemandesDocuments({
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-bord">
-          <div role="tablist" aria-label="Statut des demandes" className="flex flex-wrap">
+          <div role="tablist" aria-label="Statut des demandes" data-tour="communication-demandes-statuts" className="flex flex-wrap">
             {FILTRES_DEMANDES.map((f) => (
               <Link
                 key={f.cle}
@@ -153,7 +154,7 @@ export function SuiviDemandesDocuments({
             ))}
           </div>
           {admin && (
-            <div role="group" aria-label="Périmètre des demandes" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
+            <div role="group" aria-label="Périmètre des demandes" data-tour="communication-demandes-perimetre" className="mb-2 inline-flex rounded-xl border border-bord p-0.5 text-sm">
               {[
                 { valeur: false, libelle: "Mes salariés" },
                 { valeur: true, libelle: "Tous" },
@@ -179,7 +180,7 @@ export function SuiviDemandesDocuments({
           {info && !erreur && <p role="status" className="mb-3 rounded-xl border border-bord bg-surface-2 p-3 text-sm">{info}</p>}
 
           {suivi.lignes.length === 0 ? (
-            <div className="rounded-2xl border border-bord bg-surface px-6 py-10 text-center">
+            <div data-tour="communication-demandes-liste" className="rounded-2xl border border-bord bg-surface px-6 py-10 text-center">
               <p className="font-titre text-base font-medium">
                 {filtre === "deposees" ? "Aucune réponse à vérifier" : filtre === "attente" ? "Aucune demande en attente du salarié" : "Aucune demande terminée"}
               </p>
@@ -188,7 +189,7 @@ export function SuiviDemandesDocuments({
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-bord bg-surface">
+            <div data-tour="communication-demandes-liste" className="overflow-hidden rounded-2xl border border-bord bg-surface">
               <div aria-hidden="true" className={`hidden border-b border-bord px-4 py-3 text-xs font-medium text-texte-2 ${colonnes}`}>
                 <span>Salarié</span>
                 <span>Document demandé</span>

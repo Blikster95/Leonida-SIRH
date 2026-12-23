@@ -60,6 +60,8 @@ date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` 
 Formation, visite guidée : fiches et étapes dans `donnees/fichesUtilisation.ts`, écran affiché et droits dans `donnees/ecran.ts` (à tenir à jour avec toute nouvelle vue).
 Un écran ouvert par la visite porte `visite=1` : ni automatisme, ni mémoire de filtres. Un écran qui appelle `tracerConsultation` a une fiche `adresse: null` : la visite ne l'ouvre jamais.
 Recrutement : mêmes règles et mêmes fichiers ; `visite=1` y suspend la purge RGPD de l'écran de pilotage (`appliquerConservation`), et `donnees/ecran.ts` décide aussi de l'onglet affiché.
+Communication : mêmes règles et mêmes fichiers ; ses repères `data-tour` sont dans les composants de l'ADP affichés par `briques-adp.ts`. `visite=1` y suspend
+l'acquittement des notifications (`SuiviDocuments`) ; le détail d'un ticket, qui en acquitte à l'ouverture, n'est jamais ouvert par la visite.
 
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé

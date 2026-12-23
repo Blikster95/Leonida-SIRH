@@ -4,7 +4,10 @@ import { FileCheck2, LifeBuoy } from "lucide-react";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { SuiviDocuments, SuiviTickets, TicketSuivi } from "@/workflows/briques-adp";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { exigerAccesCommunication } from "../donnees/droits";
+import { ecranDocuments, ecranTickets, type ParamsCommunication } from "../donnees/ecran";
+import { construireVisite, type EcranCommunication } from "../donnees/fichesUtilisation";
 
 /** Titre de l'onglet du navigateur pour le détail d'un ticket (numéro et objet). */
 export { generateMetadataTicket } from "@/workflows/briques-adp";
@@ -17,19 +20,26 @@ const ONGLETS = [
 ] as const;
 type CleOnglet = (typeof ONGLETS)[number]["cle"];
 
-type Recherche = { searchParams: Promise<Record<string, string | undefined>> };
+type Recherche = { searchParams: Promise<ParamsCommunication> };
 
-/** Titre et barre des 2 sous-onglets de la brique, communs à toutes ses pages. */
-async function Cadre({ actif, children }: { actif: CleOnglet; children: React.ReactNode }) {
+/** Titre, visite guidée et barre des 2 sous-onglets de la brique, communs à toutes ses pages. */
+async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: EcranCommunication; children: React.ReactNode }) {
   const u = await exigerAccesCommunication();
   // Pastilles orange : mêmes compteurs que l'entrée « Communication » du menu (tickets et documents à traiter).
   const pastilles = await lirePastillesMenu(u.id);
   const onglets = ONGLETS.map((o) => ({ ...o, pastille: totalPastilles(pastilles, o.href) }));
   return (
     <div className="max-w-7xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">Communication</h1>
-      <p className="mb-5 text-sm text-texte-2">Suivi des tickets RH et des pièces justificatives des salariés</p>
-      <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de la communication" />
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="mb-1 font-titre text-2xl font-semibold">Communication</h1>
+          <p className="text-sm text-texte-2">Suivi des tickets RH et des pièces justificatives des salariés</p>
+        </div>
+        <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />
+      </header>
+      <div data-tour="communication-onglets">
+        <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de la communication" />
+      </div>
       <div className="pt-6">{children}</div>
     </div>
   );
@@ -46,7 +56,7 @@ export function AccueilCommunication(): never {
 /** « Suivi ticket » : tickets des salariés suivis (réponse, statut, clôture dans le détail). */
 export async function SuiviTicketsPage({ searchParams }: Recherche) {
   return (
-    <Cadre actif="tickets">
+    <Cadre actif="tickets" ecran={ecranTickets(await searchParams)}>
       <SuiviTickets searchParams={searchParams} />
     </Cadre>
   );
@@ -55,7 +65,7 @@ export async function SuiviTicketsPage({ searchParams }: Recherche) {
 /** Détail d'un ticket suivi, dans le sous-onglet « Suivi ticket ». */
 export async function TicketPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Cadre actif="tickets">
+    <Cadre actif="tickets" ecran="ticket">
       <TicketSuivi params={params} />
     </Cadre>
   );
@@ -64,7 +74,7 @@ export async function TicketPage({ params }: { params: Promise<{ id: string }> }
 /** « Suivi document » : file de validation des justificatifs déposés. */
 export async function SuiviDocumentsPage({ searchParams }: Recherche) {
   return (
-    <Cadre actif="documents">
+    <Cadre actif="documents" ecran={ecranDocuments(await searchParams)}>
       <SuiviDocuments searchParams={searchParams} />
     </Cadre>
   );
