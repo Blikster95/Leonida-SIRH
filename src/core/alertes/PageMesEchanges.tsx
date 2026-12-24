@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, Mail, Paperclip, Reply, ReplyAll, Send, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { ouvrirMessage, ouvrirNotification, supprimerAlerte } from "./actions";
 import { CHEMIN_ECHANGES } from "./BarreAlertes";
-import { EnteteEchanges } from "./EnteteMesEchanges";
+import { EnteteEchanges, type CompteursEchanges } from "./EnteteMesEchanges";
 import { lireBoiteReception, lireCorbeille, lireEnvoi, lireEnvoyes, lireMessage } from "./donnees";
 import { EtoileFavori } from "./EtoileFavori";
 import { lireFavoris } from "./favoris";
@@ -44,29 +46,20 @@ const url = (vue: Vue, p: Record<string, string> = {}) => {
   return q ? `${CHEMIN_ECHANGES}?${q}` : CHEMIN_ECHANGES;
 };
 
-/**
- * Boîte mail intranet : réception (mails de collègues), notifications automatiques des modules (onglet à part,
- * lues dans le panneau, avec un bouton vers la demande concernée), envoyés et corbeille, avec panneau de lecture, rédaction de nouveaux
- * messages et de réponses, pièces jointes.
- */
-export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
-  const u = await exigerUtilisateur();
-  const p = await searchParams;
-  const vueDemandee: Vue =
-    p.vue === "corbeille" || p.vue === "envoyes" || p.vue === "favoris" || p.vue === "notifications" ? p.vue : "reception";
+/** Lectures de la page : listes, message ouvert, compteurs et page affichée. */
+async function lireEchanges(idUtilisateur: number, p: Params, vueDemandee: Vue, nouveau: boolean) {
   const id = Number(p.id);
   const idValide = Number.isSafeInteger(id) && id > 0;
-  const nouveau = p.nouveau === "1" && vueDemandee !== "favoris";
   const [boite, corbeille, envoyes, favoris, message, destinataire, pastilles] = await Promise.all([
-    lireBoiteReception(u.id),
-    lireCorbeille(u.id),
-    lireEnvoyes(u.id),
+    lireBoiteReception(idUtilisateur),
+    lireCorbeille(idUtilisateur),
+    lireEnvoyes(idUtilisateur),
     lireFavoris(),
     !nouveau && vueDemandee !== "favoris" && idValide
-      ? vueDemandee === "envoyes" ? lireEnvoi(u.id, id) : lireMessage(u.id, id)
+      ? vueDemandee === "envoyes" ? lireEnvoi(idUtilisateur, id) : lireMessage(idUtilisateur, id)
       : null,
     nouveau ? lireDestinataire(p.a) : null,
-    lirePastillesMenu(u.id),
+    lirePastillesMenu(idUtilisateur),
   ]);
   // Les notifications automatiques ont leur propre onglet : la boîte de réception ne garde que les vrais mails.
   const reception = boite.filter(estMail);
@@ -83,20 +76,57 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
     pages,
     Number.isSafeInteger(demandee) && demandee > 0 ? demandee : indexOuvert >= 0 ? Math.floor(indexOuvert / PAR_PAGE) + 1 : 1,
   );
-  const tranche = <T,>(l: T[]) => l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE);
-  const nonLues = reception.filter((a) => !a.lu).length;
-  const notificationsNonLues = notifications.filter((a) => !a.lu).length;
-  const repondre = p.repondre === "tous" ? "tous" : p.repondre === "un" ? "un" : null;
-  const retourListe = url(vue, page > 1 ? { page: String(page) } : {});
+  const compteurs: CompteursEchanges = {
+    nonLues: reception.filter((a) => !a.lu).length,
+    notificationsNonLues: notifications.filter((a) => !a.lu).length,
+    envoyes: envoyes.length,
+    corbeille: corbeille.length,
+    favoris: favoris.length,
+    tickets: totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS),
+  };
+  return { vue, reception, notifications, corbeille, envoyes, favoris, message, destinataire, total: liste.length, page, pages, compteurs };
+}
+
+/**
+ * Boîte mail intranet : réception (mails de collègues), notifications automatiques des modules (onglet à part,
+ * lues dans le panneau, avec un bouton vers la demande concernée), envoyés et corbeille, avec panneau de lecture, rédaction de nouveaux
+ * messages et de réponses, pièces jointes.
+ */
+export default async function PageMesEchanges({ searchParams }: { searchParams: Promise<Params> }) {
+  const u = await exigerUtilisateur();
+  const p = await searchParams;
+  const vueDemandee: Vue =
+    p.vue === "corbeille" || p.vue === "envoyes" || p.vue === "favoris" || p.vue === "notifications" ? p.vue : "reception";
+  const nouveau = p.nouveau === "1" && vueDemandee !== "favoris";
+  // Lancée une fois, attendue par les compteurs et par le contenu : le titre et les rubriques s'affichent tout de suite.
+  const lecture = lireEchanges(u.id, p, vueDemandee, nouveau);
+  // Message ouvert sans rubrique dans l'adresse : seul le message dit s'il s'agit d'une notification (`lireEchanges`).
+  const vue = vueDemandee === "reception" && p.id && !nouveau ? (await lecture).vue : vueDemandee;
 
   return (
     <div className="max-w-6xl">
       <EnteteEchanges
         actif={vue}
-        compteurs={{ nonLues, notificationsNonLues, envoyes: envoyes.length, corbeille: corbeille.length, favoris: favoris.length, tickets: totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS) }}
-        nouveau={url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) })}
+        compteurs={lecture.then((l) => l.compteurs)}
+        nouveau={url(vue, { nouveau: "1" })}
+        nouveauPage={lecture.then(({ vue, page }) => url(vue, { nouveau: "1", ...(page > 1 ? { page: String(page) } : {}) }))}
       />
+      {/* Clé : changer de rubrique affiche le squelette ; ouvrir un message ou changer de page garde la liste en place. */}
+      <Suspense key={vue} fallback={<ChargementContenu />}>
+        <Contenu lecture={lecture} p={p} nouveau={nouveau} idUtilisateur={u.id} />
+      </Suspense>
+    </div>
+  );
+}
 
+async function Contenu({ lecture, p, nouveau, idUtilisateur }: { lecture: ReturnType<typeof lireEchanges>; p: Params; nouveau: boolean; idUtilisateur: number }) {
+  const { vue, reception, notifications, corbeille, envoyes, favoris, message, destinataire, total, page, pages } = await lecture;
+  const tranche = <T,>(l: T[]) => l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE);
+  const repondre = p.repondre === "tous" ? "tous" : p.repondre === "un" ? "un" : null;
+  const retourListe = url(vue, page > 1 ? { page: String(page) } : {});
+
+  return (
+    <>
       {vue === "corbeille" && (
         <p className="mb-3 text-xs text-texte-2">
           Les messages supprimés restent consultables {JOURS_CORBEILLE} jours, puis sont effacés automatiquement.
@@ -122,7 +152,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
               vide={vue === "corbeille" ? "La corbeille est vide." : "Aucun message dans la boîte de réception."}
             />
           )}
-          {liste.length > PAR_PAGE && (
+          {total > PAR_PAGE && (
             <Pagination
               page={page}
               pages={pages}
@@ -139,7 +169,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
             <Redaction titre="Nouveau message" objet="" initial={{ a: destinataire ? [destinataire] : [], cc: [] }} annuler={retourListe} favoris={favoris} cadre />
           </div>
         ) : message ? (
-          <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={u.id} favoris={favoris} />
+          <PanneauLecture message={message} vue={vue} page={page} repondre={repondre} idUtilisateur={idUtilisateur} favoris={favoris} />
         ) : (
           <p className="rounded-2xl border border-dashed border-bord p-10 text-center text-sm text-texte-2 max-lg:hidden">
             Sélectionnez un message pour le lire.
@@ -147,7 +177,7 @@ export default async function PageMesEchanges({ searchParams }: { searchParams: 
         )}
       </div>
       )}
-    </div>
+    </>
   );
 }
 

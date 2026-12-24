@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { candidatureConservee } from "@/core/securite";
 import { PRESENT } from "@/core/auth/session";
 
 /**
@@ -228,7 +229,7 @@ export const lireValidationsEquipe = (idManager: number) =>
 /* ------------------------------------------------- Recrutement */
 
 const CANDIDATURE_ACTIVE =
-  "k.statut not in ('FINALISEE', 'REFUSEE') and k.fusionnee_dans is null and k.anonymisee_le is null";
+  `k.statut not in ('FINALISEE', 'REFUSEE') and k.fusionnee_dans is null and k.anonymisee_le is null and ${candidatureConservee("k")}`;
 
 export const lireRecrutementManager = (id: number) =>
   sur(

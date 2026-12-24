@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import {
   BedDouble,
   Bell,

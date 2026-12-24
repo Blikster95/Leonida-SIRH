@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { candidatureConservee } from "@/core/securite";
 import { documentAutorise, lireCandidaturesRh, lireFiltresCandidatures } from "./candidatures";
 import { exigerProduction, lireAcces, lireEquipe, type AccesRecrutement } from "./droits";
 import { lireCv } from "./fichier";
@@ -61,7 +62,7 @@ async function verrouiller(c: PoolClient, id: number, a: AccesRecrutement): Prom
     `select k.id::int as id, k.id_offre::int as "idOffre", o.intitule as "intituleOffre", k.statut, k.prenom, k.nom,
             k.id_cooptation::int as "idCooptation", o.id_charge_recrutement as "idCharge",
             coalesce(o.id_manager, (select d.id_manager_equipe from public.recrutement_demandes d where d.id = o.id_demande)) as "idManagerPoste",
-            k.fusionnee_dans::int as "fusionneeDans", k.anonymisee_le is not null as anonymisee
+            k.fusionnee_dans::int as "fusionneeDans", (k.anonymisee_le is not null or not ${candidatureConservee("k")}) as anonymisee
        from public.recrutement_candidatures k left join public.recrutement_offres o on o.id = k.id_offre
       where k.id = $1 and ($2::int is null or o.id is null or o.id_charge_recrutement = $2 or o.id_charge_recrutement is null)
       for update of k`,
@@ -153,8 +154,8 @@ export async function creerCandidature(_p: EtatCreation, f: FormData): Promise<E
     }
     const cle = cleNom(prenom, nom);
     const doublons = await c.query<{ id: number }>(
-      `select id::int as id from public.recrutement_candidatures
-        where fusionnee_dans is null and anonymisee_le is null and (lower(email) = $1 or cle_nom = $2) order by id`,
+      `select k.id::int as id from public.recrutement_candidatures k
+        where k.fusionnee_dans is null and k.anonymisee_le is null and ${candidatureConservee("k")} and (lower(k.email) = $1 or k.cle_nom = $2) order by k.id`,
       [email, cle],
     );
     const doublon = doublons.rowCount! > 0;
@@ -455,6 +456,7 @@ export async function saisirAvis(_p: EtatAction, f: FormData): Promise<EtatActio
       `update public.recrutement_entretien_intervenants i set avis = $3, evaluation = nullif($4, ''), saisi_le = now()
          from public.recrutement_entretiens e
         where i.id_entretien = e.id and i.id_entretien = $1 and i.id_collaborateur = $2 and e.statut <> 'ANNULE'
+          and exists (select 1 from public.recrutement_candidatures k where k.id = e.id_candidature and ${candidatureConservee("k")})
         returning e.id_candidature::int as "idCandidature"`,
       [idEntretien, a.utilisateur.id, avis, evaluation],
     );

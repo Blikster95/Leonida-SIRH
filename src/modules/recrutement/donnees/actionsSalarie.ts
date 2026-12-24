@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
+import { candidatureConservee, cooptationConservee } from "@/core/securite";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { lireEquipe } from "./droits";
 import { lireCv } from "./fichier";
@@ -75,9 +76,9 @@ export async function deposerCooptation(_precedent: EtatDepot, f: FormData): Pro
     }
 
     const doublons = await client.query<{ candidat: boolean; coopte: boolean }>(
-      `select exists (select 1 from public.recrutement_candidatures where id_offre = $1 and (email = $2 or cle_nom = $3)) as candidat,
-              exists (select 1 from public.recrutement_cooptations where id_offre = $1 and anonymisee_le is null
-                         and (candidat_email = $2 or cle_nom = $3)) as coopte`,
+      `select exists (select 1 from public.recrutement_candidatures k where k.id_offre = $1 and ${candidatureConservee("k")} and (k.email = $2 or k.cle_nom = $3)) as candidat,
+              exists (select 1 from public.recrutement_cooptations k where k.id_offre = $1 and k.anonymisee_le is null and ${cooptationConservee("k")}
+                         and (k.candidat_email = $2 or k.cle_nom = $3)) as coopte`,
       [idOffre, email, cle],
     );
     if (doublons.rows[0].candidat) motifsDoublon.push("déjà candidate");

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, BookOpen, CalendarDays, Clock, Coins, FileText, Languages, MapPin, Target, UserRound, Video } from "lucide-react";
 import type { AccesFormation } from "../donnees/droits";
 import { lireSupportFormation } from "../donnees/actionsSalarie";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { memoriserDepart, montrerBloc, revenirAuDepart } from "@/core/visiteGuidee/defilement";

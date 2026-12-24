@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
 import { CONTRATS } from "../donnees/chemins";
 import { CadreAdp } from "./CadreAdp";
-import { GestionContrat } from "../composants/GestionContrat";
+import { GestionContrat } from "../composants/aLaDemande";
 import { analyserId } from "../donnees/collaborateurs";
 import {
   exigerAccesContrats,
@@ -38,12 +38,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ContratPage({ params, searchParams }: Props) {
   const salarie = await charger(params);
   if (!salarie) notFound();
-  const periodes = await lirePeriodes(salarie.id_collaborateur);
-  const [postes, cycles, lieux, rattachables, equipe, { periode }, { services }] = await Promise.all([
+  const lecturePeriodes = lirePeriodes(salarie.id_collaborateur);
+  const [periodes, postes, cycles, lieux, rattachables, equipe, { periode }, { services }] = await Promise.all([
+    lecturePeriodes,
     lirePostes(),
     lireCyclesContrat(),
     lireLieux(),
-    lireRattachables(periodes),
+    lecturePeriodes.then(lireRattachables),
     lireEquipe(salarie.id_collaborateur),
     searchParams,
     lireReferentiels(),

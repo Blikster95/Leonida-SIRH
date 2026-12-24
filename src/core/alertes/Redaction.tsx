@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, LoaderCircle, Send, Star, X } from "lucide-react";
 import { envoyerMessage } from "./messagerie";

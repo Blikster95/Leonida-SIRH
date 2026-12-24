@@ -6,6 +6,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
+import { salarieConserve } from "@/core/securite";
 import { MES_DOCUMENTS } from "./chemins";
 import { accesContrats } from "./contrats";
 import { demandesDisponibles } from "./disponibiliteDemandes";
@@ -194,7 +195,7 @@ export async function traiterDemande(id: number, decision: "VALIDE" | "REFUSE", 
       `update public.adp_demandes_documents q
           set statut = $2, motif_refus = case when $2 = 'REFUSE' then $3 end, traite_par = $4, date_traitement = now(), updated_at = now()
          from public.collaborateurs c
-        where q.id = $1 and q.statut = 'DEPOSE' and q.salarie_id <> $4 and c.id_collaborateur = q.salarie_id
+        where q.id = $1 and q.statut = 'DEPOSE' and q.salarie_id <> $4 and c.id_collaborateur = q.salarie_id and ${salarieConserve("c")}
         returning q.salarie_id, q.id_document::int, q.type_document_code, q.libelle_autre, c.prenom`,
       [idq, decision, raison || null, u.id],
     );

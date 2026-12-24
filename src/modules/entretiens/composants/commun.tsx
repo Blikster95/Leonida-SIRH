@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
 import { lienDossier, STATUTS_DOSSIER, STATUTS_OBJECTIF, type DossierSuivi, type EtatAction, type StatutDossier, type StatutObjectif } from "../donnees/types";

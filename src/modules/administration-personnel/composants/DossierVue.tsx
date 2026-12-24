@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { FileSignature, TriangleAlert } from "lucide-react";
 import { nomPropre, PROFILS, service } from "@/core/auth/identite";
 import { Avatar } from "@/core/navigation/Avatar";

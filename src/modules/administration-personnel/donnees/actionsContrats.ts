@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { exigerAccesContrats, lirePeriodes, synchroniserSalarie } from "./contrats";
+import { exigerAccesContrats, lirePeriodes, salarieModifiable, synchroniserSalarie } from "./contrats";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
 import { codeAutorise } from "./reglesReferentiels";
 import {
@@ -32,7 +32,7 @@ async function transaction(
   const client = await db().connect();
   try {
     await client.query("begin");
-    const r = await travail(client);
+    const r = (await salarieModifiable(client, idCollaborateur)) ? await travail(client) : { erreur: "Salarié introuvable." };
     if ("erreur" in r) {
       await client.query("rollback");
       return { ok: false, erreur: r.erreur };

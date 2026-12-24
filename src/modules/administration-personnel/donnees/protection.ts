@@ -1,21 +1,23 @@
 import "server-only";
+import { cache } from "react";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
+import { salarieConserve } from "@/core/securite";
 import { CONJOINT, type PeriodeProtection } from "./reglesProtection";
 
 export type SalarieProtection = { id_collaborateur: number; nom: string; prenom: string; date_embauche: string; date_sortie: string | null };
 
 /** En-tête de l'écran : identité, embauche (borne de la première date d'effet) et sortie éventuelle. */
-export async function lireSalarieProtection(id: number): Promise<SalarieProtection | null> {
+export const lireSalarieProtection = cache(async (id: number): Promise<SalarieProtection | null> => {
   const { rows } = await db().query<SalarieProtection>(
     `select id_collaborateur, nom, prenom, date_embauche::text,
             case when date_fin_contrat < (now() at time zone 'Europe/Paris')::date then date_fin_contrat::text end as date_sortie
-       from public.collaborateurs where id_collaborateur = $1`,
+       from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")}`,
     [id],
   );
   return rows[0] ?? null;
-}
+});
 
 type Ligne =Omit<PeriodeProtection, "ayants_droit"> & Record<string, unknown> & { ayants: { type: string; id_personne: number | null }[] };
 

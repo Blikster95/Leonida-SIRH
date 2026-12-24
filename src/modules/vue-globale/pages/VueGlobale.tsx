@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { FileDown, FileUp } from "lucide-react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { ExportMasseSection, ImportMasseSection } from "@/workflows/briques-adp";
 import { exigerAccesVueGlobale } from "../donnees/droits";
@@ -25,11 +27,9 @@ export default async function VueGlobale({ searchParams }: { searchParams: Promi
       <p className="mb-5 text-sm text-texte-2">Import / Export : mise à jour collective des fiches salariés par fichier Excel, et exports de données</p>
       <OngletsHorizontaux onglets={ONGLETS} actif={onglet} libelle="Import / Export" />
       <div className="pt-6">
-        {onglet === "import" ? (
-          <ImportMasseSection />
-        ) : (
-          <ExportMasseSection />
-        )}
+        <Suspense key={onglet} fallback={<ChargementContenu />}>
+          {onglet === "import" ? <ImportMasseSection /> : <ExportMasseSection />}
+        </Suspense>
       </div>
     </div>
   );

@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, CalendarDays, ListChecks, Plus } from "lucide-react";
 import { SERVICES } from "@/core/auth/identite";
 import { lireCatalogue, lireCompetences, lireDemandesTransmises, lireFiche, lireFiltres, lireListes, estStatutFormation } from "../../donnees/catalogue";
@@ -38,21 +40,23 @@ export async function Gestion({ acces, params }: { acces: AccesFormation; params
             </Link>
           ))}
       </nav>
-      {vue === "listes" || !acces.gestion ? (
-        <Listes />
-      ) : vue === "journal" ? (
-        <Journal />
-      ) : vue === "demandes" ? (
-        <Demandes />
-      ) : vue === "propositions" ? (
-        <SuiviPropositions statut={params.statut} />
-      ) : Number.isSafeInteger(idFormation) && idFormation > 0 ? (
-        <EditionFormation acces={acces} id={idFormation} />
-      ) : params.nouvelle === "1" ? (
-        <Creation />
-      ) : (
-        <ListeGestion acces={acces} statut={params.statut} />
-      )}
+      <Suspense key={`${vue}-${params.formation ?? ""}-${params.nouvelle ?? ""}`} fallback={<ChargementContenu />}>
+        {vue === "listes" || !acces.gestion ? (
+          <Listes />
+        ) : vue === "journal" ? (
+          <Journal />
+        ) : vue === "demandes" ? (
+          <Demandes />
+        ) : vue === "propositions" ? (
+          <SuiviPropositions statut={params.statut} />
+        ) : Number.isSafeInteger(idFormation) && idFormation > 0 ? (
+          <EditionFormation acces={acces} id={idFormation} />
+        ) : params.nouvelle === "1" ? (
+          <Creation />
+        ) : (
+          <ListeGestion acces={acces} statut={params.statut} />
+        )}
+      </Suspense>
     </div>
   );
 }

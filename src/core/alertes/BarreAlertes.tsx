@@ -1,6 +1,6 @@
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Mail } from "lucide-react";
-import { lireBoiteReception } from "./donnees";
+import { lireNonLus } from "./donnees";
 import { LienEchangesLateral } from "./LienEchangesLateral";
 import { PastillesAlertes } from "./PastillesAlertes";
 import { estMail } from "./types";
@@ -14,11 +14,11 @@ const libelleNonLus = (n: number) => `${n} non lu${n > 1 ? "s" : ""}`;
  * Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de l'icône les signale.
  */
 export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number }) {
-  const reception = await lireBoiteReception(idUtilisateur);
+  const nonLus = await lireNonLus(idUtilisateur);
   // Bulle : notifications de module non lues uniquement. Une fois ouverte (donc lue), elle n'y figure plus
   // mais reste consultable dans « Mes échanges ».
-  const notifications = reception.filter((a) => !estMail(a) && !a.lu);
-  const mailsNonLus = reception.filter((a) => estMail(a) && !a.lu).length;
+  const notifications = nonLus.filter((a) => !estMail(a));
+  const mailsNonLus = nonLus.filter(estMail).length;
   return (
     <div data-tour="alertes-messagerie" className="flex items-center gap-1 sm:gap-2">
       <PastillesAlertes alertes={notifications} />
@@ -42,6 +42,6 @@ export async function BarreAlertes({ idUtilisateur }: { idUtilisateur: number })
  * des réponses du service RH non lues sur ses tickets.
  */
 export async function EchangesLateral({ idUtilisateur, ticketsNonLus = 0 }: { idUtilisateur: number; ticketsNonLus?: number }) {
-  const mailsNonLus = (await lireBoiteReception(idUtilisateur)).filter((a) => estMail(a) && !a.lu).length;
+  const mailsNonLus = (await lireNonLus(idUtilisateur)).filter(estMail).length;
   return <LienEchangesLateral href={CHEMIN_ECHANGES} nonLus={libelleNonLus(mailsNonLus)} aucun={mailsNonLus === 0} ticketsNonLus={ticketsNonLus} />;
 }

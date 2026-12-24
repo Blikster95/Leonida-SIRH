@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { AlertCircle, AlertTriangle, CalendarPlus, CheckCircle2, Download, GitMerge, MessageSquarePlus, Save, UserPlus } from "lucide-react";
 import {
   ajouterNote,

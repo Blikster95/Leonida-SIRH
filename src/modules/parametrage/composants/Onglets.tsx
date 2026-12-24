@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Banknote, Building2, CalendarClock, History, KeyRound, Network, ShieldCheck, Target } from "lucide-react";
 
 export const ONGLETS = [

@@ -23,6 +23,7 @@ import { consommation, Jauges, periodeEnCours } from "./Jauges";
 import { BoutonNouvelleDemande, DemandesInteractives } from "./DemandesInteractives";
 import { PlanningUtilisateur, type ParamsPlanning } from "./PlanningUtilisateur";
 import { ReleveGta, type CompteurReleve, type DonneesReleve } from "./ReleveGta";
+import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
 
 const CYCLES: Record<string, string> = { "35H": "35H", "39H": "39H", FORFAIT_JOURS: "Forfait jours" };
@@ -106,14 +107,15 @@ function donneesReleve(
  */
 export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   // Compteurs RTT / JDR recalculés d'après les périodes de contrat ADP (acquisitions, bascule, péremption).
-  await synchroniserReposSeul({ ids: [idCollaborateur] });
+  const recalcules = await synchroniserReposSeul({ ids: [idCollaborateur] });
   const aujourdhui = aujourdhuiParis();
   const annee = Number(aujourdhui.slice(0, 4));
   const [soldes, demandes, fermetures, profil, repos, identite, transfereCet, horaire] = await Promise.all([
     lireSoldes(idCollaborateur),
     lireDemandes(idCollaborateur),
     lireFermetures(),
-    lireProfilEligibilite(idCollaborateur),
+    // Profil déjà lu par la page, avant la synchronisation : relu si les compteurs ont changé, ses droits RTT / JDR en dépendent.
+    lireProfilEligibilite(idCollaborateur, recalcules ? db() : undefined),
     lireRepos(idCollaborateur),
     lireIdentiteReleve(idCollaborateur),
     lireCumulTransfertsCet(idCollaborateur, annee),

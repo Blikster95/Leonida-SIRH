@@ -1,14 +1,13 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { lireDonneesEntretiens } from "../donnees/lectureEntretiens";
 import { SOUS_ONGLETS_ENTRETIENS, type SousOngletEntretiens } from "../donnees/typesEntretiens";
 import { Competences } from "./Competences";
 import { Delais, Echelles, Matrice } from "./ReglagesEntretiens";
 
 /** Onglet « Entretiens & Performance » : 4 sous-onglets (`?onglet=entretiens&sous=…`). */
-export async function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
-  const donnees = await lireDonneesEntretiens();
-  if (!donnees)
-    return <p className="text-sm text-texte-2">Réglages introuvables : appliquez la migration `supabase/migrations/0043_entretiens_socle.sql`.</p>;
+export function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
   return (
     <div>
       <nav aria-label="Réglages des entretiens" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -32,10 +31,19 @@ export async function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
           })}
         </ul>
       </nav>
-      {sous === "competences" && <Competences competences={donnees.competences} />}
-      {sous === "echelles" && <Echelles parametres={donnees.parametres} />}
-      {sous === "matrice" && <Matrice parametres={donnees.parametres} />}
-      {sous === "parcours" && <Delais parametres={donnees.parametres} />}
+      <Suspense key={sous} fallback={<ChargementContenu />}>
+        <Rubrique sous={sous} />
+      </Suspense>
     </div>
   );
+}
+
+async function Rubrique({ sous }: { sous: SousOngletEntretiens }) {
+  const donnees = await lireDonneesEntretiens();
+  if (!donnees)
+    return <p className="text-sm text-texte-2">Réglages introuvables : appliquez la migration `supabase/migrations/0043_entretiens_socle.sql`.</p>;
+  if (sous === "competences") return <Competences competences={donnees.competences} />;
+  if (sous === "echelles") return <Echelles parametres={donnees.parametres} />;
+  if (sous === "matrice") return <Matrice parametres={donnees.parametres} />;
+  return <Delais parametres={donnees.parametres} />;
 }

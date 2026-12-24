@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import type { Utilisateur } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
 import { demandesDisponibles } from "./disponibiliteDemandes";
@@ -41,11 +42,12 @@ const iso = <T extends DocumentAdministratif>(r: T): T => ({
   date_refus: r.date_refus ? new Date(r.date_refus).toISOString() : null,
 });
 
-/** Documents d'un salarié (envois terminés uniquement), du plus récent au plus ancien. Contrôle d'accès à la charge de l'appelant. */
+/** Documents d'un salarié (envois terminés uniquement ; aucun si son dossier est échu), du plus récent au plus ancien. Contrôle d'accès à la charge de l'appelant. */
 export async function lireDocuments(matricule: number, client?: PoolClient): Promise<DocumentAdministratif[]> {
   const { rows } = await (client ?? db()).query<DocumentAdministratif>(
     `select ${CHAMPS}
        from public.adp_documents d
+       join public.collaborateurs c on c.id_collaborateur = d.matricule and ${salarieConserve("c")}
       where d.matricule = $1 and d.statut <> 'TELEVERSEMENT'
       order by d.date_depot desc, d.id desc`,
     [matricule],
@@ -83,7 +85,7 @@ export async function lireFileDocuments(u: Utilisateur, onglet: OngletFile, page
     ? "and not exists (select 1 from public.adp_demandes_documents q where q.id_document = d.id)"
     : "";
   const perimetre = `from public.adp_documents d
-       join public.collaborateurs c on c.id_collaborateur = d.matricule
+       join public.collaborateurs c on c.id_collaborateur = d.matricule and ${salarieConserve("c")}
        ${PERIODE_EN_VIGUEUR("c")}
       where ($1::boolean or p.rh_referent_id = $2::int or p.rrh_referent_id = $2::int) ${horsDemandes}`;
   const { rows: n } = await db().query<{ statut: StatutDocument; n: number }>(

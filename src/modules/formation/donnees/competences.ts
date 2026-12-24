@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
@@ -98,8 +99,27 @@ export async function lireHistoriqueNote(idCollaborateur: number, competence: st
   return rows.map(({ prenom, nom, ...r }) => ({ ...r, auteur: prenom ? `${prenom} ${nomPropre(nom ?? "")}` : null }));
 }
 
+/** Historiques de toutes les compétences d'un salarié (50 derniers points chacune), en une seule requête. */
+export async function lireHistoriquesNotes(idCollaborateur: number): Promise<Map<string, (PointHistorique & { id: number })[]>> {
+  const { rows } = await db().query<PointHistorique & { id: number; competence: string; prenom: string | null; nom: string | null }>(
+    `select h.id::int as id, h.competence, h.date_effet::text as date, h.ancienne, h.nouvelle, h.source, h.motif, c.prenom, c.nom, h.valideurs
+       from (select x.*, row_number() over (partition by x.competence order by x.date_effet desc, x.id desc) as rang
+               from public.formation_notes_historique x where x.id_collaborateur = $1) h
+       left join public.collaborateurs c on c.id_collaborateur = h.id_auteur
+      where h.rang <= 50 order by h.competence, h.rang`,
+    [idCollaborateur],
+  );
+  const parCompetence = new Map<string, (PointHistorique & { id: number })[]>();
+  for (const { prenom, nom, competence, ...r } of rows) {
+    const points = parCompetence.get(competence) ?? [];
+    points.push({ ...r, auteur: prenom ? `${prenom} ${nomPropre(nom ?? "")}` : null });
+    parCompetence.set(competence, points);
+  }
+  return parCompetence;
+}
+
 /** Propositions de notes : à valider par moi (manager désigné ou RH), et celles que j'ai émises. */
-export async function lireDemandesNotes(a: AccesFormation): Promise<{ aValider: DemandeNote[]; emises: DemandeNote[] }> {
+export const lireDemandesNotes = cache(async (a: AccesFormation): Promise<{ aValider: DemandeNote[]; emises: DemandeNote[] }> => {
   const rh = a.parametrage || a.gestion;
   const { rows } = await db().query<DemandeNote & { prenom: string; nom: string; aPrenom: string | null; aNom: string | null }>(
     `select d.id::int as id, d.id_collaborateur as "idCollaborateur", c.prenom, c.nom, d.competence, d.ancienne, d.nouvelle, d.source, d.motif,
@@ -117,7 +137,7 @@ export async function lireDemandesNotes(a: AccesFormation): Promise<{ aValider: 
     aValider: toutes.filter((d) => d.idCollaborateur !== a.utilisateur.id && ((d.statut === "EN_ATTENTE_MANAGER" && d.idValideurManager === a.utilisateur.id) || (rh && d.statut === "EN_ATTENTE_RH"))),
     emises: toutes.filter((d) => d.idAuteur === a.utilisateur.id),
   };
-}
+});
 
 /** Référentiel : compétences avec usage (notes validées, experts, moyenne) et familles. */
 export async function lireReferentiel(): Promise<{ competences: CompetenceRef[]; familles: FamilleRef[] }> {

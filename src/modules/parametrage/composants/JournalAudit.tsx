@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { FILTRE_PROXY, LIBELLES_ACTIONS, LIBELLES_SEVERITES, type ActionSecurite, type FiltresJournal, type LigneJournal, type Severite } from "@/core/securite";
 import { MOTIFS_EFFACEMENT, type MotifEffacement } from "@/core/securite/motifsEffacement";
 import { dateParis, lirePageJournal, type Nommer } from "../donnees/journalSecurite";

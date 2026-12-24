@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
-import { JOURS_CORBEILLE, TAILLE_MAX_PJ, TAILLE_MORCEAU, formaterTaille } from "./types";
+import { HEURES_PJ_BROUILLON, JOURS_CORBEILLE, TAILLE_MAX_PJ, TAILLE_MORCEAU, formaterTaille } from "./types";
 import { idPositif } from "@/core/outils";
 
 export type EtatEnvoi = { erreur: string } | null;
@@ -113,7 +113,9 @@ export async function commencerPieceJointe(nom: string, type: string, taille: nu
   if (!Number.isSafeInteger(taille) || taille <= 0) return { ok: false, erreur: "Ce fichier est vide." };
   if (taille > TAILLE_MAX_PJ) return { ok: false, erreur: "Ce fichier dépasse à lui seul la limite de 25 Mo par message." };
   const { rows: attente } = await db().query<{ total: string }>(
-    "select coalesce(sum(taille), 0) as total from public.messages_pieces_jointes where id_proprietaire = $1 and id_envoi is null",
+    // Brouillons périmés exclus : ils peuvent attendre la purge quotidienne sans bloquer de nouveaux envois.
+    `select coalesce(sum(taille), 0) as total from public.messages_pieces_jointes
+      where id_proprietaire = $1 and id_envoi is null and cree_le >= now() - interval '${HEURES_PJ_BROUILLON} hours'`,
     [u.id],
   );
   if (Number(attente[0].total) + taille > MAX_EN_ATTENTE) {

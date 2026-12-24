@@ -38,7 +38,7 @@ export type AccesFormation = {
 
 export const lireAcces = cache(async (): Promise<AccesFormation> => {
   const utilisateur = await exigerUtilisateur();
-  const [{ rows }, p] = await Promise.all([
+  const [{ rows }, p, expertises] = await Promise.all([
     db().query<{ typeContrat: string | null; role: RoleEquipe | null; subordonnes: boolean; codeService: string | null }>(
       `select c.type_contrat as "typeContrat", c.code_service as "codeService",
               (select e.role from public.formation_equipe e where e.id_collaborateur = c.id_collaborateur) as role,
@@ -48,6 +48,7 @@ export const lireAcces = cache(async (): Promise<AccesFormation> => {
       [utilisateur.id],
     ),
     lireParametresFormation(),
+    lireParametresFormation().then((x) => lireExpertises(utilisateur.id, x.palierExpert)),
   ]);
   const r = rows[0];
   const roleEquipe = r?.role ?? null;
@@ -64,7 +65,7 @@ export const lireAcces = cache(async (): Promise<AccesFormation> => {
     manager,
     codeService: r?.codeService ?? null,
     voirCouts: roleEquipe !== null || (manager && p.coutsVisiblesManagers) || p.budgetServicesLecture.includes(r?.codeService ?? ""),
-    expertises: await lireExpertises(utilisateur.id, p.palierExpert),
+    expertises,
   };
 });
 

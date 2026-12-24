@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { LucideIcon } from "lucide-react";
 
 export function EnTete({ sousTitre, children }: { sousTitre: string; children?: React.ReactNode }) {

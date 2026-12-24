@@ -35,6 +35,22 @@ let retour: object | null = null;
 /** Pendant ce retour, ne pas réécrire l'adresse (`history.replaceState`) : Next.js abandonnerait l'ouverture en cours. */
 export const retourEnCours = () => retour !== null;
 
+/** Squelette commun à l'écran (`@/core/navigation/Chargement`) : les blocs vont arriver, une étape ne doit pas être sautée. */
+export const enChargement = () => document.querySelector("[data-chargement]") !== null;
+
+/** Délai laissé au bouton d'une visite pour réapparaître après un changement d'onglet. */
+const RETOUR_BOUTON_MS = 2000;
+
+/** Bouton de la visite retiré de l'écran : la visite prend fin s'il n'est pas revenu, une fois l'écran suivant chargé. */
+export function finirSiQuittee(affiche: () => boolean, finir: () => void) {
+  const verifier = () => {
+    if (affiche()) return;
+    if (enChargement()) setTimeout(verifier, RETOUR_BOUTON_MS);
+    else finir();
+  };
+  setTimeout(verifier, RETOUR_BOUTON_MS);
+}
+
 /** Au-delà, l'écran de départ ne répond pas : la page reste telle quelle. */
 const RETOUR_MS = 30_000;
 /** Écran de départ rouvert : délai laissé à son contenu pour retrouver la hauteur nécessaire au défilement. */
@@ -95,7 +111,7 @@ function rouvrir(adresse: string, haut: number, ouvrir: Ouvrir, replacer: () => 
       } else if (!memeAdresse(affichee, origine)) return finir(); // Autre page ouverte entre-temps.
     } else if (!memeAdresse(affichee, adresse)) return finir();
     else if (repris) return finir();
-    else if (boutonVisite() && (maintenant - arrivee > CONTENU_MS || document.documentElement.scrollHeight - window.innerHeight >= haut)) {
+    else if (boutonVisite() && !enChargement() && (maintenant - arrivee > CONTENU_MS || document.documentElement.scrollHeight - window.innerHeight >= haut)) {
       finir();
       return replacer();
     }

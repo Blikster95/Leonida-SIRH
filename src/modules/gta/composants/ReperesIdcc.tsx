@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { FlaskConical, Scale } from "lucide-react";
 import { NOTE_HYPOTHESES, type HypothesesIdcc } from "../donnees/idcc1513";
 import { formaterNombre } from "../donnees/types";

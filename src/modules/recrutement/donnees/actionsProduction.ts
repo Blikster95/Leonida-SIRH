@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { cooptationConservee } from "@/core/securite";
 import { exigerProduction, type AccesRecrutement } from "./droits";
 import { lireExport, type FiltresCooptations } from "./cooptations";
 import { tracer } from "./historique";
@@ -76,7 +77,7 @@ async function verrouillerCooptation(c: PoolClient, id: number, a: AccesRecrutem
     `select k.id::int as id, k.id_offre::int as "idOffre", o.intitule as "intituleOffre", k.id_coopteur as "idCoopteur",
             k.candidat_prenom as prenom, k.candidat_nom as nom, k.candidat_email as email, k.cle_nom as "cleNom",
             k.candidat_telephone as telephone, k.candidat_linkedin as linkedin, k.statut, k.evaluation,
-            k.id_candidature::int as "idCandidature", k.anonymisee_le is not null as anonymisee
+            k.id_candidature::int as "idCandidature", (k.anonymisee_le is not null or not ${cooptationConservee("k")}) as anonymisee
        from public.recrutement_cooptations k join public.recrutement_offres o on o.id = k.id_offre
       where k.id = $1 and ($2::int is null or o.id_charge_recrutement = $2)
       for update of k`,
@@ -349,7 +350,7 @@ export async function lireCvCooptation(idCooptation: number): Promise<{ ok: true
        from public.recrutement_cv v
        join public.recrutement_cooptations k on k.id = v.id_cooptation
        join public.recrutement_offres o on o.id = k.id_offre
-      where v.id_cooptation = $1 and ($2::int is null or o.id_charge_recrutement = $2)`,
+      where v.id_cooptation = $1 and ${cooptationConservee("k")} and ($2::int is null or o.id_charge_recrutement = $2)`,
     [id, a.idPortefeuille],
   );
   if (!rows[0]) return { ok: false, erreur: "CV introuvable ou hors de votre portefeuille." };

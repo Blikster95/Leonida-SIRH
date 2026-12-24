@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { DOSSIERS_PERSONNELS } from "../donnees/chemins";
 import { exigerAccesContrats } from "../donnees/contrats";
-import { prochainMatricule } from "../donnees/dossiers";
+import { planifierPurgeDossiers, prochainMatricule } from "../donnees/dossiers";
 import { CadreAdp } from "./CadreAdp";
 
 export const metadata: Metadata = { title: "Dossier personnel" };
 
 /**
  * Onglet « Dossier personnel » (service RH et RH_ADMIN), ouvert par défaut : la recherche commune est en haut du module.
- * Au chargement, les dossiers sortis depuis plus de 3 ans sont purgés (via le calcul du prochain matricule), sauf avec `?visite=1` :
- * retour d'une visite guidée sur cet écran, en lecture seule.
+ * Les dossiers sortis depuis plus de 3 ans, déjà exclus de toute lecture, sont supprimés après l'envoi de la page (une fois par jour
+ * et par instance), sauf avec `?visite=1` : retour d'une visite guidée sur cet écran, en lecture seule.
  */
 export default async function DossiersPersonnelsRecherchePage({ searchParams }: { searchParams: Promise<{ visite?: string | string[] }> }) {
   await exigerAccesContrats();
-  const matricule = await prochainMatricule((await searchParams).visite === "1");
+  if ((await searchParams).visite !== "1") planifierPurgeDossiers();
+  const matricule = await prochainMatricule();
   return (
     <CadreAdp actif={DOSSIERS_PERSONNELS}>
       <div data-tour="adp-dossier-accueil">

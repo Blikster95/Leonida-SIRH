@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { candidatureConservee } from "@/core/securite";
 import { nomPropre } from "@/core/auth/identite";
 import type { AccesRecrutement } from "./droits";
 import { lireParametresPilotage } from "./parametresPilotage";
@@ -30,11 +31,11 @@ const nom = (prenom: string | null, n: string | null) => (prenom && n ? `${preno
 const JOURS = (col: string) => `greatest(0, floor(extract(epoch from (now() - ${col})) / 86400))::int`;
 
 /** Candidature visible du profil recrutement (alias `k` candidature, `o` offre). */
-const VISIBLE_RH = `(k.fusionnee_dans is null and ($1::int is null or o.id is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null))`;
+const VISIBLE_RH = `(${candidatureConservee("k")} and k.fusionnee_dans is null and ($1::int is null or o.id is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null))`;
 
 const DOUBLON = `exists (select 1 from public.recrutement_candidatures x
    where x.id <> k.id and x.fusionnee_dans is null and x.anonymisee_le is null and k.anonymisee_le is null
-     and (lower(x.email) = lower(k.email) or x.cle_nom = k.cle_nom))`;
+     and ${candidatureConservee("x")} and (lower(x.email) = lower(k.email) or x.cle_nom = k.cle_nom))`;
 
 const COLONNES = `k.id::int as id, k.id_offre::int as "idOffre", o.reference as "referenceOffre", o.intitule as "intituleOffre",
   o.code_service as "codeService", k.prenom, k.nom, k.email, k.source, k.plateforme, cp.prenom as "prenomCoopteur", cp.nom as "nomCoopteur",
@@ -140,7 +141,7 @@ async function lireEntretiens(id: number): Promise<Entretien[]> {
 /** Même valeur par défaut que la purge (`recrutement_anonymiser_candidatures`). */
 const RETENTION_MOIS = "coalesce((select (valeur #>> '{}')::int from public.recrutement_parametres where cle = 'retention_candidatures_mois'), 24)";
 
-/** Fiche complète (profil recrutement). */
+/** Fiche complète (profil recrutement) ; `null` si la durée de conservation est dépassée, avant même l'anonymisation. */
 export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promise<CandidatureFiche | null> {
   const { seuilProcessusJours } = await lireParametresPilotage();
   const { rows } = await db().query<
@@ -159,7 +160,7 @@ export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promis
             k.decision_validee_le::text as "decisionValideeLe", dv.prenom as "prenomDecideur", dv.nom as "nomDecideur", k.fusionnee_dans::int as "fusionneeDans", k.anonymisee_le is not null as anonymisee
        from public.recrutement_candidatures k ${JOINTURES}
        left join public.collaborateurs dv on dv.id_collaborateur = k.decision_validee_par
-      where k.id = $2 and ($1::int is null or o.id is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null)`,
+      where k.id = $2 and ${candidatureConservee("k")} and ($1::int is null or o.id is null or o.id_charge_recrutement = $1 or o.id_charge_recrutement is null)`,
     [a.idPortefeuille, id],
   );
   const l = rows[0];
@@ -169,7 +170,7 @@ export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promis
       `select x.id::int as id, x.prenom, x.nom, o.intitule as "intituleOffre", x.statut
          from public.recrutement_candidatures k
          join public.recrutement_candidatures x on x.id <> k.id and x.fusionnee_dans is null and x.anonymisee_le is null
-              and (lower(x.email) = lower(k.email) or x.cle_nom = k.cle_nom)
+              and ${candidatureConservee("x")} and (lower(x.email) = lower(k.email) or x.cle_nom = k.cle_nom)
          left join public.recrutement_offres o on o.id = x.id_offre
         where k.id = $1 and k.anonymisee_le is null order by x.created_at`,
       [id],
@@ -217,7 +218,7 @@ export async function lireCandidatureRh(id: number, a: AccesRecrutement): Promis
 // ------------------------------------------------------------------------------------------------
 
 /** Condition SQL : candidature d'un poste du périmetre ($1 = ids du périmètre) ou entretien où $2 intervient. */
-const VISIBLE_MANAGER = `k.fusionnee_dans is null and k.anonymisee_le is null and (
+const VISIBLE_MANAGER = `k.fusionnee_dans is null and k.anonymisee_le is null and ${candidatureConservee("k")} and (
      o.id_manager = any($1::int[])
   or exists (select 1 from public.recrutement_demandes d where d.id = o.id_demande and d.id_manager_equipe = any($1::int[]))
   or exists (select 1 from public.recrutement_entretiens e join public.recrutement_entretien_intervenants i on i.id_entretien = e.id

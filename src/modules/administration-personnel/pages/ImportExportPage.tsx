@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { ImportMasse } from "../composants/ImportMasse";
+import { ExportMasse, ImportMasse } from "../composants/aLaDemande";
 import { VUE_GLOBALE } from "../donnees/chemins";
-import { ExportMasse } from "../composants/ExportMasse";
 import { exigerAccesContrats, listerSalariesExport } from "../donnees/contrats";
 
 /**

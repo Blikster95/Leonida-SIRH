@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Briefcase, ClipboardList, Search, UserRound } from "lucide-react";
 import type { AccesRecrutement } from "../../donnees/droits";
 import { rechercherRecrutement } from "../../donnees/recherche";

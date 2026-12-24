@@ -28,6 +28,7 @@ import {
 import { lireReferentiels } from "./referentiels";
 import { codeAutorise } from "./reglesReferentiels";
 import { idPositif } from "@/core/outils";
+import { salarieConserve } from "@/core/securite";
 
 type Resultat<T = object> = ({ ok: true } & T) | { ok: false; erreur: string };
 
@@ -87,7 +88,7 @@ export async function commencerDocument(
   const { rows } = await db().query<{ id: number }>(
     `insert into public.adp_documents (matricule, categorie, libelle_autre, nom_fichier, type_mime, taille_octets, message_salarie, depose_par)
      select c.id_collaborateur, $2, $3, $4, $5, $6, $7, $8 from public.collaborateurs c
-      where c.id_collaborateur = $1 and ($9::boolean or ${PRESENT})
+      where c.id_collaborateur = $1 and (($9::boolean and ${salarieConserve("c")}) or ${PRESENT})
      returning id::int`,
     [m, brut.categorie, libelle || null, nom, typeDocument(nom), taille, message || null, u.id, espace === "RH"],
   );
@@ -177,6 +178,7 @@ export async function lireMorceauDocument(id: number, rang: number): Promise<Res
   const { rows } = await db().query<{ matricule: number; contenu: Buffer }>(
     `select d.matricule, k.contenu from public.adp_documents d
        join public.adp_documents_morceaux k on k.id_document = d.id and k.rang = $2
+       join public.collaborateurs c on c.id_collaborateur = d.matricule and ${salarieConserve("c")}
       where d.id = $1 and d.statut <> 'TELEVERSEMENT'`,
     [idd, rang],
   );
@@ -233,6 +235,7 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
             motif_refus = case when $2 = 'REFUSE' then $3 end,
             traite_par = $4
       where id = $1 and statut = 'EN_ATTENTE' and matricule <> $4
+        and exists (select 1 from public.collaborateurs c where c.id_collaborateur = adp_documents.matricule and ${salarieConserve("c")})
       returning id, matricule, categorie, libelle_autre, date_depot)${suivi}
      select matricule, categorie, libelle_autre, date_depot${suivi ? ", (select id::int from demande limit 1) as id_demande" : ""} from doc`,
     [idd, decision, raison || null, u.id],

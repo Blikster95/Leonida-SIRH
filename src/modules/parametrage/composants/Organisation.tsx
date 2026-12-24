@@ -1,5 +1,8 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { FolderLock, Info } from "lucide-react";
+import { lireDonneesAdp } from "../donnees/lecture";
 import { SOUS_ONGLETS_ADP, type DonneesAdp, type SousOngletAdp } from "../donnees/typesAdp";
 import { TitreBloc } from "./commun";
 import { Referentiel } from "./Referentiel";
@@ -8,7 +11,7 @@ import { Referentiel } from "./Referentiel";
  * Onglet « Administration du personnel » : 6 sous-onglets horizontaux (`?onglet=organisation&sous=…`),
  * chacun gérant un référentiel lu par les formulaires de l'ADP. Aucune suppression : activation / désactivation.
  */
-export function Organisation({ sous, donnees }: { sous: SousOngletAdp; donnees: DonneesAdp | null }) {
+export function Organisation({ sous }: { sous: SousOngletAdp }) {
   return (
     <section aria-labelledby="adp-titre">
       <TitreBloc
@@ -43,13 +46,18 @@ export function Organisation({ sous, donnees }: { sous: SousOngletAdp; donnees: 
         Aucune suppression : un élément désactivé n&apos;est plus proposé à la saisie, mais reste affiché sur les fiches
         salariés qui l&apos;utilisent déjà.
       </p>
-      {donnees ? (
-        <Contenu sous={sous} d={donnees} />
-      ) : (
-        <p className="text-sm text-texte-2">Référentiels introuvables : appliquez la migration `supabase/migrations/0035_parametrage_adp.sql`.</p>
-      )}
+      <Suspense key={sous} fallback={<ChargementContenu />}>
+        <Rubrique sous={sous} />
+      </Suspense>
     </section>
   );
+}
+
+async function Rubrique({ sous }: { sous: SousOngletAdp }) {
+  const donnees = await lireDonneesAdp();
+  if (!donnees)
+    return <p className="text-sm text-texte-2">Référentiels introuvables : appliquez la migration `supabase/migrations/0035_parametrage_adp.sql`.</p>;
+  return <Contenu sous={sous} d={donnees} />;
 }
 
 function Contenu({ sous, d }: { sous: SousOngletAdp; d: DonneesAdp }) {

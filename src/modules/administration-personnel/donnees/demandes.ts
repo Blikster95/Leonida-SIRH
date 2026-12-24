@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import type { Utilisateur } from "@/core/auth/session";
 import { demandesDisponibles } from "./disponibiliteDemandes";
 import { PERIODE_EN_VIGUEUR } from "./documents";
@@ -34,7 +35,7 @@ export async function lireDemandesSalarie(matricule: number): Promise<DemandeDoc
 
 /** Périmètre RH : demandes dont l'utilisateur est le demandeur, ou RH / RRH référent du salarié ; `global` (RH_ADMIN, « Tous ») lève ce filtre. */
 const PERIMETRE = `from public.adp_demandes_documents q
-       join public.collaborateurs c on c.id_collaborateur = q.salarie_id
+       join public.collaborateurs c on c.id_collaborateur = q.salarie_id and ${salarieConserve("c")}
        left join public.adp_documents d on d.id = q.id_document
        ${PERIODE_EN_VIGUEUR("c")}
       where ($1::boolean or q.demandeur_id = $2::int or p.rh_referent_id = $2::int or p.rrh_referent_id = $2::int)`;

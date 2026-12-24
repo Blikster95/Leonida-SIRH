@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ClipboardList, Grid3x3, Megaphone, Users } from "lucide-react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { OngletsHorizontaux, type OngletHorizontal } from "@/core/navigation/OngletsHorizontaux";
 import { idPositif } from "@/core/outils";
 import { Campagnes } from "../composants/Campagnes";
@@ -50,21 +52,23 @@ export default async function AccueilEntretiens({ searchParams }: { searchParams
         <OngletsHorizontaux onglets={onglets} actif={onglet} libelle="Rubriques des entretiens" />
       </div>
       <div className="pt-6">
-        {!migres ? (
-          <p className="text-sm text-texte-2">Données introuvables : appliquez la migration 0043 (`npm run db:migrate`).</p>
-        ) : onglet === "mes-entretiens" ? (
-          <div data-tour="mes-entretiens" className="scroll-mt-6">
-            <MesEntretiens />
-          </div>
-        ) : onglet === "equipe" ? (
-          <div data-tour="equipe" className="scroll-mt-6">
-            <MonEquipe />
-          </div>
-        ) : onglet === "9box" ? (
-          <Talents service={service} campagne={campagne} />
-        ) : (
-          <Campagnes choisie={idPositif(campagne)} />
-        )}
+        <Suspense key={onglet} fallback={<ChargementContenu />}>
+          {!migres ? (
+            <p className="text-sm text-texte-2">Données introuvables : appliquez la migration 0043 (`npm run db:migrate`).</p>
+          ) : onglet === "mes-entretiens" ? (
+            <div data-tour="mes-entretiens" className="scroll-mt-6">
+              <MesEntretiens />
+            </div>
+          ) : onglet === "equipe" ? (
+            <div data-tour="equipe" className="scroll-mt-6">
+              <MonEquipe />
+            </div>
+          ) : onglet === "9box" ? (
+            <Talents service={service} campagne={campagne} />
+          ) : (
+            <Campagnes choisie={idPositif(campagne)} />
+          )}
+        </Suspense>
       </div>
     </div>
   );

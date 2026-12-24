@@ -17,6 +17,8 @@ export type EvenementSecurite = {
   metadata?: Metadonnees;
   /** Par défaut : `SEVERITE_PAR_DEFAUT[action]`. */
   severite?: Severite;
+  /** Travail automatique exécuté après la réponse (`after`) : ni adresse IP ni navigateur, ceux du visiteur n'y sont pour rien. */
+  automatique?: boolean;
 };
 
 /** Adresse IP et navigateur de la requête. Sur Vercel, ces en-têtes d'IP sont réécrits par la plateforme. */
@@ -27,7 +29,7 @@ async function origineRequete() {
 }
 
 async function inserer(e: EvenementSecurite, client?: PoolClient) {
-  const { ip, agent } = await origineRequete();
+  const { ip, agent } = e.automatique ? { ip: null, agent: null } : await origineRequete();
   const idRessource = e.ressource?.id;
   await (client ?? db()).query(
     `insert into public.security_audit_logs

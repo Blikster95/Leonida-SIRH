@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowDown, ArrowUp, ArrowUpDown, Hourglass, MessageSquareQuote, PenLine, Plus, RotateCcw, X } from "lucide-react";
 import { exporterNotes } from "../../donnees/actionsCompetences";
 import { FILTRES_VIDES, filtrerNotes, normaliserFiltres, STATUTS_FILTRE_NOTE, type FiltresNotes } from "../../donnees/filtresNotes";

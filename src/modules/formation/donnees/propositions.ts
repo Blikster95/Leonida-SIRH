@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import type { AccesFormation } from "./droits";
@@ -45,7 +46,7 @@ export async function lireMesPropositions(id: number): Promise<PropositionResume
  *   - équipe formation : soumises sans manager valideur (DG, manager absent), validées par le manager, contenus livrés.
  * L'auteur n'y voit jamais ses propres propositions.
  */
-export async function lirePropositionsAValider(a: AccesFormation): Promise<PropositionResume[]> {
+export const lirePropositionsAValider = cache(async (a: AccesFormation): Promise<PropositionResume[]> => {
   const p = await lireParametresFormation();
   const conditions = [`(p.statut = 'SOUMISE' and p.id_valideur_manager = $2)`];
   if (a.gestion) conditions.push(`(p.statut = 'SOUMISE' and p.id_valideur_manager is null)`, `p.statut in ('VALIDEE_MANAGER', 'CONTENU_LIVRE')`);
@@ -55,7 +56,7 @@ export async function lirePropositionsAValider(a: AccesFormation): Promise<Propo
     [p.delaiValidationJours, a.utilisateur.id],
   );
   return rows.map(propre);
-}
+});
 
 /** Toutes les propositions (suivi de l'équipe formation), filtrables par statut. */
 export async function lireToutesPropositions(statut: StatutProposition | null): Promise<PropositionResume[]> {

@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/core/db";
+import { candidatureConservee, cooptationConservee } from "@/core/securite";
 import { nomPropre, service } from "@/core/auth/identite";
 import { VISIBLE } from "./offres";
 import {
@@ -29,7 +31,7 @@ export async function lireMesCooptations(idCoopteur: number): Promise<MaCooptati
             k.statut in ${ARCHIVE_SQL} as archivee
        from public.recrutement_cooptations k
        join public.recrutement_offres o on o.id = k.id_offre
-      where k.id_coopteur = $1
+      where k.id_coopteur = $1 and ${cooptationConservee("k")}
       order by k.depose_le desc`,
     [idCoopteur],
   );
@@ -47,7 +49,7 @@ export async function lireCooptationsEquipe(idManager: number): Promise<Cooptati
        from public.recrutement_cooptations k
        join public.recrutement_offres o on o.id = k.id_offre
        join public.collaborateurs c on c.id_collaborateur = k.id_coopteur
-      where o.id_manager = $1 and k.anonymisee_le is null
+      where o.id_manager = $1 and k.anonymisee_le is null and ${cooptationConservee("k")}
       order by k.depose_le desc
       limit 500`,
     [idManager],
@@ -84,10 +86,10 @@ export const lireFiltresCooptations = (p: { offre?: string; statut?: string; du?
  */
 const DEJA_CANDIDAT = `exists (select 1 from public.recrutement_candidatures d
    where d.id_offre = k.id_offre and (d.email = k.candidat_email or d.cle_nom = k.cle_nom)
-     and d.id_cooptation is distinct from k.id)`;
+     and d.id_cooptation is distinct from k.id and ${candidatureConservee("d")})`;
 const DEJA_COOPTE = `exists (select 1 from public.recrutement_cooptations a
    where a.id_offre = k.id_offre and a.id <> k.id and a.anonymisee_le is null
-     and (a.candidat_email = k.candidat_email or a.cle_nom = k.cle_nom))`;
+     and ${cooptationConservee("a")} and (a.candidat_email = k.candidat_email or a.cle_nom = k.cle_nom))`;
 
 const COLONNES = `k.id::int as id, k.id_offre::int as "idOffre", o.reference as "referenceOffre", o.intitule as "intituleOffre",
   ${VISIBLE} as "offreVisible",
@@ -117,10 +119,11 @@ const versCooptation = ({
   candidat: { prenom: candidatPrenom, nom: candidatNom, email: candidatEmail, telephone: candidatTelephone, linkedin: candidatLinkedin },
 });
 
-/** Conditions communes de la liste et de l'export : 7 paramètres (portefeuille puis filtres) à partir de `$n`. */
+/** Conditions communes de la liste et de l'export (données échues exclues) : 7 paramètres (portefeuille puis filtres) à partir de `$n`. */
 const conditions = (n: number) => {
   const [p, offre, statut, du, au, vue, archive] = [0, 1, 2, 3, 4, 5, 6].map((i) => `$${n + i}`);
-  return `(${p}::int is null or o.id_charge_recrutement = ${p})
+  return `${cooptationConservee("k")}
+  and (${p}::int is null or o.id_charge_recrutement = ${p})
   and (${offre}::bigint is null or k.id_offre = ${offre})
   and (${statut}::text is null or k.statut = ${statut})
   and (${du}::date is null or (k.depose_le at time zone 'Europe/Paris')::date >= ${du})
@@ -160,14 +163,14 @@ export async function lireCooptationProduction(id: number, portefeuille: number 
        from public.recrutement_cooptations k
        join public.recrutement_offres o on o.id = k.id_offre
        join public.collaborateurs c on c.id_collaborateur = k.id_coopteur
-      where k.id = $3 and ($2::int is null or o.id_charge_recrutement = $2)`,
+      where k.id = $3 and ${cooptationConservee("k")} and ($2::int is null or o.id_charge_recrutement = $2)`,
     [retention, portefeuille, id],
   );
   return rows[0] ? versCooptation(rows[0]) : null;
 }
 
-/** Indicateurs du périmètre (repris par le futur tableau de bord du Lot 2, L2-T01). */
-export async function lireIndicateurs(portefeuille: number | null) {
+/** Indicateurs du périmètre (repris par le futur tableau de bord du Lot 2, L2-T01), lus une fois par requête. */
+export const lireIndicateurs = cache(async (portefeuille: number | null) => {
   const { rows } = await db().query<{ total: number; aTraiter: number; transformees: number; recrutees: number; archivees: number }>(
     `select count(*)::int as total,
             count(*) filter (where k.statut = 'RECUE')::int as "aTraiter",
@@ -176,11 +179,11 @@ export async function lireIndicateurs(portefeuille: number | null) {
             count(*) filter (where k.statut in ${ARCHIVE_SQL})::int as archivees
        from public.recrutement_cooptations k
        join public.recrutement_offres o on o.id = k.id_offre
-      where ($1::int is null or o.id_charge_recrutement = $1)`,
+      where ${cooptationConservee("k")} and ($1::int is null or o.id_charge_recrutement = $1)`,
     [portefeuille],
   );
   return rows[0];
-}
+});
 
 /** L1-G10 : lignes de l'export, mêmes filtres que la liste. Aucune évaluation ni motif de refus. */
 export async function lireExport(f: FiltresCooptations, portefeuille: number | null): Promise<LigneExport[]> {

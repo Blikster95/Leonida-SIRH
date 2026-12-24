@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import type { Utilisateur } from "@/core/auth/session";
 import { nomPropre } from "@/core/auth/identite";
 import { accesContrats } from "./contrats";
@@ -37,13 +39,14 @@ export async function lireTickets(u: Utilisateur, espace: EspaceTickets, onglet:
   const rh = espace === "RH" && accesContrats(u);
   const global = rh && tous && u.role === "RH_ADMIN";
   const perimetre = `from public.adp_tickets t
-       join public.collaborateurs c on c.id_collaborateur = t.matricule_salarie
+       join public.collaborateurs c on c.id_collaborateur = t.matricule_salarie and ${salarieConserve("c")}
        ${PERIODE_EN_VIGUEUR("c")}
       where ${rh ? "t.matricule_salarie <> $1::int and ($2::boolean or p.rh_referent_id = $1::int or p.rrh_referent_id = $1::int)" : "t.matricule_salarie = $1::int and not $2::boolean"}`;
-  const { rows: n } = await db().query<{ clos: boolean; n: number }>(
-    `select t.statut = 'CLOTURE' as clos, count(*)::int n ${perimetre} group by 1`,
-    [u.id, global],
-  );
+  // Pastille de ligne : notification non lue de l'utilisateur sur ce ticket (même source que le bandeau du haut).
+  const [{ rows: n }, nonLus] = await Promise.all([
+    db().query<{ clos: boolean; n: number }>(`select t.statut = 'CLOTURE' as clos, count(*)::int n ${perimetre} group by 1`, [u.id, global]),
+    lireLiensNonLusEnsemble(u.id),
+  ]);
   const compteurs = { OUVERTS: 0, CLOTURES: 0 };
   for (const r of n) compteurs[r.clos ? "CLOTURES" : "OUVERTS"] = r.n;
   const total = compteurs[onglet];
@@ -54,8 +57,6 @@ export async function lireTickets(u: Utilisateur, espace: EspaceTickets, onglet:
       limit ${TAILLE_PAGE} offset $4`,
     [u.id, global, onglet === "CLOTURES", (page - 1) * TAILLE_PAGE],
   );
-  // Pastille de ligne : notification non lue de l'utilisateur sur ce ticket (même source que le bandeau du haut).
-  const nonLus = await lireLiensNonLusEnsemble(u.id);
   const base = rh ? TICKETS_RH : TICKETS_PERSO;
   return { lignes: rows.map((t) => ({ ...iso(t), a_traiter: nonLus.has(`${base}/${t.id}`) })), total, page, compteurs };
 }
@@ -64,7 +65,7 @@ export async function lireTickets(u: Utilisateur, espace: EspaceTickets, onglet:
 export async function lireAccesTicket(u: Utilisateur, id: number): Promise<{ ticket: LigneTicket; role: "SALARIE" | "RH" } | null> {
   const { rows } = await db().query<LigneTicket>(
     `select ${COLONNES} from public.adp_tickets t
-       join public.collaborateurs c on c.id_collaborateur = t.matricule_salarie
+       join public.collaborateurs c on c.id_collaborateur = t.matricule_salarie and ${salarieConserve("c")}
        ${PERIODE_EN_VIGUEUR("c")}
       where t.id = $4 and ${ACCES}`,
     [...parametresAcces(u), id],
@@ -73,8 +74,8 @@ export async function lireAccesTicket(u: Utilisateur, id: number): Promise<{ tic
   return t ? { ticket: iso(t), role: t.matricule === u.id ? "SALARIE" : "RH" } : null;
 }
 
-/** Ticket et fil de discussion complet (ordre chronologique), ou null si inaccessible. */
-export async function lireTicket(u: Utilisateur, id: number): Promise<DetailTicket | null> {
+/** Ticket et fil de discussion complet (ordre chronologique), ou null si inaccessible ; lu une fois par requête. */
+export const lireTicket = cache(async (u: Utilisateur, id: number): Promise<DetailTicket | null> => {
   const acces = await lireAccesTicket(u, id);
   if (!acces) return null;
   const { rows } = await db().query<
@@ -100,4 +101,4 @@ export async function lireTicket(u: Utilisateur, id: number): Promise<DetailTick
     piece: m.piece ? { ...m.piece, id: Number(m.piece.id), morceaux: Number(m.piece.morceaux) } : null,
   }));
   return { ...acces.ticket, messages, role: acces.role };
-}
+});

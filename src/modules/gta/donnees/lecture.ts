@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import type { Disponible } from "./calendrier";
@@ -103,9 +104,15 @@ export async function lireSoldes(idCollaborateur: number, q: Requeteur = db()): 
 
 /**
  * Profil d'éligibilité aux motifs : type de contrat et date d'ancienneté qui fait foi (ADP : manuelle si renseignée, sinon date d'embauche ; null = date d'embauche) lues dans la table centrale,
- * solde CET réel (0 sans ligne dans `gta_compteurs_cet`).
+ * solde CET réel (0 sans ligne dans `gta_compteurs_cet`). Lu une fois par affichage ; avec `q` (transaction, ou compteurs qui
+ * viennent d'être synchronisés), toujours relu.
  */
-export async function lireProfilEligibilite(idCollaborateur: number, q: Requeteur = db()): Promise<ProfilEligibilite | null> {
+export const lireProfilEligibilite = (idCollaborateur: number, q?: Requeteur): Promise<ProfilEligibilite | null> =>
+  q ? profilEligibilite(idCollaborateur, q) : profilAffiche(idCollaborateur);
+
+const profilAffiche = cache((idCollaborateur: number) => profilEligibilite(idCollaborateur, db()));
+
+async function profilEligibilite(idCollaborateur: number, q: Requeteur): Promise<ProfilEligibilite | null> {
   const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; cet: string; repos: boolean; forfait: boolean }>(
     `select c.type_contrat, coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, coalesce(e.solde_jours_cet, 0) as cet,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle encore utilisable.

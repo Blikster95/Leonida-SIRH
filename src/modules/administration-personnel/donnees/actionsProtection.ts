@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import { PROTECTION_SOCIALE } from "./chemins";
 import { exigerAccesContrats } from "./contrats";
 import { lirePeriodesProtection } from "./protection";
@@ -38,7 +39,7 @@ async function verrouiller(client: PoolClient, id: number) {
   const { rows } = await client.query<{ conjoint: string | null }>(
     `select (select d.conjoint_nom from public.adp_dossiers_personnels d
               where d.id_collaborateur = c.id_collaborateur and d.situation_familiale in ('MARIE', 'PACSE')) as conjoint
-       from public.collaborateurs c where c.id_collaborateur = $1 for update`,
+       from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")} for update`,
     [id],
   );
   return rows[0] ?? null;

@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, Info } from "lucide-react";
 import { exporterBesoins } from "../../donnees/actionsBesoins";
 import { lireEquipe, type AccesFormation } from "../../donnees/droits";
@@ -44,16 +46,11 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
   const idBesoin = Number(params.besoin);
 
   let contenu: React.ReactNode;
-  if (Number.isSafeInteger(idBesoin) && idBesoin > 0) contenu = <FicheBesoin acces={acces} id={idBesoin} modifier={params.nouvelle === "1"} />;
+  const fiche = Number.isSafeInteger(idBesoin) && idBesoin > 0;
+  if (fiche) contenu = <FicheBesoin acces={acces} id={idBesoin} modifier={params.nouvelle === "1"} />;
   else if (demandee === "nouveau") contenu = <NouveauBesoin acces={acces} competence={params.competence} />;
-  else if (demandee === "avalider") {
-    await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: aValider.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: "Besoins à valider" });
-    contenu = (
-      <div data-tour="formation-besoins-a-valider">
-        <ListeBesoins besoins={aValider} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />
-      </div>
-    );
-  } else contenu = <ListeFiltree acces={acces} perimetre={demandee as Perimetre} params={params} />;
+  else if (demandee === "avalider") contenu = <AValider acces={acces} besoins={aValider} />;
+  else contenu = <ListeFiltree acces={acces} perimetre={demandee as Perimetre} params={params} />;
 
   return (
     <div>
@@ -62,7 +59,18 @@ export async function Besoins({ acces, params }: { acces: AccesFormation; params
         tour="formation-besoins"
         liens={vues.filter((v) => v.ok).map((v) => ({ cle: v.cle, href: lien({ vue: v.cle }), libelle: v.libelle, actif: !idBesoin && v.cle === demandee, compteur: v.compteur }))}
       />
-      {contenu}
+      <Suspense key={fiche ? `besoin-${idBesoin}` : demandee} fallback={<ChargementContenu />}>
+        {contenu}
+      </Suspense>
+    </div>
+  );
+}
+
+async function AValider({ acces, besoins }: { acces: AccesFormation; besoins: Awaited<ReturnType<typeof lireBesoinsAValider>> }) {
+  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: besoins.flatMap((b) => b.beneficiaires.map((x) => x.id)), action: "CONSULTATION_BESOIN", detail: "Besoins à valider" });
+  return (
+    <div data-tour="formation-besoins-a-valider">
+      <ListeBesoins besoins={besoins} couts={acces.voirCouts} vide="Aucun besoin en attente de votre validation." />
     </div>
   );
 }

@@ -50,7 +50,7 @@ delete from public.recrutement_equipe where id_collaborateur = 1011;
 - **Archives** : Retenue et Non retenue sont des statuts finaux. La cooptation quitte la liste « En cours » (écran production, « Mes cooptations », « Suivi de mon équipe ») et passe dans « Archives » (`?archive=1`). L'export reprend en cours et archives.
 - **Visibilité du statut** : seuls le profil recrutement et le manager du poste (`recrutement_offres.id_manager`, onglet « Suivi de mon équipe ») voient le statut. Le salarié à l'origine voit seulement « En cours de traitement » ou « Recrutement clôturé », et reçoit le message de décision du RH quand la cooptation part en archive.
 - **Manager du poste** : renseigné par défaut avec le manager du service (migration 0024), modifiable par le responsable RH dans l'onglet Offres.
-- **Rafraîchissement** : les écrans salarié se relisent toutes les 15 secondes et au retour sur l'onglet ou la fenêtre.
+- **Rafraîchissement** : les écrans salarié se relisent toutes les 60 secondes et au retour sur l'onglet ou la fenêtre ; aucune relecture tant que l'onglet est masqué.
 
 ## Règles appliquées
 
@@ -69,7 +69,7 @@ delete from public.recrutement_equipe where id_collaborateur = 1011;
   - les consultations de fiche et de CV.
 
   Le contenu d'une évaluation n'est jamais copié dans l'historique.
-- **RGPD.** La fonction `recrutement_anonymiser_cooptations()` anonymise les cooptations sans contact depuis `retention_mois` et supprime leur CV. Elle est appelée à chaque ouverture de l'écran production et peut aussi être planifiée avec pg_cron.
+- **RGPD.** La fonction `recrutement_anonymiser_cooptations()` anonymise les cooptations sans contact depuis `retention_mois` et supprime leur CV. Elle est déclenchée par l'ouverture de l'écran production, après l'envoi de la page, une fois par jour et par instance du serveur, et peut aussi être planifiée avec pg_cron. Une cooptation échue est exclue de toutes les listes et fiches dès son échéance, avant même son anonymisation.
   Depuis la migration `0048_rgpd.sql` : origine et information du candidat, échéance affichée, et décision finale validée par une personne (art. 22).
 
 ## Liens avec le Lot 2
@@ -97,7 +97,7 @@ par défaut sûre de `donnees/parametresPilotage.ts`.
 | `pj_taille_max_ko` | `900` | Recette Lot 2 | Taille cumulée des pièces jointes envoyées en une fois (plafond technique 950 Ko, limite d'envoi des actions serveur à 1 Mo). |
 | `pj_max_par_objet` | `10` | Recette Lot 2 | Nombre maximal de pièces jointes par demande, offre ou candidature. |
 | `pj_formats` | PDF, DOCX, XLSX, PNG, JPG | Recette Lot 2 | Formats acceptés, vérifiés sur le contenu réel du fichier. |
-| `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures sans contact depuis N mois, quel que soit leur statut : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, appelée à l'ouverture de l'écran production, planifiable avec pg_cron). |
+| `retention_candidatures_mois` | `24` | n° 5 (RGPD) | Candidatures sans contact depuis N mois, quel que soit leur statut : anonymisées, documents et commentaires supprimés (`recrutement_anonymiser_candidatures()`, déclenchée une fois par jour après l'ouverture de l'écran production, planifiable avec pg_cron ; exclues des listes et fiches dès l'échéance). |
 | `information_candidat` | texte | n° 5 | Mention d'information, à attester à la saisie manuelle d'une candidature. |
 | `motifs_refus_candidature` | 8 motifs | L2-C06 | Liste normalisée des motifs de refus ; « Autre » exige une précision. |
 

@@ -19,14 +19,24 @@ function urlDeConnexion(): string {
 }
 
 /**
+ * Taille du pool, PAR INSTANCE du serveur (Vercel en ouvre plusieurs), selon le mode du pooler Supabase :
+ * - Transaction (6543) : une connexion inactive n'occupe qu'une place cliente (200 au total), pas une connexion de la base ;
+ * - Session (5432) ou connexion directe : chaque connexion ouverte en bloque une vraie (15 au total par défaut), donc peu et peu de temps.
+ */
+const POOL_TRANSACTION = { max: 5, idleTimeoutMillis: 30_000 };
+const POOL_SESSION = { max: 3, idleTimeoutMillis: 10_000 };
+const reglagesPool = (url: string) => (/:6543(?:[/?]|$)/.test(url) ? POOL_TRANSACTION : POOL_SESSION);
+
+/**
  * Pool unique, créé à la première requête (le build n'a pas besoin de la base).
  * Compatible Transaction Pooler : aucune requête préparée nommée.
  */
 export function db(): Pool {
   if (!global_.pool) {
+    const url = urlDeConnexion();
     const pool = new Pool({
-      connectionString: urlDeConnexion(),
-      max: 3,
+      connectionString: url,
+      ...reglagesPool(url),
       connectionTimeoutMillis: 10_000,
       ssl: {
         rejectUnauthorized: true,

@@ -1,5 +1,5 @@
 import Form from "next/form";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { KeyRound, ScrollText } from "lucide-react";
 import { lireAnnuaireAcces } from "../donnees/acces";
 import { ECARTS, ETATS_COMPTE, LIBELLES_ROLE, type EtatCompte, type FiltresAcces } from "../donnees/typesAcces";

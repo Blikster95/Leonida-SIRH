@@ -5880,3 +5880,199 @@ Arrête-toi avec le lien de la PR du lot 2 et le résumé du lot 3 sans commiter
 **Résumé :**
 Lot 2 poussé (PR n° 7, non mergée). Paie : après la validation d'une période, chaque salarié encore présent reçoit une alerte verte sans montant, étiquette `ADP` (comme les Entretiens), qui ouvre son bulletin (`donnees/notifications.ts`, `donnees/actions.ts`).
 Un échec d'envoi n'annule pas la validation et s'affiche au RH. Fiches et miroir à jour ; testé sur base jetable locale. Aucune migration, base Supabase non touchée.
+
+## 229. 2026-12-24 — Audit de performance complet (lecture seule)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fais un audit de performance complet de tout le système Leonida SIRH en LECTURE SEULE (ne modifie aucun fichier et ne lance aucune migration pour l’instant).
+
+Contexte : nous avons déjà fait un premier audit ciblé (#131) qui a mené à la région Vercel `dub1`, au composant `LienSurvol` (prefetch au survol) et aux `loading.tsx` sur `gta`, `recrutement` et `mon-dossier`. Depuis, plusieurs modules et briques ont été ajoutés (`entretiens`, `parametrage`, `communication`, `vue-globale`, tableau de bord `/accueil`, `core/securite`, pastilles/alertes synchronisées). Je veux identifier tout ce qui ralentit encore l’application pour la refluidifier proprement.
+
+Inspecte l’ensemble de `src/core/`, `src/modules/` et `src/app/` sur les 6 axes suivants :
+
+1. **Requêtes Supabase & allers-retours SQL** :
+   - Repère les pages/layouts qui enchaînent trop de requêtes séquentielles (`await` en cascade) au lieu de les paralléliser (`Promise.all` sur le pool, hors client de transaction partagé) ou de les regrouper.
+   - Vérifie les requêtes lourdes, les N+1, les jointures non indexées ou les colonnes manquantes côté index dans `supabase/migrations/`.
+   - Regarde ce qui est exécuté à **chaque navigation** dans le layout global (`CoquilleApplication`, `exigerUtilisateur()`, vérification inactivité/session/proxy, pastilles, alertes, `logSecurityEvent`).
+
+2. **Doublons d’appels serveur par navigation** :
+   - Vérifie si `exigerUtilisateur()`, les lectures de droits, de référentiels ou de pastilles sont appelées plusieurs fois dans une même requête serveur (absence de `React.cache` ou de passage en props).
+
+3. **Prefetch & rafales réseau (`<Link>` vs `LienSurvol`)** :
+   - Liste tous les écrans récents (`entretiens`, `parametrage`, `communication`, `vue-globale`, `administration-personnel`, `mes-echanges`, `accueil`) qui utilisent encore `<Link>` avec prefetch automatique au lieu de `LienSurvol` ou `prefetch={false}`.
+
+4. **Expérience de chargement (streaming / `loading.tsx` / `<Suspense>`)** :
+   - Liste les routes et sous-onglets qui n’ont pas de `loading.tsx` ni de `<Suspense key={...}>` et donnent une impression de freeze au clic.
+
+5. **Poids client (JS / bundles / re-rendus)** :
+   - Repère les composants `"use client"` trop larges (notamment autour des formulaires, tableaux, graphiques, visites guidées ou imports de grosses libs comme `jspdf` / `xlsx` chargées sans import dynamique).
+
+6. **Synchronisations & écritures cachées au chargement (GET)** :
+   - Repère toute écriture en base ou verrou (`pg_advisory_xact_lock`, purge, sync) déclenché automatiquement à l’affichage d’une page (ex. `synchroniserRepos` dans la GTA, purges ADP, etc.).
+
+Format de réponse attendu :
+- Un diagnostic synthétique classé par impact (**Critique / Moyen / Faible**), avec les fichiers et fonctions exacts.
+- Un **plan d’optimisation en 4 à 6 patchs minimums, indépendants et sans régression**, avec le gain estimé et le niveau de risque pour chaque patch.
+- Aucune modification de code ni commit : attends mon feu vert avant d’appliquer quoi que ce soit.
+`````
+
+**Résumé :**
+Diagnostic classé (écritures et verrous à l'affichage, pool, rafraîchissement, écrans d'attente, poids ADP) et plan de 6 patchs indépendants, ordre validé 1 → 2 → 4 → 5 → 3 → 6.
+Aucun fichier modifié, aucune migration ; base consultée en lecture seule.
+
+## 230. 2026-12-24 — Performance, patch 1 : layout, purge des alertes et rafraîchissement du Recrutement
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Feu vert pour le patch 1 uniquement (sans commit ni push), et je valide l’ordre 1 → 2 → 4 → 5 → 3 → 6 pour la suite.
+
+Deux précisions pour ce patch 1 :
+1. Pour `purgerCorbeille` déplacé dans `after()` (une fois par jour et par instance), vérifie que le `SELECT` des compteurs non-lus exclut bien côté SQL tout élément en corbeille ou expiré afin qu’aucun compteur ne soit faux si la purge n’a pas encore tourné.
+2. Pour `RafraichissementAuto.tsx` (passage à 60 s sans doublon au retour d’onglet), vérifie aussi qu’il ne se déclenche pas inutilement quand l’onglet est masqué (`document.visibilityState`).
+
+Pense bien à journaliser l’audit + ce patch 1 dans `HISTORIQUE_PROMPTS.md`. Présente-moi le diff résumé et les vérifications lancées (typecheck/build/tests) avant de passer au patch 2 (où tu vérifieras d’abord la limite et le mode du pooler Supabase).
+`````
+
+**Résumé :**
+Layout : non-lus seulement (`lireNonLus`, corbeille exclue en SQL), lectures lancées ensemble, purge des alertes après la réponse une fois par jour et par instance ; brouillons de pièces jointes périmés exclus du plafond (`src/core/alertes/`, `CoquilleApplication.tsx`).
+Recrutement : relecture à 60 s, arrêtée onglet masqué, une seule au retour (`RafraichissementAuto.tsx`, `PARAMETRAGE.md`). Testé sur base jetable locale ; aucune migration, aucun commit.
+
+## 231. 2026-12-24 — Performance, patch 2 : taille du pool de connexions
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le patch 1 est validé. Tu as mon feu vert pour passer au **patch 2** (`src/core/db/index.ts` — taille du pool et délai d’inactivité), toujours sans commit ni push.
+
+Avant de modifier la valeur de `max` et d’`idleTimeoutMillis` :
+1. Vérifie en lecture seule la configuration actuelle (`DATABASE_URL` côté mode pooler : Transaction Pooler `:6543` vs Session Pooler `:5432`) et la limite de connexions côté Supabase, sans jamais afficher le mot de passe ni l’URL complète.
+2. Adapte `max` et `idleTimeoutMillis` de façon prudente pour du serverless Vercel (où le pool se multiplie par le nombre d’instances actives).
+3. Vérifie avec `tsc --noEmit`, `npm run lint` et `npm run build`, puis ajoute l’entrée dans `HISTORIQUE_PROMPTS.md`.
+
+Présente-moi le diff résumé et les justifications de tes valeurs avant de passer au patch 4.
+`````
+
+**Résumé :**
+`src/core/db/index.ts` : pool réglé selon le mode du pooler, par instance. Transaction (6543) : 5 connexions, 30 s d'inactivité ; Session (5432) : inchangé, 3 connexions et 10 s.
+Limites vérifiées en lecture seule, testé sur les deux ports ; types, lint et compilation sans erreur. Aucune migration, aucun commit.
+
+## 232. 2026-12-24 — Performance, patch 4 : lectures en double, cascades et travaux quotidiens après la réponse
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le patch 2 est validé (je vérifierai de mon côté que `DATABASE_URL` est bien sur `:6543` dans Vercel).
+
+Tu as mon feu vert pour appliquer le **patch 4** (M1 à M5 : `cache()` sur les lectures en double, parallélisation des cascades d’`await`, regroupement du N+1 dans Formation, et déplacement des purges/automatismes ADP, Recrutement et Formation dans `after()` une fois par jour et par instance), toujours **sans commit ni push**.
+
+Garde-fous à respecter :
+1. **Sécurité RGPD / rétention** : si `purgerDossiersExpires` (ADP) ou `appliquerConservation` (Recrutement) ne tournent plus avant l'affichage, assure-toi que les lectures SQL excluent/refusent déjà tout dossier échu (3 ans après sortie) pour qu’il reste strictement inaccessible même avant le passage quotidien de la purge.
+2. **Formation** : vérifie que le passage de `synchroniserSuivi` / `relancerPropositions` dans `after()` ne crée aucun état incohérent visible sur les pages d'accueil ou de suivi.
+3. Ne touche pas encore aux `loading.tsx`, `<Suspense>` ni à `LienSurvol` (réservés au patch 5), ni aux règles métier GTA (patch 3).
+
+Lance `tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`, journalise dans `HISTORIQUE_PROMPTS.md`, puis présente-moi le diff résumé et les points non testés avant de passer au patch 5.
+`````
+
+**Résumé :**
+ADP, Recrutement, Formation : purges, rappels et relances après la réponse, une fois par jour et par instance (`core/outils/quotidien.ts`) ; toute lecture nominative exclut elle-même les données échues (`core/securite/conservation.ts`) ; `cache()`, lectures parallèles, historique des notes en une requête.
+Formation : le passage « Planifié → En cours » reste fait avant l'affichage et après chaque planification. Testé sur base jetable, types, lint, compilation et test de l'assistant sans erreur ; aucune migration, aucun commit.
+
+## 233. 2026-12-24 — Performance, patch 5 : squelettes de chargement, Suspense par onglet et préchargement au survol
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le patch 4 est validé. Tu as mon feu vert pour appliquer le **patch 5** (M6 et prefetch : ajout des `loading.tsx` manquants, `<Suspense key={...}>` sur les sous-onglets `?onglet=` / `?vue=` / `?sous=`, et remplacement des `<Link>` par `LienSurvol`), toujours **sans commit ni push**.
+
+Points de vigilance pour ce patch 5 :
+1. Réutilise le composant de squelette `Chargement` existant pour garder un rendu homogène partout.
+2. Vérifie bien les routes qui font un `redirect()` ou renvoient une 404 (ainsi que `generateMetadata`) afin que les nouveaux `loading.tsx` ne provoquent ni flash bizarre ni régression de droits.
+3. Pour le remplacement `<Link>` → `LienSurvol`, traite les modules listés dans l’audit (`accueil`, `mes-echanges`, `entretiens`, `parametrage`, `administration-personnel`, `communication`, `formation`, `recrutement`, `gta`) sans casser les comportements spécifiques (focus, styles actifs, `onClick`).
+4. Ne touche toujours pas à la logique métier de la GTA (réservée au patch 3) ni au découpage des bundles ADP (patch 6).
+
+Lance `tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`, journalise dans `HISTORIQUE_PROMPTS.md`, puis présente-moi le diff résumé avant de passer au patch 3.
+`````
+
+**Résumé :**
+14 `loading.tsx`, `<Suspense key>` sur les sous-onglets, liens en `LienSurvol` ; compteurs de Mes échanges et liste de l'annuaire affichés après leur cadre. Visites guidées : elles attendent la fin du squelette (`core/visiteGuidee/defilement.ts`).
+Redirections, 404, droits par profil, focus et visites contrôlés sur base jetable et au navigateur ; types, lint, compilation et test de l'assistant sans erreur ; aucune migration, aucun commit.
+
+## 234. 2026-12-24 — Performance, patch 3 : synchronisation RTT / JDR sans verrou quand les compteurs sont à jour
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le patch 5 est validé. Tu as mon feu vert pour appliquer le **patch 3** (GTA : lecture sans verrou d’abord dans `synchroniserReposSeul`, transaction verrouillée uniquement en cas d’écart, et `cache()` sur `lireProfilEligibilite`, `lireHoraireSalarie`, `lireFermetures`), toujours **sans commit ni push**.
+
+Garde-fous à respecter :
+1. **Concurrence (évite tout double crédit/débit)** : si la lecture sans verrou détecte un écart, la fonction doit **revérifier l’écart à l’intérieur de la transaction verrouillée** avant d’écrire, afin que deux requêtes simultanées (ex. bascule d’année ou ouverture de l’Espace Expert en même temps que l’Espace Utilisateur) ne fassent jamais la mise à jour deux fois.
+2. **Espace Expert (vue RH)** : assure-toi qu’un salarié déjà à jour n’ouvre aucune transaction ni verrou.
+3. **Tests obligatoires sur ta base jetable** : vérifie le bon résultat et l’absence de verrou inutile sur les cas suivants :
+   - profil déjà à jour (0 écriture, 0 verrou),
+   - bascule d’année civile / péremption RTT et JDR au 31/12,
+   - avenant / changement de cycle en cours d’année (proratisation),
+   - deux appels concurrents sur un même salarié en écart (un seul doit appliquer la mise à jour).
+4. Ne touche pas encore aux bundles ADP (réservés au patch 6).
+
+Lance `tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`, journalise dans `HISTORIQUE_PROMPTS.md`, puis présente-moi le diff résumé et les résultats des tests avant de passer au patch 6.
+`````
+
+**Résumé :**
+GTA : `synchroniserReposSeul` lit et compare sans verrou, n'ouvre une transaction que pour les salariés en écart, et l'écart est revérifié sous verrou (`donnees/repos.ts`) ; `cache()` sur `lireProfilEligibilite`, `lireHoraireSalarie` et `lireFermetures`, jamais dans une transaction.
+Résultats identiques à l'ancien calcul sur base jetable (bascule d'année, péremption, avenants, appels concurrents) ; types, lint, compilation et test de l'assistant sans erreur ; aucune règle métier changée, aucune migration, aucun commit.
+
+## 235. 2026-12-24 — Performance, patch 6 : gros composants de l'ADP chargés à la demande
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le patch 3 est validé. Tu as mon feu vert pour appliquer le **patch 6** (dernier patch : alléger le bundle ADP avec `next/dynamic` sur les gros composants comme `GestionContrat`, `GestionProtection`, `GestionDossier`, etc., sans toucher à la règle de cloisonnement ni au contrat d’`index.ts`), toujours **sans commit ni push**.
+
+Consignes pour ce patch 6 :
+1. Mesure la taille du bundle sur le build actuel **avant** modification (en particulier sur les routes légères qui importent l’ADP comme `vue-globale`, `mes-echanges/tickets` et `administration/mon-dossier`).
+2. Charge les gros composants interactifs ADP à la demande avec `next/dynamic` (en gardant un affichage d’attente cohérent avec le squelette `Chargement` existant si besoin).
+3. Vérifie qu’aucune route ni aucun flux (formulaires, modales, sauvegarde, visites guidées, révélation NIR/IBAN) ne régresse, et mesure la taille du bundle **après** modification.
+4. Lance `tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`, puis journalise dans `HISTORIQUE_PROMPTS.md`.
+
+Présente-moi le comparatif avant/après, le diff résumé et un bilan global propre de tous les patchs appliqués avant qu’on décide de commiter et pousser.
+`````
+
+**Résumé :**
+ADP : 13 gros composants interactifs chargés avec `next/dynamic` depuis `composants/aLaDemande.tsx` (rendu serveur conservé, squelette `ChargementContenu`) ; les 25 routes qui passent par l'`index.ts` de l'ADP perdent 54 Ko de JavaScript compressé (229 → 175 Ko) ; règle ajoutée à CLAUDE.md.
+Formulaires, modales, garde de sortie, révélation NIR / IBAN, dépôt et aperçu de documents, import / export et visites guidées contrôlés au navigateur sur base jetable ; types, lint, compilation et test de l'assistant sans erreur ; `index.ts` inchangé, aucune migration, aucun commit.
+
+## 236. 2026-12-24 — Performance : branche, commit et pull request des 6 patchs
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Les 6 patchs sont validés. Tu as mon feu vert pour :
+1. Créer la branche `perf/optimisations`.
+2. Commiter l'ensemble des 6 patchs (idéalement un commit par patch si c'est simple à découper, sinon un commit unique clair et détaillé listant les patchs 1 à 6).
+3. Pousser la branche et ouvrir une pull request vers `main` avec le récapitulatif des gains et la checklist de test à faire sur la préversion Vercel.
+
+Ne merge pas encore sur `main`.
+`````
+
+**Résumé :**
+Branche `perf/optimisations` : un commit unique pour les patchs 1 à 6 (ils se chevauchent dans plusieurs fichiers), poussée avec une pull request vers `main`, non mergée.
+La pull request contient le récapitulatif des gains et la checklist de test sur la préversion Vercel ; aucun changement de code.

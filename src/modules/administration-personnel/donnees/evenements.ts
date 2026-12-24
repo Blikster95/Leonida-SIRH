@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import { MOTIFS_EXCLUS, type Evenement } from "./reglesEvenements";
 
 /**
@@ -16,6 +17,7 @@ export async function lireEvenements(id: number, client?: PoolClient, verrouille
        left join public.adp_evenements_suivi s on s.id_demande = d.id
       where d.id_collaborateur = $1 and d.type_demande <> all($2::text[])
         and (d.statut = 'VALIDEE' or s.supprime)
+        and exists (select 1 from public.collaborateurs c where c.id_collaborateur = d.id_collaborateur and ${salarieConserve("c")})
       order by d.date_debut, d.id
       ${verrouiller ? "for update of d" : ""}`,
     [id, MOTIFS_EXCLUS],

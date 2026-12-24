@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import { analyserId, lireSalaire } from "./collaborateurs";
 
 /** Appelable directement par n'importe qui : les droits sont vérifiés dans lireSalaire. */
@@ -28,7 +29,7 @@ export async function modifierCycle(_: EtatCycle, donnees: FormData): Promise<Et
     `update public.collaborateurs c
         set cycle_travail = g.code, updated_at = now()
        from public.gta_cycles_travail g
-      where c.id_collaborateur = $1 and g.code = $2 and (g.actif or g.code = c.cycle_travail)`,
+      where c.id_collaborateur = $1 and ${salarieConserve("c")} and g.code = $2 and (g.actif or g.code = c.cycle_travail)`,
     [id, code],
   );
   if (!rowCount) return { erreur: "Ce cycle n'est pas disponible ou le salarié n'existe plus." };

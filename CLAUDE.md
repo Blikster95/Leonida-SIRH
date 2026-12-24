@@ -54,7 +54,7 @@ horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizont
 « Mon dossier » (menu du profil, tous) et « Annuaire » (barre supérieure, `MANAGER` et `RH_ADMIN`) sont servis par l'ADP mais hors de ses onglets ;
 adresses inchangées. ADP : la sélection du salarié vit dans l'adresse (`/administration/<onglet>/<matricule>?periode=N`), reprise par chaque onglet ;
 visites guidées (ADP, Annuaire, Mon dossier) alimentées par `donnees/fichesUtilisation.ts`, en lecture seule : elles n'ouvrent jamais « Dossier personnel »
-(son chargement purge les dossiers échus) et `AcquitterLecture` n'acquitte rien pendant une visite ;
+(écran de données personnelles, qui planifie la purge des dossiers échus) et `AcquitterLecture` n'acquitte rien pendant une visite ;
 date d'embauche sans coupure et date de fin du récapitulatif : `emploiContinu` (`donnees/emploiContinu.ts`), à partir des périodes de contrat.
 
 Recherche globale (Ctrl + K) : pages et mots-clés dans `src/core/navigation/commandes.ts` (`VUES`), à compléter avec tout nouvel onglet. Droits calculés en base par un module
@@ -62,7 +62,7 @@ Recherche globale (Ctrl + K) : pages et mots-clés dans `src/core/navigation/com
 
 Formation, visite guidée : fiches et étapes dans `donnees/fichesUtilisation.ts`, écran affiché et droits dans `donnees/ecran.ts` (à tenir à jour avec toute nouvelle vue).
 Un écran ouvert par la visite porte `visite=1` : ni automatisme, ni mémoire de filtres. Un écran qui appelle `tracerConsultation` a une fiche `adresse: null` : la visite ne l'ouvre jamais.
-Recrutement : mêmes règles et mêmes fichiers ; `visite=1` y suspend la purge RGPD de l'écran de pilotage (`appliquerConservation`), et `donnees/ecran.ts` décide aussi de l'onglet affiché.
+Recrutement : mêmes règles et mêmes fichiers ; `visite=1` y suspend la purge RGPD de l'écran de pilotage (`planifierConservation`), et `donnees/ecran.ts` décide aussi de l'onglet affiché.
 Communication : mêmes règles et mêmes fichiers ; ses repères `data-tour` sont dans les composants de l'ADP affichés par `briques-adp.ts`. `visite=1` y suspend
 l'acquittement des notifications (`SuiviDocuments`) ; le détail d'un ticket, qui en acquitte à l'ouverture, n'est jamais ouvert par la visite.
 
@@ -111,6 +111,17 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - `src/core/navigation/menu.ts` ne contient qu'une entrée principale par module (un `href`), sans menu déroulant.
 - Chaque module gère ses propres sous-onglets internes dans son dossier `src/modules/<module>/`, sans modifier `src/core/`.
   Les routes de ces sous-onglets se créent sous `src/app/(app)/<route-du-module>/` et réexportent depuis le `index.ts` du module.
+
+## Squelettes et liens
+
+- Toute nouvelle page a son `loading.tsx` (`@/core/navigation/Chargement`), jamais au-dessus d'une route de simple redirection
+  (`/administration`, `/communication`) : la redirection HTTP deviendrait un squelette. Un `loading.tsx` ne couvre pas le layout de son dossier.
+- Sous-onglet en paramètre (`?onglet=`, `?vue=`, `?sous=`) : contenu dans `<Suspense key={onglet} fallback={<ChargementContenu />}>`, lectures dans un
+  composant enfant. Contrôle des droits, titre et barre d'onglets restent hors du Suspense (focus conservé) ; filtre et page ne sont pas dans la clé.
+- Liens internes : `LienSurvol` (`@/core/navigation/LienSurvol`), jamais `next/link` directement. Visites guidées : `enChargement` et
+  `finirSiQuittee` (`defilement.ts`) leur font attendre la fin du squelette (`data-chargement`).
+- ADP : les pages importent les gros composants interactifs depuis `composants/aLaDemande.tsx` (`next/dynamic`), jamais directement : son `index.ts` réunit
+  toutes ses pages, un import direct alourdirait chaque route qui passe par lui. Garder le rendu serveur (pas de `ssr: false`), que lisent les visites guidées.
 
 ## Alertes multi-modules (`src/core/alertes/`)
 
@@ -164,7 +175,10 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`).
 - Formation (migration 0058) : le déclencheur `rgpd_effacer_formation` nettoie avant la suppression et garde les formations terminées sans identité
   (`id_collaborateur` null, « Ancien salarié » à l'écran) : lire ces lignes en `left join`, jamais en `join`, sur `collaborateurs`.
-- Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`). Export CSV : `neutraliserFormule` (`@/core/outils`) sur chaque cellule de texte.
+- Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`), après la réponse et une fois par jour et par instance
+  (`apresReponseUneFoisParJour`, `@/core/outils/quotidien`). Une page n'attend donc jamais une purge : toute lecture nominative (dossier salarié
+  dans l'ADP, candidature, cooptation) exclut elle-même les données échues avec `salarieConserve`, `candidatureConservee` ou `cooptationConservee`
+  (`@/core/securite`). Dans `after()`, ne lire ni session ni en-têtes. Export CSV : `neutraliserFormule` (`@/core/outils`) sur chaque cellule de texte.
 - Décision finale sur une candidature : renseigner `decision_validee_par`, sinon la base refuse (art. 22).
 
 ## Sessions et mode proxy (`src/core/auth/`)
