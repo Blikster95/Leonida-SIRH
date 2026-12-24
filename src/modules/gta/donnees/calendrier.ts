@@ -262,6 +262,33 @@ export type Brouillon = Periode & { nbHeures: number | null; commentaire: string
 /** Soldes disponibles, en attente déduites (CP, RTT, CET en jours ; RECUP en heures). */
 export type Disponible = Record<CompteurDebite, number>;
 
+/** Dates lisibles, dans l'ordre et sur une durée admise ; renvoie sinon les erreurs correspondantes. */
+function erreursPeriode(d: Pick<Brouillon, "dateDebut" | "dateFin">): string[] {
+  const debut = numeroJour(d.dateDebut);
+  const fin = numeroJour(d.dateFin);
+  if (debut === null || fin === null)
+    return [...(debut === null ? ["La date de début est obligatoire."] : []), ...(fin === null ? ["La date de fin est obligatoire."] : [])];
+  if (fin < debut) return ["La date de fin doit être postérieure ou égale à la date de début."];
+  if (fin - debut >= MAX_JOURS_PERIODE) return [`Une demande ne peut pas dépasser ${MAX_JOURS_PERIODE} jours.`];
+  return [];
+}
+
+/**
+ * Contrôles de saisie, seuls exigés pour enregistrer un brouillon (ce sont aussi ceux de la table) : période, demi-journées
+ * et nombre d'heures. Solde, chevauchement et justificatif ne sont contrôlés qu'à l'envoi (`controlerDemande`).
+ */
+export function controlerSaisie(d: Brouillon): string[] {
+  const erreurs = erreursPeriode(d);
+  if (erreurs.length > 0) return erreurs;
+  if (d.type === "HEURES_SUP") {
+    if (d.nbHeures === null || !(d.nbHeures > 0)) return ["Indiquez le nombre d'heures supplémentaires."];
+    if (d.nbHeures > MAX_HEURES) return [`Le nombre d'heures ne peut pas dépasser ${MAX_HEURES}.`];
+    if (Math.round(d.nbHeures * 4) !== d.nbHeures * 4) return ["Le nombre d'heures se saisit par quarts d'heure (ex. 1,25)."];
+  } else if (d.dateDebut === d.dateFin && d.demiJourneeDebut === "APRES_MIDI" && d.demiJourneeFin === "MATIN")
+    return ["Sur une seule journée, choisissez soit l'après-midi, soit le matin."];
+  return [];
+}
+
 /**
  * Contrôles bloquants d'une demande. Renvoie le nombre de jours ouvrés calculé et la liste des erreurs
  * (vide si la demande peut être soumise). `existantes` : demandes EN_ATTENTE ou VALIDEE du salarié.
@@ -272,28 +299,13 @@ export function controlerDemande(
   existantes: (Periode & { id: number })[],
   f: Fermetures = AUCUNE,
 ): { jours: number; erreurs: string[] } {
-  const erreurs: string[] = [];
-  const debut = numeroJour(d.dateDebut);
-  const fin = numeroJour(d.dateFin);
+  const periode = erreursPeriode(d);
+  if (periode.length > 0) return { jours: 0, erreurs: periode };
+  const erreurs = controlerSaisie(d);
   const heuresSup = d.type === "HEURES_SUP";
-
-  if (debut === null) erreurs.push("La date de début est obligatoire.");
-  if (fin === null) erreurs.push("La date de fin est obligatoire.");
-  if (debut === null || fin === null) return { jours: 0, erreurs };
-  if (fin < debut) return { jours: 0, erreurs: ["La date de fin doit être postérieure ou égale à la date de début."] };
-  if (fin - debut >= MAX_JOURS_PERIODE) return { jours: 0, erreurs: [`Une demande ne peut pas dépasser ${MAX_JOURS_PERIODE} jours.`] };
-  if (!heuresSup && debut === fin && d.demiJourneeDebut === "APRES_MIDI" && d.demiJourneeFin === "MATIN")
-    erreurs.push("Sur une seule journée, choisissez soit l'après-midi, soit le matin.");
-
   const jours = heuresSup ? 0 : compterJoursOuvres(d, f).jours;
-
-  if (heuresSup) {
-    if (d.nbHeures === null || !(d.nbHeures > 0)) erreurs.push("Indiquez le nombre d'heures supplémentaires.");
-    else if (d.nbHeures > MAX_HEURES) erreurs.push(`Le nombre d'heures ne peut pas dépasser ${MAX_HEURES}.`);
-    else if (Math.round(d.nbHeures * 4) !== d.nbHeures * 4) erreurs.push("Le nombre d'heures se saisit par quarts d'heure (ex. 1,25).");
-  } else if (jours === 0 && erreurs.length === 0) {
+  if (!heuresSup && jours === 0 && erreurs.length === 0)
     erreurs.push("La période ne contient aucun jour ouvré (week-ends, jours fériés et ponts exclus).");
-  }
 
   const conflit = existantes.find((e) => chevauche(d, e));
   if (conflit)

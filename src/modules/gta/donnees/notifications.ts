@@ -39,18 +39,26 @@ async function envoyer(destinataire: number, niveau: Niveau, intitule: string, l
   }
 }
 
-/** Au manager : nouvelle demande à traiter. */
-export const alerterManager = (idManager: number, demandeur: { prenom: string; nom: string }, d: DemandeNotifiee, commentaire: string) =>
-  envoyer(
-    idManager,
-    "ORANGE",
-    `Demande GTA : ${nomAbrege(demandeur.prenom, demandeur.nom)}`,
-    "/gta?onglet=expert",
+/**
+ * Nouvelle demande à traiter (ORANGE) : au manager ou, si le salarié n'a pas de manager en poste (`sansManager`), aux
+ * RH / Admin présents, seuls à voir sa demande dans l'Espace Expert.
+ */
+export async function alerterNouvelleDemande(
+  destinataires: number[],
+  demandeur: { prenom: string; nom: string },
+  d: DemandeNotifiee,
+  commentaire: string,
+  sansManager: boolean,
+) {
+  const corps =
     `${nomComplet(demandeur.prenom, demandeur.nom)} a déposé une nouvelle demande en attente de validation.\n\n` +
-      resume(d) +
-      (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
-      "\n\nLa demande est à traiter dans la GTA, onglet « Espace Expert ».",
-  );
+    resume(d) +
+    (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
+    (sansManager ? "\n\nCe salarié n'a pas de manager en poste : la demande est à traiter par les RH / Admin." : "") +
+    "\n\nLa demande est à traiter dans la GTA, onglet « Espace Expert ».";
+  for (const id of destinataires)
+    await envoyer(id, "ORANGE", `Demande GTA : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+}
 
 /** Au demandeur : demande validée. */
 export const alerterValidation = (idDemandeur: number, valideur: { prenom: string; nom: string }, d: DemandeNotifiee) =>

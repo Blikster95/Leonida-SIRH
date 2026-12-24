@@ -5,7 +5,7 @@ import { decalerMois, decrirePeriode, decrireVolume } from "../donnees/calendrie
 import { LIBELLES_TYPE, annulationEnCours, justificatifPour, type Demande } from "../donnees/types";
 import { BadgeAnnulation, BadgeStatut } from "./BadgeStatut";
 import { CarteVerre } from "./CarteVerre";
-import { BoutonConsulter } from "./DemandesInteractives";
+import { BoutonConsulter, BoutonReprendre } from "./DemandesInteractives";
 import { FiltreAnnulees, SupprimerDemande } from "./FiltreHistorique";
 import { ApercuJustificatif, RemplacerJustificatif } from "./Justificatif";
 import { ListeHistoriqueFiltrable, type LigneHistorique } from "./RechercheHistorique";
@@ -18,7 +18,7 @@ const DEPOSE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day:
 /**
  * Historique personnel, le plus récent d'abord, avec recherche et filtres rapides (`RechercheHistorique`).
  * Les demandes annulées sont masquées par défaut (interrupteur de `FiltreAnnulees`) et peuvent être supprimées
- * définitivement. `aide` : phrase de l'état vide, adaptée aux motifs ouverts au profil (voir `EspaceUtilisateur`).
+ * définitivement. Un brouillon se reprend ou se supprime. `aide` : phrase de l'état vide, adaptée aux motifs ouverts au profil (voir `EspaceUtilisateur`).
  */
 export function Historique({ demandes, aide }: { demandes: Demande[]; aide: string }) {
   const annulees = demandes.filter((d) => d.statut === "ANNULEE").length;
@@ -81,8 +81,16 @@ export function Historique({ demandes, aide }: { demandes: Demande[]; aide: stri
             <TraceAnnulation key={a.demandeeLe} a={a} />
           ))}
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-texte-2">Déposée le {DEPOSE.format(new Date(d.creeLe))}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs text-texte-2">
+            {d.statut === "BROUILLON" ? "Enregistré" : "Déposée"} le {DEPOSE.format(new Date(d.creeLe))}
+          </span>
+          {d.statut === "BROUILLON" && (
+            <>
+              <BoutonReprendre id={d.id} resume={`${LIBELLES_TYPE[d.type].toLowerCase()} : ${periode(d)}`} />
+              <SupprimerDemande id={d.id} objet="le brouillon" resume={`${LIBELLES_TYPE[d.type].toLowerCase()} : ${periode(d)}`} />
+            </>
+          )}
           {d.statut === "EN_ATTENTE" && (
             <form action={annulerDemande}>
               <input type="hidden" name="id" value={d.id} />
@@ -116,7 +124,7 @@ export function Historique({ demandes, aide }: { demandes: Demande[]; aide: stri
           )}
           {/* Absence validée puis annulée avec accord : conservée, la trace de la décision ne se supprime pas. */}
           {d.statut === "ANNULEE" && !d.annulation && (
-            <SupprimerDemande id={d.id} resume={`${LIBELLES_TYPE[d.type].toLowerCase()} : ${periode(d)}`} />
+            <SupprimerDemande id={d.id} objet="la demande annulée" resume={`${LIBELLES_TYPE[d.type].toLowerCase()} : ${periode(d)}`} />
           )}
         </div>
       </>

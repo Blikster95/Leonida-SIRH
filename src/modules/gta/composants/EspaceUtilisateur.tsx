@@ -145,6 +145,8 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
   // Sans objet pour un stagiaire ou un freelance.
   const mois = moisCourant();
   const hypotheses = cpRtt ? { periode: libelleMois(mois), valeurs: calculerHypotheses(demandes, mois, versFermetures(fermetures)) } : null;
+  // Un brouillon n'est pas une demande déposée : absent du relevé, qui vaut attestation.
+  const deposees = demandes.filter((d) => d.statut !== "BROUILLON");
   const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation, cpRtt, hypotheses);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
@@ -178,6 +180,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
       favoris={favoris}
       eligibilites={motifs}
       consultables={demandes.filter((d) => d.statut === "EN_ATTENTE" || d.statut === "VALIDEE")}
+      brouillons={demandes.filter((d) => d.statut === "BROUILLON")}
     >
       <div className="space-y-6">
         <section aria-labelledby="titre-soldes">
@@ -205,7 +208,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <ReleveGta releve={releve} demandes={demandes} />
+              <ReleveGta releve={releve} demandes={deposees} />
               <BoutonNouvelleDemande />
             </div>
           </div>
