@@ -6172,3 +6172,30 @@ Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation exi
 
 **Résumé :** L'image PNG de l'export Excel est remplacée par un graphique natif lié au tableau (`graphiqueExcel.ts` et `classeurExcel.ts` de l'ADP, OOXML ajouté sans nouvelle dépendance) ; totaux, parts et taux en formules (`vue-globale/donnees/classeur.ts`).
 PDF (image) et CSV inchangés, `imageGraphique.ts` déplacé dans la Vue globale ; droits, filtres et journal d'audit inchangés ; fiche SIRH et `CLAUDE.md` à jour.
+
+## 241. 2026-12-24 — Nouveau module « Parcour »
+
+**Auteur :** Naoufel
+
+````text
+Crée un nouveau module dans la navigation principale (barre latérale gauche, sans liste déroulante accordéon) nommé **"Parcour"**.
+
+### 1. Entrée dans le menu latéral
+- Ajoute une nouvelle entrée cliquable dans `src/core/navigation/menu.ts` intitulée exactement **"Parcour"**.
+- **Accès :** réservé aux **RH** (`roles: ["RH_ADMIN"]`, `services: ["RH"]`).
+- Clic direct sur le module → ouvre la page principale sur le premier sous-onglet (**Embauche**).
+
+### 2. 3 sous-onglets horizontaux (vides pour l'instant)
+Réutilise strictement le même composant / style d'onglets horizontaux que dans **ADP**, **Paramétrage** et **Vue globale** :
+1. **Embauche** (onglet par défaut)
+2. **Sortie**
+3. **Intégration**
+
+- Synchronise l'onglet actif avec l'URL (pour que le rechargement F5 conserve bien l'onglet sélectionné).
+- Pour l'instant, laisse le contenu des 3 sous-onglets volontairement **vide** (un simple bloc d'état vide propre indiquant le nom de la section, en attendant l'implémentation métier de l'onboarding / offboarding).
+
+À la fin, indique-moi les fichiers créés/modifiés et les routes mises en place.
+````
+
+**Résumé :** Module `src/modules/parcour/` et route `/parcour`, réservés aux RH : onglets Embauche (défaut), Sortie et Intégration, vides pour l'instant et conservés dans l'adresse.
+Entrée du menu, recherche globale, fiche SIRH et son miroir, test de l'assistant et `CLAUDE.md` à jour.

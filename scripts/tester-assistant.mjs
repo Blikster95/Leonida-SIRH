@@ -18,7 +18,7 @@ const PROFILS = {
 };
 
 /** Noms d'écrans qui ne doivent jamais apparaître dans une réponse, écrits ici à la main : ils ne dépendent pas du filtre testé. */
-const RESERVE_RH = [/Vue globale/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
+const RESERVE_RH = [/Vue globale/, /\bParcour\b/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
 const RESERVE_ADMIN = [/Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i, /Annuaire des accès/i];
 const RESERVE_MANAGER = [/Espace Expert/, /\bAnnuaire\b/];
 const RESERVE_FORMATION = [/Listes paramétrables/, /Pilotage »/, /Journal des consultations/, /« Gestion »/];

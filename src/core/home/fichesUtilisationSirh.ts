@@ -477,6 +477,30 @@ const FICHES_MODULES: FicheSirh[] = [
     visite: [],
   },
   {
+    id: "parcour",
+    type: "MODULE",
+    titre: "Parcour",
+    route: "/parcour",
+    rolesAutorises: ADMIN,
+    services: SERVICE_RH,
+    objectif: "Regrouper l'embauche, la sortie et l'intégration des salariés.",
+    rubriques: [
+      { nom: "Embauche", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Sortie", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Intégration", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+    ],
+    actionsPrincipales: [
+      "Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.",
+    ],
+    reglesCles: [
+      "Accès : le service RH et les RH / Admin.",
+      "Les trois sections sont vides pour l'instant : leur contenu sera ajouté plus tard.",
+      "L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.",
+    ],
+    motsCles: ["parcours", "embauche", "sortie", "intégration", "onboarding", "offboarding"],
+    visite: [],
+  },
+  {
     id: "recrutement",
     type: "MODULE",
     titre: "Recrutement",

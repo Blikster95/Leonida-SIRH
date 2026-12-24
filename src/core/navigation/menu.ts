@@ -1,4 +1,4 @@
-import { Banknote, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Settings2, ShieldPlus, Target, UserPlus, type LucideIcon } from "lucide-react";
+import { Banknote, CalendarClock, CalendarX2, FileSignature, FolderLock, Globe2, GraduationCap, IdCard, MessagesSquare, Route, Settings2, ShieldPlus, Target, UserPlus, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/auth/session";
 
 /** Onglet visible pour les rôles `roles`, ou pour tout salarié des `services` listés (ex. service RH). */
@@ -67,6 +67,16 @@ const MODULES: Module[] = [
     roles: ["RH_ADMIN"],
     // Direction : tableau de bord seulement (la page revérifie que c'est un directeur).
     services: ["RH", ...SERVICES_DIRECTION],
+    onglets: [],
+  },
+  {
+    id: "parcour",
+    libelle: "Parcour",
+    description: "Embauche, sortie et intégration des salariés",
+    icone: Route,
+    href: "/parcour",
+    roles: ["RH_ADMIN"],
+    services: ["RH"],
     onglets: [],
   },
   {

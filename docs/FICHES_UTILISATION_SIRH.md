@@ -421,6 +421,34 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 **Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
 
+## Parcour
+
+- **Identifiant :** `parcour`
+- **Adresse :** `/parcour`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Regrouper l'embauche, la sortie et l'intégration des salariés.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Embauche | Section vide pour l'instant. | RH / Admin, service RH |
+| Sortie | Section vide pour l'instant. | RH / Admin, service RH |
+| Intégration | Section vide pour l'instant. | RH / Admin, service RH |
+
+### Actions principales
+
+- Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.
+
+### Règles clés
+
+- Accès : le service RH et les RH / Admin.
+- Les trois sections sont vides pour l'instant : leur contenu sera ajouté plus tard.
+- L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
+
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding
+
 ## Recrutement
 
 - **Identifiant :** `recrutement`

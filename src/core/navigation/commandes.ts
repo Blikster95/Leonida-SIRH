@@ -1,6 +1,9 @@
 import {
   Banknote,
   BarChart3,
+  LogOut,
+  Sprout,
+  UserCheck,
   Bell,
   BookOpen,
   BookOpenCheck,
@@ -153,6 +156,11 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés", roles: ADMIN, services: ["RH"] },
     { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés", roles: ADMIN, services: ["RH"] },
     { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique" },
+  ],
+  parcour: [
+    { libelle: "Embauche", href: "/parcour", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding" },
+    { libelle: "Sortie", href: "/parcour?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding" },
+    { libelle: "Intégration", href: "/parcour?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding" },
   ],
   gta: [
     {
