@@ -1,6 +1,9 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { ShieldCheck } from "lucide-react";
 import { dateActivationDoubleAuth } from "@/core/auth/doubleAuth";
+import type { Session } from "@/core/auth/session";
 import type { FiltresJournal } from "@/core/securite";
 import { exigerSecurite } from "../donnees/droitsSecurite";
 import { CriseCyber } from "./CriseCyber";
@@ -17,12 +20,12 @@ const SOUS_ONGLETS = [
   { cle: "rgpd", libelle: "RGPD" },
   { cle: "double-auth", libelle: "Double authentification" },
 ] as const;
+type CleSousOnglet = (typeof SOUS_ONGLETS)[number]["cle"];
 
 /** Onglet « Cybersécurité » (`?onglet=cybersecurite&sous=…`), réservé au vrai compte RH_ADMIN. */
 export async function Cybersecurite({ sous, filtres, page }: { sous?: string; filtres: FiltresJournal; page?: string }) {
   const s = await exigerSecurite();
   const actif = SOUS_ONGLETS.find((o) => o.cle === sous)?.cle ?? "synthese";
-  const activeLe = actif === "double-auth" || actif === "rgpd" ? ((await dateActivationDoubleAuth(s.reel.id))?.toISOString() ?? null) : null;
   return (
     <section aria-labelledby="titre-cybersecurite">
       <TitreBloc
@@ -49,12 +52,19 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
           ))}
         </ul>
       </nav>
-      {actif === "synthese" && <Posture />}
-      {actif === "crise" && <CriseCyber />}
-      {actif === "journal" && <JournalAudit filtres={filtres} page={page} />}
-      {actif === "rgpd" && <Rgpd simulation={s.simulation} doubleAuth={activeLe !== null} />}
-      {/* key : clé et messages du formulaire précédent oubliés dès que l'état change. */}
-      {actif === "double-auth" && <DoubleAuth key={activeLe} activeLe={activeLe} simulation={s.simulation} />}
+      <Suspense key={actif} fallback={<ChargementContenu />}>
+        <Rubrique actif={actif} session={s} filtres={filtres} page={page} />
+      </Suspense>
     </section>
   );
+}
+
+async function Rubrique({ actif, session: s, filtres, page }: { actif: CleSousOnglet; session: Session; filtres: FiltresJournal; page?: string }) {
+  if (actif === "synthese") return <Posture />;
+  if (actif === "crise") return <CriseCyber />;
+  if (actif === "journal") return <JournalAudit filtres={filtres} page={page} />;
+  const activeLe = (await dateActivationDoubleAuth(s.reel.id))?.toISOString() ?? null;
+  if (actif === "rgpd") return <Rgpd simulation={s.simulation} doubleAuth={activeLe !== null} />;
+  // key : clé et messages du formulaire précédent oubliés dès que l'état change.
+  return <DoubleAuth key={activeLe} activeLe={activeLe} simulation={s.simulation} />;
 }

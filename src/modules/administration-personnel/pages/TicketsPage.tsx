@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { EnteteMesEchanges } from "@/core/alertes/EnteteMesEchanges";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
-import { ListeTickets } from "../composants/ListeTickets";
+import { ListeTickets } from "../composants/aLaDemande";
 import { accesContrats, exigerAccesContrats } from "../donnees/contrats";
 import { lireReferentiels } from "../donnees/referentiels";
 import { TICKETS_PERSO, TICKETS_RH, type EspaceTickets } from "../donnees/reglesTickets";

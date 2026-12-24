@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { BookOpenCheck, ClipboardList, Gauge, Lightbulb, ListChecks, Radar, Route, Settings2, Users } from "lucide-react";
-import { synchroniserSuivi } from "../donnees/automatismes";
+import { ChargementContenu } from "@/core/navigation/Chargement";
+import { lancerAutomatismes } from "../donnees/automatismes";
 import { lireDemandesNotes } from "../donnees/competences";
 import { lireBesoinsAValider } from "../donnees/suivi";
 import { Besoins } from "../composants/suivi/Besoins";
 import { Budget } from "../composants/suivi/Budget";
 import { Suivi } from "../composants/suivi/Suivi";
 import { Competences } from "../composants/competences/Competences";
-import { relancerPropositions } from "../donnees/actionsPropositions";
 import { lireFiche } from "../donnees/catalogue";
-import { lireAcces } from "../donnees/droits";
+import { lireAcces, type AccesFormation } from "../donnees/droits";
 import { droitsVisite, ecranAffiche } from "../donnees/ecran";
 import { construireVisite } from "../donnees/fichesUtilisation";
 import type { OngletFormation, ParamsFormation } from "../donnees/liens";
@@ -59,10 +60,8 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
   // Écran ouvert par la visite guidée : lecture seule, les automatismes (idempotents) attendront la prochaine ouverture ordinaire.
   const visite = params.visite === "1";
   if (!(onglet in autorises) || !autorises[onglet]) redirect(visite ? "/formation?visite=1" : "/formation");
-  // Une relance qui échoue ne bloque jamais l’affichage du module.
-  if (acces.gestion && !visite) await relancerPropositions().catch((e) => console.error("Relance Formation impossible :", e instanceof Error ? e.message : e));
-  // Automatismes du Lot 2 (démarrage e-learning, rappels) : idempotents, jamais bloquants.
-  if (!visite) await synchroniserSuivi().catch((e) => console.error("Suivi Formation non synchronisé :", e instanceof Error ? e.message : e));
+  // Seul le démarrage des modules échus est attendu (une fois par jour) : états et compteurs en dépendent. Rappels et relances suivent la page.
+  if (!visite) await lancerAutomatismes(acces.utilisateur.id, acces.gestion);
   const [propositions, besoinsAValider, notes] = await Promise.all([lirePropositionsAValider(acces), lireBesoinsAValider(acces), lireDemandesNotes(acces)]);
   const aValider = propositions.length;
 
@@ -82,10 +81,9 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
   const idFormation = Number(params.formation);
   const idProposition = Number(params.proposition);
   let contenu: React.ReactNode;
-  if (onglet === "catalogue" && Number.isSafeInteger(idFormation) && idFormation > 0) {
-    const fiche = await lireFiche(idFormation, acces);
-    contenu = fiche ? <FicheFormation f={fiche} acces={acces} retour="/formation" /> : <p className={`${CARTE} text-sm`}>Formation introuvable ou non disponible.</p>;
-  } else if (onglet === "demandes") contenu = <MesDemandes acces={acces} />;
+  const fiche = onglet === "catalogue" && Number.isSafeInteger(idFormation) && idFormation > 0;
+  if (fiche) contenu = <Fiche id={idFormation} acces={acces} />;
+  else if (onglet === "demandes") contenu = <MesDemandes acces={acces} />;
   else if (onglet === "propositions")
     contenu = <Propositions acces={acces} idProposition={Number.isSafeInteger(idProposition) && idProposition > 0 ? idProposition : null} nouvelle={params.nouvelle === "1"} envoi={params.envoi} />;
   else if (onglet === "equipe") contenu = <Equipe acces={acces} />;
@@ -102,7 +100,16 @@ export default async function AccueilFormation({ searchParams }: { searchParams:
         <VisiteGuidee etapes={construireVisite(droitsVisite(acces), ecran)} page={ecran} />
       </EnTete>
       <Onglets onglets={onglets} />
-      {contenu}
+      {/* Clé : un autre onglet, ou la fiche d'une formation, affiche le squelette ; un filtre garde l'écran en place. */}
+      <Suspense key={fiche ? `fiche-${idFormation}` : onglet} fallback={<ChargementContenu />}>
+        {contenu}
+      </Suspense>
     </div>
   );
+}
+
+async function Fiche({ id, acces }: { id: number; acces: AccesFormation }) {
+  const fiche = await lireFiche(id, acces);
+  if (!fiche) return <p className={`${CARTE} text-sm`}>Formation introuvable ou non disponible.</p>;
+  return <FicheFormation f={fiche} acces={acces} retour="/formation" />;
 }

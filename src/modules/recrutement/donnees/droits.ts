@@ -33,14 +33,14 @@ export type AccesRecrutement = {
 
 export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
   const u = await exigerUtilisateur();
-  const { rows } = await db().query<{ role: "RESPONSABLE" | "CHARGE" | null; managerPoste: boolean }>(
+  const lireRole = db().query<{ role: "RESPONSABLE" | "CHARGE" | null; managerPoste: boolean }>(
     `select (select e.role from public.recrutement_equipe e join public.collaborateurs c using (id_collaborateur)
               where e.id_collaborateur = $1 and ${PRESENT}) as role,
             exists (select 1 from public.recrutement_offres where id_manager = $1) as "managerPoste"`,
     [u.id],
   );
+  const [{ rows }, manager] = await Promise.all([lireRole, estManager(u.id, u.role)]);
   const managerPoste = rows[0]?.managerPoste ?? false;
-  const manager = await estManager(u.id, u.role);
   const role = rows[0]?.role ?? null;
   if (!role) return { utilisateur: u, production: false, role: null, idPortefeuille: null, managerPoste, manager };
   const { perimetreCharge } = await lireParametres();

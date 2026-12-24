@@ -24,8 +24,8 @@ export default async function DossierPage({ params }: Props) {
   const d = await charger(params);
   if (!d) notFound();
   // Raccourci vers le dossier contrat : visible uniquement pour qui a accès à l'onglet « Contrat ».
-  const lienContrat = accesContrats(await exigerUtilisateur()) ? `${CONTRATS}/${d.id_collaborateur}` : undefined;
   // Organigramme : mêmes droits que la fiche (RH, manager direct) ; null masque le bouton « Équipe ».
-  const equipe = await lireEquipe(d.id_collaborateur);
+  const [u, equipe] = await Promise.all([exigerUtilisateur(), lireEquipe(d.id_collaborateur)]);
+  const lienContrat = accesContrats(u) ? `${CONTRATS}/${d.id_collaborateur}` : undefined;
   return <DossierVue d={d} lienContrat={lienContrat} equipe={equipe} libelleEquipe="Équipe" />;
 }

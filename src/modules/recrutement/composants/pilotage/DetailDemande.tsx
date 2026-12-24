@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowRight, History, MessageSquareReply, MessageSquareWarning } from "lucide-react";
 import { service } from "@/core/auth/identite";
 import { LIBELLES_ACTION, lireHistorique } from "../../donnees/historique";

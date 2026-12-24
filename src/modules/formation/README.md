@@ -86,8 +86,9 @@ Nouvelle colonne qui référence un salarié : toujours une règle `on delete`. 
   `EN_COURS`, `TERMINE`, `ANNULE`, `REPORTE` (motif obligatoire pour les deux derniers). Regroupement de plusieurs lignes
   sur une session ; session complète → liste d’attente visible de l’équipe formation seulement ; une annulation
   promeut automatiquement le premier en attente. Fin : présence et coût réel.
-- **Automatismes** (`donnees/automatismes.ts`, lancés au chargement de `/formation`, sans planificateur externe) :
-  module e-learning interne planifié → en cours à la date, rappel de début au salarié, relance de clôture à l’équipe formation.
+- **Automatismes** (`donnees/automatismes.ts`, déclenchés par l’ouverture de `/formation`, sans planificateur externe, une fois par jour et par
+  instance) : avant l’affichage, module e-learning interne planifié → en cours à la date ; après l’envoi de la page, rappel de début au
+  salarié, relance de clôture et de notes en attente, relance des propositions en retard. Une planification ou un changement de date les rejoue aussitôt.
 - **Budget** (`formation_budgets`) : enveloppe par équipe et par année (défaut 100 000 €), report du solde positif,
   jauge Normal / Attention (≥ 80 %) / Dépassé (> 100 %, rouge mais non bloquant). Consommé = planifié + en cours + réalisé
   (coût réel s’il est connu). Exports Excel et CSV (formules neutralisées).
@@ -129,7 +130,7 @@ Rôle `BUDGET` ajouté à `formation_equipe` (lecture du budget, démonstration 
 
 - Intégration des entretiens annuels et professionnels (sources de note) à brancher quand ces modules existeront.
 - `collaborateurs.competences_cles` n’est pas synchronisé avec `formation_niveaux` (le référentiel du module fait foi).
-- Données de démonstration générées (notes déterministes) ; automatismes déclenchés au chargement de page.
+- Données de démonstration générées (notes déterministes) ; automatismes déclenchés par l’ouverture du module, au plus une fois par jour et par instance.
 
 ## Notifications (centre existant, origine `FORMATION`)
 

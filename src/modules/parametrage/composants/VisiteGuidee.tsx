@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
-import { memoriserDepart, montrerBloc, remonterPuis, revenirAuDepart, type Ouvrir } from "@/core/visiteGuidee/defilement";
+import { enChargement, finirSiQuittee, memoriserDepart, montrerBloc, remonterPuis, revenirAuDepart, type Ouvrir } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 import { SOUS_ONGLETS_ADP } from "../donnees/typesAdp";
 import { SOUS_ONGLETS_ENTRETIENS } from "../donnees/typesEntretiens";
@@ -68,7 +68,7 @@ export function VisiteGuidee({ etapes }: { etapes: EtapeParcours[] }) {
     return () => {
       montes--;
       // Simple changement d'onglet : le bouton est remonté aussitôt. Sinon, la page est quittée : fin de la visite.
-      setTimeout(() => montes === 0 && definir(null), 2000);
+      finirSiQuittee(() => montes > 0, () => definir(null));
     };
   }, []);
 
@@ -174,7 +174,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
     const suivre = (maintenant: number) => {
       const bloc = ici ? cibler(etape) : null;
       // Bloc disparu depuis le lancement : étape voisine, dans le même sens, sans changer le total.
-      if (!ici || bloc) absentDepuis = null;
+      if (!ici || bloc || enChargement()) absentDepuis = null;
       else if (maintenant - (absentDepuis ??= maintenant) > ATTENTE_MS) {
         aller(n === 0 ? 1 : n + sens);
         return;

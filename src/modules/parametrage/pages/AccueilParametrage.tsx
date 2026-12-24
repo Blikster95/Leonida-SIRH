@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { AnnuaireAcces } from "../composants/AnnuaireAcces";
 import { Cybersecurite } from "../composants/Cybersecurite";
 import { Entreprise } from "../composants/Entreprise";
@@ -14,7 +16,7 @@ import { exigerRhAdmin } from "../donnees/droits";
 import { sessionSecurite } from "../donnees/droitsSecurite";
 import { construireVisite } from "../donnees/fichesUtilisation";
 import { lireHistorique } from "../donnees/historique";
-import { lireDonneesAdp, lireEntreprise } from "../donnees/lecture";
+import { lireEntreprise } from "../donnees/lecture";
 import { SOUS_ONGLETS_ADP, type SousOngletAdp } from "../donnees/typesAdp";
 import { SOUS_ONGLETS_ENTRETIENS, type SousOngletEntretiens } from "../donnees/typesEntretiens";
 import { SOUS_ONGLETS_GTA, type SousOngletGta } from "../donnees/typesGta";
@@ -56,19 +58,26 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
       </div>
       <Onglets actif={onglet} />
       <div className="pt-6">
-        {onglet === "entreprise" && <OngletEntreprise />}
-        {onglet === "gta" && <Gta sous={sousGta} annee={annee} />}
-        {onglet === "organisation" && <Organisation sous={sous} donnees={await lireDonneesAdp()} />}
-        {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
-        {onglet === "paie" && <Paie />}
-        {onglet === "acces" && (
-          <AnnuaireAcces filtres={{ q, role: p.role, service: p.service, etat: p.etat, double_auth: p.double_auth, ecart: p.ecart }} page={page} />
-        )}
-        {onglet === "cybersecurite" && <Cybersecurite sous={sousDemande} filtres={{ action: p.action, utilisateur: p.utilisateur, du: p.du, au: p.au }} page={page} />}
-        {onglet === "historique" && <Historique donnees={await lireHistorique({ section, q, page })} section={section} q={q.slice(0, 100)} />}
+        {/* Clé : changer d'onglet affiche le squelette ; changer de filtre ou de page garde l'écran en place. */}
+        <Suspense key={onglet} fallback={<ChargementContenu />}>
+          {onglet === "entreprise" && <OngletEntreprise />}
+          {onglet === "gta" && <Gta sous={sousGta} annee={annee} />}
+          {onglet === "organisation" && <Organisation sous={sous} />}
+          {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
+          {onglet === "paie" && <Paie />}
+          {onglet === "acces" && (
+            <AnnuaireAcces filtres={{ q, role: p.role, service: p.service, etat: p.etat, double_auth: p.double_auth, ecart: p.ecart }} page={page} />
+          )}
+          {onglet === "cybersecurite" && <Cybersecurite sous={sousDemande} filtres={{ action: p.action, utilisateur: p.utilisateur, du: p.du, au: p.au }} page={page} />}
+          {onglet === "historique" && <OngletHistorique section={section} q={q} page={page} />}
+        </Suspense>
       </div>
     </div>
   );
+}
+
+async function OngletHistorique({ section, q, page }: { section: string; q: string; page?: string }) {
+  return <Historique donnees={await lireHistorique({ section, q, page })} section={section} q={q.slice(0, 100)} />;
 }
 
 async function OngletEntreprise() {

@@ -6,7 +6,7 @@ import { DOSSIERS_PERSONNELS } from "./chemins";
 import { exigerAccesContrats } from "./contrats";
 import { lireDossier } from "./dossiers";
 import { aujourdhuiParis } from "@/core/outils";
-import { encryptSensitive } from "@/core/securite";
+import { encryptSensitive, salarieConserve } from "@/core/securite";
 import {
   CHAMPS_DOSSIER,
   CHAMPS_SENSIBLES,
@@ -54,8 +54,8 @@ export async function enregistrerDossier(idCollaborateur: number, brut: ValeursD
   try {
     await client.query("begin");
     const { rowCount } = await client.query(
-      `update public.collaborateurs set nom = $2, prenom = $3, date_naissance = $4::date, updated_at = now()
-        where id_collaborateur = $1`,
+      `update public.collaborateurs c set nom = $2, prenom = $3, date_naissance = $4::date, updated_at = now()
+        where c.id_collaborateur = $1 and ${salarieConserve("c")}`,
       [id, v.nom, v.prenom, v.date_naissance],
     );
     if (rowCount === 0) {

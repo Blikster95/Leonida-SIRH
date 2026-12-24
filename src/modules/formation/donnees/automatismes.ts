@@ -1,32 +1,55 @@
 import "server-only";
+import { after } from "next/server";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
+import { apresReponseUneFoisParJour, uneFoisParJour } from "@/core/outils/quotidien";
 import { managersDe } from "./alertesBudget";
 import { lireValideursRh } from "./droits";
 import { tracer } from "./historique";
 import { notifier } from "./notifications";
 import { lireParametresFormation } from "./parametres";
+import { lirePropositionsARelancer } from "./propositions";
+import { LIBELLES_STATUT_PROPOSITION } from "./types";
 
 /*
- * Automatismes du Lot 2, rejoués à l'ouverture du module (idempotents, sans planificateur externe) :
- *   - module e-learning interne planifié dont la date est atteinte → « En cours » (F2-14) ;
- *   - rappel au salarié N jours avant le début (F2-19, paramètre `rappel_debut_jours`) ;
- *   - rappel à l'équipe formation quand une formation présentielle ou externe a dépassé sa fin sans être clôturée.
- * Un échec n'empêche jamais l'affichage du module.
+ * Automatismes du module, déclenchés par son ouverture (idempotents, sans planificateur externe), une fois par jour et par instance :
+ *   - AVANT l'affichage, car les états, filtres et indicateurs en dépendent : module e-learning interne planifié dont la date est
+ *     atteinte → « En cours » (F2-14) ;
+ *   - APRÈS l'envoi de la page, car ils n'envoient que des notifications : rappel au salarié N jours avant le début (F2-19, paramètre
+ *     `rappel_debut_jours`), rappels de clôture et de notes en attente, relance des propositions en retard (F1-26).
+ * Une action qui planifie ou déplace une formation les rejoue aussitôt (`rejouerAutomatismes`), sans attendre le lendemain.
+ * Un échec n'empêche jamais l'affichage du module. Rien ici ne lit la session : interdit après la réponse.
  */
-export async function synchroniserSuivi() {
-  const jour = aujourdhuiParis();
-  const p = await lireParametresFormation();
+
+/** À l'ouverture du module. `gestion` : équipe formation, seule à déclencher les relances, tracées à son nom. */
+export async function lancerAutomatismes(auteur: number, gestion: boolean) {
+  apresReponseUneFoisParJour("formation-rappels", envoyerRappels);
+  if (gestion) apresReponseUneFoisParJour("formation-relances", () => relancerPropositions(auteur));
+  await uneFoisParJour("formation-demarrages", demarrerModulesEchus);
+}
+
+/** Après une planification ou un changement de date, dans la Server Action : le passage du jour a peut-être déjà eu lieu. */
+export async function rejouerAutomatismes() {
+  const signaler = (e: unknown) => console.error("Automatismes Formation impossibles :", e instanceof Error ? e.message : e);
+  after(() => envoyerRappels().catch(signaler));
+  await demarrerModulesEchus().catch(signaler);
+}
+
+async function demarrerModulesEchus() {
   const { rows: demarres } = await db().query<{ id: number }>(
     `update public.formation_realisations r set statut = 'EN_COURS', debut_le = now(), updated_at = now()
        from public.formation_formations f
       where f.id = r.id_formation and f.module_interne and r.statut = 'PLANIFIE' and r.date_debut <= $1::date
       returning r.id::int as id`,
-    [jour],
+    [aujourdhuiParis()],
   );
   const systeme = demarres.length ? ((await lireValideursRh())[0]?.id ?? null) : null;
   if (systeme) for (const r of demarres) await tracer({ objet: "REALISATION", idObjet: r.id, action: "REALISATION_ETAT", auteur: systeme, ancienne: "PLANIFIE", nouvelle: "EN_COURS", commentaire: "Démarrage automatique (module interne)" });
+}
 
+async function envoyerRappels() {
+  const jour = aujourdhuiParis();
+  const p = await lireParametresFormation();
   const { rows: aRappeler } = await db().query<{ id: number; collab: number; intitule: string; debut: string }>(
     `update public.formation_realisations set rappel_debut_le = now()
       where statut = 'PLANIFIE' and not liste_attente and rappel_debut_le is null and date_debut is not null
@@ -69,3 +92,20 @@ export async function synchroniserSuivi() {
   }
 }
 
+/**
+ * Relance (F1-26) : sans action après le délai paramétré (jours ouvrés), le valideur attendu et le responsable
+ * formation sont notifiés, une fois par délai écoulé. Le retard affiché est calculé à la lecture : il n'attend pas la relance.
+ */
+async function relancerPropositions(auteur: number) {
+  const enRetard = await lirePropositionsARelancer();
+  if (!enRetard.length) return;
+  const rh = await lireValideursRh();
+  const responsables = rh.filter((v) => v.role === "RESPONSABLE").map((v) => v.id);
+  for (const p of enRetard) {
+    const { rowCount } = await db().query("update public.formation_propositions set relance_le = now() where id = $1 and (relance_le is null or relance_le < now() - interval '1 hour')", [p.id]);
+    if (!rowCount) continue;
+    await tracer({ objet: "PROPOSITION", idObjet: p.id, action: "RELANCE", auteur, nouvelle: LIBELLES_STATUT_PROPOSITION[p.statut] });
+    const attendus = p.idValideur ? [p.idValideur] : rh.map((v) => v.id);
+    await notifier([...attendus, ...responsables], "ROUGE", `Validation en retard : ${p.titre}`, `/formation?onglet=propositions&proposition=${p.id}`, `La proposition ${p.reference} attend une action depuis plus du délai prévu (${LIBELLES_STATUT_PROPOSITION[p.statut]}).`);
+  }
+}

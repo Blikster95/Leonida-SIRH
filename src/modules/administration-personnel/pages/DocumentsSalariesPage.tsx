@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { FileDocumentsSalaries } from "../composants/FileDocumentsSalaries";
-import { SuiviDemandesDocuments } from "../composants/SuiviDemandesDocuments";
+import { FileDocumentsSalaries, SuiviDemandesDocuments } from "../composants/aLaDemande";
 import { exigerAccesContrats, listerSalariesRecherche } from "../donnees/contrats";
 import { lireSuiviDemandes } from "../donnees/demandes";
 import { FILTRES_DEMANDES, type FiltreDemandes } from "../donnees/reglesDemandes";

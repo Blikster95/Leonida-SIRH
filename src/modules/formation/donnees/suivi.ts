@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
@@ -125,7 +126,7 @@ export async function lireBesoin(id: number, a: AccesFormation): Promise<BesoinD
  * File « À valider » (F2-04) : premier valideur désigné sur les besoins soumis ; équipe formation sur les besoins
  * validés par le manager ou soumis sans premier valideur (directeur général). Jamais ses propres besoins.
  */
-export async function lireBesoinsAValider(a: AccesFormation): Promise<BesoinResume[]> {
+export const lireBesoinsAValider = cache(async (a: AccesFormation): Promise<BesoinResume[]> => {
   const conditions = ["(b.statut = 'SOUMIS' and b.id_valideur_manager = $1)"];
   if (a.gestion) conditions.push("(b.statut = 'SOUMIS' and b.id_valideur_manager is null)", "b.statut = 'VALIDE_MANAGER'");
   const { rows } = await db().query<LigneBesoin>(
@@ -136,7 +137,7 @@ export async function lireBesoinsAValider(a: AccesFormation): Promise<BesoinResu
     [a.utilisateur.id],
   );
   return rows.map((r) => versBesoin(r, a.voirCouts));
-}
+});
 
 // --- Réalisations ---------------------------------------------------------------------------------------
 const COLONNES_REALISATION = `r.id::int as id, r.id_besoin::int as "idBesoin", b.reference as "referenceBesoin", r.id_collaborateur as "idCollaborateur",
@@ -294,12 +295,12 @@ export async function lireConsolidation(annee: number, fb: FiltresBudget = {}): 
         group by 1 order by 1`,
       [annee, STATUTS_IMPUTES, fb.service ?? null, fb.theme ?? null, fb.du ?? null, fb.au ?? null],
     );
-  const [t, o, m] = await Promise.all([
+  const [t, o, m, s] = await Promise.all([
     requete("coalesce(t.libelle, 'Hors catalogue')"),
     requete("case when f.origine = 'INTERNE' then 'Interne' when f.origine = 'EXTERNE' then 'Externe' else 'Hors catalogue' end"),
     requete("to_char(coalesce(r.date_debut, r.planifie_le::date), 'YYYY-MM')"),
+    requete("r.code_service"),
   ]);
-  const [s] = await Promise.all([requete("r.code_service")]);
   return { parTheme: t.rows, parOrigine: o.rows, parMois: m.rows, parService: s.rows.map((x) => ({ cle: libelleService(x.cle), montant: x.montant })) };
 }
 

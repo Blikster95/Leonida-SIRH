@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { lireMesDemandes, lireSouhaits } from "../donnees/catalogue";
 import type { AccesFormation } from "../donnees/droits";
 import type { DemandeInscription } from "../donnees/types";

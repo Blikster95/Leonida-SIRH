@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
 import { EVENEMENTS } from "../donnees/chemins";
 import { CadreAdp } from "./CadreAdp";
-import { SuiviEvenements } from "../composants/SuiviEvenements";
+import { SuiviEvenements } from "../composants/aLaDemande";
 import { chercherPeriodes } from "../donnees/actionsRecherche";
 import { analyserId } from "../donnees/collaborateurs";
 import { exigerAccesContrats, lireSalarieContrat } from "../donnees/contrats";

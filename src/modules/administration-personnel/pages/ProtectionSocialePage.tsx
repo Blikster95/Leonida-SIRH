@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
 import { PROTECTION_SOCIALE } from "../donnees/chemins";
 import { CadreAdp } from "./CadreAdp";
-import { GestionProtection } from "../composants/GestionProtection";
+import { GestionProtection } from "../composants/aLaDemande";
 import { chercherPeriodes } from "../donnees/actionsRecherche";
 import { analyserId } from "../donnees/collaborateurs";
 import { exigerAccesContrats } from "../donnees/contrats";

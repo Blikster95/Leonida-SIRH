@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, FileText, Lightbulb, Plus } from "lucide-react";
 import { lireSupportProposition } from "../donnees/actionsPropositions";
 import { lireSupports } from "../donnees/catalogue";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, LoaderCircle, Pencil, Plus, Save, Trash2, Undo2, Users, X } from "lucide-react";

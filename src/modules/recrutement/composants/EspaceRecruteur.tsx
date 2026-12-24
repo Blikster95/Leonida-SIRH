@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import {
   BarChart3,
@@ -74,11 +76,14 @@ export async function EspaceRecruteur({ acces, params, parametres }: { acces: Ac
         onglets={sousOnglets.map(({ cle, ...o }) => ({ ...o, actif: vue.sous === cle }))}
       />
       <div className="pt-6">
-        {vue.ecran === "production" ? (
-          <EcranProduction acces={acces} params={params} parametres={parametres} integre />
-        ) : (
-          <EcranSalarie acces={acces} params={params} parametres={parametres} integre />
-        )}
+        {/* Clé : changer d'onglet affiche le squelette ; filtrer ou ouvrir une fiche garde l'écran en place. */}
+        <Suspense key={`${vue.section}-${vue.sous}`} fallback={<ChargementContenu />}>
+          {vue.ecran === "production" ? (
+            <EcranProduction acces={acces} params={params} parametres={parametres} integre />
+          ) : (
+            <EcranSalarie acces={acces} params={params} parametres={parametres} integre />
+          )}
+        </Suspense>
       </div>
     </>
   );

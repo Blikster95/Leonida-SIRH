@@ -11,13 +11,13 @@ const PURGES = {
 
 /**
  * Applique les durées de conservation demandées et inscrit `RGPD_PURGE` au journal, dans la même transaction : pas de purge
- * sans trace. Rien n'est journalisé si rien n'était échu. Seuls des nombres sont écrits, jamais une identité.
+ * sans trace. Utilisable après la réponse (`after`) : aucune donnée de la requête n'est lue. Rien n'est journalisé si rien n'était échu. Seuls des nombres sont écrits, jamais une identité.
  */
 export async function purgerEtTracer(...perimetres: (keyof typeof PURGES)[]): Promise<number> {
   return enTransaction(async (client) => {
     const { rows } = await client.query<Record<string, number>>(`select ${perimetres.map((p) => `${PURGES[p]} as ${p}`).join(", ")}`);
     const total = perimetres.reduce((n, p) => n + rows[0][p], 0);
-    if (total) await logSecurityEvent({ action: "RGPD_PURGE", acteur: null, ressource: { type: "conservation" }, metadata: rows[0] }, client);
+    if (total) await logSecurityEvent({ action: "RGPD_PURGE", acteur: null, automatique: true, ressource: { type: "conservation" }, metadata: rows[0] }, client);
     return total;
   });
 }

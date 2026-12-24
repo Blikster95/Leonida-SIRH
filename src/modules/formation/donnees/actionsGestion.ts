@@ -7,6 +7,7 @@ import { SERVICES } from "@/core/auth/identite";
 import { db } from "@/core/db";
 import { DATE_ISO, idPositif } from "@/core/outils";
 import { lireCatalogue, lireFiltres } from "./catalogue";
+import { rejouerAutomatismes } from "./automatismes";
 import { lireAcces } from "./droits";
 import { tracer } from "./historique";
 import { erreursPublication } from "./publication";
@@ -332,6 +333,7 @@ export async function enregistrerSession(_p: EtatAction, f: FormData): Promise<E
       `/formation?formation=${idFormation}`,
       `La session a changé.\n\nAvant : ${r.avant}\nMaintenant : ${r.resume}`,
     );
+  if (r.ok) await rejouerAutomatismes();
   revalidatePath(CHEMIN);
   return r.ok ? { ok: true, message: r.message } : r;
 }

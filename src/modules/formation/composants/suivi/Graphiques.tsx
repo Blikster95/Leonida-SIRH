@@ -1,5 +1,5 @@
 import "./viz.css";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { EyeOff } from "lucide-react";
 import type { Enveloppe } from "../../donnees/typesSuivi";
 import { BadgeJauge } from "../BadgesSuivi";

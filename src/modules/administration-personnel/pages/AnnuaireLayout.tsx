@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Annuaire } from "../composants/Annuaire";
+import { Suspense } from "react";
+import { Annuaire } from "../composants/aLaDemande";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { listerCollaborateurs } from "../donnees/collaborateurs";
 import { MON_DOSSIER } from "../donnees/chemins";
 import { construireVisite } from "../donnees/fichesUtilisation";
@@ -15,7 +17,6 @@ export const metadata: Metadata = {
 export default async function AnnuaireLayout({ children }: { children: React.ReactNode }) {
   const u = await exigerUtilisateur();
   if (u.role === "COLLABORATEUR") redirect(MON_DOSSIER);
-  const collaborateurs = await listerCollaborateurs();
   return (
     <>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
@@ -27,8 +28,15 @@ export default async function AnnuaireLayout({ children }: { children: React.Rea
         </div>
         <VisiteGuidee etapes={construireVisite("annuaire", u.role, u.code_service)} page="annuaire" adresses={{}} />
       </header>
-      <Annuaire collaborateurs={collaborateurs} />
+      {/* Un `loading.tsx` ne couvre pas le layout de son dossier : la liste a son propre squelette. */}
+      <Suspense fallback={<ChargementContenu />}>
+        <Liste />
+      </Suspense>
       {children}
     </>
   );
+}
+
+async function Liste() {
+  return <Annuaire collaborateurs={await listerCollaborateurs()} />;
 }

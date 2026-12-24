@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowRight, FilePlus2 } from "lucide-react";
 import { MES_DEMANDES, MES_DEPOTS } from "../donnees/chemins";
 import { formaterHorodatage } from "../donnees/reglesDocuments";

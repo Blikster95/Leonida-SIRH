@@ -5,6 +5,7 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 import { alerterSeuilsBudget, managersDe } from "./alertesBudget";
+import { rejouerAutomatismes } from "./automatismes";
 import { lireAcces, lireValideursRh } from "./droits";
 import { lireFichiers } from "./fichier";
 import { lireParametresFormation } from "./parametres";
@@ -136,6 +137,7 @@ export async function planifierRealisations(_p: EtatAction, f: FormData): Promis
     await notifier([idCharge], "ORANGE", `Formations à suivre : ${r.notifies.length} participant(s)`, "/formation?onglet=suivi&vue=pilotage", "Vous êtes désigné(e) chargé(e) de formation pour ces participants (suivi, présence, clôture).");
   const { rows: services } = await db().query<{ s: string }>("select distinct code_service as s from public.formation_realisations where id = any($1)", [ids]);
   await alerterSeuilsBudget(services.map((x) => x.s), Number(String(r.dDebut).slice(0, 4)));
+  await rejouerAutomatismes();
   revalidatePath(CHEMIN);
   return { ok: true, message: `${r.notifies.length - attente} formation(s) planifiée(s).${attente ? ` ${attente} en liste d’attente (session complète).` : ""}` };
 }
@@ -192,6 +194,7 @@ export async function changerEtatRealisation(_p: EtatAction, f: FormData): Promi
     await notifier(await managersDe([r.l.collab]), "ORANGE", `Formation ${libelle} (équipe) : ${r.l.intitule}`.slice(0, 120), "/formation?onglet=suivi&vue=equipe", `Motif : ${motif}`);
   }
   if (r.promu) await notifier([r.promu.collab], "VERT", `Place libérée : ${r.promu.intitule}`.slice(0, 120), lienSuivi, "Une place s’est libérée : votre formation est planifiée.");
+  if (r.promu) await rejouerAutomatismes();
   revalidatePath(CHEMIN);
   return { ok: true, message: `État mis à jour : ${LIBELLES_STATUT_REALISATION[etat]}.${r.promu ? " Le premier de la liste d’attente a été planifié." : ""}` };
 }

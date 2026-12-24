@@ -2,6 +2,7 @@ import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { BookUser, LogOut } from "lucide-react";
 import { seDeconnecter } from "@/core/auth/actions";
 import { BarreAlertes, EchangesLateral } from "@/core/alertes/BarreAlertes";
+import { lireNonLus } from "@/core/alertes/donnees";
 import { BoutonAssistant } from "@/core/assistant/BoutonAssistant";
 import { BandeauSimulation } from "./BandeauSimulation";
 import { BoutonTheme } from "./BoutonTheme";
@@ -17,8 +18,8 @@ import { ACCUEIL, exigerUtilisateur, sessionCourante } from "@/core/auth/session
 
 export default async function CoquilleApplication({ children }: { children: React.ReactNode }) {
   const u = await exigerUtilisateur();
-  const session = await sessionCourante();
-  const pastilles = await lirePastillesMenu(u.id);
+  // Lectures mémorisées pour la requête : lancées ensemble ici, `lireNonLus` est reprise par BarreAlertes et EchangesLateral.
+  const [session, pastilles] = await Promise.all([sessionCourante(), lirePastillesMenu(u.id), lireNonLus(u.id)]);
   const simulation = session?.simulation ?? false;
   return (
     <>

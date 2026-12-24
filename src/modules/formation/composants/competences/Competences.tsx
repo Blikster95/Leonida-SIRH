@@ -1,11 +1,13 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ArrowLeft, BookOpenCheck, Info, Lightbulb, UserPlus, X } from "lucide-react";
 import { exporterCarte } from "../../donnees/actionsCompetences";
 import {
   carteChaleur,
   couverture,
   lireDemandesNotes,
-  lireHistoriqueNote,
+  lireHistoriquesNotes,
   lireNiveauxAttendus,
   lireNotes,
   lireReferentiel,
@@ -53,7 +55,7 @@ const lien = (p: Record<string, string | number | undefined>) =>
 export async function Competences({ acces, params }: { acces: AccesFormation; params: ParamsFormation }) {
   const perimetre = perimetreNotes(acces);
   const pilotage = perimetre !== "moi";
-  const demandes = await lireDemandesNotes(acces);
+  const [demandes, p] = await Promise.all([lireDemandesNotes(acces), lireParametresFormation()]);
   const vues: { cle: Vue; libelle: string; ok: boolean; compteur?: number; cache?: boolean }[] = [
     { cle: "mes", libelle: "Mes compétences", ok: true },
     { cle: "tableau", libelle: "Tableau", ok: pilotage },
@@ -65,42 +67,6 @@ export async function Competences({ acces, params }: { acces: AccesFormation; pa
     { cle: "referentiel", libelle: "Référentiel", ok: acces.parametrage },
   ];
   const vue = vues.find((v) => v.cle === params.vue && v.ok)?.cle ?? (pilotage ? "tableau" : "mes");
-  const p = await lireParametresFormation();
-
-  let contenu: React.ReactNode;
-  if (vue === "referentiel") {
-    const [{ competences, familles }, attendus, services, journal] = await Promise.all([lireReferentiel(), lireNiveauxAttendus(), lireServicesPresents(), lireJournalReferentiel()]);
-    contenu = (
-      <div className="space-y-4">
-        <Referentiel competences={competences} familles={familles} attendus={attendus} services={services} seuils={p.seuils} modifierEchelle={acces.gestion} />
-        <Historique evenements={journal} titre="Journal du référentiel (familles, compétences, échelle, niveaux attendus)" />
-      </div>
-    );
-  } else if (vue === "validations") contenu = <Validations demandes={demandes} />;
-  else {
-    const lignes = await lireNotes(acces, perimetre);
-    if (vue === "mes") contenu = <MesCompetences acces={acces} seuils={p.seuils} seuil={p.seuilEffectifMin} autoEvaluation={p.autoEvaluation} />;
-    else if (vue === "tableau") {
-      await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((l) => l.idCollaborateur), action: "CONSULTATION_NOTES", detail: "Tableau des notes de compétences" });
-      const [personnes, competences] = await Promise.all([lireSalariesPerimetre(acces, perimetre), lireCompetencesActives()]);
-      contenu = (
-        <TableauNotes
-          lignes={lignes}
-          editable
-          rh={perimetre === "tous"}
-          personnes={personnes}
-          competences={competences}
-          seuils={p.seuils}
-          moi={acces.utilisateur.id}
-          exporter
-          initial={{ service: params.service, famille: params.famille, competence: params.competence, collaborateur: params.collaborateur }}
-        />
-      );
-    } else if (vue === "fiche") contenu = <FicheSalarie acces={acces} lignes={lignes} id={Number(params.collaborateur)} seuils={p.seuils} />;
-    else if (vue === "carte") contenu = <Cartographie lignes={lignes} seuil={p.seuilEffectifMin} palierExpert={p.palierExpert} params={params} />;
-    else if (vue === "radar") contenu = <Comparaison acces={acces} lignes={lignes} params={params} seuil={p.seuilEffectifMin} />;
-    else contenu = <Analyses lignes={lignes} palierExpert={p.palierExpert} seuilDependance={p.seuilDependance} seuilVigilance={p.seuilVigilance} seuilEffectif={p.seuilEffectifMin} />;
-  }
 
   return (
     <div>
@@ -115,21 +81,63 @@ export async function Competences({ acces, params }: { acces: AccesFormation; pa
           {perimetre === "tous" ? "Toute l’entreprise (RH)." : "Vos collaborateurs directs."} Échelle 1-10 : {echelle(p.seuils)}. Seules les notes validées sont analysées ; les niveaux attendus sont indicatifs.
         </p>
       )}
-      {contenu}
+      <Suspense key={vue} fallback={<ChargementContenu />}>
+        <ContenuVue vue={vue} acces={acces} params={params} demandes={demandes} p={p} />
+      </Suspense>
     </div>
   );
 }
 
+/** Lectures et contenu de la rubrique affichée. */
+async function ContenuVue({ vue, acces, params, demandes, p }: { vue: Vue; acces: AccesFormation; params: ParamsFormation; demandes: Awaited<ReturnType<typeof lireDemandesNotes>>; p: Awaited<ReturnType<typeof lireParametresFormation>> }) {
+  const perimetre = perimetreNotes(acces);
+  if (vue === "referentiel") {
+    const [{ competences, familles }, attendus, services, journal] = await Promise.all([lireReferentiel(), lireNiveauxAttendus(), lireServicesPresents(), lireJournalReferentiel()]);
+    return (
+      <div className="space-y-4">
+        <Referentiel competences={competences} familles={familles} attendus={attendus} services={services} seuils={p.seuils} modifierEchelle={acces.gestion} />
+        <Historique evenements={journal} titre="Journal du référentiel (familles, compétences, échelle, niveaux attendus)" />
+      </div>
+    );
+  } else if (vue === "validations") return <Validations demandes={demandes} />;
+  else if (vue === "mes") return <MesCompetences acces={acces} seuils={p.seuils} seuil={p.seuilEffectifMin} autoEvaluation={p.autoEvaluation} />;
+  else {
+    const lignes = await lireNotes(acces, perimetre);
+    if (vue === "tableau") {
+      const [personnes, competences] = await Promise.all([
+        lireSalariesPerimetre(acces, perimetre),
+        lireCompetencesActives(),
+        tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((l) => l.idCollaborateur), action: "CONSULTATION_NOTES", detail: "Tableau des notes de compétences" }),
+      ]);
+      return (
+        <TableauNotes
+          lignes={lignes}
+          editable
+          rh={perimetre === "tous"}
+          personnes={personnes}
+          competences={competences}
+          seuils={p.seuils}
+          moi={acces.utilisateur.id}
+          exporter
+          initial={{ service: params.service, famille: params.famille, competence: params.competence, collaborateur: params.collaborateur }}
+        />
+      );
+    } else if (vue === "fiche") return <FicheSalarie acces={acces} lignes={lignes} id={Number(params.collaborateur)} seuils={p.seuils} />;
+    else if (vue === "carte") return <Cartographie lignes={lignes} seuil={p.seuilEffectifMin} palierExpert={p.palierExpert} params={params} />;
+    else if (vue === "radar") return <Comparaison acces={acces} lignes={lignes} params={params} seuil={p.seuilEffectifMin} />;
+    else return <Analyses lignes={lignes} palierExpert={p.palierExpert} seuilDependance={p.seuilDependance} seuilVigilance={p.seuilVigilance} seuilEffectif={p.seuilEffectifMin} />;
+  }
+}
+
 async function MesCompetences({ acces, seuils, seuil, autoEvaluation }: { acces: AccesFormation; seuils: Seuils; seuil: number; autoEvaluation: boolean }) {
-  const mes = await lireNotes(acces, "moi");
+  const [mes, toutes, competences] = await Promise.all([lireNotes(acces, "moi"), lireNotes(acces, "tous"), autoEvaluation ? lireCompetencesActives() : []]);
   // Moyenne du service, calculée côté serveur et masquée sous l'effectif minimal (aucune note individuelle transmise).
-  const service = (await lireNotes(acces, "tous")).filter((l) => l.codeService === acces.codeService);
+  const service = toutes.filter((l) => l.codeService === acces.codeService);
   const effectif = new Set(service.filter((l) => l.note !== null).map((l) => l.idCollaborateur)).size;
   const parFamille = new Map<string, LigneNote[]>();
   for (const l of mes) parFamille.set(l.famille, [...(parFamille.get(l.famille) ?? []), l]);
   const moi = profilFamilles(mes);
   const axes = [...moi.keys()].sort((a, b) => a.localeCompare(b, "fr"));
-  const competences = autoEvaluation ? await lireCompetencesActives() : [];
   return (
     <div className="space-y-6">
       {mes.length === 0 ? (
@@ -194,8 +202,11 @@ async function MesCompetences({ acces, seuils, seuil, autoEvaluation }: { acces:
 async function FicheSalarie({ acces, lignes, id, seuils }: { acces: AccesFormation; lignes: LigneNote[]; id: number; seuils: Seuils }) {
   const siennes = lignes.filter((l) => l.idCollaborateur === id);
   if (!Number.isSafeInteger(id) || !siennes.length) return <p className={`${CARTE} text-sm text-texte-2`}>Salarié introuvable, sans note ou hors de votre périmètre.</p>;
-  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: [id], action: "CONSULTATION_NOTES", detail: "Fiche de compétences du salarié" });
-  const histos = await Promise.all(siennes.map((l) => lireHistoriqueNote(id, l.competence)));
+  const [historiques] = await Promise.all([
+    lireHistoriquesNotes(id),
+    tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: [id], action: "CONSULTATION_NOTES", detail: "Fiche de compétences du salarié" }),
+  ]);
+  const histos = siennes.map((l) => historiques.get(l.competence) ?? []);
   const s = siennes[0];
   return (
     <div className="space-y-4">

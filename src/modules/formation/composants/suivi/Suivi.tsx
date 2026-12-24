@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Info, Lightbulb } from "lucide-react";
 import { aujourdhuiParis } from "@/core/outils";
 import { exporterRealisations, lireJustificatif } from "../../donnees/actionsSuivi";
@@ -45,7 +47,9 @@ export async function Suivi({ acces, params }: { acces: AccesFormation; params: 
   return (
     <div>
       <SousNav libelle="Rubriques du suivi" tour="formation-suivi" liens={vues.filter((v) => v.ok).map((v) => ({ cle: v.cle, href: lien({ vue: v.cle }), libelle: v.libelle, actif: v.cle === vue }))} />
-      {vue === "mes" ? <MesFormations acces={acces} /> : vue === "equipe" ? <MonEquipe acces={acces} annee={annee} params={params} /> : <Pilotage acces={acces} params={params} annee={annee} />}
+      <Suspense key={vue} fallback={<ChargementContenu />}>
+        {vue === "mes" ? <MesFormations acces={acces} /> : vue === "equipe" ? <MonEquipe acces={acces} annee={annee} params={params} /> : <Pilotage acces={acces} params={params} annee={annee} />}
+      </Suspense>
     </div>
   );
 }
@@ -86,10 +90,13 @@ async function MonEquipe({ acces, annee, params }: { acces: AccesFormation; anne
     lireServicesEquipe(acces.utilisateur.id),
     lireParametresFormation(),
   ]);
-  const enveloppes = acces.voirCouts ? await lireEnveloppes(annee, servicesEquipe) : [];
   const ids = [...new Set(toutes.flatMap((r) => r.idCollaborateur ?? []))];
-  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: ids, action: "CONSULTATION_FORMATIONS", detail: `Suivi – Mon équipe (${annee})` });
-  const [indic, propositions] = await Promise.all([lireIndicateurs(annee, ids.length ? ids : [-1]), lirePropositionsEquipe(acces.utilisateur.id)]);
+  const [enveloppes, indic, propositions] = await Promise.all([
+    acces.voirCouts ? lireEnveloppes(annee, servicesEquipe) : [],
+    lireIndicateurs(annee, ids.length ? ids : [-1]),
+    lirePropositionsEquipe(acces.utilisateur.id),
+    tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: ids, action: "CONSULTATION_FORMATIONS", detail: `Suivi – Mon équipe (${annee})` }),
+  ]);
   return (
     <div className="space-y-6">
       <Indicateurs indic={indic} lignes={toutes} voirCouts={acces.voirCouts} annee={annee} />
@@ -137,7 +144,7 @@ async function Pilotage({ acces, params, annee }: { acces: AccesFormation; param
   const au = dateFiltre(params.au);
   const service = params.service || null;
   const filtresEcran = { statut, service, theme, source, du, au, annee: statut === "A_PLANIFIER" || attente || du || au ? null : annee, attente: attente ? true : undefined };
-  const [lignes, toutes, indic, formations, propositions, listes, equipe] = await Promise.all([
+  const [lignes, toutes, indic, formations, propositions, listes, equipe, nomsEquipe] = await Promise.all([
     lireRealisations(acces, "tous", filtresEcran),
     lireRealisations(acces, "tous", { annee, service, theme, source }),
     lireIndicateurs(annee, null, service, { theme, source }),
@@ -145,12 +152,14 @@ async function Pilotage({ acces, params, annee }: { acces: AccesFormation; param
     lirePropositionsEquipe(null),
     lireListes(),
     lireValideursRh(),
+    lireSalariesPerimetre(acces, "tous"),
   ]);
-  const justificatifs = await lireJustificatifs(lignes.map((r) => r.id));
-  const nomsEquipe = await lireSalariesPerimetre(acces, "tous");
+  const [justificatifs] = await Promise.all([
+    lireJustificatifs(lignes.map((r) => r.id)),
+    tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((r) => r.idCollaborateur), action: "CONSULTATION_FORMATIONS", detail: `Suivi – Pilotage RH (${annee})` }),
+  ]);
   const charges = equipe.map((x) => ({ id: x.id, nom: nomsEquipe.find((n) => n.id === x.id)?.nom ?? `#${x.id}` }));
   const filtresConserves = { theme: theme ?? undefined, source: source ?? undefined, du: du ?? undefined, au: au ?? undefined };
-  await tracerConsultation({ auteur: acces.utilisateur.id, idSalaries: lignes.map((r) => r.idCollaborateur), action: "CONSULTATION_FORMATIONS", detail: `Suivi – Pilotage RH (${annee})` });
   const sessions = formations.filter((f) => f.sessions.length).map((f) => ({ formation: f.intitule, options: f.sessions }));
   const services = [...new Set(toutes.map((r) => r.codeService))].sort();
   return (

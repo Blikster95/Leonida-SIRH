@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { ChevronRight, Users } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
 import { Bell, Inbox, LifeBuoy, PenSquare, Send, Star, Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
@@ -19,44 +20,80 @@ export type CompteursEchanges = { nonLues: number; notificationsNonLues: number;
 const urlRubrique = (r: RubriqueEchanges) =>
   r === "tickets" ? CHEMIN_MES_TICKETS : r === "reception" ? CHEMIN_ECHANGES : `${CHEMIN_ECHANGES}?vue=${r}`;
 
-/** Titre, bouton « Nouveau message » et barre des rubriques de Mes échanges. */
-export function EnteteEchanges({ actif, compteurs: c, nouveau }: { actif: RubriqueEchanges; compteurs: CompteursEchanges; nouveau: string }) {
+/**
+ * Titre, bouton « Nouveau message » et barre des rubriques de Mes échanges. Affichée sans attendre ses compteurs, qui arrivent
+ * dès qu'ils sont lus. `nouveau` : adresse du bouton ; `nouveauPage`, la même avec la page de la liste, connue plus tard.
+ */
+export function EnteteEchanges({
+  actif,
+  compteurs,
+  nouveau,
+  nouveauPage,
+}: {
+  actif: RubriqueEchanges;
+  compteurs: Promise<CompteursEchanges>;
+  nouveau: string;
+  nouveauPage?: Promise<string>;
+}) {
+  // Clé : à chaque changement de rubrique, la barre n'attend pas les nouveaux compteurs.
+  const compteur = (cle: keyof CompteursEchanges) => (
+    <Suspense key={actif} fallback={null}>
+      <Compteur cle={cle} compteurs={compteurs} />
+    </Suspense>
+  );
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-titre text-2xl font-semibold">Mes échanges</h1>
-        <Link href={nouveau} className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white">
-          <PenSquare size={16} aria-hidden="true" /> Nouveau message
-        </Link>
+        <Suspense key={actif} fallback={<BoutonNouveau href={nouveau} />}>
+          <BoutonNouveau href={nouveauPage ?? nouveau} />
+        </Suspense>
       </div>
 
       <nav aria-label="Dossiers" className="mb-4 flex flex-wrap gap-2 border-b border-bord">
         <Onglet href={urlRubrique("reception")} actif={actif === "reception"} icone={<Inbox size={16} aria-hidden="true" />}>
-          Boîte de réception{c.nonLues > 0 && <span className="ml-1 text-accent">({c.nonLues})</span>}
+          Boîte de réception{compteur("nonLues")}
         </Onglet>
         <Onglet href={urlRubrique("notifications")} actif={actif === "notifications"} icone={<Bell size={16} aria-hidden="true" />}>
-          Notification{c.notificationsNonLues > 0 && <span className="ml-1 text-accent">({c.notificationsNonLues})</span>}
+          Notification{compteur("notificationsNonLues")}
         </Onglet>
         <Onglet href={urlRubrique("envoyes")} actif={actif === "envoyes"} icone={<Send size={16} aria-hidden="true" />}>
-          Envoyés <span className="ml-1 text-texte-2">({c.envoyes})</span>
+          Envoyés {compteur("envoyes")}
         </Onglet>
         <Onglet href={urlRubrique("corbeille")} actif={actif === "corbeille"} icone={<Trash2 size={16} aria-hidden="true" />}>
-          Corbeille <span className="ml-1 text-texte-2">({c.corbeille})</span>
+          Corbeille {compteur("corbeille")}
         </Onglet>
         <Onglet href={urlRubrique("favoris")} actif={actif === "favoris"} icone={<Star size={16} aria-hidden="true" />}>
-          Favoris <span className="ml-1 text-texte-2">({c.favoris})</span>
+          Favoris {compteur("favoris")}
         </Onglet>
         <Onglet href={urlRubrique("tickets")} actif={actif === "tickets"} icone={<LifeBuoy size={16} aria-hidden="true" />}>
           Mes tickets
-          {!!c.tickets && (
-            <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-400 px-1.5 text-xs font-semibold text-slate-950 tabular-nums">
-              {c.tickets}
-              <span className="sr-only"> réponse(s) du service RH non lue(s)</span>
-            </span>
-          )}
+          {compteur("tickets")}
         </Onglet>
       </nav>
     </>
+  );
+}
+
+async function BoutonNouveau({ href }: { href: string | Promise<string> }) {
+  return (
+    <Link href={await href} className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white">
+      <PenSquare size={16} aria-hidden="true" /> Nouveau message
+    </Link>
+  );
+}
+
+/** Non lus : masqués à zéro. Envoyés, corbeille et favoris : total toujours affiché. */
+async function Compteur({ cle, compteurs }: { cle: keyof CompteursEchanges; compteurs: Promise<CompteursEchanges> }) {
+  const n = (await compteurs)[cle] ?? 0;
+  if (cle === "envoyes" || cle === "corbeille" || cle === "favoris") return <span className="ml-1 text-texte-2">({n})</span>;
+  if (n <= 0) return null;
+  if (cle !== "tickets") return <span className="ml-1 text-accent">({n})</span>;
+  return (
+    <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-400 px-1.5 text-xs font-semibold text-slate-950 tabular-nums">
+      {n}
+      <span className="sr-only"> réponse(s) du service RH non lue(s)</span>
+    </span>
   );
 }
 
@@ -66,14 +103,18 @@ export function EnteteEchanges({ actif, compteurs: c, nouveau }: { actif: Rubriq
  */
 export async function EnteteMesEchanges({ actif }: { actif: RubriqueEchanges }) {
   const u = await exigerUtilisateur();
+  return <EnteteEchanges actif={actif} compteurs={lireCompteurs(u.id)} nouveau={`${CHEMIN_ECHANGES}?nouveau=1`} />;
+}
+
+async function lireCompteurs(id: number): Promise<CompteursEchanges> {
   const [boite, corbeille, envoyes, favoris, pastilles] = await Promise.all([
-    lireBoiteReception(u.id),
-    lireCorbeille(u.id),
-    lireEnvoyes(u.id),
+    lireBoiteReception(id),
+    lireCorbeille(id),
+    lireEnvoyes(id),
     lireFavoris(),
-    lirePastillesMenu(u.id),
+    lirePastillesMenu(id),
   ]);
-  const compteurs: CompteursEchanges = {
+  return {
     nonLues: boite.filter((a) => estMail(a) && !a.lu).length,
     notificationsNonLues: boite.filter((a) => !estMail(a) && !a.lu).length,
     envoyes: envoyes.length,
@@ -81,7 +122,6 @@ export async function EnteteMesEchanges({ actif }: { actif: RubriqueEchanges }) 
     favoris: favoris.length,
     tickets: totalPastilles(pastilles, CHEMIN_PASTILLE_TICKETS),
   };
-  return <EnteteEchanges actif={actif} compteurs={compteurs} nouveau={`${CHEMIN_ECHANGES}?nouveau=1`} />;
 }
 
 function Onglet({ href, actif, icone, children }: { href: string; actif: boolean; icone: React.ReactNode; children: React.ReactNode }) {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { BOUTON } from "../styles";
 
 /** Sous-rubriques d'un onglet (liens, la rubrique courante est annoncée). `tour` : préfixe de leurs repères de visite guidée. */

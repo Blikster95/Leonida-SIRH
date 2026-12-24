@@ -19,8 +19,11 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
   const idOffre = idPositif(params.offre);
   const statut = (STATUTS_OFFRE as readonly string[]).includes(params.statut ?? "") ? (params.statut as StatutOffre) : null;
   const nouvelle = params.nouvelle === "1";
-  const [offres, demandesSansOffre] = await Promise.all([lireOffresFiches(acces.idPortefeuille, statut), lireDemandesSansOffre()]);
-  const o = idOffre ? await lireOffreFiche(idOffre, acces.idPortefeuille) : null;
+  const [offres, demandesSansOffre, o] = await Promise.all([
+    lireOffresFiches(acces.idPortefeuille, statut),
+    lireDemandesSansOffre(),
+    idOffre ? lireOffreFiche(idOffre, acces.idPortefeuille) : null,
+  ]);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

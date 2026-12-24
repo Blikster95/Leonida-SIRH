@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Filter, RotateCcw } from "lucide-react";
 import { BOUTON, CARTE, CHAMP, LIBELLE } from "../styles";
 

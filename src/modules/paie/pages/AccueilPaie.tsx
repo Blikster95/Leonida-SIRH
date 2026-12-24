@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { MentionPedagogique } from "../composants/commun";
 import { Dsn } from "../composants/Dsn";
@@ -47,10 +49,12 @@ export default async function AccueilPaie({ searchParams }: { searchParams: Prom
         <div data-tour="paie-mention">
           <MentionPedagogique />
         </div>
-        {onglet === "preparation" && <Preparation periode={params.periode} />}
-        {onglet === "bulletins" && <MesBulletins u={u} salarie={params.salarie} mois={params.mois} />}
-        {onglet === "masse-salariale" && <MasseSalariale periode={params.periode} service={params.service} contrat={params.contrat} />}
-        {onglet === "dsn" && <Dsn periode={params.periode} />}
+        <Suspense key={onglet} fallback={<ChargementContenu />}>
+          {onglet === "preparation" && <Preparation periode={params.periode} />}
+          {onglet === "bulletins" && <MesBulletins u={u} salarie={params.salarie} mois={params.mois} />}
+          {onglet === "masse-salariale" && <MasseSalariale periode={params.periode} service={params.service} contrat={params.contrat} />}
+          {onglet === "dsn" && <Dsn periode={params.periode} />}
+        </Suspense>
       </div>
     </div>
   );

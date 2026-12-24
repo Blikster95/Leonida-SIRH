@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarDays, Lock } from "lucide-react";
 import { formaterDate, joursFeries, numeroJour } from "../donnees/calendrier";
 import { lireJoursFeries } from "../donnees/lectureGta";

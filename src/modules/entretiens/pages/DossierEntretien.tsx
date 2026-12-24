@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock, Lock } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";

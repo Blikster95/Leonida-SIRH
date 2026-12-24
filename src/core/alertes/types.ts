@@ -120,6 +120,8 @@ export const COULEURS_NIVEAU: Record<Niveau, string> = {
 
 /** Corbeille : conservation avant purge définitive. */
 export const JOURS_CORBEILLE = 30;
+/** Pièce jointe d'un brouillon jamais envoyé : au-delà, elle ne compte plus et sera purgée. */
+export const HEURES_PJ_BROUILLON = 24;
 
 const LIGNE = 20;
 const SUITE = "...";

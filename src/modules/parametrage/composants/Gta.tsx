@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { aujourdhuiParis } from "@/core/outils";
 import { lireCycles } from "../donnees/lecture";
 import { lireBaseJdr, lireMajorations } from "../donnees/lectureGta";
@@ -14,7 +16,7 @@ function choisirAnnee(demandee: string | undefined, enCours: number): (typeof AN
 }
 
 /** Onglet « GTA » : 3 sous-onglets (`?onglet=gta&sous=…`) regroupant tous les réglages de la GTA. */
-export async function Gta({ sous, annee }: { sous: SousOngletGta; annee?: string }) {
+export function Gta({ sous, annee }: { sous: SousOngletGta; annee?: string }) {
   const enCours = Number(aujourdhuiParis().slice(0, 4));
   return (
     <div>
@@ -39,11 +41,17 @@ export async function Gta({ sous, annee }: { sous: SousOngletGta; annee?: string
           })}
         </ul>
       </nav>
-      {sous === "cycles" && <OngletCycles annee={enCours} />}
-      {sous === "majorations" && <Majorations regles={await lireMajorations()} />}
-      {sous === "feries" && <JoursFeries annee={choisirAnnee(annee, enCours)} />}
+      <Suspense key={sous} fallback={<ChargementContenu />}>
+        {sous === "cycles" && <OngletCycles annee={enCours} />}
+        {sous === "majorations" && <OngletMajorations />}
+        {sous === "feries" && <JoursFeries annee={choisirAnnee(annee, enCours)} />}
+      </Suspense>
     </div>
   );
+}
+
+async function OngletMajorations() {
+  return <Majorations regles={await lireMajorations()} />;
 }
 
 async function OngletCycles({ annee }: { annee: number }) {

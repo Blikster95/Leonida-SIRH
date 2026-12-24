@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { accesContrats } from "./contrats";
 import type { Equipe, MembreEquipe } from "./reglesEquipe";
@@ -26,7 +27,7 @@ export async function lireEquipe(id: number): Promise<Equipe | null> {
           where x.id_collaborateur = c.id_collaborateur
           order by (x.date_debut <= j.jour) desc, case when x.date_debut <= j.jour then x.date_debut end desc nulls last, x.date_debut, x.id desc
           limit 1) p on true
-      where c.id_collaborateur = $1
+      where c.id_collaborateur = $1 and ${salarieConserve("c")}
         and ($2::boolean or c.id_collaborateur = $3::int or ($4::text = 'MANAGER' and c.id_manager = $3::int))`,
     [id, accesContrats(u), u.id, u.role],
   );
@@ -37,7 +38,7 @@ export async function lireEquipe(id: number): Promise<Equipe | null> {
   const { rows: liees } = await db().query<MembreEquipe & { lien: "MANAGER" | "COLLEGUE" | "ENCADRE" | "RH" | "RRH" }>(
     `select ${COLONNES("c")}, l.lien
        from (values ($1::int, 'MANAGER'), ($2::int, 'RH'), ($3::int, 'RRH')) l (id, lien)
-       join public.collaborateurs c on c.id_collaborateur = l.id
+       join public.collaborateurs c on c.id_collaborateur = l.id and ${salarieConserve("c")}
      union all
      select ${COLONNES("c")}, 'COLLEGUE' from public.collaborateurs c
       where $1::int is not null and c.id_manager = $1::int and c.id_collaborateur not in ($4::int, $1::int) and ${present("c")}

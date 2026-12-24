@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import {
   Archive,
@@ -88,21 +90,23 @@ export async function EcranSalarie({
         </div>
       )}
       <div className={integre ? "" : "pt-6"}>
-        {onglet === "accueil" ? (
-          <AccueilManager acces={acces} />
-        ) : onglet === "besoin" ? (
-          <OngletBesoin acces={acces} params={params} />
-        ) : onglet === "mon-equipe" ? (
-          <OngletMonEquipe acces={acces} params={params} />
-        ) : onglet === "mes-cooptations" ? (
-          <MesCooptations lignes={mes} archive={archive} />
-        ) : onglet === "suivi-equipe" ? (
-          <SuiviEquipe lignes={equipe} archive={archive} parametres={parametres} />
-        ) : params.offre ? (
-          <FicheOffre idOffre={Number(params.offre)} coopter={params.coopter === "1"} parametres={parametres} />
-        ) : (
-          <Catalogue params={params} parametres={parametres} />
-        )}
+        <Suspense key={onglet} fallback={<ChargementContenu />}>
+          {onglet === "accueil" ? (
+            <AccueilManager acces={acces} />
+          ) : onglet === "besoin" ? (
+            <OngletBesoin acces={acces} params={params} />
+          ) : onglet === "mon-equipe" ? (
+            <OngletMonEquipe acces={acces} params={params} />
+          ) : onglet === "mes-cooptations" ? (
+            <MesCooptations lignes={mes} archive={archive} />
+          ) : onglet === "suivi-equipe" ? (
+            <SuiviEquipe lignes={equipe} archive={archive} parametres={parametres} />
+          ) : params.offre ? (
+            <FicheOffre idOffre={Number(params.offre)} coopter={params.coopter === "1"} parametres={parametres} />
+          ) : (
+            <Catalogue params={params} parametres={parametres} />
+          )}
+        </Suspense>
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarRange, CheckCircle2, Megaphone, Users } from "lucide-react";
 import { service } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";

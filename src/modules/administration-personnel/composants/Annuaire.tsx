@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useMemo, useRef, useState } from "react";
 import { LogOut, Search, X } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";

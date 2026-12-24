@@ -1,6 +1,6 @@
 import "server-only";
 import type { PoolClient } from "pg";
-import { decryptSensitive } from "@/core/securite";
+import { decryptSensitive, salarieConserve } from "@/core/securite";
 import type { ChampModifiable } from "./configImportMasse";
 import type { Categorie } from "./reglesContrat";
 import type { CleImport } from "./reglesImportMasse";
@@ -48,7 +48,7 @@ function depuisBase(c: ChampModifiable, texte: string | null, strict: boolean): 
 }
 
 /**
- * Données actuelles des matricules demandés, avec la période en vigueur (même choix que synchroniserSalarie).
+ * Données actuelles des matricules demandés (dossier échu exclu, comme s'il n'existait plus), avec la période en vigueur (même choix que synchroniserSalarie).
  * `strict` : une donnée chiffrée illisible lève une erreur au lieu d'être lue comme absente.
  */
 export async function lireSalaries(q: Requeteur, ids: number[], champs: ChampModifiable[], strict = false): Promise<Map<number, Salarie>> {
@@ -76,7 +76,7 @@ export async function lireSalaries(q: Requeteur, ids: number[], champs: ChampMod
           order by (pc.date_debut <= j.jour) desc, case when pc.date_debut <= j.jour then pc.date_debut end desc nulls last,
                    pc.date_debut, pc.id desc
           limit 1) p on true
-      where c.id_collaborateur = any($1::int[])`,
+      where c.id_collaborateur = any($1::int[]) and ${salarieConserve("c")}`,
     [ids],
   );
   return new Map(

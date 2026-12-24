@@ -11,7 +11,7 @@ import { lireFichiers } from "./fichier";
 import { tracer } from "./historique";
 import { notifier } from "./notifications";
 import { lireParametresFormation } from "./parametres";
-import { chercherDoublons, compterPropositionsEnCours, lireProposition, lirePropositionsARelancer } from "./propositions";
+import { chercherDoublons, compterPropositionsEnCours, lireProposition } from "./propositions";
 import { decimal, echec, prochaineReference, RefusMetier, texte, transaction } from "./transaction";
 import {
   FORMATS_SUPPORT,
@@ -50,7 +50,6 @@ async function changerStatut(c: PoolClient, p: Verrou, statut: StatutProposition
 }
 
 const idsRh = async (sauf: number) => (await lireValideursRh()).map((v) => v.id).filter((id) => id !== sauf);
-const responsables = async () => (await lireValideursRh()).filter((v) => v.role === "RESPONSABLE").map((v) => v.id);
 
 // --- Brouillon, envoi (F1-23, F1-24) ------------------------------------------------------------------
 type Saisie = {
@@ -411,26 +410,6 @@ export async function livrerContenu(_p: EtatAction, f: FormData): Promise<EtatAc
   }
   revalidatePath(CHEMIN);
   return r.ok ? { ok: true, message: r.message } : r;
-}
-
-/**
- * Relance (F1-26) : sans action après le délai paramétré (jours ouvrés), le valideur attendu et le responsable
- * formation sont notifiés, une fois par délai écoulé. Appelée à l'ouverture du module par l'équipe formation
- * (en attendant une tâche planifiée, À VALIDER).
- */
-export async function relancerPropositions(): Promise<void> {
-  const a = await lireAcces();
-  if (!a.gestion) return;
-  const enRetard = await lirePropositionsARelancer();
-  if (!enRetard.length) return;
-  const [rh, resp] = await Promise.all([lireValideursRh(), responsables()]);
-  for (const p of enRetard) {
-    const { rowCount } = await db().query("update public.formation_propositions set relance_le = now() where id = $1 and (relance_le is null or relance_le < now() - interval '1 hour')", [p.id]);
-    if (!rowCount) continue;
-    await tracer({ objet: "PROPOSITION", idObjet: p.id, action: "RELANCE", auteur: a.utilisateur.id, nouvelle: LIBELLES_STATUT_PROPOSITION[p.statut] });
-    const attendus = p.idValideur ? [p.idValideur] : rh.map((v) => v.id);
-    await notifier([...attendus, ...resp], "ROUGE", `Validation en retard : ${p.titre}`, lien(p.id), `La proposition ${p.reference} attend une action depuis plus du délai prévu (${LIBELLES_STATUT_PROPOSITION[p.statut]}).`);
-  }
 }
 
 /** Contenu d'un support de proposition (auteur, valideur, équipe formation). */

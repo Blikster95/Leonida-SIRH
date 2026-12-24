@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
+import { candidatureConservee } from "@/core/securite";
 import type { AccesRecrutement } from "./droits";
 import { lienProduction, lienSalarie } from "./liens";
 import { lireParametresPilotage } from "./parametresPilotage";
@@ -49,7 +50,7 @@ export async function rechercherRecrutement(texte: string, a: AccesRecrutement):
       ? db().query<{ id: number; prenom: string; nom: string; statut: StatutCandidature; intitule: string | null }>(
           `select k.id::int as id, k.prenom, k.nom, k.statut, o.intitule from public.recrutement_candidatures k
              left join public.recrutement_offres o on o.id = k.id_offre
-            where k.fusionnee_dans is null and k.anonymisee_le is null
+            where k.fusionnee_dans is null and k.anonymisee_le is null and ${candidatureConservee("k")}
               and (lower(k.prenom || ' ' || k.nom) like $1 or lower(k.nom || ' ' || k.prenom) like $1 or ($2::boolean and lower(k.email) like $1))
               and (case when $2::boolean then ($3::int is null or o.id is null or o.id_charge_recrutement = $3 or o.id_charge_recrutement is null)
                         else o.id_manager = any($4::int[])

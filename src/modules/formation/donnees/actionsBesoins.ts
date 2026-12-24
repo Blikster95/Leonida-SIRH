@@ -7,6 +7,7 @@ import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 import { alerterSeuilsBudget, managersDe } from "./alertesBudget";
+import { rejouerAutomatismes } from "./automatismes";
 import { lireAcces, lireValideursRh, type AccesFormation } from "./droits";
 import { fichierTableau, type Fichier } from "./export";
 import { tracer } from "./historique";
@@ -362,6 +363,7 @@ export async function deciderBesoin(_p: EtatAction, f: FormData): Promise<EtatAc
     budget = await messageBudget(benef, etapeRh ? cout : b.coutEstime, Number(aujourdhuiParis().slice(0, 4)));
   }
   if (nouveau === "ACCEPTE" && !horsEnveloppe) await alerterSeuilsBudget(b.beneficiaires.map((x) => x.service), Number(aujourdhuiParis().slice(0, 4)));
+  if (nouveau === "ACCEPTE") await rejouerAutomatismes();
   revalidatePath(CHEMIN);
   const message = [
     `Décision enregistrée : ${libelle}.`,

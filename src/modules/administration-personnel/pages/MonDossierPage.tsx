@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { FolderOpen, UserRound } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { AcquitterLecture } from "../composants/AcquitterLecture";
 import { AncreDocuments } from "../composants/AncreDocuments";
 import { acquitterNotifications } from "@/core/alertes/actions";
-import { DocumentsAdministratifs } from "../composants/DocumentsAdministratifs";
-import { MesDemandesDocuments } from "../composants/MesDemandesDocuments";
+import { DocumentsAdministratifs, MesDemandesDocuments } from "../composants/aLaDemande";
 import { DossierVue } from "../composants/DossierVue";
 import { SyntheseDocuments } from "../composants/SyntheseDocuments";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
@@ -72,7 +73,9 @@ export default async function MonDossierPage({ searchParams }: { searchParams: P
       {onglet === "informations" ? (
         <>
           <AncreDocuments />
-          <OngletInformations id={u.id} d={d} refs={refs} />
+          <Suspense key="informations" fallback={<div className="pt-4"><ChargementContenu /></div>}>
+            <OngletInformations id={u.id} d={d} refs={refs} />
+          </Suspense>
         </>
       ) : (
         <OngletDocuments id={u.id} refs={refs} vue={vueDocuments(p)} demande={idPositif(p.demande)} document={idPositif(p.document)} />
@@ -104,7 +107,7 @@ async function OngletInformations({
 }
 
 /** « Mes documents » : Synthèse, Demandes et Dépôts. Un lien de notification ouvre la vue de son élément. */
-async function OngletDocuments({
+function OngletDocuments({
   id,
   refs,
   vue,
@@ -118,12 +121,13 @@ async function OngletDocuments({
   demande: number | null;
   document: number | null;
 }) {
-  const [demandes, documents, nonLus] = await Promise.all([lireDemandesSalarie(id), lireDocuments(id), lireLiensNonLus(id)]);
+  // Lecture lancée une fois, attendue par les pastilles et par la vue : la barre des vues, elle, s'affiche tout de suite.
+  const lecture = Promise.all([lireDemandesSalarie(id), lireDocuments(id), lireLiensNonLus(id)]);
   const vues = [
-    { cle: "synthese", libelle: "Synthèse", href: MES_DOCUMENTS, nonLus: 0 },
-    { cle: "demandes", libelle: "Demandes", href: MES_DEMANDES, nonLus: demandes.filter((d) => nonLus.includes(lienDemandeSalarie(d.id))).length },
-    { cle: "depots", libelle: "Dépôts", href: MES_DEPOTS, nonLus: documents.filter((d) => nonLus.includes(lienDocumentSalarie(d.id))).length },
-  ];
+    { cle: "synthese", libelle: "Synthèse", href: MES_DOCUMENTS },
+    { cle: "demandes", libelle: "Demandes", href: MES_DEMANDES },
+    { cle: "depots", libelle: "Dépôts", href: MES_DEPOTS },
+  ] as const;
   const lus = [MES_DOCUMENTS, ...(demande ? [lienDemandeSalarie(demande)] : []), ...(document ? [lienDocumentSalarie(document)] : [])];
   return (
     <div className="pt-4">
@@ -136,13 +140,49 @@ async function OngletDocuments({
             className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm whitespace-nowrap ${vue === v.cle ? "border-accent font-medium text-accent" : "border-transparent text-texte-2 hover:text-texte"}`}
           >
             {v.libelle}
-            <Pastille nombre={v.nonLus} />
+            {v.cle !== "synthese" && (
+              <Suspense key={vue} fallback={null}>
+                <PastilleVue vue={v.cle} lecture={lecture} />
+              </Suspense>
+            )}
           </Link>
         ))}
       </nav>
       {/* Validations (vertes) et anciennes notifications sans élément précis : lues à l'ouverture de l'onglet. Une demande ou un
           refus ne l'est qu'à sa propre consultation, et reste mis en valeur jusque-là. */}
       <AcquitterLecture action={acquitterNotifications.bind(null, lus)} />
+      <Suspense key={vue} fallback={<ChargementContenu />}>
+        <ContenuVue id={id} vue={vue} refs={refs} lecture={lecture} />
+      </Suspense>
+    </div>
+  );
+}
+
+type LectureDocuments = Promise<
+  [Awaited<ReturnType<typeof lireDemandesSalarie>>, Awaited<ReturnType<typeof lireDocuments>>, Awaited<ReturnType<typeof lireLiensNonLus>>]
+>;
+
+/** Éléments non consultés d'une vue de « Mes documents ». */
+async function PastilleVue({ vue, lecture }: { vue: "demandes" | "depots"; lecture: LectureDocuments }) {
+  const [demandes, documents, nonLus] = await lecture;
+  const liens = vue === "demandes" ? demandes.map((d) => lienDemandeSalarie(d.id)) : documents.map((d) => lienDocumentSalarie(d.id));
+  return <Pastille nombre={liens.filter((l) => nonLus.includes(l)).length} />;
+}
+
+async function ContenuVue({
+  id,
+  vue,
+  refs,
+  lecture,
+}: {
+  id: number;
+  vue: ReturnType<typeof vueDocuments>;
+  refs: Awaited<ReturnType<typeof lireReferentiels>>;
+  lecture: LectureDocuments;
+}) {
+  const [demandes, documents, nonLus] = await lecture;
+  return (
+    <>
       {vue === "synthese" && <SyntheseDocuments lignes={synthetiserDocuments(refs.documents, documents, demandes, aujourdhuiParis())} />}
       {vue === "demandes" && <MesDemandesDocuments demandes={demandes} types={refs.documents} nonLus={nonLus} />}
       {/* Clé : un dépôt en réponse à une demande ajoute un document, la liste locale est alors rechargée. */}
@@ -155,6 +195,6 @@ async function OngletDocuments({
         types={refs.documents}
         nonLus={nonLus}
       /></div>}
-    </div>
+    </>
   );
 }

@@ -18,7 +18,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
-import { appliquerConservation } from "../../donnees/conservation";
+import { planifierConservation } from "../../donnees/conservation";
 import {
   lireCooptationProduction,
   lireCooptationsProduction,
@@ -66,9 +66,9 @@ export async function EcranProduction({
   /** Rendu dans l'espace recruteur : ses onglets remplacent ceux de l'écran. */
   integre?: boolean;
 }) {
-  // RGPD : anonymisation des cooptations et des candidatures dont la durée de conservation est dépassée.
-  // Jamais pendant la visite guidée, qui n'écrit rien : la purge se fera au prochain affichage ordinaire.
-  if (params.visite !== "1") await appliquerConservation();
+  // RGPD : anonymisation des cooptations et des candidatures dont la durée de conservation est dépassée, après l'envoi de la page
+  // (les lectures les excluent déjà). Jamais pendant la visite guidée, qui n'écrit rien.
+  if (params.visite !== "1") planifierConservation();
   const onglet = ongletProduction(params);
   const indicateurs = await lireIndicateurs(acces.idPortefeuille);
 

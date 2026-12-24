@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
+import { salarieConserve } from "@/core/securite";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { emploiContinu, type BornesPeriode } from "./emploiContinu";
 import { libelleCycle } from "./libellesCycles";
@@ -27,22 +29,23 @@ export async function exigerAccesContrats(): Promise<Utilisateur> {
   return u;
 }
 
-/** Tous les salariés, pour l'écran de recherche des contrats. */
-export async function listerSalariesContrats(): Promise<CollaborateurResume[]> {
+/** Tous les salariés dont le dossier est encore conservé, lus une fois par requête. */
+export const listerSalariesContrats = cache(async (): Promise<CollaborateurResume[]> => {
   await exigerAccesContrats();
   const { rows } = await db().query<CollaborateurResume>(
     `select c.id_collaborateur, c.nom, c.prenom, c.email, c.type_contrat, c.code_service,
             c.intitule_poste, c.date_embauche::text, c.date_fin_contrat::text
-       from public.collaborateurs c order by c.nom, c.prenom`,
+       from public.collaborateurs c where ${salarieConserve("c")} order by c.nom, c.prenom`,
   );
   return rows;
-}
+});
 
 /** Identité et dates centrales du salarié sélectionné (récapitulatif en haut de l'ADP). */
 export async function lireResumeSalarie(id: number) {
   await exigerAccesContrats();
   const { rows } = await db().query<{ nom: string; prenom: string; date_embauche: string; date_fin_contrat: string | null }>(
-    "select nom, prenom, date_embauche::text, date_fin_contrat::text from public.collaborateurs where id_collaborateur = $1",
+    `select c.nom, c.prenom, c.date_embauche::text, c.date_fin_contrat::text from public.collaborateurs c
+      where c.id_collaborateur = $1 and ${salarieConserve("c")}`,
     [id],
   );
   return rows[0] ?? null;
@@ -94,29 +97,41 @@ export type SalarieContrat = {
   id_manager: number | null;
 };
 
-export async function lireSalarieContrat(id: number): Promise<SalarieContrat | null> {
+export const lireSalarieContrat = cache(async (id: number): Promise<SalarieContrat | null> => {
   await exigerAccesContrats();
   const { rows } = await db().query<SalarieContrat>(
     `select id_collaborateur, nom, prenom, code_service, intitule_poste, type_contrat, cycle_travail, date_embauche::text, lieu_travail,
             id_manager
-       from public.collaborateurs where id_collaborateur = $1`,
+       from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")}`,
     [id],
   );
   return rows[0] ?? null;
-}
+});
 
-export const SELECT_PERIODES = `
+const SELECT_PERIODES = `
   select id::int, type_contrat, date_debut::text, date_fin::text, code_service, intitule_poste, categorie, statut_cadre,
          cycle_travail, etp::float8, salaire_brut::float8, essai_fin_prevue::text, essai_conserve,
          essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif,
          manager_id, rh_referent_id, rrh_referent_id
-    from public.adp_periodes_contrat where id_collaborateur = $1
+    from public.adp_periodes_contrat
+   where id_collaborateur = $1
+     and exists (select 1 from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")})
    order by date_debut, id`;
 
-/** Périodes du salarié, dans l'ordre chronologique (le numéro affiché en découle). */
+const lirePeriodesAffichees = cache(async (id: number): Promise<Periode[]> => (await db().query<Periode>(SELECT_PERIODES, [id])).rows);
+
+/**
+ * Périodes du salarié, dans l'ordre chronologique (le numéro affiché en découle) ; aucune si son dossier est échu. Lues une fois
+ * par requête, sauf avec `client` : relecture dans une transaction.
+ */
 export async function lirePeriodes(id: number, client?: PoolClient): Promise<Periode[]> {
-  const { rows } = await (client ?? db()).query<Periode>(SELECT_PERIODES, [id]);
-  return rows;
+  return client ? (await client.query<Periode>(SELECT_PERIODES, [id])).rows : lirePeriodesAffichees(id);
+}
+
+/** Dossier existant et encore conservé : à vérifier avant toute écriture sur les contrats d'un salarié. */
+export async function salarieModifiable(client: PoolClient, id: number): Promise<boolean> {
+  const { rowCount } = await client.query(`select 1 from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")}`, [id]);
+  return rowCount === 1;
 }
 
 /** Intitulés de poste actifs par service (menu déroulant filtré ; référentiel du Paramétrage). */
@@ -157,12 +172,12 @@ export async function lireRattachables(periodes: Periode[] = []): Promise<Rattac
   await exigerAccesContrats();
   // Salariés déjà rattachés aux périodes (y compris sortis) : libellés des valeurs absentes des menus.
   const ids = [...new Set(periodes.flatMap((p) => [p.manager_id, p.rh_referent_id, p.rrh_referent_id]).filter((i): i is number => i !== null))];
-  const { rows: references } = await db().query<Rattachable>(
+  const lireReferences = db().query<Rattachable>(
     `select id_collaborateur as id, nom, prenom, intitule_poste, code_service
        from public.collaborateurs where id_collaborateur = any($1::int[])`,
     [ids],
   );
-  const { rows } = await db().query<Rattachable & { manager: boolean; rh: boolean; rrh: boolean }>(
+  const lirePresents = db().query<Rattachable & { manager: boolean; rh: boolean; rrh: boolean }>(
     `select c.id_collaborateur as id, c.nom, c.prenom, c.intitule_poste, c.code_service,
             (c.profil_acces = 'MANAGER'
               or c.intitule_poste ~* '^(responsable|directeur|directrice|chef|dsi)'
@@ -175,6 +190,7 @@ export async function lireRattachables(periodes: Periode[] = []): Promise<Rattac
       order by c.nom, c.prenom`,
     [POSTE_RH_REFERENT, POSTES_RRH],
   );
+  const [{ rows: references }, { rows }] = await Promise.all([lireReferences, lirePresents]);
   const liste = (cle: "manager" | "rh" | "rrh") =>
     rows.filter((r) => r[cle]).map(({ id, nom, prenom, intitule_poste, code_service }) => ({ id, nom, prenom, intitule_poste, code_service }));
   // RRH : le poste « Responsable administration du personnel » prime sur « Responsable RH ».

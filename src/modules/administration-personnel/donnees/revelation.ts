@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { journaliserAction, utilisateurCourant } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { idPositif } from "@/core/outils";
-import { decryptSensitive } from "@/core/securite";
+import { decryptSensitive, salarieConserve } from "@/core/securite";
 import { accesContrats } from "./contrats";
 import { CHAMPS_SENSIBLES } from "./reglesDossier";
 
@@ -26,7 +26,9 @@ export async function revelerDonneeSensible(request: NextRequest) {
 
   try {
     const { rows } = await db().query<{ valeur: string | null }>(
-      `select ${champ} as valeur from public.adp_dossiers_personnels where id_collaborateur = $1`,
+      `select d.${champ} as valeur from public.adp_dossiers_personnels d
+         join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur and ${salarieConserve("c")}
+        where d.id_collaborateur = $1`,
       [id],
     );
     if (!rows[0]?.valeur) return repondre({ erreur: "Aucune valeur enregistrée." }, 404);

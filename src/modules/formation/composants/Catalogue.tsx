@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CalendarDays, Clock, LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, Star } from "lucide-react";
 import { filtresActifs, lireCatalogue, lireCompetences, lireFiltres, lireListes } from "../donnees/catalogue";
 import type { AccesFormation } from "../donnees/droits";

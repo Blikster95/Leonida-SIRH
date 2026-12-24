@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/core/db";
+import { apresReponseUneFoisParJour } from "@/core/outils/quotidien";
 import { nomPropre } from "@/core/auth/identite";
 import { PRESENT } from "@/core/auth/session";
 import {
+  HEURES_PJ_BROUILLON,
   JOURS_CORBEILLE,
   type Alerte,
   type Envoi,
@@ -90,18 +92,29 @@ const SELECT = `select a.id, a.module, a.niveau, a.intitule, a.lien, a.genere_le
                   left join public.collaborateurs e on e.id_collaborateur = a.id_expediteur`;
 const DANS_CORBEILLE = `a.deleted_at is not null and a.deleted_at > now() - interval '${JOURS_CORBEILLE} days'`;
 
-/**
- * Purge (au plus une fois par requête) : alertes en corbeille depuis plus de 30 jours,
- * et pièces jointes de brouillons jamais envoyés depuis plus de 24 h.
- */
-const purgerCorbeille = cache(async () => {
+/** Alertes en corbeille depuis plus de 30 jours, et pièces jointes de brouillons jamais envoyés depuis plus de 24 h. */
+async function purgerCorbeille() {
   await db().query(`delete from public.alertes where deleted_at <= now() - interval '${JOURS_CORBEILLE} days'`);
-  await db().query("delete from public.messages_pieces_jointes where id_envoi is null and cree_le < now() - interval '24 hours'");
+  await db().query(
+    `delete from public.messages_pieces_jointes where id_envoi is null and cree_le < now() - interval '${HEURES_PJ_BROUILLON} hours'`,
+  );
+}
+
+/** Purge après l'envoi de la réponse. Les lectures ne comptent jamais sur elle : chacune exclut elle-même en SQL ce qui est périmé. */
+const planifierPurge = () => apresReponseUneFoisParJour("purge-alertes", purgerCorbeille);
+
+/** Notifications et mails non lus, hors corbeille, les plus récents d'abord : seule lecture de la barre supérieure et du menu. */
+export const lireNonLus = cache(async (idDestinataire: number): Promise<Alerte[]> => {
+  planifierPurge();
+  const { rows } = await db().query<Ligne>(
+    `${SELECT} where a.id_destinataire = $1 and not a.lu and a.deleted_at is null order by a.genere_le desc, a.id desc`,
+    [idDestinataire],
+  );
+  return rows.map(versAlerte);
 });
 
 /** Alertes et mails non supprimés du destinataire, les plus récents d'abord. */
 export const lireBoiteReception = cache(async (idDestinataire: number): Promise<Alerte[]> => {
-  await purgerCorbeille();
   const { rows } = await db().query<Ligne>(
     `${SELECT} where a.id_destinataire = $1 and a.deleted_at is null order by a.genere_le desc, a.id desc`,
     [idDestinataire],
@@ -111,7 +124,6 @@ export const lireBoiteReception = cache(async (idDestinataire: number): Promise<
 
 /** Alertes en corbeille depuis moins de 30 jours. */
 export async function lireCorbeille(idDestinataire: number): Promise<Alerte[]> {
-  await purgerCorbeille();
   const { rows } = await db().query<Ligne>(
     `${SELECT} where a.id_destinataire = $1 and ${DANS_CORBEILLE} order by a.deleted_at desc, a.id desc`,
     [idDestinataire],
@@ -121,7 +133,6 @@ export async function lireCorbeille(idDestinataire: number): Promise<Alerte[]> {
 
 /** Message complet (en-têtes, corps, pièces jointes), en boîte de réception ou en corbeille, du destinataire uniquement. */
 export async function lireMessage(idDestinataire: number, id: number): Promise<Message | null> {
-  await purgerCorbeille();
   const { rows } = await db().query<LigneMessage>(
     `select a.id, a.module, a.niveau, a.intitule, a.lien, a.genere_le, a.lu, a.corps,
             e.prenom as exp_prenom, e.nom as exp_nom, e.id_collaborateur as exp_id,

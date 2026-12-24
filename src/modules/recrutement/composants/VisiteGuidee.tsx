@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
-import { creerDefilement, memoriserDepart, montrerBloc, remonterPuis, retourEnCours } from "@/core/visiteGuidee/defilement";
+import { creerDefilement, enChargement, finirSiQuittee, memoriserDepart, montrerBloc, remonterPuis, retourEnCours } from "@/core/visiteGuidee/defilement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 import { abonner, adresseVisite, definir, lire, lireServeur, saisieEnCours, terminer, type Parcours } from "./etatVisite";
 
@@ -50,7 +50,7 @@ export function VisiteGuidee({ etapes: toutes, page }: { etapes: EtapeParcours[]
     return () => {
       montes--;
       // Simple changement d'onglet : le bouton est remonté aussitôt. Sinon, le module est quitté : fin de la visite.
-      setTimeout(() => montes === 0 && definir(null), 2000);
+      finirSiQuittee(() => montes > 0, () => definir(null));
     };
   }, []);
 
@@ -69,7 +69,7 @@ export function VisiteGuidee({ etapes: toutes, page }: { etapes: EtapeParcours[]
     // Saisie pas encore enregistrée : changer d'écran l'effacerait, la visite reste sur celui qui est affiché.
     const saisie = saisieEnCours();
     const etapes = toutes.filter((e) => surPage(e) || (!saisie && e.adresse !== null));
-    const affichees = new Set(etapes.filter((e) => surPage(e) && cibler(e)));
+    const affichees = new Set(etapes.filter((e) => surPage(e) && (cibler(e) || enChargement())));
     const pages = await lirePages(new Map(etapes.flatMap((e) => (!surPage(e) && e.page && e.adresse ? [[e.page, e.adresse] as const] : []))));
     setPreparation(false);
     // Saisie commencée pendant la préparation : même protection.
@@ -216,7 +216,7 @@ function Projecteur({ parcours: { etapes, n, sens, depart }, ici, lien }: { parc
       const fenetre = { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 };
       const dims = { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 };
       // Bloc disparu depuis le lancement : étape voisine, dans le même sens, sans changer le total.
-      if (!ici || bloc) absentDepuis = null;
+      if (!ici || bloc || enChargement()) absentDepuis = null;
       else if (maintenant - (absentDepuis ??= maintenant) > ATTENTE_MS) {
         aller(n === 0 ? 1 : n + sens);
         return;

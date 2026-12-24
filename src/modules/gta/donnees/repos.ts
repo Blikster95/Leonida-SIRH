@@ -63,109 +63,161 @@ export async function lireFeriesOuvres(q: Requeteur = db()): Promise<FeriesOuvre
 /** Périmètre d'une synchronisation : salariés listés, subordonnés d'un manager, ou toute l'entreprise (vide). */
 export type Perimetre = { ids?: number[]; idManager?: number | null };
 
-/**
- * Recalcule les tranches des salariés du périmètre, à la date du jour (Paris), dans la transaction `c` :
- * acquisitions RTT des mois révolus, attribution des JDR, arrondi des années closes, péremption au 31/12,
- * puis `collaborateurs.solde_rtt`. Idempotent : sans changement de période ou de date, rien n'est réécrit.
- */
-export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}): Promise<void> {
-  await verrouiller(c);
-  const aujourdhui = aujourdhuiParis();
-  const ids = perimetre.ids ?? null;
-  const idManager = perimetre.idManager ?? null;
+/** Contrats, tranches en cours et mise en service, lus en une seule requête : une même image de la base. */
+type Donnees = {
+  salaries: { id: number; cycle: string; embauche: string; fin: string | null }[];
+  periodes: (PeriodeCycle & { id: number })[];
+  existantes: { id: number; compteur: CompteurRepos; debut: string; fin: string; expire: string }[];
+  demarrage: { rtt: string; jdr: string } | null;
+};
 
-  // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg).
-  const { rows: salaries } = await c.query<{ id: number; cycle: string; embauche: string; fin: string | null }>(
-    `select id_collaborateur as id, cycle_travail as cycle, date_embauche::text as embauche, date_fin_contrat::text as fin
-       from public.collaborateurs
-      where ($1::int[] is null or id_collaborateur = any ($1)) and ($2::int is null or id_manager = $2)`,
-    [ids, idManager],
+async function lireDonnees(q: Requeteur, perimetre: Perimetre): Promise<Donnees> {
+  const { rows } = await q.query<Donnees>(
+    `with s as materialized (
+       select id_collaborateur, cycle_travail, date_embauche, date_fin_contrat
+         from public.collaborateurs
+        where ($1::int[] is null or id_collaborateur = any ($1)) and ($2::int is null or id_manager = $2)
+     )
+     select (select coalesce(json_agg(json_build_object('id', s.id_collaborateur, 'cycle', s.cycle_travail,
+                      'embauche', s.date_embauche::text, 'fin', s.date_fin_contrat::text)), '[]'::json) from s) as salaries,
+            (select coalesce(json_agg(json_build_object('id', p.id_collaborateur, 'debut', p.date_debut::text,
+                      'fin', p.date_fin::text, 'cycle', p.cycle_travail) order by p.date_debut, p.id), '[]'::json)
+               from public.adp_periodes_contrat p join s on s.id_collaborateur = p.id_collaborateur) as periodes,
+            (select coalesce(json_agg(json_build_object('id', r.id_collaborateur, 'compteur', r.compteur, 'debut', r.periode_debut::text,
+                      'fin', r.periode_fin::text, 'expire', r.expire_le::text)), '[]'::json)
+               from public.gta_compteurs_repos r join s on s.id_collaborateur = r.id_collaborateur
+              where r.perdu is null and not r.reprise) as existantes,
+            (select json_build_object('rtt', d.rtt_depuis::text, 'jdr', d.jdr_depuis::text) from public.gta_repos_demarrage d) as demarrage`,
+    [perimetre.ids ?? null, perimetre.idManager ?? null],
   );
-  const { rows: periodes } = await c.query<{ id: number; debut: string; fin: string | null; cycle: string }>(
-    `select p.id_collaborateur as id, p.date_debut::text as debut, p.date_fin::text as fin, p.cycle_travail as cycle
-       from public.adp_periodes_contrat p
-       join public.collaborateurs c on c.id_collaborateur = p.id_collaborateur
-      where ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)
-      order by p.date_debut, p.id`,
-    [ids, idManager],
-  );
-  const { rows: existantes } = await c.query<{ id: number; compteur: CompteurRepos; debut: string; fin: string; expire: string }>(
-    `select r.id_collaborateur as id, r.compteur, r.periode_debut::text as debut,
-            r.periode_fin::text as fin, r.expire_le::text as expire
-       from public.gta_compteurs_repos r
-       join public.collaborateurs c on c.id_collaborateur = r.id_collaborateur
-      where r.perdu is null and not r.reprise
-        and ($1::int[] is null or c.id_collaborateur = any ($1)) and ($2::int is null or c.id_manager = $2)`,
-    [ids, idManager],
-  );
-  const { rows: demarrage } = await c.query<{ rtt: string; jdr: string }>("select rtt_depuis::text as rtt, jdr_depuis::text as jdr from public.gta_repos_demarrage");
-  const cycles = await lireCycles(c);
-  const feriesOuvres = await lireFeriesOuvres(c);
-  if (salaries.length === 0 || !demarrage[0]) return;
+  return rows[0];
+}
 
+type LigneAttendue = Tranche & { id: number };
+
+/** Tranches attendues à la date `aujourdhui`, d'après les contrats. Calcul pur, sans base. */
+function calculerAttendues(d: Donnees, cycles: Map<string, ParamCycle>, feriesOuvres: FeriesOuvres, aujourdhui: string): LigneAttendue[] {
+  if (!d.demarrage) return [];
   const parSalarie = new Map<number, PeriodeCycle[]>();
-  for (const p of periodes) {
+  for (const p of d.periodes) {
     const liste = parSalarie.get(p.id) ?? [];
     liste.push({ debut: p.debut, fin: p.fin, cycle: p.cycle });
     parSalarie.set(p.id, liste);
   }
 
-  const lignes: (Tranche & { id: number })[] = [];
+  const lignes: LigneAttendue[] = [];
   const cles = new Set<string>();
-  for (const s of salaries) {
+  for (const s of d.salaries) {
     const historique = parSalarie.get(s.id) ?? [{ debut: s.embauche, fin: s.fin, cycle: s.cycle }];
-    for (const t of calculerDroits(historique, cycles, aujourdhui, demarrage[0], feriesOuvres)) {
+    for (const t of calculerDroits(historique, cycles, aujourdhui, d.demarrage, feriesOuvres)) {
       lignes.push({ id: s.id, ...t });
       cles.add(`${s.id}|${t.compteur}|${t.periodeDebut}`);
     }
   }
   // Tranche existante qui n'a plus de droits (ex. avenant rétroactif) : ramenée à 0, ajustements et prises conservés.
-  for (const e of existantes) {
+  for (const e of d.existantes) {
     if (cles.has(`${e.id}|${e.compteur}|${e.debut}`)) continue;
     // Bornes de la ligne elle-même : une tranche d'un ancien découpage (RTT au 1er juin) ne doit pas viser une autre clé.
-    if (e.expire < aujourdhui) continue; // Tranche à périmer ci-dessous, acquis inchangé.
+    if (e.expire < aujourdhui) continue; // Tranche à périmer à la synchronisation, acquis inchangé.
     lignes.push({ id: e.id, compteur: e.compteur, periodeDebut: e.debut, periodeFin: e.fin, expireLe: e.expire, acquis: 0 });
   }
+  return lignes;
+}
 
+/** Lignes attendues (`$1`, JSON) ; `acquis` au format de la table, pour être comparé tel qu'il y serait enregistré. */
+const SQL_ATTENDUES = `json_to_recordset($1::json)
+           as x(id int, compteur text, "periodeDebut" date, "periodeFin" date, "expireLe" date, acquis numeric(6,2))`;
+
+/** Total disponible des salariés `ids` : somme des tranches non périmées (0 sans tranche : temps plein 35h). */
+const sqlTotaux = (ids: string) => `(select c2.id_collaborateur as id,
+                    greatest(0, coalesce(sum(r.acquis + r.ajustement - r.consomme) filter (where r.perdu is null), 0)) as total
+               from public.collaborateurs c2
+               left join public.gta_compteurs_repos r on r.id_collaborateur = c2.id_collaborateur
+              where c2.id_collaborateur = any (${ids}::int[])
+              group by c2.id_collaborateur)`;
+
+/**
+ * Salariés dont les compteurs ne sont pas à jour : ceux que l'une des 3 écritures de `synchroniserRepos` modifierait
+ * (tranche à créer ou à recalculer, tranche à périmer, total). Mêmes conditions qu'elles : à modifier ensemble. Aucun verrou.
+ */
+async function salariesEnEcart(q: Requeteur, d: Donnees, lignes: LigneAttendue[], aujourdhui: string): Promise<number[]> {
+  if (d.salaries.length === 0 || !d.demarrage) return [];
+  const { rows } = await q.query<{ id: number }>(
+    `select x.id
+       from ${SQL_ATTENDUES}
+       left join public.gta_compteurs_repos r
+         on r.id_collaborateur = x.id and r.compteur = x.compteur and r.periode_debut = x."periodeDebut"
+      where r.id_collaborateur is null or (not r.reprise and r.perdu is null and r.acquis is distinct from x.acquis)
+     union
+     select r.id_collaborateur from public.gta_compteurs_repos r
+      where r.perdu is null and r.expire_le < $3::date and r.id_collaborateur = any ($2::int[])
+     union
+     select c.id_collaborateur from public.collaborateurs c join ${sqlTotaux("$2")} s on s.id = c.id_collaborateur
+      where c.solde_rtt is distinct from s.total`,
+    [JSON.stringify(lignes), d.salaries.map((s) => s.id), aujourdhui],
+  );
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Recalcule les tranches des salariés du périmètre, à la date du jour (Paris), dans la transaction `c` :
+ * acquisitions RTT des mois révolus, attribution des JDR, arrondi des années closes, péremption au 31/12,
+ * puis `collaborateurs.solde_rtt`. Tout est lu et comparé APRÈS la prise du verrou : une mise à jour faite entre-temps par une
+ * autre requête est vue, et rien n'est réécrit. Seuls les salariés en écart sont modifiés.
+ */
+export async function synchroniserRepos(c: PoolClient, perimetre: Perimetre = {}): Promise<void> {
+  await verrouiller(c);
+  const aujourdhui = aujourdhuiParis();
+  // Requêtes séquentielles : un client de transaction n'exécute qu'une requête à la fois (pg).
+  const donnees = await lireDonnees(c, perimetre);
+  const cycles = await lireCycles(c);
+  const attendues = calculerAttendues(donnees, cycles, await lireFeriesOuvres(c), aujourdhui);
+  const ids = await salariesEnEcart(c, donnees, attendues, aujourdhui);
+  if (ids.length === 0) return;
+
+  const enEcart = new Set(ids);
+  const lignes = attendues.filter((l) => enEcart.has(l.id));
   if (lignes.length > 0)
     await c.query(
       `insert into public.gta_compteurs_repos (id_collaborateur, compteur, periode_debut, periode_fin, expire_le, acquis)
        select x.id, x.compteur, x."periodeDebut", x."periodeFin", x."expireLe", x.acquis
-         from json_to_recordset($1::json)
-           as x(id int, compteur text, "periodeDebut" date, "periodeFin" date, "expireLe" date, acquis numeric)
+         from ${SQL_ATTENDUES}
        on conflict (id_collaborateur, compteur, periode_debut) do update
           set acquis = excluded.acquis, maj_le = now()
         where not public.gta_compteurs_repos.reprise and public.gta_compteurs_repos.perdu is null
           and public.gta_compteurs_repos.acquis is distinct from excluded.acquis`,
       [JSON.stringify(lignes)],
     );
-
-  const idsSalaries = salaries.map((s) => s.id);
   // Péremption : au lendemain de la date de validité, le reliquat est perdu (remis à 0).
   await c.query(
     `update public.gta_compteurs_repos
         set perdu = greatest(0, acquis + ajustement - consomme), maj_le = now()
       where perdu is null and expire_le < $2::date and id_collaborateur = any ($1::int[])`,
-    [idsSalaries, aujourdhui],
+    [ids, aujourdhui],
   );
   // Total disponible dans la table centrale (0 sans tranche : temps plein 35h).
   await c.query(
     `update public.collaborateurs c
         set solde_rtt = s.total, updated_at = now()
-       from (select c2.id_collaborateur as id,
-                    greatest(0, coalesce(sum(r.acquis + r.ajustement - r.consomme) filter (where r.perdu is null), 0)) as total
-               from public.collaborateurs c2
-               left join public.gta_compteurs_repos r on r.id_collaborateur = c2.id_collaborateur
-              where c2.id_collaborateur = any ($1::int[])
-              group by c2.id_collaborateur) s
+       from ${sqlTotaux("$1")} s
       where c.id_collaborateur = s.id and c.solde_rtt is distinct from s.total`,
-    [idsSalaries],
+    [ids],
   );
 }
 
-/** Synchronisation dans sa propre transaction (affichage des pages). */
-export async function synchroniserReposSeul(perimetre: Perimetre = {}): Promise<void> {
-  await enTransaction((client) => synchroniserRepos(client, perimetre));
+/**
+ * Synchronisation à l'affichage d'une page. Compteurs déjà à jour (cas courant) : lecture seule, ni transaction ni verrou.
+ * Sinon, `synchroniserRepos` est appelée dans sa propre transaction pour les seuls salariés en écart, et y revérifie l'écart
+ * sous verrou. Renvoie false si rien n'était à faire, true si les compteurs ont pu changer depuis l'appel.
+ */
+export async function synchroniserReposSeul(perimetre: Perimetre = {}): Promise<boolean> {
+  const q = db();
+  const aujourdhui = aujourdhuiParis();
+  const [donnees, cycles, feriesOuvres] = await Promise.all([lireDonnees(q, perimetre), lireCycles(q), lireFeriesOuvres(q)]);
+  const ids = await salariesEnEcart(q, donnees, calculerAttendues(donnees, cycles, feriesOuvres, aujourdhui), aujourdhui);
+  if (ids.length === 0) return false;
+  await enTransaction((client) => synchroniserRepos(client, { ids }));
+  return true;
 }
 
 type LigneTranche = { compteur: CompteurRepos; debut: string; fin: string; expire: string; solde: number };
