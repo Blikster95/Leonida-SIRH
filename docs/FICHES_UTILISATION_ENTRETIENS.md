@@ -34,6 +34,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Un dossier ne s'ouvre que pour le collaborateur concerné, son évaluateur et les RH / Admin.
 - Statuts d'un dossier, dans l'ordre : Brouillon, En cours, Soumis, Signé.
 - Nul n'évalue son propre entretien.
+- L'entretien de parcours professionnel ne porte pas sur l'évaluation du travail (Code du travail, art. L6315-1) : il ne comporte ni objectifs ni évaluation globale.
 
 ### Visite guidée
 
@@ -71,7 +72,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Visite guidée
 
 1. **Mes entretiens** : Vos entretiens s'affichent ici dès qu'une campagne vous concerne, avec leur évaluateur, leur date de clôture et leur statut.
-2. **Ouvrir un entretien** : Le dossier réunit 5 sections sur une seule page. Vous y complétez votre bilan et vos souhaits, puis vous validez l'évaluation soumise. Une fois signé, vous y suivez vos objectifs et exportez le PDF.
+2. **Ouvrir un entretien** : Le dossier tient sur une seule page. Vous y complétez votre bilan et vos souhaits, puis vous validez l'évaluation soumise. Une fois signé, vous y exportez le PDF et, sauf pour un parcours professionnel, vous y suivez vos objectifs.
 
 **Mots-clés :** mes entretiens, à compléter, valider, prise de connaissance, évaluateur, historique
 
@@ -91,7 +92,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Étapes
 
 1. Cliquez sur le salarié à évaluer.
-2. Remplissez le bilan du manager, les notes de compétences, les objectifs et l'évaluation globale.
+2. Remplissez le bilan du manager et les notes de compétences, puis, sauf pour un parcours professionnel, les objectifs et l'évaluation globale.
 3. Enregistrez autant de fois que nécessaire, puis cliquez sur « Soumettre au collaborateur ».
 4. Cliquez sur « Finaliser » une fois l'échange terminé.
 
@@ -105,7 +106,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Visite guidée
 
 1. **Mon équipe** : Les entretiens de vos collaborateurs directs et ceux que vous devez évaluer, regroupés par campagne, avec leur statut.
-2. **Mener un entretien** : Cliquez sur une ligne pour ouvrir le dossier : bilan, compétences, 3 à 5 objectifs totalisant 100 % et évaluation globale. Soumettez-le au collaborateur, puis finalisez-le.
+2. **Mener un entretien** : Cliquez sur une ligne pour ouvrir le dossier : bilan, compétences et, sauf pour un parcours professionnel, 3 à 5 objectifs totalisant 100 % et évaluation globale. Soumettez-le au collaborateur, puis finalisez-le.
 
 **Mots-clés :** équipe, manager, évaluateur, évaluer, retard, subordonnés
 
@@ -140,6 +141,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - L'évaluateur ne peut plus changer si le dossier est signé ou déjà finalisé, ou si la campagne est clôturée.
 - Un évaluateur assigné doit être un salarié actif, différent du collaborateur évalué. Il n'est pas prévenu automatiquement : utilisez « Relancer ».
 - Pour une campagne « Parcours professionnel », un badge signale les entretiens dus selon les délais réglés dans le Paramétrage.
+- Une campagne « Parcours professionnel » génère des dossiers sans objectifs ni évaluation globale : elle n'alimente pas la matrice 9-box.
 
 ### Visite guidée
 
@@ -178,6 +180,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Un salarié sans note signée ou sans potentiel n'est pas dans la grille : il figure dans « À positionner ».
 - « À positionner » sépare les salariés notés dont le potentiel reste à définir et ceux qui n'ont pas encore de note signée.
 - Avec un filtre de campagne, seuls les salariés qui ont un dossier dans cette campagne sont affichés.
+- Les campagnes « Parcours professionnel » ne sont ni proposées dans le filtre ni prises en compte dans la performance : cet entretien n'évalue pas le travail.
 
 ### Visite guidée
 
@@ -198,30 +201,32 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Section 1 « Bilan de l'année » : bilan du manager et bilan du collaborateur, chacun remplissant le sien.
 - Section 2 « Compétences » : notes de 1 à 5 et commentaires, saisis par l'évaluateur.
-- Section 3 « Objectifs N+1 » : 3 à 5 objectifs avec indicateur, échéance et poids, saisis par l'évaluateur.
+- Section 3 « Objectifs N+1 » : 3 à 5 objectifs avec indicateur, échéance et poids, saisis par l'évaluateur. Absente d'un parcours professionnel.
 - Section 4 « Souhaits d'évolution » : mobilité interne, formation souhaitée et évolution de poste, remplis par le collaborateur.
-- Section 5 « Évaluation globale » : note de 1 à 5, attribuée par l'évaluateur.
+- Section 5 « Évaluation globale » : note de 1 à 5, attribuée par l'évaluateur. Absente d'un parcours professionnel.
 - Dossier signé : « Ajouter un point d'avancement » sous chaque objectif, avec un statut (Non démarré, En cours, Atteint, Non atteint) et un commentaire.
 - « Évolution & historique » : courbe de l'évaluation globale, notes par compétence avec leur tendance, et objectifs du précédent entretien signé.
-- Dossier signé : exporter le PDF officiel, avec les 5 sections et les deux validations horodatées.
+- Dossier signé : exporter le PDF officiel, avec les sections de l'entretien et les deux validations horodatées.
 
 ### Étapes
 
-1. L'évaluateur remplit les sections 1, 2, 3 et 5. La première sauvegarde passe le dossier de « Brouillon » à « En cours ».
+1. L'évaluateur remplit son bilan, les compétences, les objectifs et l'évaluation globale (bilan et compétences seulement pour un parcours professionnel). La première sauvegarde passe le dossier de « Brouillon » à « En cours ».
 2. L'évaluateur clique sur « Soumettre au collaborateur » : ses réponses sont figées et le collaborateur est notifié.
-3. Le collaborateur complète les sections 1 et 4 et son commentaire, puis clique sur « Vu et pris connaissance ».
+3. Le collaborateur complète son bilan, ses souhaits d'évolution et son commentaire, puis clique sur « Vu et pris connaissance ».
 4. L'évaluateur clique sur « Finaliser », avant ou après la validation du collaborateur.
 5. La seconde validation signe le dossier : il est verrouillé et les deux parties sont notifiées.
 6. Pendant l'année, ajoutez des points d'avancement sur les objectifs.
 
 ### Règles clés
 
-- Pour soumettre : bilan du manager rempli, 3 à 5 objectifs complets dont les poids totalisent exactement 100 %, et évaluation globale attribuée.
+- Pour soumettre un entretien annuel ou un point de mi-année : bilan du manager rempli, 3 à 5 objectifs complets dont les poids totalisent exactement 100 %, et évaluation globale attribuée.
+- Parcours professionnel : 3 sections (bilan, compétences, souhaits d'évolution), sans objectifs ni évaluation globale. Pour le soumettre, seul le bilan du manager est obligatoire.
 - Le collaborateur ne peut modifier ni les notes, ni les objectifs, ni le bilan du manager, ni l'évaluation globale.
 - Les RH / Admin consultent tous les dossiers, sans modifier un entretien dont ils ne sont ni le collaborateur ni l'évaluateur.
 - Un dossier signé n'est plus modifiable. Seul l'avancement des objectifs reste ouvert au collaborateur, à l'évaluateur et aux RH / Admin, même après la clôture de la campagne.
 - Un point d'avancement doit changer le statut ou contenir un commentaire ; il ne se modifie pas et ne se supprime pas.
 - L'historique compare les entretiens signés jusqu'à la campagne du dossier ouvert, 6 au plus.
+- L'historique ne mélange pas les parcours professionnels et les évaluations : un parcours professionnel n'est comparé qu'aux précédents parcours professionnels.
 - Tendance d'une compétence : écart entre ses deux dernières notes (↗ en hausse, → stable, ↘ en baisse).
 
 **Mots-clés :** dossier, formulaire, bilan, compétences, objectifs, poids, 100 %, souhaits, note globale, soumettre, vu et pris connaissance, finaliser, signature, verrouillé, point d'avancement, évolution, tendance, PDF
