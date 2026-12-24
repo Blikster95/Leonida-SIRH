@@ -22,7 +22,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 1. Les RH / Admin ouvrent la période du mois et complètent les variables, à la main ou depuis la GTA.
 2. Ils prévisualisent les bulletins, puis valident la période.
-3. Chaque salarié retrouve aussitôt son bulletin dans « Mes bulletins ».
+3. Chaque salarié retrouve aussitôt son bulletin dans « Mes bulletins » et reçoit une notification.
 4. La masse salariale du mois est calculée, et la DSN d'essai peut être générée.
 
 ### Règles clés
@@ -73,6 +73,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - L'import GTA ne modifie jamais les primes et conserve une saisie manuelle différente.
 - La prime d'ancienneté se calcule en % du salaire de base, selon le palier atteint.
 - Un salaire manquant dans un contrat empêche la validation.
+- À la validation, chaque salarié encore présent reçoit une notification verte qui ouvre son bulletin. Elle n'indique aucun montant.
 - Les modifications de variables et les validations sont inscrites au journal d'audit.
 
 ### Visite guidée
@@ -80,7 +81,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Choisir ou ouvrir un mois** : Chaque mois de paie est une période. Un cadenas signale une période validée, en lecture seule. Pour commencer un mois, choisissez-le puis cliquez sur « Ouvrir la période ».
 2. **Importer depuis la GTA** : Tant que la période est en cours, « Importer depuis la GTA » reprend ici les heures sup et les absences non rémunérées déjà validées. Vos primes ne sont jamais modifiées.
 3. **Les variables du mois** : Une ligne par salarié à payer : heures sup, prime ponctuelle et absences non rémunérées. Les heures sup sont fermées au forfait jours ; les freelances n'apparaissent pas.
-4. **Prévisualiser, puis valider** : « Prévisualiser les bulletins » n'enregistre rien. « Calculer et valider la période » est irréversible : tout est figé et chaque salarié accède à son bulletin.
+4. **Prévisualiser, puis valider** : « Prévisualiser les bulletins » n'enregistre rien. « Calculer et valider la période » est irréversible : tout est figé, et chaque salarié est prévenu que son bulletin est disponible.
 
 **Mots-clés :** période, variables, heures supplémentaires, prime, absence non rémunérée, import GTA, prévisualisation, validation, irréversible, ancienneté, forfait jours
 
@@ -106,16 +107,17 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Règles clés
 
 - Un bulletin n'apparaît qu'une fois la période validée par les ressources humaines.
+- Une notification, sans aucun montant, vous prévient dès que votre bulletin est disponible. Elle reste lisible dans « Mes échanges », onglet « Notification ».
 - Chacun ne voit que ses propres bulletins ; seuls les RH / Admin voient ceux des autres.
 - Chaque bulletin porte la mention de simulation pédagogique et n'a aucune valeur légale.
 
 ### Visite guidée
 
 1. **Les bulletins de tous les salariés** (RH / Admin) : Vos bulletins s'affichent par défaut. Votre profil permet aussi de choisir un autre salarié, ou tous, et une période validée. Les autres profils ne voient que les leurs.
-2. **Vos bulletins, mois par mois** : Chaque bulletin arrive ici dès que la paie du mois est validée, avec le net à payer et le brut. Seuls vous et les RH / Admin pouvez le voir.
+2. **Vos bulletins, mois par mois** : Chaque bulletin arrive ici dès que la paie du mois est validée, avec le net à payer et le brut. Une notification vous prévient. Seuls vous et les RH / Admin pouvez le voir.
 3. **Consulter ou télécharger** : « Voir » ouvre le détail du calcul et « PDF » télécharge le document. Les deux rappellent qu'il s'agit d'une simulation pédagogique, sans valeur légale.
 
-**Mots-clés :** bulletin, fiche de paie, net à payer, brut, PDF, télécharger, confidentialité
+**Mots-clés :** bulletin, fiche de paie, net à payer, brut, PDF, télécharger, notification, confidentialité
 
 ## Masse salariale
 

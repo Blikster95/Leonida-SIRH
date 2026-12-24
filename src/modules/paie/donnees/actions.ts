@@ -14,6 +14,7 @@ import { lireVariablesGta } from "./gta";
 import { tracerVariables, type Changement } from "./journal";
 import { lireSalaries, lireVariables } from "./lecture";
 import { COLONNES_MONTANTS, type Montants } from "./moteur";
+import { alerterBulletinsDisponibles, type BulletinDisponible } from "./notifications";
 import {
   ANNEES_PERIODE,
   BORNES_VARIABLES,
@@ -191,22 +192,25 @@ const COLONNES = CLES_MONTANTS.map((c) => COLONNES_MONTANTS[c]);
 
 /**
  * Valide définitivement une période : réglages figés, bulletins enregistrés et trace, dans une seule transaction (tout ou
- * rien). Les bulletins sont recalculés ici : aucun montant ne vient du navigateur.
+ * rien). Les bulletins sont recalculés ici : aucun montant ne vient du navigateur. Après le commit, chaque salarié
+ * présent est prévenu que son bulletin est disponible.
  */
 export async function validerPeriode(idPeriode: number): Promise<EtatAction> {
   const u = await exigerRhAdmin();
-  return modifierPeriode(idPeriode, async (periode, client) => {
+  const valides: { periode: PeriodePaie; bulletins: BulletinDisponible[] }[] = [];
+  const r = await modifierPeriode(idPeriode, async (periode, client) => {
     const parametres = await lireParametresCalcul(client, true);
     const { bulletins, sansSalaire } = await calculerPeriode(periode, parametres, client);
     if (sansSalaire.length) return refus(`Salaire manquant dans le contrat, période non validée : ${sansSalaire.map(nomDe).join(", ")}.`);
     if (!bulletins.length) return refus("Aucun salarié à payer sur ce mois : période non validée.");
 
-    await client.query(
+    const { rows: enregistres } = await client.query<BulletinDisponible>(
       `insert into public.paie_bulletins (id_periode, id_collaborateur, ${COLONNES.join(", ")}, detail_json)
        select $1::integer, l.id_collaborateur, ${COLONNES.map((c) => `l.${c}`).join(", ")}, l.detail_json
          from jsonb_to_recordset($2::jsonb) as l (id_collaborateur integer, ${COLONNES.map((c) => `${c} numeric`).join(", ")}, detail_json jsonb)
        on conflict (id_periode, id_collaborateur) do update
-         set ${[...COLONNES, "detail_json"].map((c) => `${c} = excluded.${c}`).join(", ")}, created_at = now()`,
+         set ${[...COLONNES, "detail_json"].map((c) => `${c} = excluded.${c}`).join(", ")}, created_at = now()
+       returning id, id_collaborateur as matricule`,
       [
         periode.id,
         JSON.stringify(
@@ -232,6 +236,12 @@ export async function validerPeriode(idPeriode: number): Promise<EtatAction> {
       },
       client,
     );
+    valides.push({ periode, bulletins: enregistres });
     return ok(`Paie de ${libelleMois(periode)} validée : ${pluriel(bulletins.length, "bulletin")} enregistré${bulletins.length > 1 ? "s" : ""}.`);
   });
+  if (!r?.ok || !valides[0]) return r;
+  const { envoyees, echecs } = await alerterBulletinsDisponibles(valides[0].periode, valides[0].bulletins);
+  const prevenus = envoyees ? ` ${pluriel(envoyees, "salarié")} prévenu${envoyees > 1 ? "s" : ""}.` : "";
+  const manques = echecs ? ` ${pluriel(echecs, "alerte")} non envoyée${echecs > 1 ? "s" : ""} : les bulletins restent consultables dans « Mes bulletins ».` : "";
+  return { ...r, message: `${r.message}${prevenus}${manques}` };
 }

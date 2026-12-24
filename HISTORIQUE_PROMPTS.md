@@ -5854,3 +5854,29 @@ Arrête-toi avec le lien de la PR du lot 1 et le résumé des modifications du l
 **Résumé :**
 Lot 1 poussé (PR n° 6, non mergée). GTA : brouillon enregistré, repris, envoyé ou supprimé depuis « Mes demandes », privé (ni alerte, ni planning, ni relevé, ni solde réservé) ; sans manager en poste, la demande alerte les `RH_ADMIN` présents.
 Fiches, miroir et Infos utiles à jour, `data-tour` inchangés ; types, lint, compilation et `npm run test:assistant` sans erreur ; testé sur base jetable locale. Aucune migration, base Supabase non touchée.
+
+## 228. 2026-12-24 — Paie lot 3 : notification du bulletin disponible
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+1. **Finalise le lot 2 (`feat/gta-brouillon-alertes`) :**
+   - Vérifie `git status` (aucun `.env*`, `.xlsx`, `.csv`, ni fichier de test temporaire).
+   - Commite les changements du lot 2 (y compris l'entrée 227 de `HISTORIQUE_PROMPTS.md`) sur `feat/gta-brouillon-alertes`, pousse la branche et ouvre une PR vers `main` avec `gh`.
+   - Ne merge **pas** encore la PR du lot 2 (je garde la main).
+
+2. **Enchaîne avec le lot 3 — Paie (notification du bulletin disponible) :**
+   - Repars de `main` à jour sur une nouvelle branche locale `feat/paie-notification-bulletin`.
+   - Aucune migration, aucun commit/push, aucune modification des modules de Naoufel (ADP) ou d'Antoine (Recrutement).
+   - Lors de la validation d'une période de paie (`validerPeriode` dans `actions.ts`), envoie une alerte au salarié concerné pour le prévenir que son bulletin est disponible (sans afficher de montant dans l'alerte, étiquette/module prévu par l'existant).
+   - Mets à jour `fichesUtilisation.ts`, le miroir `docs/`, et `HISTORIQUE_PROMPTS.md` en local.
+   - Lance `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et `npm run build` à la fin.
+
+Arrête-toi avec le lien de la PR du lot 2 et le résumé du lot 3 sans commiter.
+`````
+
+**Résumé :**
+Lot 2 poussé (PR n° 7, non mergée). Paie : après la validation d'une période, chaque salarié encore présent reçoit une alerte verte sans montant, étiquette `ADP` (comme les Entretiens), qui ouvre son bulletin (`donnees/notifications.ts`, `donnees/actions.ts`).
+Un échec d'envoi n'annule pas la validation et s'affiche au RH. Fiches et miroir à jour ; testé sur base jetable locale. Aucune migration, base Supabase non touchée.

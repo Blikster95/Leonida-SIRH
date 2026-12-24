@@ -57,7 +57,7 @@ export const FICHE_MODULE: FicheUtilisation = {
   processEtapes: [
     "Les RH / Admin ouvrent la période du mois et complètent les variables, à la main ou depuis la GTA.",
     "Ils prévisualisent les bulletins, puis valident la période.",
-    "Chaque salarié retrouve aussitôt son bulletin dans « Mes bulletins ».",
+    "Chaque salarié retrouve aussitôt son bulletin dans « Mes bulletins » et reçoit une notification.",
     "La masse salariale du mois est calculée, et la DSN d'essai peut être générée.",
   ],
   reglesCles: [
@@ -120,6 +120,7 @@ export const FICHES_ONGLETS = {
       "L'import GTA ne modifie jamais les primes et conserve une saisie manuelle différente.",
       "La prime d'ancienneté se calcule en % du salaire de base, selon le palier atteint.",
       "Un salaire manquant dans un contrat empêche la validation.",
+      "À la validation, chaque salarié encore présent reçoit une notification verte qui ouvre son bulletin. Elle n'indique aucun montant.",
       "Les modifications de variables et les validations sont inscrites au journal d'audit.",
     ],
     motsCles: ["période", "variables", "heures supplémentaires", "prime", "absence non rémunérée", "import GTA", "prévisualisation", "validation", "irréversible", "ancienneté", "forfait jours"],
@@ -142,7 +143,7 @@ export const FICHES_ONGLETS = {
       {
         cible: "paie-calcul",
         titre: "Prévisualiser, puis valider",
-        texte: "« Prévisualiser les bulletins » n'enregistre rien. « Calculer et valider la période » est irréversible : tout est figé et chaque salarié accède à son bulletin.",
+        texte: "« Prévisualiser les bulletins » n'enregistre rien. « Calculer et valider la période » est irréversible : tout est figé, et chaque salarié est prévenu que son bulletin est disponible.",
       },
     ],
   },
@@ -164,10 +165,11 @@ export const FICHES_ONGLETS = {
     ],
     reglesCles: [
       "Un bulletin n'apparaît qu'une fois la période validée par les ressources humaines.",
+      "Une notification, sans aucun montant, vous prévient dès que votre bulletin est disponible. Elle reste lisible dans « Mes échanges », onglet « Notification ».",
       "Chacun ne voit que ses propres bulletins ; seuls les RH / Admin voient ceux des autres.",
       "Chaque bulletin porte la mention de simulation pédagogique et n'a aucune valeur légale.",
     ],
-    motsCles: ["bulletin", "fiche de paie", "net à payer", "brut", "PDF", "télécharger", "confidentialité"],
+    motsCles: ["bulletin", "fiche de paie", "net à payer", "brut", "PDF", "télécharger", "notification", "confidentialité"],
     visite: [
       {
         cible: "paie-bulletins-filtres",
@@ -178,7 +180,7 @@ export const FICHES_ONGLETS = {
       {
         cible: "paie-bulletins",
         titre: "Vos bulletins, mois par mois",
-        texte: "Chaque bulletin arrive ici dès que la paie du mois est validée, avec le net à payer et le brut. Seuls vous et les RH / Admin pouvez le voir.",
+        texte: "Chaque bulletin arrive ici dès que la paie du mois est validée, avec le net à payer et le brut. Une notification vous prévient. Seuls vous et les RH / Admin pouvez le voir.",
       },
       {
         cible: "paie-bulletin-actions",
