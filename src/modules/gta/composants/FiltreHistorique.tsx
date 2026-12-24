@@ -52,8 +52,8 @@ export function FiltreAnnulees({ nombre, children }: { nombre: number; children:
   );
 }
 
-/** « Supprimer » sur une demande annulée, avec une petite confirmation en ligne (Échap ou « Non » pour revenir). */
-export function SupprimerDemande({ id, resume }: { id: number; resume: string }) {
+/** « Supprimer » sur une demande annulée ou un brouillon (`objet`, pour les lecteurs d'écran), avec une petite confirmation en ligne (Échap ou « Non » pour revenir). */
+export function SupprimerDemande({ id, resume, objet }: { id: number; resume: string; objet: "la demande annulée" | "le brouillon" }) {
   const [confirmer, setConfirmer] = useState(false);
   const non = useRef<HTMLButtonElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -72,7 +72,7 @@ export function SupprimerDemande({ id, resume }: { id: number; resume: string })
         ref={bouton}
         type="button"
         onClick={() => setConfirmer(true)}
-        aria-label={`Supprimer définitivement la demande annulée ${resume}`}
+        aria-label={`Supprimer définitivement ${objet} ${resume}`}
         className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-texte-2 hover:bg-erreur/10 hover:text-erreur"
       >
         <Trash2 size={14} aria-hidden="true" />

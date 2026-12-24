@@ -2,7 +2,7 @@
 
 import { createContext, useActionState, useCallback, useContext, useId, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { AlertTriangle, CalendarDays, MessageSquareText, Plus, Undo2, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, MessageSquareText, Pencil, Plus, Undo2, X } from "lucide-react";
 import { annulerDemande } from "../donnees/actions";
 import { demanderAnnulation, retirerDemandeAnnulation } from "../donnees/actionsAnnulation";
 import { decrireJours, enJours, joursDeLaDemande, type JourDemande } from "../donnees/annulation";
@@ -17,6 +17,8 @@ type Commandes = {
   creer: (jour?: string) => void;
   /** Ouvre la consultation d'une demande EN_ATTENTE ou VALIDEE ; `jour` : case cliquée dans le planning. */
   consulter: (id: number, jour?: string) => void;
+  /** Rouvre un brouillon dans le formulaire, pour le compléter, l'envoyer ou l'enregistrer de nouveau. */
+  reprendre: (id: number) => void;
 };
 const Contexte = createContext<Commandes | null>(null);
 
@@ -29,17 +31,19 @@ function useCommandes(): Commandes {
 /**
  * Modales de l'Espace Utilisateur, ouvertes par le bouton « Nouvelle demande » et par les cases de « Mon planning » :
  * création (pré-remplie sur le jour cliqué) et consultation d'une demande, avec son annulation directe (en attente) ou
- * sa demande d'annulation (validée), qu'il peut retirer tant qu'elle est en attente. `consultables` : demandes EN_ATTENTE et VALIDEE du salarié connecté.
+ * sa demande d'annulation (validée), qu'il peut retirer tant qu'elle est en attente. `consultables` : demandes EN_ATTENTE et VALIDEE du salarié connecté ;
+ * `brouillons` : ses BROUILLON, rouverts dans le formulaire de création.
  */
 export function DemandesInteractives({
   consultables,
+  brouillons,
   children,
   ...creation
-}: PropsNouvelleDemande & { consultables: Demande[]; children: React.ReactNode }) {
+}: PropsNouvelleDemande & { consultables: Demande[]; brouillons: Demande[]; children: React.ReactNode }) {
   const refCreation = useRef<HTMLDialogElement>(null);
   const refConsultation = useRef<HTMLDialogElement>(null);
   // `n` change à chaque ouverture : le formulaire repart vide, et la confirmation d'annulation de zéro.
-  const [ouverture, setOuverture] = useState<{ n: number; jour?: string }>({ n: 0 });
+  const [ouverture, setOuverture] = useState<{ n: number; jour?: string; reprise?: Demande }>({ n: 0 });
   // Demande figée à l'ouverture : après l'annulation, elle quitte `consultables` avant la fermeture de la modale.
   const [consultation, setConsultation] = useState<{ n: number; demande: Demande; jour?: string } | null>(null);
 
@@ -56,7 +60,16 @@ export function DemandesInteractives({
     },
     [consultables],
   );
-  const commandes = useMemo(() => ({ creer, consulter }), [creer, consulter]);
+  const reprendre = useCallback(
+    (id: number) => {
+      const reprise = brouillons.find((d) => d.id === id);
+      if (!reprise) return;
+      setOuverture((o) => ({ n: o.n + 1, reprise }));
+      refCreation.current?.showModal();
+    },
+    [brouillons],
+  );
+  const commandes = useMemo(() => ({ creer, consulter, reprendre }), [creer, consulter, reprendre]);
   const fermerConsultation = useCallback(() => refConsultation.current?.close(), []);
 
   return (
@@ -121,6 +134,23 @@ export function BoutonConsulter({ id, className, children }: { id: number; class
   return (
     <button type="button" aria-haspopup="dialog" onClick={() => consulter(id)} className={className}>
       {children}
+    </button>
+  );
+}
+
+/** « Reprendre » sur un brouillon de « Mes demandes ». */
+export function BoutonReprendre({ id, resume }: { id: number; resume: string }) {
+  const { reprendre } = useCommandes();
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`Reprendre le brouillon ${resume}`}
+      onClick={() => reprendre(id)}
+      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord-champ px-3 text-sm text-texte hover:border-accent hover:text-accent"
+    >
+      <Pencil size={14} aria-hidden="true" />
+      Reprendre
     </button>
   );
 }

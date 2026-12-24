@@ -18,10 +18,11 @@ export type LigneHistorique = {
   contenu: React.ReactNode;
 };
 
-type FiltreStatut = "TOUTES" | "EN_ATTENTE" | "VALIDEE" | "REFUSEE";
+type FiltreStatut = "TOUTES" | "BROUILLON" | "EN_ATTENTE" | "VALIDEE" | "REFUSEE";
 
 const PILULES: { cle: FiltreStatut; libelle: string }[] = [
   { cle: "TOUTES", libelle: "Toutes" },
+  { cle: "BROUILLON", libelle: "Brouillons" },
   { cle: "EN_ATTENTE", libelle: "En attente" },
   { cle: "VALIDEE", libelle: "Validées" },
   { cle: "REFUSEE", libelle: "Refusées" },
@@ -57,6 +58,7 @@ export function ListeHistoriqueFiltrable({ lignes }: { lignes: LigneHistorique[]
   const nonAnnulees = candidates.filter((l) => l.statut !== "ANNULEE");
   const compteurs: Record<FiltreStatut, number> = {
     TOUTES: nonAnnulees.length + (annuleesVisibles ? candidates.length - nonAnnulees.length : 0),
+    BROUILLON: nonAnnulees.filter((l) => l.statut === "BROUILLON").length,
     EN_ATTENTE: nonAnnulees.filter((l) => l.statut === "EN_ATTENTE").length,
     VALIDEE: nonAnnulees.filter((l) => l.statut === "VALIDEE").length,
     REFUSEE: nonAnnulees.filter((l) => l.statut === "REFUSEE").length,
@@ -64,6 +66,9 @@ export function ListeHistoriqueFiltrable({ lignes }: { lignes: LigneHistorique[]
   const visibles = candidates.filter((l) =>
     l.statut === "ANNULEE" ? annuleesVisibles && statut === "TOUTES" : statut === "TOUTES" || l.statut === statut,
   );
+
+  // « Brouillons » n'apparaît que s'il y en a, ou tant que ce filtre est choisi (dernier brouillon envoyé ou supprimé).
+  const pilules = PILULES.filter((p) => p.cle !== "BROUILLON" || statut === "BROUILLON" || lignes.some((l) => l.statut === "BROUILLON"));
 
   const reinitialiser = () => {
     setRecherche("");
@@ -119,7 +124,7 @@ export function ListeHistoriqueFiltrable({ lignes }: { lignes: LigneHistorique[]
         </select>
 
         <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap items-center gap-1.5">
-          {PILULES.map((p) => {
+          {pilules.map((p) => {
             const actif = statut === p.cle;
             return (
               <button
