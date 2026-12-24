@@ -65,7 +65,7 @@ export async function AnnuaireAcces({ filtres, page }: { filtres: FiltresAcces; 
           )}
         </div>
       </Form>
-      <CarteVerre data-tour="param-acces-liste" className="scroll-mt-20 overflow-x-auto">
+      <CarteVerre data-tour="param-acces-liste" className="scroll-mt-20 tableau-fige">
         <table className="w-full min-w-[60rem] text-left text-sm">
           <caption className="sr-only">Comptes des salariés, par ordre alphabétique</caption>
           <thead>

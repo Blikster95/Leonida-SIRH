@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { CheckCircle2, FileQuestion, Hand, Send, Trash2, UserCog, XCircle } from "lucide-react";
 import { affecterDemande, deciderDemande, prendreEnCharge, supprimerBrouillon } from "../../donnees/actionsDemandes";
 import type { StatutDemande } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormAction";
+import { FormAction } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 
 /**
  * Traitement RH d'une demande (L2-D03) : prise en charge, complément, validation, refus motivé, proposition

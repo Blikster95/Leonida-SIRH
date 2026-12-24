@@ -196,7 +196,7 @@ function Indicateur({ icone: Icone, libelle, valeur, detail, large }: { icone: L
 function Tableau({ titre, entetes, lignes, pied }: { titre: string; entetes: string[]; lignes: string[][]; pied?: string[] }) {
   const cote = (i: number) => (i === 0 ? "text-left" : "text-right tabular-nums");
   return (
-    <div className="overflow-x-auto">
+    <div className="tableau-fige">
       <table className="w-full text-sm">
         <caption className="sr-only">{titre}</caption>
         <thead>

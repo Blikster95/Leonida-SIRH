@@ -10,7 +10,7 @@ import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { lirePerimetre } from "../../donnees/perimetre";
 import { LIBELLES_DOCUMENT, LIBELLES_ENTRETIEN, LIBELLES_MODALITE, LIBELLES_SOURCE, type Processus } from "../../donnees/typesPilotage";
 import { db } from "@/core/db";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 import { BoutonDocument, SaisirAvis } from "./ActionsCandidature";
 import {
   BadgeActionAttendue,

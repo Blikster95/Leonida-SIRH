@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementEntretiens as default } from "@/modules/entretiens";

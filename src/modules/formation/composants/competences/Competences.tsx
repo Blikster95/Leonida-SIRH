@@ -222,7 +222,7 @@ async function FicheSalarie({ acces, lignes, id, seuils }: { acces: AccesFormati
           {s.service} · {s.contrat} · Manager : {s.manager ?? "—"}
         </p>
       </section>
-      <div data-tour="formation-competences-fiche-notes" className="relative overflow-x-auto rounded-2xl border border-bord">
+      <div data-tour="formation-competences-fiche-notes" className="tableau-fige rounded-2xl border border-bord">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Compétences de {s.salarie}</caption>
           <thead className="bg-surface text-texte-2">
@@ -591,7 +591,7 @@ function Analyses({ lignes, palierExpert, seuilDependance, seuilVigilance, seuil
         <h2 id="titre-dependances" className="font-titre text-lg font-semibold">
           Dépendances, compétences peu couvertes et écarts
         </h2>
-        <div className="relative overflow-x-auto rounded-2xl border border-bord">
+        <div className="tableau-fige rounded-2xl border border-bord">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Compétences en dépendance, en vigilance ou sous le niveau attendu, avec les actions possibles</caption>
             <thead className="bg-surface text-texte-2">

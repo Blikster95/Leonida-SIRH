@@ -8,7 +8,7 @@ import { lireReferentielCompetences } from "../../donnees/offres";
 import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { lireEquipesDemande } from "../../donnees/perimetre";
 import { STATUTS_DEMANDE_MODIFIABLES, type DemandeDetail, type SaisieDemande } from "../../donnees/typesPilotage";
-import { BOUTON_PRINCIPAL } from "../production/FormAction";
+import { BOUTON_PRINCIPAL } from "../production/styles";
 import { SupprimerBrouillon } from "./ActionsDemande";
 import { DetailDemande } from "./DetailDemande";
 import { FormulaireDemande } from "./FormulaireDemande";

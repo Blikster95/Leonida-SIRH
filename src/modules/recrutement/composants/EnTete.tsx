@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { LucideIcon } from "lucide-react";
 
@@ -20,7 +21,7 @@ export function EnTete({ sousTitre, children }: { sousTitre: string; children?: 
 /** Onglets internes d'un écran, soulignés du dégradé de la charte (même rendu que la GTA). */
 export function Onglets({ onglets, label }: { onglets: { href: string; libelle: string; actif: boolean; icone: LucideIcon; compteur?: number }[]; label: string }) {
   return (
-    <nav aria-label={label} data-tour="recrutement-onglets" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <DefilementOnglets aria-label={label} data-tour="recrutement-onglets">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {onglets.map(({ href, libelle, actif, icone: Icone, compteur }) => (
           <li key={href}>
@@ -42,6 +43,6 @@ export function Onglets({ onglets, label }: { onglets: { href: string; libelle: 
           </li>
         ))}
       </ul>
-    </nav>
+    </DefilementOnglets>
   );
 }

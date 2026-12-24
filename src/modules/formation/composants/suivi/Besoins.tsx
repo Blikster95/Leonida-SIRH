@@ -138,7 +138,7 @@ async function ListeFiltree({ acces, perimetre, params }: { acces: AccesFormatio
 export function ListeBesoins({ besoins, couts, vide }: { besoins: BesoinResume[]; couts: boolean; vide: string }) {
   if (!besoins.length) return <p className={`${CARTE} text-sm text-texte-2`}>{vide}</p>;
   return (
-    <div className="relative overflow-x-auto rounded-2xl border border-bord">
+    <div className="tableau-fige rounded-2xl border border-bord">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Besoins de formation</caption>
         <thead className="bg-surface text-texte-2">

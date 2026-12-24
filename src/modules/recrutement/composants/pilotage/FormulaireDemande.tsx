@@ -20,7 +20,7 @@ import {
   type EtatFormulaireDemande,
   type SaisieDemande,
 } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 
 /**
  * Formulaire structuré de demande de recrutement (L2-B02). Contrôles en temps réel (au fil de la saisie, après

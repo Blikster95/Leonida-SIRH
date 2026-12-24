@@ -1,17 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { Trait } from "@/core/navigation/Chargement";
 import { CarteVerre } from "./CarteVerre";
 import { ONGLETS, type CleOnglet } from "./Onglets";
 import { VUES } from "./expert/liens";
 
 /**
  * Squelettes de la GTA : même structure et mêmes titres que l'écran attendu, pour que la page se remplisse sans saut.
- * Les traits gris n'apparaissent qu'après un court délai : un chargement rapide ne clignote pas.
  */
-const TRAIT =
-  "block rounded-full bg-surface-2 opacity-100 transition-opacity delay-150 duration-300 starting:opacity-0 motion-reduce:transition-none";
-const Trait = ({ className }: { className: string }) => <span aria-hidden="true" className={`${TRAIT} ${className}`} />;
 const suite = (n: number) => Array.from({ length: n }, (_, i) => i);
 const TITRE = "font-titre text-xl font-semibold";
 

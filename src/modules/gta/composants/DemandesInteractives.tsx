@@ -98,6 +98,22 @@ export function DemandesInteractives({
   );
 }
 
+/** Rappel du bouton « Nouvelle demande » à côté du planning, pour ne pas remonter en haut de la page. */
+export function RaccourciNouvelleDemande() {
+  const { creer } = useCommandes();
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={() => creer()}
+      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/60 px-4 text-sm font-medium text-accent hover:bg-accent/10"
+    >
+      <Plus size={16} aria-hidden="true" />
+      Nouvelle demande
+    </button>
+  );
+}
+
 export function BoutonNouvelleDemande() {
   const { creer } = useCommandes();
   return (

@@ -254,7 +254,7 @@ export function Referentiel({
             <input type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} placeholder="Filtrer" className={CHAMP} />
           </label>
         </div>
-        <div className="relative overflow-x-auto rounded-2xl border border-bord">
+        <div className="tableau-fige rounded-2xl border border-bord">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Référentiel des compétences</caption>
             <thead className="bg-surface text-texte-2">

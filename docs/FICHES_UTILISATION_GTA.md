@@ -58,10 +58,10 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Étapes
 
-1. Cliquez sur un jour libre du planning, ou sur « Nouvelle demande ».
-2. Choisissez le motif, puis ajustez les dates et les demi-journées.
+1. Cliquez sur un jour libre du planning, ou sur « Nouvelle demande », en haut de l'écran comme à côté de « Mon planning ».
+2. Choisissez le motif : la liste affiche le solde disponible des motifs qui ont un compteur. Ajustez ensuite les dates et les demi-journées.
 3. Joignez le justificatif si le motif l'exige (PDF, JPG ou PNG).
-4. Vérifiez le nombre de jours et le solde restant, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.
+4. Vérifiez dans le récapitulatif le nombre de jours, le solde actuel et le solde après la demande, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.
 5. Suivez le statut dans le planning ou dans « Mes demandes ».
 6. Pour terminer un brouillon : cliquez sur « Reprendre » dans « Mes demandes », complétez-le, puis « Soumettre la demande ».
 7. Pour annuler une demande en attente : cliquez dessus dans le planning, puis « Annuler la demande » et confirmez.
@@ -96,7 +96,7 @@ Toute modification se fait d'abord dans ce fichier source.
 8. **Une organisation autonome** (forfait jours) : Au forfait jours, vous n'avez pas d'horaire collectif : votre temps de travail se compte en jours sur l'année, et vous organisez vos journées.
 9. **Votre planning cliquable** : Cliquez sur un jour libre pour créer une demande à cette date. Cliquez sur une demande en attente pour l'annuler, ou sur une demande validée pour demander son annulation.
 10. **Mes demandes** : La liste écrite de vos demandes, avec leur statut. Recherchez par mot, filtrez par statut ou par mois, reprenez un brouillon, et joignez un justificatif tant que la demande est en attente.
-11. **Nouvelle demande** : Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.
+11. **Nouvelle demande** : Choisissez un motif (son solde s'affiche dans la liste) et des dates, puis vérifiez le récapitulatif. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.
 
 **Mots-clés :** compteurs, solde, CP, RTT, JDR, CET, transfert, planning, poser un congé, brouillon, annuler, demande d'annulation, justificatif, horaire collectif, relevé
 

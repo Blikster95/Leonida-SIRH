@@ -6076,3 +6076,50 @@ Ne merge pas encore sur `main`.
 **Résumé :**
 Branche `perf/optimisations` : un commit unique pour les patchs 1 à 6 (ils se chevauchent dans plusieurs fichiers), poussée avec une pull request vers `main`, non mergée.
 La pull request contient le récapitulatif des gains et la checklist de test sur la préversion Vercel ; aucun changement de code.
+
+## 237. 2026-12-24 — Passe d'amélioration UX et visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+J'aimerais que tu fasses une passe d'amélioration UX / visuelle sur l'application (sans modifier aucune règle métier, aucun calcul ni aucun droit d'accès).
+Voici déjà les points concrets repérés lors d'une revue rapide :
+1. Modale « Nouvelle demande » (module GTA)
+
+* Tout est empilé verticalement : sur un écran de laptop ou dès qu'une alerte de solde apparaît, il faut scroller pour atteindre les boutons d'action (`Annuler`, `Enregistrer en brouillon`, `Soumettre la demande`).
+* Mettre un pied de modale fixe (`sticky footer`) pour que les boutons restent toujours visibles.
+* Passer la modale en 2 colonnes sur desktop : formulaire à gauche (Favoris, Présence / Absence, Motif, Dates, Commentaire) et récapitulatif compact à droite (jours ouvrés, solde actuel, solde après demande, éventuelle alerte d'insuffisance).
+* Réduire la hauteur par défaut du champ `Commentaire (facultatif)` (2 lignes extensibles au lieu de 4–5).
+* Afficher le solde directement dans le menu `Motif` (ex. `Congés Payés (CP) — 0,6 j dispo`) pour éviter de remplir les dates avant de découvrir qu'il manque du solde.
+* Garder un accès rapide au bouton `Nouvelle demande` quand on descend vers le Planning (ex. raccourci à côté de Mon planning / Planning de mon équipe ou en-tête compact).
+
+2. Autres points repérés ailleurs dans l'app
+
+* Visites guidées sur les modales (ex. création d'une demande de recrutement) : l'infobulle se superpose parfois sur les champs du bas du formulaire (`Date de prise de poste souhaitée`, `Le besoin`). La repositionner sur le côté ou ajuster le scroll.
+* Squelettes de chargement : ils sont un peu massifs (grands blocs bleus vides). Garder le titre du module et les onglets visibles pendant le chargement rendra la transition plus fluide.
+* Tableaux longs (Demandes de recrutement, Journal d'audit, Paie) : figer les en-têtes de colonnes (`sticky header`) pour ne pas avoir à remonter pour lire les titres.
+* Barre d'onglets de Paramétrage : elle est déjà très chargée (Entreprise, GTA, Administration du personnel, Entretiens & Performance, Paie, Annuaire des accès, Cybersécurité, Historique) et risque de déborder sur des écrans plus petits. Prévoir une meilleure adaptation responsive / overflow propre.
+
+En plus de ces points, n'hésite pas à auditer l'interface et à proposer / appliquer d'autres améliorations UX évidentes que tu repères (espacements, hiérarchie visuelle, lisibilité, états vides, feedback utilisateur).
+Procède dans une branche dédiée, garde les changements ciblés et lisibles, et résume-moi ce que tu as modifié + vérifie que `tsc`, `lint` et `build` passent.
+`````
+
+**Résumé :**
+GTA : modale « Nouvelle demande » en 2 colonnes à pied fixe, solde dans le menu Motif, raccourci près du planning ; socle : bulle des visites guidées placée à côté des blocs hauts, squelettes allégés qui gardent titre et onglets, barres d'onglets défilantes, en-têtes de tableaux figés (`tableau-fige`).
+Recrutement : styles des boutons et champs rétablis dans les écrans rendus côté serveur (`production/styles.ts`) ; fiches GTA et CLAUDE.md à jour ; aucune règle métier, aucun calcul ni droit d'accès modifié, aucune migration, aucun commit.
+
+## 238. 2026-12-24 — Commit de la passe UX et visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, vas-y pour le commit sur feat/ux-passe-visuelle, sans push. Garde la proposition du menu mobile repliable pour une prochaine branche / PR séparée pour qu'on puisse d'abord tester et valider cette passe visuelle tranquillement (on vérifiera aussi en préversion le défilement de Masse salariale et DSN en Paie).
+`````
+
+**Résumé :**
+Passe visuelle (entrée 237) commitée sur `feat/ux-passe-visuelle`, sans push ; aucun changement de code supplémentaire.
+Reportés : menu mobile repliable dans une branche et une pull request séparées ; défilement de « Masse salariale » et « DSN » à vérifier en préversion.

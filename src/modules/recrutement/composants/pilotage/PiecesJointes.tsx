@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 import { Download, FileImage, FileSpreadsheet, FileText, Paperclip, Trash2, Upload } from "lucide-react";
 import { ajouterPiecesJointes, supprimerPieceJointe, telechargerPieceJointe } from "../../donnees/actionsPiecesJointes";
 import { EXTENSIONS_PIECE_JOINTE, LIBELLES_DOCUMENT, TYPES_DOCUMENT, type FormatPieceJointe, type PieceJointe, type TypeDocument } from "../../donnees/typesPilotage";
-import { BOUTON, CHAMP, FormAction } from "../production/FormAction";
+import { FormAction } from "../production/FormAction";
+import { BOUTON, CHAMP } from "../production/styles";
 
 type Objet = "DEMANDE" | "OFFRE" | "CANDIDATURE";
 export type PieceAffichee = PieceJointe & { categorie?: TypeDocument; supprimable: boolean };

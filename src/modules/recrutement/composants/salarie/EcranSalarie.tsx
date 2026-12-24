@@ -384,7 +384,7 @@ function SuiviEquipe({ lignes, archive, parametres }: { lignes: CooptationEquipe
           Aucune cooptation {archive ? "archivée" : "en cours"}.
         </p>
       ) : (
-        <div data-tour="recrutement-suivi-liste" className="overflow-x-auto rounded-2xl border border-bord">
+        <div data-tour="recrutement-suivi-liste" className="tableau-fige rounded-2xl border border-bord">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Cooptations sur les postes de mon équipe</caption>
             <thead className="bg-surface text-xs text-texte-2">

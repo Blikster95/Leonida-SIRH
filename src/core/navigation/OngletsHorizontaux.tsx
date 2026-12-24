@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { LucideIcon } from "lucide-react";
 
@@ -10,7 +11,7 @@ export type OngletHorizontal = { cle: string; libelle: string; href: string; ico
  */
 export function OngletsHorizontaux({ onglets, actif, libelle }: { onglets: readonly OngletHorizontal[]; actif: string; libelle: string }) {
   return (
-    <nav aria-label={libelle} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <DefilementOnglets aria-label={libelle}>
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {onglets.map(({ cle, libelle: texte, href, icone: Icone, pastille }) => {
           const estActif = cle === actif;
@@ -37,6 +38,6 @@ export function OngletsHorizontaux({ onglets, actif, libelle }: { onglets: reado
           );
         })}
       </ul>
-    </nav>
+    </DefilementOnglets>
   );
 }

@@ -4,7 +4,8 @@ import { useId } from "react";
 import { DoorClosed, DoorOpen, UserCog } from "lucide-react";
 import { mettreAJourOffre, ouvrirCooptation, retirerCooptation } from "../../donnees/actionsProduction";
 import type { StatutOffre } from "../../donnees/types";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "./FormAction";
+import { FormAction } from "./FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "./styles";
 
 /** Actions d'une offre : ouvrir / retirer de la cooptation (L1-G02, L1-G03), responsables. Le statut se pilote dans le cycle de vie du Lot 2 (CycleOffre). */
 export function ActionsOffre({

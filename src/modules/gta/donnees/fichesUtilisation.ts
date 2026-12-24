@@ -94,10 +94,10 @@ const FICHES_ONGLETS = {
       "Éditer son relevé GTA.",
     ],
     processEtapes: [
-      "Cliquez sur un jour libre du planning, ou sur « Nouvelle demande ».",
-      "Choisissez le motif, puis ajustez les dates et les demi-journées.",
+      "Cliquez sur un jour libre du planning, ou sur « Nouvelle demande », en haut de l'écran comme à côté de « Mon planning ».",
+      "Choisissez le motif : la liste affiche le solde disponible des motifs qui ont un compteur. Ajustez ensuite les dates et les demi-journées.",
       "Joignez le justificatif si le motif l'exige (PDF, JPG ou PNG).",
-      "Vérifiez le nombre de jours et le solde restant, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.",
+      "Vérifiez dans le récapitulatif le nombre de jours, le solde actuel et le solde après la demande, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.",
       "Suivez le statut dans le planning ou dans « Mes demandes ».",
       "Pour terminer un brouillon : cliquez sur « Reprendre » dans « Mes demandes », complétez-le, puis « Soumettre la demande ».",
       "Pour annuler une demande en attente : cliquez dessus dans le planning, puis « Annuler la demande » et confirmez.",
@@ -183,7 +183,7 @@ const FICHES_ONGLETS = {
       {
         cible: "nouvelle-demande",
         titre: "Nouvelle demande",
-        texte: "Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.",
+        texte: "Choisissez un motif (son solde s'affiche dans la liste) et des dates, puis vérifiez le récapitulatif. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.",
       },
     ],
   },

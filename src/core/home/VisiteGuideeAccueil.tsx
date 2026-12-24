@@ -4,6 +4,7 @@ import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { memoriserDepart, montrerBloc, revenirAuDepart } from "@/core/visiteGuidee/defilement";
+import { BORD, borner, centrer, MARGE, placer, type Cadre } from "@/core/visiteGuidee/placement";
 import type { EtapeParcours } from "./fichesUtilisationSirh";
 
 /**
@@ -107,7 +108,6 @@ export function VisiteGuideeAccueil({ idCollaborateur, etapes }: { idCollaborate
   );
 }
 
-type Cadre = { x: number; y: number; l: number; h: number };
 type Mesure = {
   /** Étape mesurée : une mesure de l'étape précédente ne sert jamais à placer la suivante. */
   n: number;
@@ -116,15 +116,12 @@ type Mesure = {
   /** Détail entouré dans le bloc (`repere`). */
   repere: Cadre | null;
   fenetre: { l: number; h: number };
-  carte: { l: number; h: number };
+  /** Hauteur de la bulle. */
+  hBulle: number;
 };
 
-const MARGE = 8;
-const ECART = 12;
-const BORD = 16;
 /** Barre supérieure collante : un bloc placé dessous est considéré comme masqué. */
 const HAUT = 64;
-const borner = (v: number, min: number, max: number) => Math.max(min, Math.min(v, Math.max(min, max)));
 
 function mesurer(bloc: Element | null | undefined): Cadre | null {
   const r = bloc?.getBoundingClientRect();
@@ -138,28 +135,9 @@ function contour(c: Cadre, marge: number, f: Mesure["fenetre"]) {
   return { left, top, width: borner(c.x + c.l + marge, left, f.l - 4) - left, height: borner(c.y + c.h + marge, top, f.h - 4) - top };
 }
 
-/**
- * Sous le bloc, sinon au-dessus, à droite, à gauche, ou en bas à droite de l'écran (bloc plus grand que la fenêtre).
- * Sans bloc, au centre. Dans tous les cas, la carte reste entière dans la fenêtre, à `BORD` pixels au moins des bords.
- */
-function placer({ cadre: c, fenetre: f, carte }: Mesure): { top: number; left: number } {
-  const basMax = f.h - carte.h - BORD;
-  const droiteMax = f.l - carte.l - BORD;
-  const dans = (top: number, left: number) => ({ top: borner(top, BORD, basMax), left: borner(left, BORD, droiteMax) });
-  if (!c) return dans((f.h - carte.h) / 2, (f.l - carte.l) / 2);
-
-  const espace = MARGE + ECART;
-  const centre = c.x + c.l / 2 - carte.l / 2;
-  const dessous = c.y + c.h + espace;
-  const dessus = c.y - espace - carte.h;
-  const droite = c.x + c.l + espace;
-  const gauche = c.x - espace - carte.l;
-  if (dessous <= basMax) return dans(dessous, centre);
-  if (dessus >= BORD) return dans(dessus, centre);
-  if (droite <= droiteMax) return dans(c.y + BORD, droite);
-  if (gauche >= BORD) return dans(c.y + BORD, gauche);
-  return dans(basMax, droiteMax);
-}
+/** Emplacement commun à toutes les visites ; au centre de l'écran sans bloc. */
+const emplacement = ({ cadre: c, fenetre, hBulle }: Mesure) =>
+  c ? placer(new DOMRect(c.x, c.y, c.l, c.h), hBulle, fenetre, HAUT).bulle : centrer(hBulle, fenetre);
 
 /** Bloc fixe ou collant (menu, barre supérieure) : toujours à l'écran, la page n'a pas à défiler. */
 function estFixe(bloc: Element): boolean {
@@ -235,7 +213,7 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
         cadre,
         repere: cadre && etape.repere ? mesurer(trouver(etape.repere)) : null,
         fenetre: { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 },
-        carte: { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 },
+        hBulle: carte.current?.offsetHeight ?? 0,
       };
       const cle = JSON.stringify(m);
       if (cle !== precedente) {
@@ -288,7 +266,7 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
       <div
         ref={carte}
         className="absolute max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-2xl border border-bord bg-surface/95 shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl"
-        style={m ? placer(m) : { visibility: "hidden" }}
+        style={m ? emplacement(m) : { visibility: "hidden" }}
       >
         <div aria-hidden="true" className="h-1 bg-surface-2">
           <div className="h-full bg-(image:--degrade) transition-[width] motion-reduce:transition-none" style={{ width: `${((n + 1) / etapes.length) * 100}%` }} />
@@ -327,7 +305,7 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
               ))}
             </ul>
           )}
-          <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             {derniere ? (
               <span />
             ) : (
@@ -335,7 +313,7 @@ function Projecteur({ parcours: { etapes, n, sens }, definir, terminer }: { parc
                 Passer
               </button>
             )}
-            <div className="flex gap-2">
+            <div className="ml-auto flex gap-2">
               <button
                 type="button"
                 onClick={() => aller(n - 1)}

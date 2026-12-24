@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { default } from "@/core/alertes/ChargementEchanges";

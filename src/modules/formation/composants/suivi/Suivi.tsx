@@ -255,7 +255,7 @@ function Bloc({ tour, titre, lignes, vide, salarie = false, couts = false, justi
 function TableRealisations({ lignes, couts, gestion = false, salarie = false, justificatifs }: { lignes: Realisation[]; couts: boolean; gestion?: boolean; salarie?: boolean; justificatifs?: Map<number, Justificatif[]> }) {
   if (!lignes.length) return <p className={`${CARTE} text-sm text-texte-2`}>Aucune ligne pour ces critères.</p>;
   return (
-    <div className="relative overflow-x-auto rounded-2xl border border-bord">
+    <div className="tableau-fige rounded-2xl border border-bord">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Formations planifiées</caption>
         <thead className="bg-surface text-texte-2">

@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementMonDossier as default } from "@/modules/administration-personnel";

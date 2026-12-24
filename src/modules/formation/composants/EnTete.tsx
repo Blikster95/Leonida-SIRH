@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { LucideIcon } from "lucide-react";
 
@@ -16,7 +17,7 @@ export function EnTete({ sousTitre, children }: { sousTitre: string; children?: 
 /** Onglets internes du module, soulignés du dégradé de la charte (même rendu que les autres modules). */
 export function Onglets({ onglets }: { onglets: { cle: string; href: string; libelle: string; actif: boolean; icone: LucideIcon; compteur?: number }[] }) {
   return (
-    <nav aria-label="Rubriques du module Formation" data-tour="formation-onglets" className="-mx-4 mb-5 overflow-x-auto px-4 [scrollbar-width:none]">
+    <DefilementOnglets aria-label="Rubriques du module Formation" data-tour="formation-onglets" className="mb-5">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {onglets.map(({ cle, href, libelle, actif, icone: Icone, compteur }) => (
           <li key={href}>
@@ -39,6 +40,6 @@ export function Onglets({ onglets }: { onglets: { cle: string; href: string; lib
           </li>
         ))}
       </ul>
-    </nav>
+    </DefilementOnglets>
   );
 }

@@ -5,7 +5,8 @@ import { Archive, FilePlus2, PauseCircle, Rocket, Save, ShieldAlert } from "luci
 import { changerCycleOffre, creerOffre, enregistrerFicheOffre } from "../../donnees/actionsOffres";
 import { TYPES_CONTRAT, type StatutOffre } from "../../donnees/types";
 import { PLATEFORMES_DIFFUSION, type OffreFiche } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormAction";
+import { FormAction } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 
 const ZONE = `${CHAMP} h-auto w-full py-2`;
 

@@ -95,7 +95,7 @@ const CELLULE = "px-2 py-2.5 whitespace-nowrap";
 
 function Historique({ exports }: { exports: ExportDsn[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="tableau-fige">
       <table className="w-full text-sm">
         <caption className="sr-only">Historique des exports DSN</caption>
         <thead>
