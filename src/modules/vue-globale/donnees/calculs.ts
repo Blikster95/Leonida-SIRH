@@ -9,9 +9,13 @@ type Present = Situation & { naissance: string | null; anciennete: string };
 
 /** `entier`, `decimal` (1 décimale), `pourcent` (déjà sur 100). */
 export type FormatColonne = "texte" | "entier" | "decimal" | "pourcent";
-export type Tableau = { titre: string; colonnes: { libelle: string; format: FormatColonne }[]; lignes: (string | number | null)[][] };
+/** Colonne déduite des autres (numéros de colonne) : formule dans l'export Excel. `somme` : colonnes 1 à la précédente ; `part` : sur la somme de `de`. */
+export type Calcul = { type: "somme" } | { type: "part"; de: number } | { type: "taux"; de: number; sur: number };
+/** `total` : la dernière ligne est le total. */
+export type Tableau = { titre: string; colonnes: { libelle: string; format: FormatColonne; calcul?: Calcul }[]; lignes: (string | number | null)[][]; total?: boolean };
 export type Chiffre = { libelle: string; valeur: string; detail?: string };
-export type Repartition = { titre: string; unite: string; donnees: { cle: string; valeur: number }[] };
+/** `source` : tableau et colonne qui portent les mêmes valeurs, dans le même ordre. */
+export type Repartition = { titre: string; unite: string; source: { tableau: number; colonne: number }; donnees: { cle: string; valeur: number }[] };
 export type Courbe = { titre: string; unite: string; dates: string[]; series: { nom: string; valeurs: (number | null)[] }[]; empile: boolean };
 export type Pyramide = { titre: string; gauche: string; droite: string; lignes: { cle: string; gauche: number; droite: number }[] };
 export type Resultat = {
@@ -100,12 +104,12 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
       r.tableaux = [
         {
           titre: r.courbe.titre,
-          colonnes: [{ libelle: "Date", format: "texte" }, ...contrats.map((c) => ({ libelle: c, format: "entier" as const })), { libelle: "Effectif total", format: "entier" }],
+          colonnes: [{ libelle: "Date", format: "texte" }, ...contrats.map((c) => ({ libelle: c, format: "entier" as const })), { libelle: "Effectif total", format: "entier", calcul: { type: "somme" } }],
           lignes: points.map((x) => [formaterDate(x.date), ...contrats.map((c) => compter(x.presents, c)), x.presents.length]),
         },
       ];
     } else {
-      r.repartitions = [{ titre: "Effectif par type de contrat", unite: "", donnees: groupes.map(([cle, v]) => ({ cle, valeur: v.length })) }];
+      r.repartitions = [{ titre: "Effectif par type de contrat", unite: "", source: { tableau: 0, colonne: 1 }, donnees: groupes.map(([cle, v]) => ({ cle, valeur: v.length })) }];
       r.tableaux = [tableauEffectif("Effectif par type de contrat", "Type de contrat", r.repartitions[0].donnees, total)];
     }
   }
@@ -135,11 +139,11 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
       }
     }
     if (f.graphique === "pyramide") r.pyramide = { titre: "Pyramide des âges, cadres et non-cadres", gauche: "Cadres", droite: "Non-cadres", lignes: lignes.map((l) => ({ cle: l.cle, gauche: l.cadres, droite: l.autres })) };
-    else r.repartitions = [{ titre: "Effectif par tranche d'âge", unite: "", donnees: lignes.map((l) => ({ cle: l.cle, valeur: l.cadres + l.autres })) }];
+    else r.repartitions = [{ titre: "Effectif par tranche d'âge", unite: "", source: { tableau: 0, colonne: 3 }, donnees: lignes.map((l) => ({ cle: l.cle, valeur: l.cadres + l.autres })) }];
     r.tableaux = [
       {
         titre: "Effectif par tranche d'âge",
-        colonnes: [{ libelle: "Tranche d'âge", format: "texte" }, { libelle: "Cadres", format: "entier" }, { libelle: "Non-cadres", format: "entier" }, { libelle: "Effectif", format: "entier" }, { libelle: "Part (%)", format: "pourcent" }],
+        colonnes: [{ libelle: "Tranche d'âge", format: "texte" }, { libelle: "Cadres", format: "entier" }, { libelle: "Non-cadres", format: "entier" }, { libelle: "Effectif", format: "entier", calcul: { type: "somme" } }, { libelle: "Part (%)", format: "pourcent", calcul: { type: "part", de: 3 } }],
         lignes: lignes.map((l) => [l.cle, l.cadres, l.autres, l.cadres + l.autres, pct(l.cadres + l.autres, ages.length)]),
       },
     ];
@@ -153,7 +157,7 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
       { libelle: "Services représentés", valeur: nombre(donnees.length) },
       { libelle: "Service le plus important", valeur: donnees[0]?.cle ?? "—", detail: donnees[0] ? `${pluriel(donnees[0].valeur, "salarié")}, ${nombre(pct(donnees[0].valeur, total), 1)} %` : undefined },
     ];
-    r.repartitions = [{ titre: "Effectif par service", unite: "", donnees }];
+    r.repartitions = [{ titre: "Effectif par service", unite: "", source: { tableau: 0, colonne: 1 }, donnees }];
     r.tableaux = [tableauEffectif("Effectif par service", "Service", donnees, total)];
   }
 
@@ -183,7 +187,7 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
         const groupes = [...Map.groupBy(presents, (p) => p[axe])]
           .map(([k, v]) => ({ cle: libelle(axe, k), valeur: ancienneteMoyenne(v, f.au)!, n: v.length }))
           .sort((a, b) => b.valeur - a.valeur || a.cle.localeCompare(b.cle, "fr"));
-        r.repartitions.push({ titre, unite: " ans", donnees: groupes });
+        r.repartitions.push({ titre, unite: " ans", source: { tableau: r.tableaux.length, colonne: 1 }, donnees: groupes });
         r.tableaux.push({
           titre,
           colonnes: [{ libelle: entete, format: "texte" }, { libelle: "Ancienneté moyenne (ans)", format: "decimal" }, { libelle: "Effectif", format: "entier" }],
@@ -211,7 +215,7 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
       r.tableaux = [
         {
           titre: r.courbe.titre,
-          colonnes: [{ libelle: "Date", format: "texte" }, { libelle: "Taux de précaires (%)", format: "pourcent" }, { libelle: "Contrats précaires", format: "entier" }, { libelle: "Effectif", format: "entier" }],
+          colonnes: [{ libelle: "Date", format: "texte" }, { libelle: "Taux de précaires (%)", format: "pourcent", calcul: { type: "taux", de: 2, sur: 3 } }, { libelle: "Contrats précaires", format: "entier" }, { libelle: "Effectif", format: "entier" }],
           lignes: points.map((x, i) => [formaterDate(x.date), v[i], x.presents.filter((p) => PRECAIRES.includes(p.contrat)).length, x.presents.length]),
         },
       ];
@@ -220,13 +224,13 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
         .map(([s, v]) => ({ cle: libelle("service", s), valeur: tauxPrecaires(v)!, precaires: v.filter((p) => PRECAIRES.includes(p.contrat)).length, n: v.length }))
         .sort((a, b) => b.valeur - a.valeur || a.cle.localeCompare(b.cle, "fr"));
       const parType = [...types.filter((t) => t.valeur > 0), { cle: "Autres contrats", valeur: total - precaires.length }];
-      if (f.graphique === "donut") r.repartitions = [{ titre: "Part des contrats précaires dans l'effectif", unite: "", donnees: parType }];
-      else r.repartitions = [{ titre: "Taux de précaires par service", unite: " %", donnees: services }];
+      if (f.graphique === "donut") r.repartitions = [{ titre: "Part des contrats précaires dans l'effectif", unite: "", source: { tableau: 0, colonne: 1 }, donnees: parType }];
+      else r.repartitions = [{ titre: "Taux de précaires par service", unite: " %", source: { tableau: 1, colonne: 3 }, donnees: services }];
       r.tableaux = [
         tableauEffectif("Contrats précaires dans l'effectif", "Type de contrat", parType, total),
         {
           titre: "Taux de précaires par service",
-          colonnes: [{ libelle: "Service", format: "texte" }, { libelle: "Contrats précaires", format: "entier" }, { libelle: "Effectif", format: "entier" }, { libelle: "Taux de précaires (%)", format: "pourcent" }],
+          colonnes: [{ libelle: "Service", format: "texte" }, { libelle: "Contrats précaires", format: "entier" }, { libelle: "Effectif", format: "entier" }, { libelle: "Taux de précaires (%)", format: "pourcent", calcul: { type: "taux", de: 1, sur: 2 } }],
           lignes: services.map((s) => [s.cle, s.precaires, s.n, s.valeur]),
         },
       ];
@@ -237,7 +241,8 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
 
 const tableauEffectif = (titre: string, entete: string, donnees: { cle: string; valeur: number }[], total: number): Tableau => ({
   titre,
-  colonnes: [{ libelle: entete, format: "texte" }, { libelle: "Effectif", format: "entier" }, { libelle: "Part (%)", format: "pourcent" }],
+  colonnes: [{ libelle: entete, format: "texte" }, { libelle: "Effectif", format: "entier" }, { libelle: "Part (%)", format: "pourcent", calcul: { type: "part", de: 1 } }],
+  total: true,
   lignes: [...donnees.map((d) => [d.cle, d.valeur, pct(d.valeur, total)]), ["Total", total, total ? 100 : 0]],
 });
 

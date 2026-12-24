@@ -75,6 +75,9 @@ Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) :
 `contrat`, `categorie`, `site`, `du`, `au`), validés par `resoudreFiltres` (`donnees/filtres.ts`) ; écran et exports passent par `lireTableauBord`. Nouvel indicateur :
 `INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`). Accès : `accesTableauBord` (RH, ou `MANAGER` du service Direction) ; aucun salaire n'y est lu.
 Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton Excel d'une autre brique : `BoutonClasseur` (`briques-adp.ts`).
+PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
+Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
+du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `calcul` (colonne déduite) de `calculs.ts`.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

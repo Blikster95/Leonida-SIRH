@@ -469,6 +469,8 @@ const FICHES_MODULES: FicheSirh[] = [
       "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
       "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
       "La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.",
+      "Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.",
+      "Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.",
       "Chaque export est inscrit au journal d'audit.",
     ],
     motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "graphique", "statistiques", "PDF", "CSV"],

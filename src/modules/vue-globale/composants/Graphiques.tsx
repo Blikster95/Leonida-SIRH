@@ -4,7 +4,8 @@ import { formaterDate } from "../donnees/filtres";
 
 /*
  * Graphiques du tableau de bord (SVG rendus côté serveur) : un titre, une infobulle par marque au survol, et le tableau de la
- * page comme alternative textuelle.
+ * page comme alternative textuelle. L'export PDF les convertit en image (`imageGraphique.ts`) : garder le
+ * balisage `figure`, `figcaption` et `data-legende`, et des couleurs en attributs SVG, non en classes.
  */
 
 const decimal = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
@@ -102,7 +103,7 @@ export function Donut({ r }: { r: Repartition }) {
           <text x="100" y="102" textAnchor="middle" fontSize="30" fontWeight="600" fill="var(--texte)">{decimal(total)}</text>
           <text x="100" y="120" textAnchor="middle" fontSize="12" fill="var(--texte-2)">{total > 1 ? "salariés" : "salarié"}</text>
         </svg>
-        <ul className="min-w-56 flex-1 space-y-2 text-sm">
+        <ul data-legende="colonne" className="min-w-56 flex-1 space-y-2 text-sm">
           {parts.map((d, i) => (
             <li key={d.cle} className="flex items-center gap-2">
               <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: teinte(d.cle, i) }} />
@@ -190,7 +191,7 @@ export function GraphiqueCourbe({ c }: { c: Courbe }) {
   return (
     <Cadre titre={c.titre}>
       {c.series.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texte-2">
+        <ul data-legende="ligne" className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texte-2">
           {c.series.map((s, k) => (
             <li key={s.nom} className="flex items-center gap-1.5">
               <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: couleur(s.nom, k) }} />

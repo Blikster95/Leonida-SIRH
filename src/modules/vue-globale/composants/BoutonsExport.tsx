@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { FileText, LoaderCircle, Table } from "lucide-react";
 import { preparerCsv, preparerPdf } from "../donnees/actionsExports";
 import type { Parametres } from "../donnees/filtres";
-import { BOUTON_EXPORT } from "./styles";
+import { capturerGraphiques } from "./imageGraphique";
+import { BOUTON_EXPORT, ZONE_GRAPHIQUES } from "./styles";
 
 function telecharger(contenu: Blob, nom: string) {
   const url = URL.createObjectURL(contenu);
@@ -31,10 +32,12 @@ export function BoutonsExport({ parametres }: { parametres: Parametres }) {
           if (!r.ok) return setErreur(r.erreur);
           telecharger(new Blob([r.contenu], { type: "text/csv;charset=utf-8" }), r.nomFichier);
         } else {
+          // Avant l'appel au serveur : l'image est celle affichée au clic, et un échec ici ne laisse pas de trace d'export.
+          const graphiques = await capturerGraphiques(ZONE_GRAPHIQUES);
           const r = await preparerPdf(parametres);
           if (!r.ok) return setErreur(r.erreur);
           const { construirePdf } = await import("./pdf");
-          telecharger((await construirePdf(r.rapport)).output("blob"), `${r.rapport.nom}.pdf`);
+          telecharger((await construirePdf(r.rapport, graphiques)).output("blob"), `${r.rapport.nom}.pdf`);
         }
       } catch {
         setErreur(`Le fichier ${choisi} n'a pas pu être généré. Réessayez.`);

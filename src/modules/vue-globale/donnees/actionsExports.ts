@@ -4,9 +4,10 @@ import { nomPropre } from "@/core/auth/identite";
 import { journaliserAction } from "@/core/auth/session";
 import { neutraliserFormule } from "@/core/outils";
 import type { ClasseurPret } from "@/workflows/briques-adp";
-import type { Chiffre, FormatColonne, Tableau } from "./calculs";
+import type { Chiffre, Resultat, Tableau } from "./calculs";
+import { feuillesExcel } from "./classeur";
 import { utilisateurTableauBord } from "./droits";
-import { filtresEnClair, INDICATEURS, versParametres, type Parametres } from "./filtres";
+import { filtresEnClair, INDICATEURS, versParametres, type Graphique, type Parametres } from "./filtres";
 import { lireTableauBord } from "./tableauBord";
 
 export type Rapport = {
@@ -30,7 +31,7 @@ const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", 
  * Contenu commun aux trois exports : droits revérifiés, mêmes filtres et même calcul que l'écran, trace au journal d'audit.
  * Un filtre inconnu est refusé et non ignoré (jamais un fichier plus large que demandé) ; sans trace, rien n'est renvoyé.
  */
-async function preparer(parametres: Parametres, format: FormatExport): Promise<{ ok: true; rapport: Rapport } | Echec> {
+async function preparer(parametres: Parametres, format: FormatExport): Promise<{ ok: true; rapport: Rapport; resultat: Resultat; graphique: Graphique } | Echec> {
   const u = await utilisateurTableauBord();
   if (!u) return { ok: false, erreur: "Export réservé aux RH et aux directeurs." };
   if (!parametres || typeof parametres !== "object") return { ok: false, erreur: "Demande invalide." };
@@ -56,6 +57,8 @@ async function preparer(parametres: Parametres, format: FormatExport): Promise<{
         tableaux: resultat.tableaux,
         notes: resultat.notes,
       },
+      resultat,
+      graphique: filtres.graphique,
     };
   } catch (e) {
     console.error("export du tableau de bord :", (e as { code?: string })?.code ?? (e as Error)?.name);
@@ -63,32 +66,11 @@ async function preparer(parametres: Parametres, format: FormatExport): Promise<{
   }
 }
 
-const FORMATS: Record<FormatColonne, "nombre" | undefined> = { texte: undefined, entier: undefined, decimal: "nombre", pourcent: "nombre" };
-
-/** Excel : une feuille par tableau de l'écran, puis les chiffres clés. Titre, filtres, date et auteur au-dessus de chaque tableau. */
+/** Excel : tableaux de l'écran et graphique natif lié à leurs cellules, puis chiffres clés (`classeur.ts`). */
 export async function preparerExcel(parametres: Parametres): Promise<ClasseurPret> {
   const r = await preparer(parametres, "EXCEL");
   if (!r.ok) return r;
-  const { rapport: x } = r;
-  const intro = [x.titre, ...x.filtres.map(([a, b]) => `${a} : ${b}`), `Exporté le ${x.date} par ${x.auteur}`, ...x.notes, ""];
-  return {
-    ok: true,
-    nomFichier: `${x.nom}.xlsx`,
-    feuilles: [
-      ...x.tableaux.map((t, i) => ({
-        nom: x.tableaux.length > 1 ? `Données ${i + 1}` : "Données",
-        intro,
-        colonnes: t.colonnes.map((c) => ({ entete: c.libelle, largeur: c.format === "texte" ? 36 : Math.max(14, c.libelle.length + 4), format: FORMATS[c.format] })),
-        lignes: t.lignes,
-      })),
-      {
-        nom: "Chiffres clés",
-        intro,
-        colonnes: [{ entete: "Indicateur", largeur: 36 }, { entete: "Valeur", largeur: 24 }, { entete: "Détail", largeur: 48 }],
-        lignes: x.chiffres.map((c) => [c.libelle, c.valeur, c.detail ?? null]),
-      },
-    ],
-  };
+  return { ok: true, nomFichier: `${r.rapport.nom}.xlsx`, feuilles: feuillesExcel(r.rapport, r.resultat, r.graphique) };
 }
 
 /** Texte : formule neutralisée, guillemets doublés. Nombre : virgule décimale, lisible par Excel en français. */
@@ -115,5 +97,6 @@ export async function preparerCsv(parametres: Parametres): Promise<{ ok: true; n
 
 /** PDF : le contenu est contrôlé et tracé ici, la mise en page se fait dans le navigateur (`composants/pdf.ts`). */
 export async function preparerPdf(parametres: Parametres): Promise<{ ok: true; rapport: Rapport } | Echec> {
-  return preparer(parametres, "PDF");
+  const r = await preparer(parametres, "PDF");
+  return r.ok ? { ok: true, rapport: r.rapport } : r;
 }

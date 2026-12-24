@@ -6128,3 +6128,47 @@ Avant d'appliquer la migration 0059 sur la base partagée, montre-moi brièvemen
 
 **Résumé :** Migration `0059_audit_tableau_bord.sql` comparée à la base (une seule action ajoutée à la contrainte du journal d'audit, aucune retirée), puis appliquée seule.
 Exports Excel, CSV et PDF du tableau de bord activés et testés depuis l'écran ; aucun fichier de code modifié.
+
+## 239. 2026-12-24 — Graphique affiché intégré aux exports PDF et Excel
+
+**Auteur :** Naoufel
+
+````text
+Fais l'ajustement suivant sur les exports du sous-onglet "Tableau de bord" (module "Vue globale") :
+
+### Intégrer le graphique SVG actuellement affiché dans les exports PDF et Excel
+- **Export PDF (`jspdf` / `jspdf-autotable`) :**
+  - Convertis le graphique SVG actuellement affiché à l'écran (selon l'indicateur, les filtres URL et le type de graphique sélectionnés) en image haute résolution (via canvas -> PNG) et intègre-le proprement dans le document PDF, **au-dessus** du tableau récapitulatif des données (en conservant l'en-tête avec le titre, les filtres actifs, la date et l'auteur).
+- **Export Excel (`composants/classeurExcel.ts`) :**
+  - Intègre l'image PNG du graphique dans le classeur Excel (sur la feuille de l'indicateur ou sur une feuille dédiée "Graphique" selon ce que supporte proprement la librairie Excel en place), en conservant le tableau de données filtrées.
+- **Export CSV :**
+  - Inchangé (le format CSV ne supporte pas les images/graphiques).
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante. À la fin, précise comment le graphique a été intégré dans le PDF et dans l'Excel.
+````
+
+**Résumé :** Graphiques du tableau de bord convertis en PNG (`src/core/outils/imageGraphique.ts`), placés au-dessus des données dans le PDF et sur une feuille « Graphique » du classeur Excel ; CSV inchangé.
+`telechargerClasseur` et `BoutonClasseur` (ADP) acceptent des images ; droits, filtres et journal d'audit inchangés ; fiche SIRH et `CLAUDE.md` à jour.
+
+## 240. 2026-12-24 — Graphique Excel natif lié aux cellules
+
+**Auteur :** Naoufel
+
+````text
+Fais l'ajustement suivant sur l'export Excel du sous-onglet "Tableau de bord" (module "Vue globale") :
+
+### Graphique natif dynamique dans l'export Excel (remplace l'image PNG figée)
+- Au lieu d'intégrer une image PNG statique du graphique dans le classeur Excel (`composants/classeurExcel.ts`), génère un **vrai graphique natif Excel (chart XML / OOXML)** lié aux cellules du tableau de données de la feuille.
+- **Objectif :** quand l'utilisateur ouvre le fichier `.xlsx` et modifie une valeur dans le tableau, le graphique Excel doit se **recalculer et se mettre à jour automatiquement**.
+- Adapte le type de graphique Excel au type sélectionné à l'écran (ex. barres/colonnes, courbe, camembert/anneau, barres empilées pour la pyramide des âges).
+- Si la librairie Excel actuellement installée ne gère pas nativement les graphiques dynamiques liés aux cellules, indique-le clairement et propose la solution la plus légère (ex. injection OOXML propre dans le `.xlsx` ou dépendance adaptée) avant de modifier le package.json.
+
+### Autres formats inchangés
+- **PDF :** conserve l'intégration du graphique en image haute résolution (SVG -> PNG) au-dessus du tableau récapitulatif.
+- **CSV :** format texte brut uniquement (données éditables avec `neutraliserFormule`, sans graphique car non supporté par le format CSV).
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante.
+````
+
+**Résumé :** L'image PNG de l'export Excel est remplacée par un graphique natif lié au tableau (`graphiqueExcel.ts` et `classeurExcel.ts` de l'ADP, OOXML ajouté sans nouvelle dépendance) ; totaux, parts et taux en formules (`vue-globale/donnees/classeur.ts`).
+PDF (image) et CSV inchangés, `imageGraphique.ts` déplacé dans la Vue globale ; droits, filtres et journal d'audit inchangés ; fiche SIRH et `CLAUDE.md` à jour.

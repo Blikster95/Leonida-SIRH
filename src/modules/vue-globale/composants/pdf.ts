@@ -2,6 +2,7 @@
 import type { UserOptions } from "jspdf-autotable";
 import type { Rapport } from "../donnees/actionsExports";
 import { afficherCellule } from "../donnees/calculs";
+import type { ImageGraphique } from "./imageGraphique";
 
 const MARGE = 14;
 const BLEU: [number, number, number] = [59, 92, 205];
@@ -20,7 +21,7 @@ const txt = (s: string) =>
     .replace(/[^\n\u0020-\u007e\u00a1-\u00ffŒœŠšŽžŸ€•™]/gu, "?");
 
 /** Construit le document ; séparé du téléchargement. */
-export async function construirePdf(r: Rapport) {
+export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const largeur = doc.internal.pageSize.getWidth();
@@ -77,6 +78,17 @@ export async function construirePdf(r: Rapport) {
   tableau({ head: [["Filtres actifs", ""]], body: r.filtres.map(([a, b]) => [txt(a), txt(b)]), columnStyles: { 0: { cellWidth: 50, fontStyle: "bold", fillColor: [245, 247, 255] } } });
   section("Chiffres clés");
   tableau({ body: r.chiffres.map((c) => [txt(c.libelle), txt(c.valeur), txt(c.detail ?? "")]), columnStyles: { 0: { cellWidth: 50, fontStyle: "bold" }, 1: { cellWidth: 40 } } });
+  // Graphiques de l'écran, au-dessus des données : toute la largeur, réduits s'ils dépassent 120 mm de haut, jamais coupés par un saut de page.
+  for (const g of graphiques) {
+    const l = Math.min(largeur - 2 * MARGE, (120 * g.largeur) / g.hauteur);
+    const h = (l * g.hauteur) / g.largeur;
+    if (y - 4 + h > hauteur - 18) {
+      doc.addPage();
+      y = 22;
+    }
+    doc.addImage(g.png, "PNG", (largeur - l) / 2, y - 4, l, h, undefined, "FAST");
+    y += h + 4;
+  }
   for (const t of r.tableaux) {
     section(t.titre);
     tableau({

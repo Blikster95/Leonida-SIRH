@@ -1,12 +1,16 @@
 /** Fichiers Excel de l'import et de l'export en masse, générés dans le navigateur : même tableau tracé, en-tête sur fond vert. */
 import type { ChampImport } from "../donnees/configImportMasse";
+import { ajouterGraphiques, type GraphiqueFeuille, type GraphiquePlace } from "./graphiqueExcel";
 
-export type ValeurCellule = string | number | null;
+/** `formule` : sans « = » ; `valeur` : son résultat au moment de l'export. */
+export type ValeurCellule = string | number | null | { formule: string; valeur: number };
 export type ColonneClasseur = {
   entete: string;
   largeur: number;
   /** `texte` : zéro initial conservé ; `date` : valeur AAAA-MM-JJ écrite comme une vraie date Excel. */
   format?: "texte" | "date" | "nombre" | "montant";
+  /** Colonne de calcul, cachée à l'ouverture. */
+  masquee?: boolean;
 };
 export type Feuille = {
   nom: string;
@@ -17,6 +21,8 @@ export type Feuille = {
   /** Lignes de texte libre au-dessus du tableau. */
   intro?: string[];
   filtre?: boolean;
+  /** Graphique Excel natif, à droite du tableau et lié à ses cellules. */
+  graphique?: GraphiqueFeuille;
 };
 
 const VERT = "FF166534";
@@ -35,6 +41,7 @@ export function formatDe(c: ChampImport): ColonneClasseur["format"] {
 export async function telechargerClasseur(nomFichier: string, feuilles: Feuille[]) {
   const ExcelJS = (await import("exceljs")).default;
   const classeur = new ExcelJS.Workbook();
+  const graphiques: GraphiquePlace[] = [];
   for (const f of feuilles) {
     const intro = f.intro ?? [];
     const feuille = classeur.addWorksheet(f.nom, { views: [{ state: "frozen", ySplit: intro.length + 1, showGridLines: intro.length === 0 }] });
@@ -45,6 +52,7 @@ export async function telechargerClasseur(nomFichier: string, feuilles: Feuille[
     const debut = intro.length + 1;
     f.colonnes.forEach((c, i) => {
       feuille.getColumn(i + 1).width = c.largeur;
+      if (c.masquee) feuille.getColumn(i + 1).hidden = true;
       const cellule = feuille.getCell(debut, i + 1);
       cellule.value = c.entete;
       cellule.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -58,16 +66,23 @@ export async function telechargerClasseur(nomFichier: string, feuilles: Feuille[
       f.colonnes.forEach((c, i) => {
         const cellule = feuille.getCell(debut + 1 + l, i + 1);
         const v = f.lignes[l]?.[i] ?? null;
-        if (v !== null) cellule.value = c.format === "date" ? new Date(`${v}T00:00:00Z`) : v;
+        if (v !== null && typeof v === "object") cellule.value = { formula: v.formule, result: v.valeur };
+        else if (v !== null) cellule.value = c.format === "date" ? new Date(`${v}T00:00:00Z`) : v;
         if (c.format) cellule.numFmt = FORMATS[c.format];
         cellule.border = BORDURES;
       });
+    }
+    if (f.graphique) {
+      const valeurs = f.lignes.map((l) => l.map((v) => (v !== null && typeof v === "object" ? v.valeur : v)));
+      graphiques.push({ graphique: f.graphique, feuille: feuille.id, nom: f.nom, debut, entetes: f.colonnes.map((c) => c.entete), valeurs });
     }
     if (f.filtre && f.lignes.length) {
       feuille.autoFilter = { from: { row: debut, column: 1 }, to: { row: debut + f.lignes.length, column: f.colonnes.length } };
     }
   }
+  const verifierGraphiques = graphiques.length ? ajouterGraphiques(classeur.xlsx, graphiques) : null;
   const octets = await classeur.xlsx.writeBuffer();
+  verifierGraphiques?.();
   const url = URL.createObjectURL(new Blob([octets], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const a = document.createElement("a");
   a.href = url;

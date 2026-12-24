@@ -5,7 +5,7 @@ import { afficherCellule, type Tableau } from "../donnees/calculs";
 import { filtresEnClair, LIBELLES_AXES, versParametres, type Axe, type Parametres } from "../donnees/filtres";
 import { lireTableauBord } from "../donnees/tableauBord";
 import { BoutonsExport } from "./BoutonsExport";
-import { BOUTON_EXPORT } from "./styles";
+import { BOUTON_EXPORT, ZONE_GRAPHIQUES } from "./styles";
 import { Commandes } from "./Commandes";
 import { Barres, Donut, GraphiqueCourbe, GraphiquePyramide } from "./Graphiques";
 
@@ -53,9 +53,11 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
               <BoutonsExport parametres={exports} />
             </div>
             <div className="space-y-8">
-              {r.repartitions.map((x) => (f.graphique === "donut" ? <Donut key={x.titre} r={x} /> : <Barres key={x.titre} r={x} />))}
-              {r.pyramide && <GraphiquePyramide p={r.pyramide} />}
-              {r.courbe && <GraphiqueCourbe c={r.courbe} />}
+              <div id={ZONE_GRAPHIQUES} className="space-y-8">
+                {r.repartitions.map((x) => (f.graphique === "donut" ? <Donut key={x.titre} r={x} /> : <Barres key={x.titre} r={x} />))}
+                {r.pyramide && <GraphiquePyramide p={r.pyramide} />}
+                {r.courbe && <GraphiqueCourbe c={r.courbe} />}
+              </div>
               {r.tableaux.map((t) => (
                 <TableauDonnees key={t.titre} t={t} />
               ))}
