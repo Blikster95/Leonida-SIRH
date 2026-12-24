@@ -60,7 +60,7 @@ export default async function DossierEntretien({ params }: { params: Promise<{ i
       </div>
       <Etape dossier={d} />
       <FormulaireEntretien dossier={d} />
-      <Evolution dossier={d.id} mappingSur10={d.mappingSur10} />
+      <Evolution dossier={d.id} type={d.type} mappingSur10={d.mappingSur10} />
     </div>
   );
 }
