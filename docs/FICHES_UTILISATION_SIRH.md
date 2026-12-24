@@ -576,6 +576,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
 | Paie | Convention collective, cotisations forfaitaires, titres restaurant, transport, mutuelle, prévoyance, absences, prime d'ancienneté et paramètres DSN de la simulation de paie. | RH / Admin |
+| Annuaire des accès | Rôle, état du compte et double authentification de chaque salarié, événements du compte et test d'un compte (lecture seule). | RH / Admin |
 | Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |
 
@@ -584,6 +585,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Choisir une rubrique, modifier un réglage et l'enregistrer.
 - Retrouver une modification dans « Historique ».
 - Rechercher un événement de sécurité dans « Cybersécurité > Journal d'audit », puis l'exporter en CSV.
+- Vérifier les accès d'un salarié, voir ses événements ou tester son compte dans « Annuaire des accès ».
 - Activer la double authentification de son compte dans « Cybersécurité ».
 - Suivre la fiche réflexe en cas de cyberattaque dans « Cybersécurité > Gestion de crise ».
 - Exporter ou effacer les données d'une personne dans « Cybersécurité > RGPD ».

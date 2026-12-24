@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AnnuaireAcces } from "../composants/AnnuaireAcces";
 import { Cybersecurite } from "../composants/Cybersecurite";
 import { Entreprise } from "../composants/Entreprise";
 import { Entretiens } from "../composants/Entretiens";
@@ -22,9 +23,10 @@ export const metadata: Metadata = { title: "Paramétrage" };
 
 /**
  * Accueil du module Paramétrage, réservé aux RH / Admin (tout autre profil est renvoyé vers `/accueil`).
- * 7 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
+ * 8 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
  * `&annee=` pour les jours fériés), `?onglet=organisation` (Administration du personnel, sous-onglet `&sous=` :
- * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=paie`, `?onglet=cybersecurite` (`&sous=` : synthèse
+ * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=paie`, `?onglet=acces` (filtres `&q=`,
+ * `&role=`, `&service=`, `&etat=`, `&double_auth=`, `&ecart=`, `&page=`), `?onglet=cybersecurite` (`&sous=` : synthèse
  * par défaut ; journal d'audit filtré par `&action=`, `&utilisateur=`, `&du=`, `&au=`, `&page=`) et `?onglet=historique` (journal, filtres `&section=`,
  * `&q=`, `&page=`). L'ancienne adresse `?onglet=cycles` redirige vers l'onglet GTA.
  */
@@ -38,9 +40,9 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
   const sous: SousOngletAdp = SOUS_ONGLETS_ADP.find((o) => o.cle === sousDemande)?.cle ?? "services";
   const sousEntretiens: SousOngletEntretiens = SOUS_ONGLETS_ENTRETIENS.find((o) => o.cle === sousDemande)?.cle ?? "competences";
   const onglet: CleOnglet = ONGLETS.find((o) => o.cle === demande)?.cle ?? "entreprise";
-  // Cybersécurité a sa propre règle d'accès (vrai compte et compte simulé) : la visite suit la même.
+  // Cybersécurité et Annuaire des accès ont leur propre règle (vrai compte et compte simulé) : la visite suit la même.
   const securite = (await sessionSecurite()) !== null;
-  const accessibles = ONGLETS.map((o) => o.cle).filter((o) => o !== "cybersecurite" || securite);
+  const accessibles = ONGLETS.map((o) => o.cle).filter((o) => (o !== "cybersecurite" && o !== "acces") || securite);
   const etapes = construireVisite(u.role, accessibles, onglet);
 
   return (
@@ -59,6 +61,9 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
         {onglet === "organisation" && <Organisation sous={sous} donnees={await lireDonneesAdp()} />}
         {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
         {onglet === "paie" && <Paie />}
+        {onglet === "acces" && (
+          <AnnuaireAcces filtres={{ q, role: p.role, service: p.service, etat: p.etat, double_auth: p.double_auth, ecart: p.ecart }} page={page} />
+        )}
         {onglet === "cybersecurite" && <Cybersecurite sous={sousDemande} filtres={{ action: p.action, utilisateur: p.utilisateur, du: p.du, au: p.au }} page={page} />}
         {onglet === "historique" && <Historique donnees={await lireHistorique({ section, q, page })} section={section} q={q.slice(0, 100)} />}
       </div>

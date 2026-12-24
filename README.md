@@ -64,6 +64,12 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 - **Migration requise** : `0046_adp_chiffrement_nir_iban.sql`, à appliquer avant d'enregistrer un NIR ou un IBAN avec ce code.
 - **En-têtes** : déclarés dans `next.config.ts` ; `Strict-Transport-Security` est ajouté par Vercel.
 
+## Annuaire des accès (`/parametrage?onglet=acces`)
+
+Rôle et état du compte de chaque salarié, en lecture seule. Même règle d'accès que l'onglet Cybersécurité (`exigerSecurite`) : vrai compte et compte simulé
+`RH_ADMIN`. « Journal » ouvre le journal d'audit filtré sur le matricule ; « Tester » ouvre le mode proxy (`PROXY_START`), refusé pendant un test en cours.
+Ni `code_hash`, ni secret de double authentification, ni salaire, NIR ou IBAN ne sont lus (`donnees/acces.ts`). Aucune migration.
+
 ## Onglet Cybersécurité (`/parametrage?onglet=cybersecurite`)
 
 Réservé au vrai compte `RH_ADMIN`. En mode proxy, il disparaît si le compte simulé n'est pas `RH_ADMIN`.

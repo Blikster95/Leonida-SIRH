@@ -27,6 +27,7 @@ import {
   History,
   House,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
   Lightbulb,
@@ -235,6 +236,12 @@ const VUES: Record<string, Vue[]> = {
       href: "/parametrage?onglet=paie",
       icone: Banknote,
       motsCles: "paramètres de paie cotisations taux titres restaurant transport mutuelle prévoyance ancienneté idcc 1513 dsn",
+    },
+    {
+      libelle: "Annuaire des accès",
+      href: "/parametrage?onglet=acces",
+      icone: KeyRound,
+      motsCles: "comptes rôles droits habilitations bloqué sans compte double authentification tester proxy",
     },
     {
       libelle: "Cybersécurité",
