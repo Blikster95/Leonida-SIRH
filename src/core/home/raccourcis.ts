@@ -6,6 +6,7 @@ import {
   CalendarPlus,
   CalendarRange,
   CalendarX2,
+  ChartColumn,
   ClipboardCheck,
   FileCheck2,
   FileSignature,
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/core/auth/session";
+import { SERVICES_DIRECTION } from "@/core/navigation/menu";
 
 /**
  * Catalogue des raccourcis de l'accueil. Confort d'affichage uniquement :
@@ -65,6 +67,7 @@ const CATALOGUE: Raccourci[] = [
   { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/communication/documents", icone: FileCheck2, roles: ["RH_ADMIN"] },
   { id: "suivi-tickets", libelle: "Suivi des tickets RH", href: "/communication/tickets", icone: LifeBuoy, roles: ["RH_ADMIN"] },
   { id: "import-export", libelle: "Import / Export", href: "/vue-globale", icone: FileUp, roles: ["RH_ADMIN"] },
+  { id: "tableau-bord-rh", libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, roles: ["RH_ADMIN"], services: ["RH", ...SERVICES_DIRECTION] },
   { id: "gta-attente", libelle: "Demandes GTA en attente", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["RH_ADMIN"] },
   { id: "recrutement", libelle: "Recrutement", href: "/recrutement", icone: UserPlus, roles: ["RH_ADMIN"] },
   { id: "contrats", libelle: "Gérer un contrat", href: "/administration/contrats", icone: FileSignature, roles: ["RH_ADMIN"] },

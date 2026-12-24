@@ -6076,3 +6076,55 @@ Ne merge pas encore sur `main`.
 **Résumé :**
 Branche `perf/optimisations` : un commit unique pour les patchs 1 à 6 (ils se chevauchent dans plusieurs fichiers), poussée avec une pull request vers `main`, non mergée.
 La pull request contient le récapitulatif des gains et la checklist de test sur la préversion Vercel ; aucun changement de code.
+
+## 237. 2026-12-24 — Tableau de bord RH dans la Vue globale (Lot 6)
+
+**Auteur :** Naoufel
+
+````text
+Implémente le Tableau de bord RH (Lot 6) dans le module existant "Vue globale" (navigation par sous-onglets horizontaux, sans liste déroulante dans la barre latérale).
+
+### 1. Navigation & Droits d'accès
+- Ajoute un sous-onglet horizontal **"Tableau de bord"** dans le module **"Vue globale"** (en réutilisant strictement le même style/composant d'onglets horizontaux que dans ADP et Paramétrage).
+- **Accès restreint :** réservé uniquement aux **Directeurs et RH** (pas de version manager). Les données de **salaires** restent strictement visibles par les RH uniquement.
+- Assure-toi que l'onglet actif reste bien conservé au rechargement de la page (F5).
+
+### 2. Filtres liés à l'URL (partageables et conservés au F5)
+- Lie tous les filtres globaux du tableau de bord aux paramètres de l'URL (`?indicateur=&graphique=&service=&contrat=&categorie=&site=&du=&au=`), validés côté serveur (en s'inspirant des modèles `recrutement/donnees/tableauBord.ts` et `paie/donnees/masseSalariale.ts`).
+- Dès que l'utilisateur change un filtre, l'indicateur ou le type de graphique, l'URL est mise à jour automatiquement.
+- Au rechargement (F5) ou en partageant le lien à un collègue, la même vue et les mêmes filtres se chargent directement.
+- Les mêmes filtres URL s'appliquent à l'identique à l'affichage écran et aux exports.
+
+### 3. Catégorie "Indicateur" & Choix du type de graphique
+Ajoute une zone / catégorie **"Indicateur"** bien lisible en haut du tableau de bord avec :
+- **Une liste déroulante de sélection de l'indicateur** à afficher (indicateurs CDC 9.5) :
+  1. Effectif total & répartition par type de contrat
+  2. Pyramide des âges (tranches de 5 ans)
+  3. Répartition par service
+  4. Ancienneté moyenne par service / classification
+  5. Taux de précaires (CDD + Stage + Alternance)
+- **Un sélecteur direct du type de graphique** (ex. *Barres*, *Camembert / Donut*, *Courbe / Aires*, *Pyramide* selon la pertinence de l'indicateur choisi).
+- L'indicateur et le graphique sélectionnés s'affichent **immédiatement à l'écran** (graphiques en **SVG maison**, en reprenant le style de `formation/composants/suivi/Graphiques.tsx` ou `paie/composants/EvolutionMasse.tsx`), accompagnés des chiffres clés / tableau récapitulatif.
+
+### 4. Exports pour édition (Excel, CSV, PDF)
+Ajoute des boutons d'export directement liés aux filtres et à l'indicateur actifs dans l'URL :
+- **Excel :** utilise `composants/classeurExcel.ts` (`telechargerClasseur(nom, feuilles)`) via Server Action avec contrôle des droits et journalisation (sur le modèle de `actionsExportMasse.ts`).
+- **CSV :** avec `neutraliserFormule` (`@/core/outils`).
+- **PDF :** via `jspdf-autotable` (inclus dans le projet), en affichant clairement dans l'en-tête le titre de l'indicateur, les **filtres actifs**, la **date** et l'**auteur** de l'export.
+
+À la fin, fais-moi un court résumé des fichiers créés/modifiés et confirme-moi comment sont nommés les paramètres dans l'URL.
+````
+
+**Résumé :** Onglet « Tableau de bord » de la Vue globale (RH et directeurs) : 5 indicateurs, graphiques SVG au choix, filtres dans l'adresse, exports Excel, CSV et PDF des mêmes données (`src/modules/vue-globale/`).
+Exports tracés par la nouvelle action `EXPORT_DASHBOARD` (migration 0059), `BoutonClasseur` partagé par l'ADP ; menu, recherche, raccourcis, fiches SIRH et `CLAUDE.md` à jour.
+
+## 238. 2026-12-24 — Contrôle et application de la migration 0059
+
+**Auteur :** Naoufel
+
+````text
+Avant d'appliquer la migration 0059 sur la base partagée, montre-moi brièvement ce qu'elle fait (tables/colonnes ajoutées ou contraintes modifiées). Si c'est sans impact destructif pour les autres modules, tu peux l'appliquer.
+````
+
+**Résumé :** Migration `0059_audit_tableau_bord.sql` comparée à la base (une seule action ajoutée à la contrainte du journal d'audit, aucune retirée), puis appliquée seule.
+Exports Excel, CSV et PDF du tableau de bord activés et testés depuis l'écran ; aucun fichier de code modifié.

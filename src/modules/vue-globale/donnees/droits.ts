@@ -1,9 +1,24 @@
 import { redirect } from "next/navigation";
-import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
+import { exigerUtilisateur, utilisateurCourant, type Utilisateur } from "@/core/auth/session";
+import { SERVICES_DIRECTION } from "@/core/navigation/menu";
 
-/** Brique réservée au service RH et à RH_ADMIN ; tout autre profil est renvoyé vers l'accueil. */
+type Profil = Pick<Utilisateur, "role" | "code_service">;
+
+/** Service RH et RH_ADMIN : tous les onglets, dont l'import et l'export (salaires, IBAN, NIR). */
+export const accesImportExport = (u: Profil) => u.role === "RH_ADMIN" || u.code_service === "RH";
+
+/** Tableau de bord : les RH et les directeurs, c'est-à-dire les encadrants du service Direction. Un autre manager n'y a pas accès. */
+export const accesTableauBord = (u: Profil) => accesImportExport(u) || (u.role === "MANAGER" && SERVICES_DIRECTION.includes(u.code_service));
+
+/** Entrée dans la brique ; tout profil sans aucun onglet est renvoyé vers l'accueil. */
 export async function exigerAccesVueGlobale(): Promise<Utilisateur> {
   const u = await exigerUtilisateur();
-  if (u.role !== "RH_ADMIN" && u.code_service !== "RH") redirect("/accueil");
+  if (!accesTableauBord(u)) redirect("/accueil");
   return u;
+}
+
+/** Pour une Server Action : null si le compte n'a pas (ou plus) accès au tableau de bord. */
+export async function utilisateurTableauBord(): Promise<Utilisateur | null> {
+  const u = await utilisateurCourant();
+  return u && accesTableauBord(u) ? u : null;
 }

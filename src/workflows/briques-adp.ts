@@ -4,10 +4,12 @@
  * Administration du personnel. Chaque section revérifie elle-même l'identité et le rôle côté serveur.
  */
 export {
+  BoutonClasseur,
   ExportMasseSection,
   ImportMasseSection,
   SuiviDocuments,
   SuiviTickets,
   TicketSuivi,
   generateMetadataTicket,
+  type ClasseurPret,
 } from "@/modules/administration-personnel";

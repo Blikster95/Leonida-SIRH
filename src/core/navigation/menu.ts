@@ -23,6 +23,8 @@ export type Module = {
 };
 
 const TOUS: Role[] = ["RH_ADMIN", "MANAGER", "COLLABORATEUR"];
+/** Codes du service Direction (`DIRE` en base, `DIR` dans l'ancienne liste). */
+export const SERVICES_DIRECTION = ["DIRE", "DIR"];
 
 /** Écrans personnels ou transverses, servis par l'ADP mais hors de son menu : « Mon dossier » (menu du profil, tous). */
 export const MON_DOSSIER = "/administration/mon-dossier";
@@ -59,11 +61,12 @@ const MODULES: Module[] = [
   {
     id: "vue-globale",
     libelle: "Vue globale",
-    description: "Import / Export des données salariés",
+    description: "Import / Export des données salariés, tableau de bord RH",
     icone: Globe2,
     href: "/vue-globale",
     roles: ["RH_ADMIN"],
-    services: ["RH"],
+    // Direction : tableau de bord seulement (la page revérifie que c'est un directeur).
+    services: ["RH", ...SERVICES_DIRECTION],
     onglets: [],
   },
   {
