@@ -12,6 +12,12 @@ export const TYPES_CAMPAGNE = {
 } as const;
 export type TypeCampagne = keyof typeof TYPES_CAMPAGNE;
 
+/**
+ * L'entretien de parcours professionnel ne porte pas sur l'évaluation du travail du salarié (C. trav., art. L6315-1) :
+ * ni évaluation globale, ni objectifs, ni place dans la matrice 9-box. Les autres types en comportent.
+ */
+export const evalueLeTravail = (type: TypeCampagne) => type !== "PARCOURS_PRO";
+
 export const POPULATIONS = { TOUS: "Tous les salariés", SERVICE: "Un service", CONTRAT: "Un type de contrat" } as const;
 export type TypePopulation = keyof typeof POPULATIONS;
 
@@ -202,12 +208,17 @@ export const sommePoids = (objectifs: Pick<Objectif, "poids">[]) => centiemes(ob
 export const poidsComplets = (objectifs: Pick<Objectif, "poids">[]) => centiemes(objectifs) === 10_000;
 export const formaterPoids = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
-/** Ce qui empêche encore la soumission (vide = dossier prêt). Contrôle identique dans le navigateur et sur le serveur. */
-export function obstaclesSoumission(s: Pick<SaisieEvaluateur, "bilan" | "noteGlobale" | "objectifs">): string[] {
+/**
+ * Ce qui empêche encore la soumission (vide = dossier prêt). Contrôle identique dans le navigateur et sur le serveur.
+ * Parcours professionnel : seul le bilan du manager est exigé.
+ */
+export function obstaclesSoumission(type: TypeCampagne, s: Pick<SaisieEvaluateur, "bilan" | "noteGlobale" | "objectifs">): string[] {
+  const bilan = s.bilan.trim() ? [] : ["Rédigez le bilan du manager (section 1)."];
+  if (!evalueLeTravail(type)) return bilan;
   const objectifs = s.objectifs.filter((o) => !objectifVide(o));
   const n = objectifs.length;
   return [
-    !s.bilan.trim() && "Rédigez le bilan du manager (section 1).",
+    ...bilan,
     (n < OBJECTIFS.min || n > OBJECTIFS.max) && `Fixez ${OBJECTIFS.min} à ${OBJECTIFS.max} objectifs (${n} pour l'instant).`,
     objectifs.some((o) => o.intitule.trim().length < OBJECTIFS.intituleMin || !o.indicateur.trim() || !o.echeance || !o.poids) &&
       "Renseignez l'intitulé, l'indicateur, l'échéance et le poids de chaque objectif.",
@@ -223,7 +234,7 @@ export type EntretienSigne = { id: number; campagne: string; annee: number; note
 /** `notes` : une note par entretien de l'évolution, dans le même ordre ; null si la compétence n'y a pas été évaluée. */
 export type EvolutionCompetence = { id: number; libelle: string; famille: string; notes: (number | null)[] };
 export type Evolution = {
-  /** Du plus ancien au plus récent, dossier affiché compris s'il est signé. */
+  /** Du plus ancien au plus récent, dossier affiché compris s'il est signé. Parcours professionnel et évaluations ne se mêlent jamais. */
   entretiens: EntretienSigne[];
   competences: EvolutionCompetence[];
   /** Dernier entretien signé avant le dossier affiché, et ses objectifs. */
