@@ -19,7 +19,7 @@ const PROFILS = {
 
 /** Noms d'écrans qui ne doivent jamais apparaître dans une réponse, écrits ici à la main : ils ne dépendent pas du filtre testé. */
 const RESERVE_RH = [/Vue globale/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
-const RESERVE_ADMIN = [/Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i];
+const RESERVE_ADMIN = [/Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i, /Annuaire des accès/i];
 const RESERVE_MANAGER = [/Espace Expert/, /\bAnnuaire\b/];
 const RESERVE_FORMATION = [/Listes paramétrables/, /Pilotage »/, /Journal des consultations/, /« Gestion »/];
 const RESERVE_RECRUTEMENT = [/Pilotage recrutement/, /Cooptations reçues/, /Indicateurs/];
@@ -52,7 +52,12 @@ const CAS = [
   ["RH / Admin hors équipes", "Comment lancer une campagne d'entretiens ?", "Campagnes"],
   ["RH / Admin hors équipes", "Comment créer un avenant ?", "Effectuer un avenant"],
   ["RH / Admin de toutes les équipes", "Comment créer une offre ?", "Recrutement > Pilotage recrutement > Offres"],
+  ["RH / Admin hors équipes", "Comment utiliser l'annuaire des accès ?", "Paramétrage > Annuaire des accès"],
+  ["RH / Admin hors équipes", "écart de rôle", "Paramétrage > Annuaire des accès"],
   // Écran réservé à un autre profil.
+  ["Collaborateur", "annuaire des accès", null],
+  ["Collaborateur du service RH", "écart de rôle", null],
+  ["Manager", "écart de rôle", null],
   ["Collaborateur", "Comment générer la DSN ?", null],
   ["Collaborateur", "masse salariale", null],
   ["Collaborateur", "Comment lancer une campagne d'entretiens ?", null],

@@ -18,6 +18,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».
 - Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».
 - Régler les taux, les montants et les paliers de la simulation de paie dans « Paie ».
+- Vérifier le rôle et le compte de chaque salarié dans « Annuaire des accès ».
 - Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».
 - Retrouver qui a modifié un réglage, et quand, dans « Historique ».
 - Lancer la « Visite guidée » en haut de la page pour découvrir les réglages, étape par étape.
@@ -582,6 +583,45 @@ Toute modification se fait d'abord dans ce fichier source.
 2. **La prime d'ancienneté** : Ajoutez, modifiez ou retirez un palier. Seul le palier le plus élevé atteint par le salarié s'applique.
 
 **Mots-clés :** paie, cotisations, IDCC 1513, ancienneté, titre restaurant, transport, mutuelle, prévoyance, DSN, URSSAF, CTP
+
+## Annuaire des accès
+
+- **Identifiant :** `parametrage-acces`
+- **Adresse :** `/parametrage?onglet=acces`
+- **Accès :** RH / Admin
+
+**Objectif :** Voir qui a accès au SIRH, avec quel rôle et dans quel état se trouve son compte.
+
+### Actions principales
+
+- Rechercher un salarié par nom, e-mail ou matricule.
+- Filtrer par rôle, service, état du compte, double authentification ou écart de rôle.
+- Ouvrir les événements d'un compte dans le journal d'audit avec « Journal ».
+- Ouvrir l'application avec les droits d'un compte avec « Tester ».
+
+### Étapes
+
+1. Ouvrez Paramétrage, puis « Annuaire des accès ».
+2. Choisissez un ou plusieurs filtres, puis cliquez sur « Filtrer ».
+3. Sur la ligne du salarié, cliquez sur « Journal » pour voir ses événements, ou sur « Tester » pour utiliser l'application avec ses droits.
+4. Pour terminer un test, quittez le mode proxy depuis le bandeau affiché en haut de la page.
+
+### Règles clés
+
+- Annuaire des accès en lecture seule : ni le rôle, ni le mot de passe, ni le blocage d'un compte ne s'y modifient.
+- Un compte bloqué se débloque seul à l'heure indiquée ; un salarié sorti n'a plus accès, même si son compte existe encore.
+- « Encadre sans le rôle Manager » : des salariés présents lui sont rattachés, mais son rôle est Collaborateur. « Manager sans équipe » : personne ne lui est rattaché.
+- Pendant un test, les actions sont réelles, faites au nom du compte testé, et tracées au nom de l'administrateur dans le journal d'audit.
+- « Tester » n'est proposé ni pour son propre compte, ni pour un salarié sorti ou sans compte, ni pendant un test déjà en cours.
+- En mode proxy, l'annuaire des accès n'est accessible que si le compte testé est lui aussi RH / Admin.
+- Les mots de passe, les secrets de double authentification, les salaires, le NIR et l'IBAN n'y figurent jamais.
+
+### Visite guidée
+
+1. **Trouver un compte** : Recherchez un salarié, ou filtrez par rôle, service, état du compte, double authentification ou écart de rôle.
+2. **Les accès de chaque salarié** : Rôle, état du compte et double authentification. « Journal » ouvre les événements du compte ; « Tester » ouvre l'application avec ses droits, et tout est tracé à votre nom.
+
+**Mots-clés :** annuaire des accès, accès, compte, rôle, droits, habilitation, compte bloqué, sans compte, double authentification, tester un compte, mode proxy, écart de rôle
 
 ## Cybersécurité
 

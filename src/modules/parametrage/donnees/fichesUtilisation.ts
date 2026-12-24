@@ -8,7 +8,7 @@ export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
 export const LIBELLES_ROLE: Record<RoleFiche, string> = { COLLABORATEUR: "Collaborateur", MANAGER: "Manager", RH_ADMIN: "RH / Admin" };
 
 /** Valeurs de `?onglet=`, dans l'ordre d'affichage. */
-export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "paie" | "cybersecurite" | "historique";
+export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "paie" | "acces" | "cybersecurite" | "historique";
 
 export type EtapeVisite = {
   /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance. */
@@ -177,6 +177,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».",
     "Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».",
     "Régler les taux, les montants et les paliers de la simulation de paie dans « Paie ».",
+    "Vérifier le rôle et le compte de chaque salarié dans « Annuaire des accès ».",
     "Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».",
     "Retrouver qui a modifié un réglage, et quand, dans « Historique ».",
     "Lancer la « Visite guidée » en haut de la page pour découvrir les réglages, étape par étape.",
@@ -648,6 +649,50 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
         cible: "param-paie-anciennete",
         titre: "La prime d'ancienneté",
         texte: "Ajoutez, modifiez ou retirez un palier. Seul le palier le plus élevé atteint par le salarié s'applique.",
+      },
+    ],
+    sousOnglets: {},
+  },
+  acces: {
+    id: "parametrage-acces",
+    module: MODULE,
+    onglet: "Annuaire des accès",
+    sousOnglet: null,
+    route: "/parametrage?onglet=acces",
+    rolesAutorises: ADMIN,
+    objectif: "Voir qui a accès au SIRH, avec quel rôle et dans quel état se trouve son compte.",
+    actionsPrincipales: [
+      "Rechercher un salarié par nom, e-mail ou matricule.",
+      "Filtrer par rôle, service, état du compte, double authentification ou écart de rôle.",
+      "Ouvrir les événements d'un compte dans le journal d'audit avec « Journal ».",
+      "Ouvrir l'application avec les droits d'un compte avec « Tester ».",
+    ],
+    processEtapes: [
+      "Ouvrez Paramétrage, puis « Annuaire des accès ».",
+      "Choisissez un ou plusieurs filtres, puis cliquez sur « Filtrer ».",
+      "Sur la ligne du salarié, cliquez sur « Journal » pour voir ses événements, ou sur « Tester » pour utiliser l'application avec ses droits.",
+      "Pour terminer un test, quittez le mode proxy depuis le bandeau affiché en haut de la page.",
+    ],
+    reglesCles: [
+      "Annuaire des accès en lecture seule : ni le rôle, ni le mot de passe, ni le blocage d'un compte ne s'y modifient.",
+      "Un compte bloqué se débloque seul à l'heure indiquée ; un salarié sorti n'a plus accès, même si son compte existe encore.",
+      "« Encadre sans le rôle Manager » : des salariés présents lui sont rattachés, mais son rôle est Collaborateur. « Manager sans équipe » : personne ne lui est rattaché.",
+      "Pendant un test, les actions sont réelles, faites au nom du compte testé, et tracées au nom de l'administrateur dans le journal d'audit.",
+      "« Tester » n'est proposé ni pour son propre compte, ni pour un salarié sorti ou sans compte, ni pendant un test déjà en cours.",
+      "En mode proxy, l'annuaire des accès n'est accessible que si le compte testé est lui aussi RH / Admin.",
+      "Les mots de passe, les secrets de double authentification, les salaires, le NIR et l'IBAN n'y figurent jamais.",
+    ],
+    motsCles: ["annuaire des accès", "accès", "compte", "rôle", "droits", "habilitation", "compte bloqué", "sans compte", "double authentification", "tester un compte", "mode proxy", "écart de rôle"],
+    visite: [
+      {
+        cible: "param-acces-filtres",
+        titre: "Trouver un compte",
+        texte: "Recherchez un salarié, ou filtrez par rôle, service, état du compte, double authentification ou écart de rôle.",
+      },
+      {
+        cible: "param-acces-liste",
+        titre: "Les accès de chaque salarié",
+        texte: "Rôle, état du compte et double authentification. « Journal » ouvre les événements du compte ; « Tester » ouvre l'application avec ses droits, et tout est tracé à votre nom.",
       },
     ],
     sousOnglets: {},

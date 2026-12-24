@@ -5708,3 +5708,79 @@ Donne-moi le hash du commit poussé.
 **Résumé :**
 Lot de l'assistant (entrée 220) contrôlé : aucun secret ajouté, aucun fichier temporaire.
 Commité et poussé sur `origin/main` ; aucun changement de code par rapport à l'entrée 220.
+
+## 222. 2026-12-24 — Diagnostic : Annuaire des accès et suite du plan
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Tu travailles sur le dépôt **Leonida-SIRH** (base `main` @ `2f7cfd4`). Lis `CLAUDE.md` avant toute chose.
+
+### Contexte & règles strictes
+- **Gel des livrables** : dimanche 10 janvier 2027 à 23 h 59.
+- **Périmètre des autres membres (ne pas toucher)** :
+  - **Naoufel** = ADP (`src/modules/administration-personnel/`, migrations `0059`–`0064`)
+  - **Antoine** = Recrutement (`src/modules/recrutement/`, migrations `0065`–`0069`)
+- **Cloisonnement** : aucun import direct inter-modules (passer par `src/workflows/`), `src/app/` = réexports uniquement, menu via `src/core/navigation/menu.ts`, aucune écriture directe dans `collaborateurs` hors `administration-personnel/donnees/collaborateurs.ts`.
+- **Sécurité / DB** : ne modifie **pas** la base Supabase commune, ne lance **jamais** `npm run db:migrate`, et ne fais aucun commit/push sans ma validation.
+
+### Mission en 2 temps (100 % lecture seule pour l'instant)
+1. **Étape 1 — `Paramétrage > Annuaire des accès`** (à développer en premier sur une branche `feat/parametrage-annuaire-acces`) :
+   - Indique l'emplacement exact dans le module Paramétrage et dans `src/core/navigation/menu.ts`.
+   - Liste les tables/fonctions déjà existantes à réutiliser (`comptes_acces`, `collaborateurs`, rôles/services, `journaliserAction`…).
+   - Propose les colonnes, filtres et actions (en garantissant un accès **exclusivement réservé aux `RH_ADMIN` ayant accès au Paramétrage**, contrôlé côté serveur dans la page et chaque Server Action).
+   - Liste les fichiers de passation à mettre à jour (`data-tour`, `fichesUtilisation.ts`, miroir `docs/FICHES_UTILISATION_*.md`, `src/core/navigation/commandes.ts`, `scripts/tester-assistant.mjs`).
+
+2. **Plan d'action pour la suite (état des lieux court des écarts restants face au CDC)** :
+   - **GTA** (`src/modules/gta/` ou équivalent) : ce qu'il manque éventuellement (règles, exports, alertes, vues).
+   - **Entretien / Performance** : ce qu'il manque éventuellement.
+   - **Paie** (`src/modules/paie/`) : ce qu'il manque éventuellement (en gardant en tête que la passerelle Recrutement → ADP → Paie → DSN `ESSAI` est gérée côté Antoine/Naoufel).
+   - **Import CSV `RH_ADMIN` dans l'interface** : où le brancher proprement.
+
+N'écris aucun code pour le moment. Présente ton diagnostic de manière claire et concise, puis attends ma validation pour démarrer l'Étape 1.
+`````
+
+**Résumé :**
+Diagnostic en lecture seule : proposition de l'onglet « Paramétrage > Annuaire des accès » et état des lieux GTA, Performance, Paie et import CSV.
+Aucun fichier modifié, base Supabase non touchée.
+
+## 223. 2026-12-24 — Paramétrage : Annuaire des accès (lot 1a, lecture seule)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, crée la branche `feat/parametrage-annuaire-acces` et développe le lot 1a uniquement (consulter, filtrer, voir les événements du compte dans le journal, tester le compte), sans migration, sans commit et sans push.
+Respecte strictement ces règles :
+
+* Aucun import direct entre deux modules (passer par `src/workflows/` si besoin).
+* Aucune modification dans `src/app/`, `menu.ts`, ni dans la base Supabase (ne jamais lancer `npm run db:migrate`).
+* Aucune écriture dans `collaborateurs` (et ne touche pas aux fichiers existants hors périmètre).
+* Vérifie bien que le vrai compte et le compte simulé sont `RH_ADMIN` côté serveur, et ne lis/n'affiche jamais `code_hash`, secret 2FA, salaire, NIR ni IBAN.
+* Ajoute ce prompt dans `HISTORIQUE_PROMPTS.md` comme prévu.
+* En fin de lot, lance `npm run lint` (et les tests liés à l'assistant / droits si pertinent) et résume-moi les fichiers créés/modifiés avant tout commit.
+
+Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères data-tour, le fichier fichesUtilisation.ts concerné, son miroir docs/FICHES_UTILISATION*.md et les entrées de la barre de recherche globale (Ctrl + K).
+`````
+
+**Résumé :**
+Onglet « Annuaire des accès » (`?onglet=acces`) : liste filtrable des rôles et des comptes, lien vers le journal d'audit, bouton « Tester » (mode proxy) ; vrai compte et compte simulé `RH_ADMIN` (`donnees/acces.ts`, `actionsAcces.ts`, `typesAcces.ts`, `composants/AnnuaireAcces.tsx`, `TesterCompte.tsx`). Fiches, miroirs, visite, Ctrl + K, README et tests de l'assistant mis à jour.
+Lint, types, compilation et `npm run test:assistant` sans erreur ; testé sur une base jetable locale. Aucune migration, aucune écriture dans `collaborateurs`, base Supabase non touchée.
+
+## 224. 2026-12-24 — Annuaire des accès : commit du lot 1a
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot sur la branche feat/parametrage-annuaire-acces, sans push pour l'instant, avec un message de commit clair (ex. : feat(parametrage): ajouter l'onglet Annuaire des accès (lot 1a)).
+Une fois le commit fait, donne-moi le git status et la ligne du commit (git log -1 --oneline), puis arrête-toi là en attendant ma validation.
+`````
+
+**Résumé :**
+Lot 1a (entrée 223) commité sur la branche `feat/parametrage-annuaire-acces`, sans push.
+Aucun changement de code par rapport à l'entrée 223.
