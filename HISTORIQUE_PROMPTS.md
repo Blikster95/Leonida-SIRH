@@ -6123,3 +6123,18 @@ Oui, vas-y pour le commit sur feat/ux-passe-visuelle, sans push. Garde la propos
 **Résumé :**
 Passe visuelle (entrée 237) commitée sur `feat/ux-passe-visuelle`, sans push ; aucun changement de code supplémentaire.
 Reportés : menu mobile repliable dans une branche et une pull request séparées ; défilement de « Masse salariale » et « DSN » à vérifier en préversion.
+
+## 239. 2026-12-24 — Pull request de la passe visuelle et test en local
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Tu peux pousser la branche feat/ux-passe-visuelle sur GitHub et ouvrir une PR (en brouillon si tu préfères) pour que je puisse tout tester directement sur la préversion Vercel. Je te ferai un retour si je repère un détail à ajuster.
+Lance l'application en local sur la branche feat/ux-passe-visuelle (sans toucher à la base Supabase commune — utilise la base temporaire PGlite ou un environnement de test sûr), et ouvre-la dans le navigateur pour que je puisse tester moi-même étape par étape. Donne-moi simplement l'URL locale et les identifiants de test (RH, manager, collaborateur) si besoin.
+`````
+
+**Résumé :**
+Branche `feat/ux-passe-visuelle` poussée avec une pull request en brouillon vers `main`, non mergée ; aucun changement de code.
+Application lancée en local sur une base temporaire en mémoire (hors dépôt), avec des comptes de test RH, manager et collaborateur ; base commune non touchée.
