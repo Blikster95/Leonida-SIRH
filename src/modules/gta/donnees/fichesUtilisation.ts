@@ -56,7 +56,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Lancer la « Visite guidée » en haut de chaque onglet pour découvrir les blocs de la page, étape par étape.",
   ],
   processEtapes: [
-    "Le salarié dépose une demande : elle est « En attente » et son manager est prévenu.",
+    "Le salarié dépose une demande : elle est « En attente » et son manager est prévenu, ou les RH / Admin s'il n'a pas de manager en poste.",
     "Le manager ou les RH valident ou refusent la demande dans l'Espace Expert.",
     "À la validation, le compteur concerné est débité (ou crédité pour des heures supplémentaires).",
     "Le salarié reçoit la décision dans « Mes échanges ».",
@@ -89,6 +89,7 @@ const FICHES_ONGLETS = {
       "Cliquer sur une demande affichant « Annulation en attente » pour voir les jours concernés et retirer la demande d'annulation.",
       "Afficher « Planning de mon équipe » pour voir les absences des collègues.",
       "Rechercher et filtrer ses demandes par statut ou par mois dans « Mes demandes ».",
+      "Enregistrer une demande en brouillon, puis la reprendre ou la supprimer dans « Mes demandes ».",
       "Joindre ou remplacer un justificatif tant que la demande est en attente.",
       "Éditer son relevé GTA.",
     ],
@@ -96,14 +97,16 @@ const FICHES_ONGLETS = {
       "Cliquez sur un jour libre du planning, ou sur « Nouvelle demande ».",
       "Choisissez le motif, puis ajustez les dates et les demi-journées.",
       "Joignez le justificatif si le motif l'exige (PDF, JPG ou PNG).",
-      "Vérifiez le nombre de jours et le solde restant, puis soumettez la demande.",
+      "Vérifiez le nombre de jours et le solde restant, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.",
       "Suivez le statut dans le planning ou dans « Mes demandes ».",
+      "Pour terminer un brouillon : cliquez sur « Reprendre » dans « Mes demandes », complétez-le, puis « Soumettre la demande ».",
       "Pour annuler une demande en attente : cliquez dessus dans le planning, puis « Annuler la demande » et confirmez.",
       "Pour annuler une demande validée : cliquez dessus, choisissez « Toute la demande » ou « Certains jours seulement », indiquez un motif si vous le souhaitez, puis « Demander l'annulation ». Le badge « Annulation en attente » reste affiché jusqu'à la décision.",
       "Pour retirer une demande d'annulation encore en attente : cliquez sur le jour ou la demande, puis « Retirer la demande d'annulation » et confirmez.",
     ],
     reglesCles: [
       "Le salarié annule seul une demande en attente. Pour une demande validée, l'accord du manager ou des RH est nécessaire.",
+      "Un brouillon n'est visible que de son auteur : personne n'est prévenu, il n'apparaît ni dans le planning ni dans le relevé GTA, et il ne réserve aucun jour. Le solde, les chevauchements et le justificatif obligatoire sont contrôlés à l'envoi.",
       "Tant que l'annulation n'est pas acceptée, l'absence reste validée et le compteur ne bouge pas. Si elle est refusée, la demande reste validée et peut être redemandée.",
       "Une demande d'annulation se retire tant qu'elle n'a pas été traitée : l'absence reste validée, le compteur ne bouge pas et une nouvelle annulation peut être demandée.",
       "Annulation de certains jours : seuls ces jours sont rendus au compteur. Si des jours sont retirés au milieu de la période, la demande est découpée en plusieurs demandes validées.",
@@ -116,7 +119,7 @@ const FICHES_ONGLETS = {
       "Dans le planning d'équipe, les absences personnelles ou médicales des autres s'affichent « Absent ».",
       "Le relevé GTA (PDF) indique aussi les hypothèses de simulation IDCC 1513 du mois : des volumes sans taux, qui ne modifient aucun compteur. Elles ne s'affichent pas à l'écran.",
     ],
-    motsCles: ["compteurs", "solde", "CP", "RTT", "JDR", "CET", "transfert", "planning", "poser un congé", "annuler", "demande d'annulation", "justificatif", "horaire collectif", "relevé"],
+    motsCles: ["compteurs", "solde", "CP", "RTT", "JDR", "CET", "transfert", "planning", "poser un congé", "brouillon", "annuler", "demande d'annulation", "justificatif", "horaire collectif", "relevé"],
     visite: [
       {
         cible: "sans-compteur",
@@ -175,12 +178,12 @@ const FICHES_ONGLETS = {
       {
         cible: "demandes",
         titre: "Mes demandes",
-        texte: "La liste écrite de vos demandes, avec leur statut. Recherchez par mot, filtrez par statut ou par mois, et joignez un justificatif tant que la demande est en attente.",
+        texte: "La liste écrite de vos demandes, avec leur statut. Recherchez par mot, filtrez par statut ou par mois, reprenez un brouillon, et joignez un justificatif tant que la demande est en attente.",
       },
       {
         cible: "nouvelle-demande",
         titre: "Nouvelle demande",
-        texte: "Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager est prévenu dès l'envoi et sa décision arrive dans « Mes échanges ».",
+        texte: "Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.",
       },
     ],
   },
@@ -211,6 +214,7 @@ const FICHES_ONGLETS = {
     reglesCles: [
       "Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.",
       "Le solde n'est débité qu'à la validation, jamais au dépôt de la demande.",
+      "La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.",
       "Une demande d'annulation retirée par le salarié disparaît de la file de validation.",
       "Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».",
       "Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.",

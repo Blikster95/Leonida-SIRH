@@ -64,6 +64,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Un dossier ne s'ouvre que pour le collaborateur concerné, son évaluateur et les RH / Admin.",
     "Statuts d'un dossier, dans l'ordre : Brouillon, En cours, Soumis, Signé.",
     "Nul n'évalue son propre entretien.",
+    "L'entretien de parcours professionnel ne porte pas sur l'évaluation du travail (Code du travail, art. L6315-1) : il ne comporte ni objectifs ni évaluation globale.",
   ],
   motsCles: ["entretien annuel", "mi-année", "parcours professionnel", "évaluation", "performance", "campagne", "rôles", "droits", "visite guidée"],
   visite: [
@@ -111,7 +112,7 @@ const FICHES_ONGLETS = {
         cible: "ouvrir-entretien",
         titre: "Ouvrir un entretien",
         texte:
-          "Le dossier réunit 5 sections sur une seule page. Vous y complétez votre bilan et vos souhaits, puis vous validez l'évaluation soumise. Une fois signé, vous y suivez vos objectifs et exportez le PDF.",
+          "Le dossier tient sur une seule page. Vous y complétez votre bilan et vos souhaits, puis vous validez l'évaluation soumise. Une fois signé, vous y exportez le PDF et, sauf pour un parcours professionnel, vous y suivez vos objectifs.",
       },
     ],
   },
@@ -128,7 +129,7 @@ const FICHES_ONGLETS = {
     ],
     processEtapes: [
       "Cliquez sur le salarié à évaluer.",
-      "Remplissez le bilan du manager, les notes de compétences, les objectifs et l'évaluation globale.",
+      "Remplissez le bilan du manager et les notes de compétences, puis, sauf pour un parcours professionnel, les objectifs et l'évaluation globale.",
       "Enregistrez autant de fois que nécessaire, puis cliquez sur « Soumettre au collaborateur ».",
       "Cliquez sur « Finaliser » une fois l'échange terminé.",
     ],
@@ -148,7 +149,7 @@ const FICHES_ONGLETS = {
       {
         cible: "equipe-dossier",
         titre: "Mener un entretien",
-        texte: "Cliquez sur une ligne pour ouvrir le dossier : bilan, compétences, 3 à 5 objectifs totalisant 100 % et évaluation globale. Soumettez-le au collaborateur, puis finalisez-le.",
+        texte: "Cliquez sur une ligne pour ouvrir le dossier : bilan, compétences et, sauf pour un parcours professionnel, 3 à 5 objectifs totalisant 100 % et évaluation globale. Soumettez-le au collaborateur, puis finalisez-le.",
       },
     ],
   },
@@ -179,6 +180,7 @@ const FICHES_ONGLETS = {
       "L'évaluateur ne peut plus changer si le dossier est signé ou déjà finalisé, ou si la campagne est clôturée.",
       "Un évaluateur assigné doit être un salarié actif, différent du collaborateur évalué. Il n'est pas prévenu automatiquement : utilisez « Relancer ».",
       "Pour une campagne « Parcours professionnel », un badge signale les entretiens dus selon les délais réglés dans le Paramétrage.",
+      "Une campagne « Parcours professionnel » génère des dossiers sans objectifs ni évaluation globale : elle n'alimente pas la matrice 9-box.",
     ],
     motsCles: ["campagne", "créer", "population", "avancement", "relance", "retardataires", "sans évaluateur", "assigner", "clôturer", "parcours professionnel"],
     visite: [
@@ -228,6 +230,7 @@ const FICHES_ONGLETS = {
       "Un salarié sans note signée ou sans potentiel n'est pas dans la grille : il figure dans « À positionner ».",
       "« À positionner » sépare les salariés notés dont le potentiel reste à définir et ceux qui n'ont pas encore de note signée.",
       "Avec un filtre de campagne, seuls les salariés qui ont un dossier dans cette campagne sont affichés.",
+      "Les campagnes « Parcours professionnel » ne sont ni proposées dans le filtre ni prises en compte dans la performance : cet entretien n'évalue pas le travail.",
     ],
     motsCles: ["9-box", "matrice", "talents", "performance", "potentiel", "à positionner", "motif", "seuils"],
     visite: [
@@ -260,28 +263,30 @@ export const FICHE_DOSSIER: FicheUtilisation = {
   actionsPrincipales: [
     "Section 1 « Bilan de l'année » : bilan du manager et bilan du collaborateur, chacun remplissant le sien.",
     "Section 2 « Compétences » : notes de 1 à 5 et commentaires, saisis par l'évaluateur.",
-    "Section 3 « Objectifs N+1 » : 3 à 5 objectifs avec indicateur, échéance et poids, saisis par l'évaluateur.",
+    "Section 3 « Objectifs N+1 » : 3 à 5 objectifs avec indicateur, échéance et poids, saisis par l'évaluateur. Absente d'un parcours professionnel.",
     "Section 4 « Souhaits d'évolution » : mobilité interne, formation souhaitée et évolution de poste, remplis par le collaborateur.",
-    "Section 5 « Évaluation globale » : note de 1 à 5, attribuée par l'évaluateur.",
+    "Section 5 « Évaluation globale » : note de 1 à 5, attribuée par l'évaluateur. Absente d'un parcours professionnel.",
     "Dossier signé : « Ajouter un point d'avancement » sous chaque objectif, avec un statut (Non démarré, En cours, Atteint, Non atteint) et un commentaire.",
     "« Évolution & historique » : courbe de l'évaluation globale, notes par compétence avec leur tendance, et objectifs du précédent entretien signé.",
-    "Dossier signé : exporter le PDF officiel, avec les 5 sections et les deux validations horodatées.",
+    "Dossier signé : exporter le PDF officiel, avec les sections de l'entretien et les deux validations horodatées.",
   ],
   processEtapes: [
-    "L'évaluateur remplit les sections 1, 2, 3 et 5. La première sauvegarde passe le dossier de « Brouillon » à « En cours ».",
+    "L'évaluateur remplit son bilan, les compétences, les objectifs et l'évaluation globale (bilan et compétences seulement pour un parcours professionnel). La première sauvegarde passe le dossier de « Brouillon » à « En cours ».",
     "L'évaluateur clique sur « Soumettre au collaborateur » : ses réponses sont figées et le collaborateur est notifié.",
-    "Le collaborateur complète les sections 1 et 4 et son commentaire, puis clique sur « Vu et pris connaissance ».",
+    "Le collaborateur complète son bilan, ses souhaits d'évolution et son commentaire, puis clique sur « Vu et pris connaissance ».",
     "L'évaluateur clique sur « Finaliser », avant ou après la validation du collaborateur.",
     "La seconde validation signe le dossier : il est verrouillé et les deux parties sont notifiées.",
     "Pendant l'année, ajoutez des points d'avancement sur les objectifs.",
   ],
   reglesCles: [
-    "Pour soumettre : bilan du manager rempli, 3 à 5 objectifs complets dont les poids totalisent exactement 100 %, et évaluation globale attribuée.",
+    "Pour soumettre un entretien annuel ou un point de mi-année : bilan du manager rempli, 3 à 5 objectifs complets dont les poids totalisent exactement 100 %, et évaluation globale attribuée.",
+    "Parcours professionnel : 3 sections (bilan, compétences, souhaits d'évolution), sans objectifs ni évaluation globale. Pour le soumettre, seul le bilan du manager est obligatoire.",
     "Le collaborateur ne peut modifier ni les notes, ni les objectifs, ni le bilan du manager, ni l'évaluation globale.",
     "Les RH / Admin consultent tous les dossiers, sans modifier un entretien dont ils ne sont ni le collaborateur ni l'évaluateur.",
     "Un dossier signé n'est plus modifiable. Seul l'avancement des objectifs reste ouvert au collaborateur, à l'évaluateur et aux RH / Admin, même après la clôture de la campagne.",
     "Un point d'avancement doit changer le statut ou contenir un commentaire ; il ne se modifie pas et ne se supprime pas.",
     "L'historique compare les entretiens signés jusqu'à la campagne du dossier ouvert, 6 au plus.",
+    "L'historique ne mélange pas les parcours professionnels et les évaluations : un parcours professionnel n'est comparé qu'aux précédents parcours professionnels.",
     "Tendance d'une compétence : écart entre ses deux dernières notes (↗ en hausse, → stable, ↘ en baisse).",
   ],
   motsCles: [

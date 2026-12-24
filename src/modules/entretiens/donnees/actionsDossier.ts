@@ -12,6 +12,7 @@ import {
   COMMENTAIRE_MAX,
   dateValide,
   droitsDossier,
+  evalueLeTravail,
   lienDossier,
   NOTES,
   objectifVide,
@@ -26,6 +27,7 @@ import {
   type StatutCampagne,
   type StatutDossier,
   type StatutObjectif,
+  type TypeCampagne,
 } from "./types";
 
 /*
@@ -53,6 +55,7 @@ type Verrou = {
   prenom: string;
   statut: StatutDossier;
   campagne: string;
+  type: TypeCampagne;
   statutCampagne: StatutCampagne;
   vu: boolean;
   finalise: boolean;
@@ -62,7 +65,7 @@ type Verrou = {
 async function verrouiller(c: PoolClient, u: Utilisateur, id: number, droit: keyof ReturnType<typeof droitsDossier>): Promise<Verrou> {
   const { rows } = await c.query<Verrou>(
     `select d.id_collaborateur as "idCollaborateur", d.id_manager_evaluateur as "idEvaluateur", s.nom, s.prenom, d.statut,
-            k.nom as campagne, k.statut as "statutCampagne", d.vu_collaborateur_le is not null as vu,
+            k.nom as campagne, k.type_campagne as type, k.statut as "statutCampagne", d.vu_collaborateur_le is not null as vu,
             d.finalise_manager_le is not null as finalise
        from public.entretiens_dossiers d
        join public.entretiens_campagnes k on k.id = d.id_campagne
@@ -98,7 +101,7 @@ async function prevenir(alertes: NouvelleAlerte[]) {
   for (const a of alertes) await creerAlerte(a).catch((e) => console.error("Alerte d'entretien non envoyée :", e));
 }
 
-function lireSaisieEvaluateur(s: SaisieEvaluateur) {
+function lireSaisieEvaluateur(type: TypeCampagne, s: SaisieEvaluateur) {
   const bilan = texte(s?.bilan, TEXTE_MAX, "Bilan du manager");
   const noteGlobale = s?.noteGlobale ?? null;
   if (noteGlobale !== null && !estNote(noteGlobale)) throw new Refus("L'évaluation globale va de 1 à 5.");
@@ -133,10 +136,12 @@ function lireSaisieEvaluateur(s: SaisieEvaluateur) {
     objectifs.push(objectif);
   }
   if (objectifs.length > OBJECTIFS.max) throw new Refus(`${OBJECTIFS.max} objectifs au plus.`);
+  if (!evalueLeTravail(type) && (noteGlobale !== null || objectifs.length > 0))
+    throw new Refus("Un entretien de parcours professionnel ne comporte ni évaluation globale ni objectifs : rechargez la page.");
   return { bilan, noteGlobale, notes, objectifs };
 }
 
-/** Enregistre les sections 1 (bilan du manager), 2, 3 et 5. La première sauvegarde passe le dossier « En cours ». */
+/** Enregistre le bilan du manager, les compétences, les objectifs et l'évaluation globale. La première sauvegarde passe le dossier « En cours ». */
 async function ecrireEvaluation(c: PoolClient, id: number, s: ReturnType<typeof lireSaisieEvaluateur>) {
   const ids = [...s.notes.keys()];
   const notes = [...s.notes.values()];
@@ -178,21 +183,21 @@ async function ecrireEvaluation(c: PoolClient, id: number, s: ReturnType<typeof 
 /** Évaluateur : enregistre un brouillon, même incomplet. */
 export async function enregistrerEvaluation(dossier: number, saisie: SaisieEvaluateur): Promise<EtatAction> {
   const r = await surDossier(dossier, async (c, u, id) => {
-    await verrouiller(c, u, id, "evaluer");
-    await ecrireEvaluation(c, id, lireSaisieEvaluateur(saisie));
+    const d = await verrouiller(c, u, id, "evaluer");
+    await ecrireEvaluation(c, id, lireSaisieEvaluateur(d.type, saisie));
     return ok("Entretien enregistré.");
   });
   if (r?.ok) revalidatePath("/entretiens", "layout");
   return r;
 }
 
-/** Évaluateur : enregistre puis soumet au collaborateur, si le dossier est complet et les poids totalisent 100 %. */
+/** Évaluateur : enregistre puis soumet au collaborateur, si le dossier est complet (`obstaclesSoumission`, selon le type de campagne). */
 export async function soumettreEvaluation(dossier: number, saisie: SaisieEvaluateur): Promise<EtatAction> {
   const alertes: NouvelleAlerte[] = [];
   const r = await surDossier(dossier, async (c, u, id) => {
     const d = await verrouiller(c, u, id, "evaluer");
-    const s = lireSaisieEvaluateur(saisie);
-    const obstacles = obstaclesSoumission(s);
+    const s = lireSaisieEvaluateur(d.type, saisie);
+    const obstacles = obstaclesSoumission(d.type, s);
     if (obstacles.length) throw new Refus(obstacles.join(" "));
     await ecrireEvaluation(c, id, s);
     await c.query("update public.entretiens_dossiers set statut = 'SOUMIS' where id = $1", [id]);
@@ -205,7 +210,7 @@ export async function soumettreEvaluation(dossier: number, saisie: SaisieEvaluat
       lien: lienDossier(id),
       corps: [
         `${u.prenom} ${nomPropre(u.nom)} a soumis votre entretien « ${d.campagne} ».`,
-        "Lisez l'évaluation, complétez votre bilan, vos souhaits d'évolution et votre commentaire, puis cliquez sur « Vu et pris connaissance ».",
+        `Lisez ${evalueLeTravail(d.type) ? "l'évaluation" : "le bilan du manager"}, complétez votre bilan, vos souhaits d'évolution et votre commentaire, puis cliquez sur « Vu et pris connaissance ».`,
       ].join("\n"),
       pastille: true,
     });

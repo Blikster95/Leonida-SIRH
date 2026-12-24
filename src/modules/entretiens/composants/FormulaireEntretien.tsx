@@ -13,6 +13,7 @@ import {
 import {
   COMMENTAIRE_MAX,
   droitsDossier,
+  evalueLeTravail,
   objectifVide,
   OBJECTIFS,
   obstaclesSoumission,
@@ -28,11 +29,13 @@ import { nouvelObjectif, ObjectifsLecture, ObjectifsSaisie, type ObjectifSaisi }
 import { Echelle, Masque, Section, TexteLibre } from "./Section";
 
 /**
- * Les 5 sections d'un entretien, sur une seule page. Chacun ne saisit que ses champs (`droitsDossier`, revérifié par
+ * Les sections d'un entretien, sur une seule page : 5, ou 3 pour un parcours professionnel, sans objectifs ni évaluation
+ * globale (`evalueLeTravail`). Chacun ne saisit que ses champs (`droitsDossier`, revérifié par
  * le serveur) ; le reste s'affiche en lecture seule, toujours depuis le dossier lu en base.
  */
 export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
   const droits = droitsDossier({ ...d, vu: d.vuLe !== null, finalise: d.finaliseLe !== null });
+  const evalue = evalueLeTravail(d.type);
 
   const [bilanManager, setBilanManager] = useState(d.bilanManager);
   const [notes, setNotes] = useState<NoteCompetence[]>(d.competences);
@@ -89,11 +92,11 @@ export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
 
   const saisieEvaluateur = (): SaisieEvaluateur => ({
     bilan: bilanManager,
-    noteGlobale,
+    noteGlobale: evalue ? noteGlobale : null,
     notes: notes.map(({ id, note, commentaire }) => ({ id, note, commentaire })),
-    objectifs: objectifs.map(({ intitule, indicateur, echeance, poids }) => ({ intitule, indicateur, echeance, poids })),
+    objectifs: evalue ? objectifs.map(({ intitule, indicateur, echeance, poids }) => ({ intitule, indicateur, echeance, poids })) : [],
   });
-  const obstacles = droits.evaluer ? obstaclesSoumission({ bilan: bilanManager, noteGlobale, objectifs }) : [];
+  const obstacles = droits.evaluer ? obstaclesSoumission(d.type, { bilan: bilanManager, noteGlobale, objectifs }) : [];
   const competences = droits.evaluer ? notes : d.competences;
   const familles = [...new Set(competences.map((c) => c.famille))];
   const agir = droits.evaluer || droits.completer || droits.finaliser;
@@ -102,7 +105,11 @@ export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
     <div className="space-y-5">
       {/* Champs gelés pendant l'envoi : rien de ce qui est tapé entre-temps ne serait perdu sans avertissement. */}
       <fieldset disabled={enCours} className="min-w-0 space-y-5">
-        <Section numero={1} titre="Bilan de l'année">
+        <Section
+          numero={1}
+          titre={evalue ? "Bilan de l'année" : "Bilan du parcours professionnel"}
+          aide={evalue ? undefined : "Cet entretien ne porte pas sur l'évaluation du travail (Code du travail, art. L6315-1)"}
+        >
           <div className="grid gap-5 lg:grid-cols-2">
             <TexteLibre
               libelle="Bilan du manager"
@@ -177,21 +184,23 @@ export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
           )}
         </Section>
 
-        <Section numero={3} titre="Objectifs N+1" aide={
-            droits.suivre
-              ? "Objectifs verrouillés ; leur avancement se suit tout au long de l'année"
-              : `${OBJECTIFS.min} à ${OBJECTIFS.max} objectifs, dont les poids totalisent 100 %`
-          }>
-          {d.masque ? (
-            <Masque />
-          ) : droits.evaluer ? (
-            <ObjectifsSaisie objectifs={objectifs} onChange={saisir(setObjectifs)} />
-          ) : (
-            <ObjectifsLecture objectifs={d.objectifs} suivi={droits.suivre ? d.id : null} />
-          )}
-        </Section>
+        {evalue && (
+          <Section numero={3} titre="Objectifs N+1" aide={
+              droits.suivre
+                ? "Objectifs verrouillés ; leur avancement se suit tout au long de l'année"
+                : `${OBJECTIFS.min} à ${OBJECTIFS.max} objectifs, dont les poids totalisent 100 %`
+            }>
+            {d.masque ? (
+              <Masque />
+            ) : droits.evaluer ? (
+              <ObjectifsSaisie objectifs={objectifs} onChange={saisir(setObjectifs)} />
+            ) : (
+              <ObjectifsLecture objectifs={d.objectifs} suivi={droits.suivre ? d.id : null} />
+            )}
+          </Section>
+        )}
 
-        <Section numero={4} titre="Souhaits d'évolution" aide="Renseignés par le collaborateur">
+        <Section numero={evalue ? 4 : 3} titre="Souhaits d'évolution" aide="Renseignés par le collaborateur">
           <div className="grid gap-5 lg:grid-cols-3">
             {(
               [
@@ -211,20 +220,22 @@ export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
           </div>
         </Section>
 
-        <Section numero={5} titre="Évaluation globale">
-          {d.masque ? (
-            <Masque />
-          ) : (
-            <Echelle
-              legende="Évaluation globale"
-              valeur={droits.evaluer ? noteGlobale : d.noteGlobale}
-              libelles={d.libellesEval}
-              editable={droits.evaluer}
-              complete
-              onChange={saisir(setNoteGlobale)}
-            />
-          )}
-        </Section>
+        {evalue && (
+          <Section numero={5} titre="Évaluation globale">
+            {d.masque ? (
+              <Masque />
+            ) : (
+              <Echelle
+                legende="Évaluation globale"
+                valeur={droits.evaluer ? noteGlobale : d.noteGlobale}
+                libelles={d.libellesEval}
+                editable={droits.evaluer}
+                complete
+                onChange={saisir(setNoteGlobale)}
+              />
+            )}
+          </Section>
+        )}
 
         {(d.statut === "SOUMIS" || d.statut === "SIGNE") && (
           <section className={`${CARTE} p-5`}>
@@ -272,9 +283,11 @@ export function FormulaireEntretien({ dossier: d }: { dossier: Dossier }) {
               <BoutonConfirme
                 icone={<Send size={16} aria-hidden="true" />}
                 libelle="Soumettre au collaborateur"
-                question={`Soumettre cet entretien à ${d.collaborateur} ? Le bilan, les notes, les ${
-                  objectifs.filter((o) => !objectifVide(o)).length
-                } objectifs et l'évaluation globale ne seront plus modifiables.`}
+                question={`Soumettre cet entretien à ${d.collaborateur} ? ${
+                  evalue
+                    ? `Le bilan, les notes, les ${objectifs.filter((o) => !objectifVide(o)).length} objectifs et l'évaluation globale`
+                    : "Le bilan et les notes de compétences"
+                } ne seront plus modifiables.`}
                 confirmer="Soumettre"
                 enCours={enCours}
                 disabled={obstacles.length > 0}

@@ -1,29 +1,35 @@
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { lireEvolution } from "../donnees/lecture";
-import { EVOLUTION_MAX, formaterPoids, NOTES, tendance, type EntretienSigne } from "../donnees/types";
+import { evalueLeTravail, EVOLUTION_MAX, formaterPoids, NOTES, tendance, type EntretienSigne, type TypeCampagne } from "../donnees/types";
 import { BadgeObjectif, CARTE } from "./commun";
 
 const CELLULE = "px-3 py-2.5 text-center tabular-nums";
 
-/** « Évolution & historique » : entretiens signés du collaborateur jusqu'au dossier affiché (droits relus par `lireEvolution`). */
-export async function Evolution({ dossier, mappingSur10 }: { dossier: number; mappingSur10: boolean }) {
+/**
+ * « Évolution & historique » : entretiens signés du collaborateur jusqu'au dossier affiché (droits relus par `lireEvolution`).
+ * Parcours professionnel : compétences des seuls entretiens de parcours, sans évaluation globale ni objectifs.
+ */
+export async function Evolution({ dossier, type, mappingSur10 }: { dossier: number; type: TypeCampagne; mappingSur10: boolean }) {
   const e = await lireEvolution(dossier);
   if (!e) return null;
   const { entretiens, competences, precedent } = e;
+  const evalue = evalueLeTravail(type);
   return (
     <section aria-labelledby="evolution-titre" className={`${CARTE} space-y-5 p-5`}>
       <div>
         <h2 id="evolution-titre" className="font-titre text-xl font-semibold">Évolution & historique</h2>
         <p className="text-sm text-texte-2">
           {entretiens.length === 0
-            ? "Aucun entretien signé pour l'instant : la comparaison commencera avec le premier."
-            : `Entretiens signés jusqu'à cette campagne, ${EVOLUTION_MAX} au plus`}
+            ? `Aucun entretien ${evalue ? "" : "de parcours professionnel "}signé pour l'instant : la comparaison commencera avec le premier.`
+            : !evalue && competences.length === 0
+              ? "Aucune compétence notée dans les entretiens de parcours professionnel signés."
+              : `Entretiens ${evalue ? "" : "de parcours professionnel "}signés jusqu'à cette campagne, ${EVOLUTION_MAX} au plus`}
         </p>
       </div>
 
-      {entretiens.length > 1 && <Courbe entretiens={entretiens} />}
+      {evalue && entretiens.length > 1 && <Courbe entretiens={entretiens} />}
 
-      {entretiens.length > 0 && (
+      {entretiens.length > 0 && (evalue || competences.length > 0) && (
         <div className="overflow-x-auto rounded-xl border border-bord">
           <table className="w-full min-w-max text-sm">
             <caption className="sr-only">Notes sur 5 par entretien signé, et tendance entre les deux dernières notes</caption>
@@ -40,7 +46,7 @@ export async function Evolution({ dossier, mappingSur10 }: { dossier: number; ma
               </tr>
             </thead>
             <tbody className="divide-y divide-bord">
-              <Ligne libelle="Évaluation globale" notes={entretiens.map((x) => x.noteGlobale)} mappingSur10={mappingSur10} forte />
+              {evalue && <Ligne libelle="Évaluation globale" notes={entretiens.map((x) => x.noteGlobale)} mappingSur10={mappingSur10} forte />}
               {competences.map((c) => (
                 <Ligne key={c.id} libelle={c.libelle} famille={c.famille} notes={c.notes} mappingSur10={mappingSur10} />
               ))}

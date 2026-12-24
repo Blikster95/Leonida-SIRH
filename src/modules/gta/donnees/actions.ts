@@ -1,17 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
-import { controlerDemande, versFermetures, type Brouillon } from "./calendrier";
+import { compterJoursOuvres, controlerDemande, controlerSaisie, versFermetures, type Brouillon } from "./calendrier";
 import { eligibilite, erreurEligibilite } from "./eligibilite";
 import { disponible, lireDemandes, lireProfilEligibilite, lireSoldes } from "./lecture";
-import { alerterArretTravail, alerterManager } from "./notifications";
+import { alerterArretTravail, alerterNouvelleDemande } from "./notifications";
 import { synchroniserRepos } from "./repos";
 import { lireFermetures } from "./parametrage";
 import { lireFichier, type FichierLu } from "./fichier";
 import { LIBELLES_TYPE, MAX_COMMENTAIRE, TYPES_DEMANDE, justificatifPour, type EtatSoumission, type TypeDemande } from "./types";
-import { aujourdhuiParis } from "@/core/outils";
+import { aujourdhuiParis, idPositif } from "@/core/outils";
 
 const CHEMIN = "/gta";
 
@@ -35,21 +36,28 @@ function lireFormulaire(f: FormData): Brouillon | null {
   };
 }
 
-/** Justificatif joint, recontrôlé ici : présence selon le motif, taille et format. */
-async function lireJustificatif(f: FormData, type: TypeDemande): Promise<{ fichier: FichierLu | null; erreur?: string }> {
-  const regle = justificatifPour(type);
-  // Un fichier envoyé pour un motif qui n'en prévoit pas est ignoré.
-  if (regle === "AUCUN") return { fichier: null };
-  const lu = await lireFichier(f);
-  if (lu.erreur) return lu;
-  if (!lu.fichier && regle === "OBLIGATOIRE")
-    return { fichier: null, erreur: `Le motif « ${LIBELLES_TYPE[type]} » exige un justificatif (PDF, JPG ou PNG).` };
-  return lu;
+/** Justificatif joint, recontrôlé ici : taille et format. Un fichier envoyé pour un motif qui n'en prévoit pas est ignoré. */
+const lireJustificatif = async (f: FormData, type: TypeDemande): Promise<{ fichier: FichierLu | null; erreur?: string }> =>
+  justificatifPour(type) === "AUCUN" ? { fichier: null } : lireFichier(f);
+
+/** Manager (N+1) et RH / Admin présents, lus dans la table centrale ; jamais le demandeur lui-même. */
+async function lireValideurs(client: PoolClient, idDemandeur: number): Promise<{ managers: number[]; tous: number[] }> {
+  const { rows } = await client.query<{ id: number; manager: boolean }>(
+    `select c.id_collaborateur as id, c.id_collaborateur is not distinct from moi.id_manager as manager
+       from public.collaborateurs moi
+       join public.collaborateurs c on c.id_collaborateur <> moi.id_collaborateur and ${PRESENT}
+        and (c.id_collaborateur = moi.id_manager or c.profil_acces = 'RH_ADMIN')
+      where moi.id_collaborateur = $1`,
+    [idDemandeur],
+  );
+  return { managers: rows.filter((r) => r.manager).map((r) => r.id), tous: rows.map((r) => r.id) };
 }
 
 /**
- * Crée une demande EN_ATTENTE pour le salarié connecté, avec son justificatif éventuel. Les soldes réels
- * ne sont pas touchés : ils ne seront débités qu'à la validation (Lot 2).
+ * Enregistre une demande du salarié connecté, avec son justificatif éventuel : EN_ATTENTE à l'envoi, ou BROUILLON
+ * (`brouillon` = « on »). `id` : brouillon repris, mis à jour puis éventuellement envoyé. Un brouillon ne passe que les
+ * contrôles de saisie et d'éligibilité, ne prévient personne et ne compte ni dans les soldes ni dans le planning : tous
+ * les autres contrôles sont faits à l'envoi. Les soldes réels ne sont débités qu'à la validation.
  */
 export async function creerDemande(_precedent: EtatSoumission, f: FormData): Promise<EtatSoumission> {
   const u = await exigerUtilisateur();
@@ -57,17 +65,34 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   if (!d) return { ok: false, erreurs: ["Type de demande inconnu."] };
   if (d.commentaire.length > MAX_COMMENTAIRE)
     return { ok: false, erreurs: [`Le commentaire ne peut pas dépasser ${MAX_COMMENTAIRE} caractères.`] };
+  const enBrouillon = f.get("brouillon") === "on";
+  const idBrouillon = f.has("id") ? idPositif(f.get("id")) : null;
+  if (f.has("id") && idBrouillon === null) return { ok: false, erreurs: ["Demande invalide."] };
+  const regle = justificatifPour(d.type);
   const { fichier, erreur } = await lireJustificatif(f, d.type);
   if (erreur) return { ok: false, erreurs: [erreur] };
 
   let jours = 0;
-  let idManager: number | null = null;
-  let idsRh: number[] = [];
+  let valideurs: { managers: number[]; tous: number[] } = { managers: [], tous: [] };
   const client = await db().connect();
   try {
     await client.query("begin");
     // Verrou par salarié : deux envois simultanés ne peuvent pas contourner les contrôles de solde et de chevauchement.
     await client.query("select pg_advisory_xact_lock(hashtext('gta_demandes'), $1)", [u.id]);
+    // Brouillon repris : le sien, et pas déjà envoyé ou supprimé depuis un autre onglet.
+    let dejaJoint = false;
+    if (idBrouillon !== null) {
+      const { rows } = await client.query<{ joint: boolean }>(
+        `select exists (select 1 from public.gta_justificatifs j where j.id_demande = d.id) as joint
+           from public.gta_demandes d where d.id = $1 and d.id_collaborateur = $2 and d.statut = 'BROUILLON' for update`,
+        [idBrouillon, u.id],
+      );
+      if (!rows[0]) {
+        await client.query("rollback");
+        return { ok: false, erreurs: ["Ce brouillon n'existe plus : il a déjà été envoyé ou supprimé. Rechargez la page."] };
+      }
+      dejaJoint = rows[0].joint && regle !== "AUCUN" && f.get("conserverJustificatif") === "on";
+    }
     // Soldes RTT / JDR à jour (acquisitions du mois, péremption) avant les contrôles.
     await synchroniserRepos(client, { ids: [u.id] });
 
@@ -85,42 +110,54 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     }
     const actives = demandes.filter((x) => x.statut === "EN_ATTENTE" || x.statut === "VALIDEE");
     // Ponts et fermetures du module Paramétrage : même calcul que dans la modale.
-    const controle = controlerDemande(d, disponible(soldes), actives, versFermetures(fermetures));
-    jours = controle.jours;
-    const erreurs = controle.erreurs;
+    const feries = versFermetures(fermetures);
+    let erreurs: string[];
+    if (enBrouillon) {
+      erreurs = controlerSaisie(d);
+      jours = d.type === "HEURES_SUP" ? 0 : compterJoursOuvres(d, feries).jours;
+    } else {
+      ({ erreurs, jours } = controlerDemande(d, disponible(soldes), actives, feries));
+      if (regle === "OBLIGATOIRE" && !fichier && !dejaJoint)
+        erreurs.push(`Le motif « ${LIBELLES_TYPE[d.type]} » exige un justificatif (PDF, JPG ou PNG).`);
+    }
     if (erreurs.length > 0) {
       await client.query("rollback");
       return { ok: false, erreurs };
     }
 
-    const insertion = await client.query<{ id: number }>(
-      `insert into public.gta_demandes
-         (id_collaborateur, type_demande, date_debut, demi_journee_debut, date_fin, demi_journee_fin,
-          nb_jours_ouvres, nb_heures, statut, commentaire)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, 'EN_ATTENTE', $9)
-       returning id`,
-      [u.id, d.type, d.dateDebut, d.demiJourneeDebut, d.dateFin, d.demiJourneeFin, jours, d.nbHeures, d.commentaire || null],
+    const valeurs = [
+      u.id, d.type, d.dateDebut, d.demiJourneeDebut, d.dateFin, d.demiJourneeFin, jours, d.nbHeures,
+      enBrouillon ? "BROUILLON" : "EN_ATTENTE", d.commentaire || null,
+    ];
+    // Brouillon repris : `created_at` devient la date de ce dépôt (ou de ce dernier enregistrement).
+    const { rows: enregistree } = await client.query<{ id: number }>(
+      idBrouillon === null
+        ? `insert into public.gta_demandes
+             (id_collaborateur, type_demande, date_debut, demi_journee_debut, date_fin, demi_journee_fin,
+              nb_jours_ouvres, nb_heures, statut, commentaire)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           returning id`
+        : `update public.gta_demandes
+              set type_demande = $2, date_debut = $3, demi_journee_debut = $4, date_fin = $5, demi_journee_fin = $6,
+                  nb_jours_ouvres = $7, nb_heures = $8, statut = $9, commentaire = $10, created_at = now()
+            where id_collaborateur = $1 and id = $11
+            returning id`,
+      idBrouillon === null ? valeurs : [...valeurs, idBrouillon],
     );
-    // Même transaction : pas de demande d'arrêt de travail enregistrée sans son justificatif.
+    const id = enregistree[0].id;
+    // Même transaction : pas de demande d'arrêt de travail envoyée sans son justificatif.
     if (fichier)
       await client.query(
         `insert into public.gta_justificatifs (id_demande, nom_fichier, type_mime, taille, contenu)
-         values ($1, $2, $3, $4, $5)`,
-        [insertion.rows[0].id, fichier.nom, fichier.type, fichier.contenu.length, fichier.contenu],
+         values ($1, $2, $3, $4, $5)
+         on conflict (id_demande) do update
+           set nom_fichier = excluded.nom_fichier, type_mime = excluded.type_mime, taille = excluded.taille,
+               contenu = excluded.contenu, created_at = now()`,
+        [id, fichier.nom, fichier.type, fichier.contenu.length, fichier.contenu],
       );
-    // Manager lu dans la table centrale, jamais fourni par le navigateur.
-    const { rows } = await client.query<{ id_manager: number | null }>(
-      "select id_manager from public.collaborateurs where id_collaborateur = $1",
-      [u.id],
-    );
-    idManager = rows[0]?.id_manager ?? null;
-    // Arrêt de travail : les RH / Admin présents sont aussi prévenus.
-    if (d.type === "MALADIE") {
-      const rh = await client.query<{ id: number }>(
-        `select c.id_collaborateur as id from public.collaborateurs c where c.profil_acces = 'RH_ADMIN' and ${PRESENT}`,
-      );
-      idsRh = rh.rows.map((r) => r.id);
-    }
+    // Justificatif retiré du brouillon, ou motif qui n'en prévoit plus.
+    else if (!dejaJoint) await client.query("delete from public.gta_justificatifs where id_demande = $1", [id]);
+    if (!enBrouillon) valideurs = await lireValideurs(client, u.id);
     await client.query("commit");
   } catch (e) {
     await client.query("rollback").catch(() => {});
@@ -129,19 +166,21 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     client.release();
   }
 
-  // Après le commit (un échec d'envoi n'annule pas la demande) : arrêt de travail en ROUGE au N+1 et aux RH,
-  // toute autre demande en ORANGE au N+1.
+  // Après le commit (un échec d'envoi n'annule pas la demande) : arrêt de travail en ROUGE au N+1 et aux RH, toute autre
+  // demande en ORANGE au N+1 ou, sans manager en poste (aucun, ou parti), aux RH / Admin. Un brouillon ne prévient personne.
   const demande = { ...d, nbJoursOuvres: jours };
-  if (d.type === "MALADIE")
-    await alerterArretTravail([...(idManager !== null ? [idManager] : []), ...idsRh], u, demande, d.commentaire);
-  else if (idManager !== null && idManager !== u.id) await alerterManager(idManager, u, demande, d.commentaire);
+  const sansManager = valideurs.managers.length === 0;
+  if (!enBrouillon) {
+    if (d.type === "MALADIE") await alerterArretTravail(valideurs.tous, u, demande, d.commentaire);
+    else await alerterNouvelleDemande(sansManager ? valideurs.tous : valideurs.managers, u, demande, d.commentaire, sansManager);
+  }
 
   revalidatePath(CHEMIN);
   return { ok: true, jeton: Date.now() };
 }
 
 /**
- * Supprime définitivement une demande ANNULEE du salarié connecté (saisie par erreur), avec son justificatif
+ * Supprime définitivement un BROUILLON ou une demande ANNULEE du salarié connecté (saisie par erreur), avec son justificatif
  * (`on delete cascade`). Jamais une demande d'un autre, ni une demande en attente, validée ou refusée, ni une absence
  * validée puis annulée avec accord : sa trace (décision, compteur recrédité) est conservée.
  */
@@ -150,7 +189,7 @@ export async function supprimerDemande(f: FormData): Promise<void> {
   const id = Number(f.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) return;
   await db().query(
-    `delete from public.gta_demandes d where d.id = $1 and d.id_collaborateur = $2 and d.statut = 'ANNULEE'
+    `delete from public.gta_demandes d where d.id = $1 and d.id_collaborateur = $2 and d.statut in ('ANNULEE', 'BROUILLON')
         and not exists (select 1 from public.gta_annulations a where a.id_demande = d.id)`,
     [id, u.id],
   );

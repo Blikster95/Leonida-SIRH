@@ -313,7 +313,7 @@ export const RUBRIQUES: Rubrique[] = [
         libelle: "Dépôt d'une demande",
         valeur: "Orange → manager",
         detail:
-          "Dès qu'un collaborateur dépose une demande d'absence ou de congé, son manager reçoit une alerte orange pour la traiter dans l'Espace Expert.",
+          "Dès qu'un collaborateur dépose une demande d'absence ou de congé, son manager reçoit une alerte orange pour la traiter dans l'Espace Expert. Sans manager en poste, ce sont les RH qui la reçoivent.",
       },
       {
         libelle: "Validation, refus ou régularisation de solde",

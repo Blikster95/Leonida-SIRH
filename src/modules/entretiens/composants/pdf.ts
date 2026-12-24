@@ -4,7 +4,7 @@
  */
 import type { UserOptions } from "jspdf-autotable";
 import { service } from "@/core/auth/identite";
-import { formaterDate, formaterPoids, sommePoids, TYPES_CAMPAGNE, type Dossier } from "../donnees/types";
+import { evalueLeTravail, formaterDate, formaterPoids, sommePoids, TYPES_CAMPAGNE, type Dossier } from "../donnees/types";
 
 const MARGE = 14;
 const BLEU: [number, number, number] = [59, 92, 205]; // #3b5ccd, couleur de la charte
@@ -49,6 +49,8 @@ export async function construirePdf(d: Dossier, auteur: string) {
   const largeur = doc.internal.pageSize.getWidth();
   const hauteur = doc.internal.pageSize.getHeight();
   const evaluateur = d.evaluateur ?? "Non désigné";
+  // Parcours professionnel : ni objectifs ni évaluation globale dans le document (C. trav., art. L6315-1).
+  const evalue = evalueLeTravail(d.type);
   doc.setProperties({ title: txt(`${d.campagne} - ${d.collaborateur}`), author: txt(auteur), creator: "Leonida People Platform" });
 
   // En-tête : deux aplats pour évoquer le dégradé de la charte sans image.
@@ -67,7 +69,7 @@ export async function construirePdf(d: Dossier, auteur: string) {
   doc.setTextColor(...ENCRE);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text("Compte rendu d'entretien", MARGE, 27);
+  doc.text(evalue ? "Compte rendu d'entretien" : "Compte rendu d'entretien de parcours professionnel", MARGE, 27);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...GRIS);
@@ -111,7 +113,7 @@ export async function construirePdf(d: Dossier, auteur: string) {
     ["Évaluateur", evaluateur],
   ]);
 
-  section("1. Bilan de l'année");
+  section(evalue ? "1. Bilan de l'année" : "1. Bilan du parcours professionnel");
   textes([
     ["Bilan du manager", d.bilanManager],
     ["Bilan du collaborateur", d.bilanCollaborateur],
@@ -135,32 +137,36 @@ export async function construirePdf(d: Dossier, auteur: string) {
     columnStyles: { 0: { cellWidth: 45, fontStyle: "bold" }, 1: { cellWidth: 28 }, 2: { cellWidth: 38 } },
   });
 
-  section("3. Objectifs de l'année suivante");
-  tableau({
-    head: [["N°", "Objectif", "Indicateur", "Échéance", "Poids"]],
-    body: d.objectifs.length
-      ? d.objectifs.map((o, i) => [
-          String(i + 1),
-          txt(o.intitule),
-          txt(o.indicateur) || "-",
-          o.echeance ? formaterDate(o.echeance) : "-",
-          o.poids === null ? "-" : txt(formaterPoids(o.poids)),
-        ])
-      : [[{ content: "Aucun objectif enregistré.", colSpan: 5 }]],
-    foot: d.objectifs.length ? [[{ content: "Total", colSpan: 4 }, { content: txt(formaterPoids(sommePoids(d.objectifs))), styles: { halign: "right" } }]] : undefined,
-    columnStyles: { 0: { cellWidth: 10, halign: "center" }, 1: { cellWidth: 62, fontStyle: "bold" }, 3: { cellWidth: 23 }, 4: { cellWidth: 18, halign: "right" } },
-  });
+  if (evalue) {
+    section("3. Objectifs de l'année suivante");
+    tableau({
+      head: [["N°", "Objectif", "Indicateur", "Échéance", "Poids"]],
+      body: d.objectifs.length
+        ? d.objectifs.map((o, i) => [
+            String(i + 1),
+            txt(o.intitule),
+            txt(o.indicateur) || "-",
+            o.echeance ? formaterDate(o.echeance) : "-",
+            o.poids === null ? "-" : txt(formaterPoids(o.poids)),
+          ])
+        : [[{ content: "Aucun objectif enregistré.", colSpan: 5 }]],
+      foot: d.objectifs.length ? [[{ content: "Total", colSpan: 4 }, { content: txt(formaterPoids(sommePoids(d.objectifs))), styles: { halign: "right" } }]] : undefined,
+      columnStyles: { 0: { cellWidth: 10, halign: "center" }, 1: { cellWidth: 62, fontStyle: "bold" }, 3: { cellWidth: 23 }, 4: { cellWidth: 18, halign: "right" } },
+    });
+  }
 
-  section("4. Souhaits d'évolution du collaborateur");
+  section(`${evalue ? 4 : 3}. Souhaits d'évolution du collaborateur`);
   textes([
     ["Mobilité interne", d.mobilite],
     ["Formation souhaitée", d.formation],
     ["Évolution de poste", d.evolution],
   ]);
 
-  section("5. Évaluation globale");
+  section(evalue ? "5. Évaluation globale" : "4. Commentaire du collaborateur");
   textes([
-    ["Note globale", d.noteGlobale === null ? "Non évaluée" : `${d.noteGlobale} / 5 - ${d.libellesEval[d.noteGlobale] ?? ""}`],
+    ...(evalue
+      ? ([["Note globale", d.noteGlobale === null ? "Non évaluée" : `${d.noteGlobale} / 5 - ${d.libellesEval[d.noteGlobale] ?? ""}`]] as [string, string][])
+      : []),
     ["Commentaire du collaborateur", d.commentaire],
   ]);
 

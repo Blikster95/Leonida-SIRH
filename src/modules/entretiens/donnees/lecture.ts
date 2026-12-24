@@ -4,6 +4,7 @@ import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { exigerCampagnes, exigerEquipe, roleDossier } from "./droits";
 import {
+  evalueLeTravail,
   EVOLUTION_MAX,
   niveauPerformance,
   ORDRE_STATUTS,
@@ -23,12 +24,15 @@ import {
   type SalarieMatrice,
   type SeuilsPerformance,
   type StatutDossier,
+  type TypeCampagne,
 } from "./types";
 
 /** Salarié actif (alias c) : déjà entré dans l'entreprise et encore présent. */
 export const ACTIF = `(c.date_embauche <= (now() at time zone 'Europe/Paris')::date and ${PRESENT})`;
 /** Dossier attendu (alias d, c) : signé, ou salarié encore présent. */
 const ATTENDU = `(d.statut = 'SIGNE' or ${PRESENT})`;
+/** Campagne qui évalue le travail : même règle que `evalueLeTravail`, côté SQL. */
+const evalue = (k: string) => `(${k}.type_campagne <> 'PARCOURS_PRO')`;
 
 /** Campagnes et leur avancement : les ouvertes d'abord, puis de la plus récente à la plus ancienne. RH_ADMIN. */
 export async function lireCampagnes(): Promise<Campagne[]> {
@@ -237,12 +241,14 @@ type DemandeMatrice = { service?: string; campagne: number | null };
 
 /**
  * Entretiens signés du collaborateur d'un dossier, jusqu'à la campagne de ce dossier : l'évaluateur d'un ancien entretien
- * ne voit donc pas les évaluations faites depuis par un autre. Mêmes droits que `lireDossier`, relus ici ; null sinon.
+ * ne voit donc pas les évaluations faites depuis par un autre. Un dossier de parcours professionnel n'est comparé qu'à
+ * d'autres parcours professionnels, sans objectifs, et une évaluation qu'à d'autres évaluations (art. L6315-1).
+ * Mêmes droits que `lireDossier`, relus ici ; null sinon.
  */
 export async function lireEvolution(id: number): Promise<Evolution | null> {
   const u = await exigerUtilisateur();
-  const { rows } = await db().query<{ idCollaborateur: number; idEvaluateur: number | null }>(
-    `select d.id_collaborateur as "idCollaborateur", d.id_manager_evaluateur as "idEvaluateur"
+  const { rows } = await db().query<{ idCollaborateur: number; idEvaluateur: number | null; type: TypeCampagne }>(
+    `select d.id_collaborateur as "idCollaborateur", d.id_manager_evaluateur as "idEvaluateur", k.type_campagne as type
        from public.entretiens_dossiers d
        join public.entretiens_campagnes k on k.id = d.id_campagne and k.statut <> 'BROUILLON'
       where d.id = $1`,
@@ -257,11 +263,12 @@ export async function lireEvolution(id: number): Promise<Evolution | null> {
        join public.entretiens_dossiers d0 on d0.id = $1
        join public.entretiens_campagnes k0 on k0.id = d0.id_campagne
       where d.id_collaborateur = d0.id_collaborateur and d.statut = 'SIGNE' and (k.date_cloture, k.id) <= (k0.date_cloture, k0.id)
+        and ${evalue("k")} = ${evalue("k0")}
       order by k.date_cloture desc, k.id desc limit $2`,
     [id, EVOLUTION_MAX],
   );
   const entretiens = signes.reverse();
-  const precedent = entretiens.findLast((e) => e.id !== id);
+  const precedent = evalueLeTravail(rows[0].type) ? entretiens.findLast((e) => e.id !== id) : undefined;
   const [notes, objectifs] = await Promise.all([
     db().query<{ id: number; libelle: string; famille: string; entretien: number; note: number }>(
       `select r.id, r.libelle, r.famille, n.id_entretien as entretien, n.note_brute as note
@@ -291,7 +298,8 @@ export async function lireEvolution(id: number): Promise<Evolution | null> {
 
 /**
  * Matrice 9-box des salariés actifs. RH_ADMIN. Sans campagne : dernière évaluation globale signée de chacun ; avec une
- * campagne : les salariés qui y ont un dossier, et leur note dans cette campagne.
+ * campagne : les salariés qui y ont un dossier, et leur note dans cette campagne. Les campagnes de parcours professionnel
+ * n'y figurent jamais, ni dans le filtre ni comme source d'une note (art. L6315-1).
  */
 export async function lireMatrice(demande: DemandeMatrice): Promise<Matrice> {
   await exigerCampagnes();
@@ -301,7 +309,8 @@ export async function lireMatrice(demande: DemandeMatrice): Promise<Matrice> {
     ),
     db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where ${ACTIF} order by 1`),
     db().query<{ id: number; nom: string }>(
-      "select id, nom from public.entretiens_campagnes where statut <> 'BROUILLON' order by date_cloture desc, id desc",
+      `select k.id, k.nom from public.entretiens_campagnes k
+        where k.statut <> 'BROUILLON' and ${evalue("k")} order by k.date_cloture desc, k.id desc`,
     ),
   ]);
   const filtres = {
@@ -320,7 +329,7 @@ export async function lireMatrice(demande: DemandeMatrice): Promise<Matrice> {
          select d.note_globale as note, k.nom as campagne
            from public.entretiens_dossiers d
            join public.entretiens_campagnes k on k.id = d.id_campagne
-          where d.id_collaborateur = c.id_collaborateur and d.statut = 'SIGNE' and d.note_globale is not null
+          where d.id_collaborateur = c.id_collaborateur and d.statut = 'SIGNE' and d.note_globale is not null and ${evalue("k")}
             and ($2::int is null or d.id_campagne = $2)
           order by k.date_cloture desc, k.id desc limit 1
        ) n on true

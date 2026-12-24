@@ -5785,6 +5785,76 @@ Une fois le commit fait, donne-moi le git status et la ligne du commit (git log 
 Lot 1a (entrée 223) commité sur la branche `feat/parametrage-annuaire-acces`, sans push.
 Aucun changement de code par rapport à l'entrée 223.
 
+## 225. 2026-12-24 — Annuaire des accès : push de la branche
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Pousse la branche feat/parametrage-annuaire-acces (git push -u origin feat/parametrage-annuaire-acces), sans toucher à main.
+`````
+
+**Résumé :**
+Branche `feat/parametrage-annuaire-acces` poussée sur `origin` (lot 1a, entrée 223), `main` inchangée.
+Aucun changement de code.
+
+## 226. 2026-12-24 — Merge de la PR n° 5 et parcours professionnel sans note globale ni objectifs (lot 1)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On passe tout par toi, sans que j'aie à toucher à PowerShell.
+
+1. **Merge & mise à jour de `main` :**
+   - Vérifie la PR `#5` (`feat/parametrage-annuaire-acces` → `main`). Si les checks sont toujours verts et sans conflit, **merge-la** dans `main` avec `gh pr merge 5 --merge --delete-branch` (ou laisse-moi valider si un truc te paraît anormal).
+   - Mets de côté `HISTORIQUE_PROMPTS.md` si besoin (`git stash`), passe sur `main`, fais un `git pull`, puis récupère `HISTORIQUE_PROMPTS.md`.
+
+2. **Lot 1 — Parcours professionnel (`Entretiens / Performance`) :**
+   - Crée une nouvelle branche locale `feat/entretiens-parcours-pro` depuis `main` à jour.
+   - Respecte la séparation légale (`L6315-1`) : retire l'obligation de note globale et d'objectifs sur le parcours professionnel (vérifie aussi l'impact sur la 9-box dans `lecture.ts` et le PDF).
+   - Aucune migration, aucun commit/push, aucune modification des modules de Naoufel (ADP) ou d'Antoine (Recrutement).
+   - Mets à jour `fichesUtilisation.ts`, le miroir `docs/`, les repères `data-tour` si besoin, et `HISTORIQUE_PROMPTS.md` en local (avec les entrées en attente).
+   - Lance `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et `npm run build` à la fin.
+
+Arrête-toi avec le résumé des modifications sans commiter.
+`````
+
+**Résumé :**
+PR n° 5 mergée dans `main`. Module `entretiens`, campagnes « Parcours professionnel » : ni objectifs ni évaluation globale (formulaire, contrôle serveur, soumission, PDF), exclues de la matrice 9-box, historique séparé des évaluations (`types.ts`, `lecture.ts`, `actionsDossier.ts`, `FormulaireEntretien.tsx`, `Evolution.tsx`, `DossierEntretien.tsx`, `pdf.ts`).
+Fiches, textes de la visite guidée et miroir `docs/` mis à jour ; repères `data-tour` inchangés. Aucune migration, aucun commit.
+
+## 227. 2026-12-24 — GTA lot 2 : demande en brouillon et demande sans manager
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On garde les notes de compétences facultatives telles quelles pour éviter une migration sur la base commune.
+
+1. **Finalise et pousse le lot 1 (`feat/entretiens-parcours-pro`) :**
+   - Vérifie `git status` (aucun `.env*`, `.xlsx`, `.csv`).
+   - Commite les changements du lot (y compris `HISTORIQUE_PROMPTS.md` avec les entrées 225 et 226) sur `feat/entretiens-parcours-pro`, pousse la branche et ouvre une PR vers `main` avec `gh` (ne merge pas encore).
+
+2. **Enchaîne avec le lot 2 — GTA (brouillon + demande sans manager) :**
+   - Repars de `main` à jour (`5fcd827`) sur une nouvelle branche locale `feat/gta-brouillon-alertes`.
+   - Aucune migration, aucun commit/push, aucune modification des modules de Naoufel (ADP) ou d'Antoine (Recrutement).
+   - Implémente les 2 correctifs GTA prioritaires :
+     1. Permettre de créer/enregistrer une demande au statut **Brouillon** (`actions.ts`, `NouvelleDemande.tsx`, `Historique.tsx` — déjà prévu en base dans `gta_demandes`).
+     2. Gérer les **demandes sans manager** (ou si le manager est parti) en alertant les `RH_ADMIN` présents (`actions.ts`, `notifications.ts`).
+   - Mets à jour `fichesUtilisation.ts`, le miroir `docs/`, les repères `data-tour` si besoin et `HISTORIQUE_PROMPTS.md`.
+   - Lance `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et `npm run build` à la fin.
+
+Arrête-toi avec le lien de la PR du lot 1 et le résumé des modifications du lot 2 sans commiter.
+`````
+
+**Résumé :**
+Lot 1 poussé (PR n° 6, non mergée). GTA : brouillon enregistré, repris, envoyé ou supprimé depuis « Mes demandes », privé (ni alerte, ni planning, ni relevé, ni solde réservé) ; sans manager en poste, la demande alerte les `RH_ADMIN` présents.
+Fiches, miroir et Infos utiles à jour, `data-tour` inchangés ; types, lint, compilation et `npm run test:assistant` sans erreur ; testé sur base jetable locale. Aucune migration, base Supabase non touchée.
+
 ## 228. 2026-12-24 — Paie lot 3 : notification du bulletin disponible
 
 **Auteur :** Maxime

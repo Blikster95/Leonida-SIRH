@@ -1,10 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useState, type FormEvent, type RefObject } from "react";
-import { AlertTriangle, CalendarCheck, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, FileText, Trash2, X } from "lucide-react";
 import { creerDemande } from "../donnees/actions";
 import {
   controlerDemande,
+  controlerSaisie,
   compterJoursOuvres,
   formaterDate,
   prochainJourOuvre,
@@ -23,6 +24,7 @@ import {
   justificatifPour,
   natureDe,
   volumeDebite,
+  type Demande,
   type EtatSoumission,
   type Nature,
   type TypeDemande,
@@ -48,14 +50,15 @@ export type PropsNouvelleDemande = Props & { favoris: TypeDemande[] };
 /**
  * Modale « Nouvelle demande » (<dialog> natif : piège de focus et touche Échap inclus), ouverte par
  * `DemandesInteractives`. `ouverture.n` change à chaque ouverture : le formulaire repart vide ;
- * `ouverture.jour` : jour cliqué dans le planning, repris en date de début et de fin.
+ * `ouverture.jour` : jour cliqué dans le planning, repris en date de début et de fin ;
+ * `ouverture.reprise` : brouillon rouvert, dont le formulaire reprend toutes les valeurs.
  */
 export function ModaleNouvelleDemande({
   ref,
   ouverture,
   favoris: favorisInitiaux,
   ...props
-}: PropsNouvelleDemande & { ref: RefObject<HTMLDialogElement | null>; ouverture: { n: number; jour?: string } }) {
+}: PropsNouvelleDemande & { ref: RefObject<HTMLDialogElement | null>; ouverture: { n: number; jour?: string; reprise?: Demande } }) {
   // Gardés ici : ils survivent à la fermeture de la modale sans recharger la page.
   const [favoris, setFavoris] = useState(favorisInitiaux);
 
@@ -79,7 +82,7 @@ export function ModaleNouvelleDemande({
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
     >
       {ouverture.n > 0 && (
-        <Formulaire key={ouverture.n} {...props} jour={ouverture.jour} favoris={favoris} onFavori={basculer} fermer={fermer} />
+        <Formulaire key={ouverture.n} {...props} jour={ouverture.jour} reprise={ouverture.reprise} favoris={favoris} onFavori={basculer} fermer={fermer} />
       )}
     </dialog>
   );
@@ -100,7 +103,8 @@ function Formulaire({
   onFavori,
   fermer,
   jour,
-}: Props & PropsFavoris & { fermer: () => void; jour?: string }) {
+  reprise,
+}: Props & PropsFavoris & { fermer: () => void; jour?: string; reprise?: Demande }) {
   // Un favori épinglé mais non éligible pour ce profil (contrat, ancienneté, solde CET) n'apparaît pas dans la barre.
   const favorisEligibles = favoris.filter((t) => estActif(eligibilites, t));
   const id = useId();
@@ -110,8 +114,8 @@ function Formulaire({
   // ou, si CP est bloqué (freelance, stagiaire), onglet « Présence & Activité » sur Télétravail. Seuls les choix
   // explicites de l'utilisateur sont gardés en état ; chaque nature retient le dernier motif choisi.
   const initial = useMemo(() => motifsInitiaux(eligibilites), [eligibilites]);
-  const [natureChoisie, setNature] = useState<Nature | null>(null);
-  const [dernier, setDernier] = useState<Partial<Record<Nature, TypeDemande>>>({});
+  const [natureChoisie, setNature] = useState<Nature | null>(reprise ? natureDe(reprise.type) : null);
+  const [dernier, setDernier] = useState<Partial<Record<Nature, TypeDemande>>>(reprise ? { [natureDe(reprise.type)]: reprise.type } : {});
   const nature = natureChoisie ?? initial.nature;
   /** Motif affiché pour une nature : le dernier choisi s'il est toujours autorisé, sinon le motif initial. */
   const motifDe = (n: Nature) => {
@@ -119,14 +123,17 @@ function Formulaire({
     return t && estActif(eligibilites, t) ? t : initial.parNature[n];
   };
   const type = motifDe(nature);
-  const [dateDebut, setDateDebut] = useState(() => jour ?? jourParDefaut(fermetures));
-  const [dateFin, setDateFin] = useState(() => jour ?? jourParDefaut(fermetures));
-  const [debutApresMidi, setDebutApresMidi] = useState(false);
-  const [finMatin, setFinMatin] = useState(false);
-  const [heures, setHeures] = useState("");
-  const [commentaire, setCommentaire] = useState("");
+  const [dateDebut, setDateDebut] = useState(() => reprise?.dateDebut ?? jour ?? jourParDefaut(fermetures));
+  const [dateFin, setDateFin] = useState(() => reprise?.dateFin ?? jour ?? jourParDefaut(fermetures));
+  const [debutApresMidi, setDebutApresMidi] = useState(reprise?.demiJourneeDebut === "APRES_MIDI");
+  const [finMatin, setFinMatin] = useState(reprise?.demiJourneeFin === "MATIN");
+  const [heures, setHeures] = useState(reprise?.nbHeures != null ? String(reprise.nbHeures) : "");
+  const [commentaire, setCommentaire] = useState(reprise?.commentaire ?? "");
   const [justificatif, setJustificatif] = useState<File | null>(null);
+  // Fichier déjà enregistré avec le brouillon repris, gardé tant qu'il n'est pas retiré.
+  const [dejaJoint, setDejaJoint] = useState(reprise?.justificatif ?? null);
   const [preparation, setPreparation] = useState(false);
+  const [versBrouillon, setVersBrouillon] = useState(false);
 
   useEffect(() => {
     if (etat?.ok) fermer();
@@ -147,9 +154,10 @@ function Formulaire({
   const controle = controlerDemande(brouillon, disponible, existantes, fermetures);
   const { jours } = controle;
   const erreurs =
-    regleJustificatif === "OBLIGATOIRE" && !justificatif
+    regleJustificatif === "OBLIGATOIRE" && !justificatif && !dejaJoint
       ? [...controle.erreurs, `Le motif « ${LIBELLES_TYPE[type]} » exige un justificatif (PDF, JPG ou PNG).`]
       : controle.erreurs;
+  const saisieIncomplete = controlerSaisie(brouillon).length > 0;
   const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon, fermetures);
   const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
   const debit = DEBITS[type];
@@ -169,11 +177,18 @@ function Formulaire({
   };
 
   // Formulaire envoyé sans la remise à zéro de React 19 (voir soumission.ts), avec le fichier gardé en mémoire.
+  const lancer = (formulaire: HTMLFormElement, enBrouillon: boolean) => {
+    const f = new FormData(formulaire);
+    if (justificatif && regleJustificatif !== "AUCUN") f.set("justificatif", justificatif);
+    else if (dejaJoint) f.set("conserverJustificatif", "on");
+    if (reprise) f.set("id", String(reprise.id));
+    if (enBrouillon) f.set("brouillon", "on");
+    setVersBrouillon(enBrouillon);
+    startTransition(() => soumettre(f));
+  };
   const envoyer = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    if (justificatif && regleJustificatif !== "AUCUN") f.set("justificatif", justificatif);
-    startTransition(() => soumettre(f));
+    lancer(e.currentTarget, false);
   };
 
   return (
@@ -181,9 +196,11 @@ function Formulaire({
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
-            Nouvelle demande
+            {reprise ? "Reprendre le brouillon" : "Nouvelle demande"}
           </h2>
-          <p className="text-sm text-texte-2">Elle sera envoyée en validation à votre manager.</p>
+          <p className="text-sm text-texte-2">
+            Elle sera envoyée en validation à votre manager, ou aux RH si vous n’avez pas de manager en poste. Un brouillon n’est envoyé à personne.
+          </p>
         </div>
         <button
           type="button"
@@ -263,7 +280,27 @@ function Formulaire({
         </div>
       )}
 
-      {regleJustificatif !== "AUCUN" && (
+      {regleJustificatif !== "AUCUN" && dejaJoint && (
+        <div className="mt-4 space-y-1.5">
+          <p className="text-sm font-medium">Justificatif</p>
+          <div className="flex items-center gap-3 rounded-xl border border-bord bg-surface-2/60 p-3">
+            <FileText size={20} aria-hidden="true" className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{dejaJoint.nom}</span>
+              <span className="block text-xs text-texte-2">Enregistré avec le brouillon. Retirez-le pour en joindre un autre.</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setDejaJoint(null)}
+              aria-label={`Retirer ${dejaJoint.nom}`}
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-texte-2 hover:bg-surface-2 hover:text-erreur"
+            >
+              <Trash2 size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+      {regleJustificatif !== "AUCUN" && !dejaJoint && (
         <DepotJustificatif
           obligatoire={regleJustificatif === "OBLIGATOIRE"}
           fichier={justificatif}
@@ -331,14 +368,22 @@ function Formulaire({
 
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <button type="button" onClick={fermer} className="h-10 rounded-xl px-4 text-sm text-texte-2 hover:bg-surface-2 hover:text-texte">
-          Annuler
+          {reprise ? "Fermer" : "Annuler"}
+        </button>
+        <button
+          type="button"
+          onClick={(e) => e.currentTarget.form && lancer(e.currentTarget.form, true)}
+          disabled={saisieIncomplete || enCours || preparation}
+          className="h-10 rounded-xl border border-bord-champ px-4 text-sm hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {enCours && versBrouillon ? "Enregistrement…" : "Enregistrer en brouillon"}
         </button>
         <button
           type="submit"
           disabled={erreurs.length > 0 || enCours || preparation}
           className="degrade-action h-10 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {enCours ? "Envoi…" : "Soumettre la demande"}
+          {enCours && !versBrouillon ? "Envoi…" : "Soumettre la demande"}
         </button>
       </div>
     </form>

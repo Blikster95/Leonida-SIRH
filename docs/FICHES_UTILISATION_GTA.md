@@ -20,7 +20,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Étapes
 
-1. Le salarié dépose une demande : elle est « En attente » et son manager est prévenu.
+1. Le salarié dépose une demande : elle est « En attente » et son manager est prévenu, ou les RH / Admin s'il n'a pas de manager en poste.
 2. Le manager ou les RH valident ou refusent la demande dans l'Espace Expert.
 3. À la validation, le compteur concerné est débité (ou crédité pour des heures supplémentaires).
 4. Le salarié reçoit la décision dans « Mes échanges ».
@@ -52,6 +52,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Cliquer sur une demande affichant « Annulation en attente » pour voir les jours concernés et retirer la demande d'annulation.
 - Afficher « Planning de mon équipe » pour voir les absences des collègues.
 - Rechercher et filtrer ses demandes par statut ou par mois dans « Mes demandes ».
+- Enregistrer une demande en brouillon, puis la reprendre ou la supprimer dans « Mes demandes ».
 - Joindre ou remplacer un justificatif tant que la demande est en attente.
 - Éditer son relevé GTA.
 
@@ -60,15 +61,17 @@ Toute modification se fait d'abord dans ce fichier source.
 1. Cliquez sur un jour libre du planning, ou sur « Nouvelle demande ».
 2. Choisissez le motif, puis ajustez les dates et les demi-journées.
 3. Joignez le justificatif si le motif l'exige (PDF, JPG ou PNG).
-4. Vérifiez le nombre de jours et le solde restant, puis soumettez la demande.
+4. Vérifiez le nombre de jours et le solde restant, puis cliquez sur « Soumettre la demande », ou sur « Enregistrer en brouillon » pour la terminer plus tard.
 5. Suivez le statut dans le planning ou dans « Mes demandes ».
-6. Pour annuler une demande en attente : cliquez dessus dans le planning, puis « Annuler la demande » et confirmez.
-7. Pour annuler une demande validée : cliquez dessus, choisissez « Toute la demande » ou « Certains jours seulement », indiquez un motif si vous le souhaitez, puis « Demander l'annulation ». Le badge « Annulation en attente » reste affiché jusqu'à la décision.
-8. Pour retirer une demande d'annulation encore en attente : cliquez sur le jour ou la demande, puis « Retirer la demande d'annulation » et confirmez.
+6. Pour terminer un brouillon : cliquez sur « Reprendre » dans « Mes demandes », complétez-le, puis « Soumettre la demande ».
+7. Pour annuler une demande en attente : cliquez dessus dans le planning, puis « Annuler la demande » et confirmez.
+8. Pour annuler une demande validée : cliquez dessus, choisissez « Toute la demande » ou « Certains jours seulement », indiquez un motif si vous le souhaitez, puis « Demander l'annulation ». Le badge « Annulation en attente » reste affiché jusqu'à la décision.
+9. Pour retirer une demande d'annulation encore en attente : cliquez sur le jour ou la demande, puis « Retirer la demande d'annulation » et confirmez.
 
 ### Règles clés
 
 - Le salarié annule seul une demande en attente. Pour une demande validée, l'accord du manager ou des RH est nécessaire.
+- Un brouillon n'est visible que de son auteur : personne n'est prévenu, il n'apparaît ni dans le planning ni dans le relevé GTA, et il ne réserve aucun jour. Le solde, les chevauchements et le justificatif obligatoire sont contrôlés à l'envoi.
 - Tant que l'annulation n'est pas acceptée, l'absence reste validée et le compteur ne bouge pas. Si elle est refusée, la demande reste validée et peut être redemandée.
 - Une demande d'annulation se retire tant qu'elle n'a pas été traitée : l'absence reste validée, le compteur ne bouge pas et une nouvelle annulation peut être demandée.
 - Annulation de certains jours : seuls ces jours sont rendus au compteur. Si des jours sont retirés au milieu de la période, la demande est découpée en plusieurs demandes validées.
@@ -92,10 +95,10 @@ Toute modification se fait d'abord dans ce fichier source.
 7. **Votre horaire collectif** (horaire collectif) : Rappel de l'horaire de votre cycle de travail et de votre pause déjeuner. Il n'a pas d'effet sur vos compteurs.
 8. **Une organisation autonome** (forfait jours) : Au forfait jours, vous n'avez pas d'horaire collectif : votre temps de travail se compte en jours sur l'année, et vous organisez vos journées.
 9. **Votre planning cliquable** : Cliquez sur un jour libre pour créer une demande à cette date. Cliquez sur une demande en attente pour l'annuler, ou sur une demande validée pour demander son annulation.
-10. **Mes demandes** : La liste écrite de vos demandes, avec leur statut. Recherchez par mot, filtrez par statut ou par mois, et joignez un justificatif tant que la demande est en attente.
-11. **Nouvelle demande** : Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager est prévenu dès l'envoi et sa décision arrive dans « Mes échanges ».
+10. **Mes demandes** : La liste écrite de vos demandes, avec leur statut. Recherchez par mot, filtrez par statut ou par mois, reprenez un brouillon, et joignez un justificatif tant que la demande est en attente.
+11. **Nouvelle demande** : Choisissez un motif et des dates, puis vérifiez le nombre de jours. Votre manager, ou les RH si vous n'en avez pas en poste, est prévenu dès l'envoi et la décision arrive dans « Mes échanges ». Vous pouvez aussi enregistrer un brouillon.
 
-**Mots-clés :** compteurs, solde, CP, RTT, JDR, CET, transfert, planning, poser un congé, annuler, demande d'annulation, justificatif, horaire collectif, relevé
+**Mots-clés :** compteurs, solde, CP, RTT, JDR, CET, transfert, planning, poser un congé, brouillon, annuler, demande d'annulation, justificatif, horaire collectif, relevé
 
 ## Espace Expert
 
@@ -128,6 +131,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.
 - Le solde n'est débité qu'à la validation, jamais au dépôt de la demande.
+- La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.
 - Une demande d'annulation retirée par le salarié disparaît de la file de validation.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
 - Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.
