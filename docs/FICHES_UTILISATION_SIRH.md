@@ -421,10 +421,10 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 **Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
 
-## Parcour
+## Parcours
 
-- **Identifiant :** `parcour`
-- **Adresse :** `/parcour`
+- **Identifiant :** `parcours`
+- **Adresse :** `/parcours`
 - **Accès :** RH / Admin, service RH
 
 **Objectif :** Regrouper l'embauche, la sortie et l'intégration des salariés.

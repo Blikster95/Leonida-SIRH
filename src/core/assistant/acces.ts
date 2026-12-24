@@ -23,6 +23,9 @@ const echapper = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const segments = (f: FicheAssistant) => (f.onglet ?? "").split(" > ").filter((s) => /^[\p{Lu}\d]/u.test(s));
 const LETTRE = "[\\p{L}\\p{N}]";
 
+/** Modules dont le nom est aussi un mot courant ailleurs (« Parcours » d'une candidature) : reconnus seulement sous la forme « module « Parcours » ». */
+const MODULES_HOMONYMES = new Set(["Parcours"]);
+
 /**
  * Reconnaît, dans un texte, le nom d'un écran fermé à ce compte. Un nom composé ou un nom d'espace se cherche partout ; un mot courant
  * (« Budget », « Offres ») seulement dans les fiches de son propre espace. Les noms d'écrans ouverts sont d'abord mis de côté :
@@ -35,7 +38,7 @@ export function nomsReserves(p: ProfilAssistant, corpus: FicheAssistant[]): (esp
   const partout = new Set<string>();
   const locaux = new Map<string, Set<string>>();
   for (const { f, ouverte } of vues) {
-    if (!ouverts.has(f.espace)) partout.add(f.espace);
+    if (!ouverts.has(f.espace)) partout.add(MODULES_HOMONYMES.has(f.espace) ? `module « ${f.espace} »` : f.espace);
     if (ouverte) continue;
     for (const s of segments(f)) {
       if (ouverts.get(f.espace)?.has(s) || ouverts.has(s)) continue;

@@ -6199,3 +6199,14 @@ Réutilise strictement le même composant / style d'onglets horizontaux que dans
 
 **Résumé :** Module `src/modules/parcour/` et route `/parcour`, réservés aux RH : onglets Embauche (défaut), Sortie et Intégration, vides pour l'instant et conservés dans l'adresse.
 Entrée du menu, recherche globale, fiche SIRH et son miroir, test de l'assistant et `CLAUDE.md` à jour.
+
+## 242. 2026-12-24 — Module renommé « Parcours »
+
+**Auteur :** Naoufel
+
+````text
+Parcours avec un S
+````
+
+**Résumé :** Le module « Parcour » devient « Parcours » : libellé, adresse `/parcours` et dossier `src/modules/parcours/`.
+Menu, recherche globale, fiche SIRH et son miroir et `CLAUDE.md` alignés ; l'assistant distingue ce module de la carte « Parcours » du Recrutement (`acces.ts`, test ajouté).

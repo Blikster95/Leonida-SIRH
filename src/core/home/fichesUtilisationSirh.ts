@@ -477,10 +477,10 @@ const FICHES_MODULES: FicheSirh[] = [
     visite: [],
   },
   {
-    id: "parcour",
+    id: "parcours",
     type: "MODULE",
-    titre: "Parcour",
-    route: "/parcour",
+    titre: "Parcours",
+    route: "/parcours",
     rolesAutorises: ADMIN,
     services: SERVICE_RH,
     objectif: "Regrouper l'embauche, la sortie et l'intégration des salariés.",
