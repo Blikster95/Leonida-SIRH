@@ -15,6 +15,7 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `npm run db:purger-fichiers` | Liste les fichiers Excel et CSV laissés sur le poste (`-- --confirmer` : les supprime) |
 | `npm run db:rotation-cle` | Contrôle le rechiffrement du NIR et de l'IBAN avec une nouvelle clé (`-- --confirmer` : l'applique) |
 | `npm run test:assistant` | Vérifie l'assistant sans base ni serveur : écrans réservés par profil, pertinence, miroirs `docs/` à jour |
+| `npm run test:migrations` | Vérifie les migrations sans base ni serveur : actions d'audit identiques partout, RLS prévue pour chaque table |
 | `npm run test:securite` | Tente de contourner les droits (après `npm run build`) ; crée puis efface un candidat fictif |
 
 `BDD.xlsx` et tous les fichiers Excel ou CSV sont exclus du dépôt. Après `db:import` puis `db:verify`, les supprimer avec `db:purger-fichiers`.

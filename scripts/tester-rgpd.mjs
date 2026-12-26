@@ -5,11 +5,35 @@ import { randomUUID } from "node:crypto";
 
 const DOSSIER = "supabase/migrations";
 const sansCommentaires = (sql) => sql.replace(/--.*$/gm, "");
+export const lireMigrations = () =>
+  readdirSync(DOSSIER).filter((f) => f.endsWith(".sql")).sort().map((f) => [f, sansCommentaires(readFileSync(`${DOSSIER}/${f}`, "utf8"))]);
+
+/** Boucle « foreach t in array array['a', 'b'] loop … end loop » dont le corps active la RLS de chaque table citée, sans condition. */
+const BOUCLE_RLS =
+  /foreach (\w+) in array array\s*\[([^\]]+)\]\s*loop\s(?:(?!\bend loop\b|\bif\b)[\s\S])*?execute format\('alter table public\.%I enable row level security', \1\);/gi;
+
+/**
+ * Tables créées par les migrations sans que rien n'y active la RLS. `sql` : [fichier, contenu sans commentaires], dans l'ordre d'application.
+ * Trois écritures reconnues : table par table, boucle sur une liste de tables (seules celles qu'elle cite), et boucle de la migration 0048,
+ * qui couvre toutes les tables existant à ce moment.
+ */
+export function tablesSansRls(sql) {
+  const tout = sql.map(([, s]) => s).join("\n");
+  const creations = new Map();
+  for (const [i, [, s]] of sql.entries())
+    for (const [, t] of s.matchAll(/create table (?:if not exists )?public\.(\w+)/gi)) if (!creations.has(t)) creations.set(t, i);
+  const generale = sql.findLastIndex(([, s]) => /relrowsecurity[\s\S]*execute format\('alter table %s enable row level security'/i.test(s));
+  const activees = new Set([
+    ...[...tout.matchAll(/alter table (?:if exists )?public\.(\w+) enable row level security/gi)].map((m) => m[1]),
+    ...[...tout.matchAll(BOUCLE_RLS)].flatMap((m) => [...m[2].matchAll(/'(\w+)'/g)].map((x) => x[1])),
+  ]);
+  return { tables: [...creations.keys()], generale: generale >= 0, sansRls: [...creations].filter(([t, i]) => i > generale && !activees.has(t)).map(([t]) => t) };
+}
 
 /** Fichiers seuls, sans base : mêmes actions d'audit dans le code et toutes les migrations rejouées, RLS pour chaque table créée. */
 export async function verifierMigrations(verif) {
   const { ACTIONS_SECURITE } = await import("../src/core/securite/types.ts");
-  const sql = readdirSync(DOSSIER).filter((f) => f.endsWith(".sql")).sort().map((f) => [f, sansCommentaires(readFileSync(`${DOSSIER}/${f}`, "utf8"))]);
+  const sql = lireMigrations();
 
   const attendues = [...ACTIONS_SECURITE].sort().join();
   let contraintes = 0;
@@ -22,15 +46,9 @@ export async function verifierMigrations(verif) {
   }
   verif("contrainte des actions d'audit trouvée", contraintes >= 3, contraintes);
 
-  const tout = sql.map(([, s]) => s).join("\n");
-  const tables = new Set([...tout.matchAll(/create table (?:if not exists )?public\.(\w+)/gi)].map((m) => m[1]));
-  // RLS écrite table par table, ou par la boucle de la migration 0048, qui couvre toutes celles qui existent à ce moment.
-  const derniere = sql.findLastIndex(([, s]) => /relrowsecurity[\s\S]*execute format\('alter table %s enable row level security'/i.test(s));
-  verif("boucle RLS présente", derniere >= 0);
-  for (const t of tables) {
-    const creation = sql.findIndex(([, s]) => new RegExp(`create table (if not exists )?public\\.${t}\\b`, "i").test(s));
-    verif(`RLS prévue ${t}`, creation <= derniere || new RegExp(`alter table (if exists )?public\\.${t} enable row level security`, "i").test(tout));
-  }
+  const { tables, generale, sansRls } = tablesSansRls(sql);
+  verif("boucle RLS présente", generale);
+  for (const t of tables) verif(`RLS prévue ${t}`, !sansRls.includes(t));
 }
 
 /** Base réelle : la clé publique Supabase (rôles anon et authenticated) ne donne accès à rien. */

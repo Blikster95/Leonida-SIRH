@@ -6964,3 +6964,56 @@ Oui, c'est validé :
 **Résumé :**
 Branche `feat/audit-annulation-embauche` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
 Aucun changement de code, aucune nouvelle migration.
+
+## 274. 2026-12-26 — Fusion de la PR #13 et contrôle du déploiement
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fais-le toi-même :
+1. Attends que les contrôles (dont le déploiement de préversion Vercel) soient tous au vert sur la PR #13.
+2. Si tout est vert et sans conflit, fusionne la PR #13 dans `main` (sans activer Auto-fix ni la fusion automatique).
+3. Mets ensuite à jour le `main` local (`git checkout main && git pull`).
+4. Ne teste aucune annulation sur la préversion ni sur la production, et confirme-moi une fois que le déploiement Vercel de `main` est bien vert.
+`````
+
+**Résumé :**
+PR #13 fusionnée dans `main` (`6620f1d`) après contrôles au vert ; `main` local à jour et déploiement Vercel de `main` réussi.
+Aucun changement de code, aucune annulation testée en préversion ni en production.
+
+## 275. 2026-12-26 — Contrôle RLS des migrations corrigé
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, corrige `verifierMigrations` sur une nouvelle branche créée depuis `main` (`6620f1d`), sans toucher à la base et sans pousser :
+- Fais en sorte qu'il reconnaisse correctement l'activation de la RLS sur les 14 tables Formation et Paie concernées (sans affaiblir le contrôle pour une vraie table sans RLS).
+- Ajoute un test ou vérifie qu'une table réellement sans RLS continue bien d'être signalée.
+- Mets à jour `HISTORIQUE_PROMPTS.md` (avec la demande de fusion de la PR #13 et ce lot).
+- Présente-moi le résultat avant commit et push.
+`````
+
+**Résumé :**
+`scripts/tester-rgpd.mjs` reconnaît la RLS activée par une boucle sur une liste de tables (14 fausses alertes supprimées) ; une table absente de la liste reste signalée.
+Nouveau `scripts/tester-migrations.mjs` (`npm run test:migrations`, sans base ni serveur), `README.md` et `CLAUDE.md` complétés ; ni base ni application modifiées, aucun push.
+
+## 276. 2026-12-26 — Push et pull request du contrôle RLS corrigé
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur `fix/controle-rls-migrations`.
+2. Pousse la branche et ouvre la PR vers `main` avec un résumé clair en français (correction des 14 fausses alertes RLS dans `verifierMigrations`, nouveau test `npm run test:migrations`, entrées 274 et 275 de l'historique).
+3. Ne fusionne pas encore la PR et n'active pas Auto-fix.
+`````
+
+**Résumé :**
+Lot commité, branche `fix/controle-rls-migrations` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
+Aucun changement de l'application, aucune migration.
