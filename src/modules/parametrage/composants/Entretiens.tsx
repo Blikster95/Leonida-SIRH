@@ -22,7 +22,7 @@ export function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
                   aria-current={actif ? "page" : undefined}
                   scroll={false}
                   className={`block rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap ${
-                    actif ? "border-transparent bg-(image:--degrade) font-medium text-white" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
+                    actif ? "border-transparent degrade-action font-medium text-white" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
                   }`}
                 >
                   {libelle}

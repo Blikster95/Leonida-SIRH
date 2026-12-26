@@ -41,7 +41,7 @@ const secondaire = "inline-flex h-10 items-center rounded-xl border border-bord 
 
 const BADGES: Record<StatutDocument, string> = {
   EN_ATTENTE: "bg-alerte/15 text-alerte",
-  VALIDE: "bg-emerald-500/15 text-emerald-500",
+  VALIDE: "bg-succes/15 text-succes",
   REFUSE: "bg-erreur/15 text-erreur",
 };
 
@@ -235,7 +235,7 @@ export function DocumentsAdministratifs({
                       <span aria-hidden="true" className="mx-1 h-5 w-px bg-bord" />
                       <button
                         type="button"
-                        className={`${bouton} border-emerald-500/60 text-emerald-500 hover:bg-emerald-500/10`}
+                        className={`${bouton} border-succes/60 text-succes hover:bg-succes/10`}
                         disabled={enCours || verrouille}
                         title={verrouille ? "Un document vous concernant doit être traité par un autre gestionnaire" : undefined}
                         onClick={() => executer(() => traiterDocument(d.id, "VALIDE"))}
@@ -365,7 +365,7 @@ function PiecesAttendues({ types, documents }: { types: TypeDocument[]; document
             <li key={t.code} className="inline-flex items-center gap-1.5 rounded-lg border border-bord bg-surface-2 px-2.5 py-1 text-xs">
               {t.libelle}
               {t.obligatoire && <span className="rounded-full bg-accent/15 px-1.5 py-0.5 font-medium text-accent">Obligatoire</span>}
-              <span className={e === "VALIDE" ? "text-emerald-500" : e === "REFUSE" ? "text-erreur" : "text-texte-2"}>
+              <span className={e === "VALIDE" ? "text-succes" : e === "REFUSE" ? "text-erreur" : "text-texte-2"}>
                 · {e ? STATUTS_DOCUMENT[e] : "À fournir"}
               </span>
             </li>

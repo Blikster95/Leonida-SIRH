@@ -21,7 +21,7 @@ export type EtapeVisite = {
   /** `data-tour` d'un détail à entourer dans le bloc (facultatif). */
   repere?: string;
   titre: string;
-  /** Texte commun, ou un texte par rôle. `{espaces}` : espaces ouverts au profil. */
+  /** Texte commun, ou un texte par rôle. */
   texte: string | Record<RoleFiche, string>;
   /** Propose sur la carte un accès à chaque module du registre des visites (`visitesPour`) ouvert au profil. */
   proposeVisites?: true;
@@ -125,6 +125,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.",
       "Le mode clair ou sombre est mémorisé dans le navigateur.",
       "À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.",
+      "Une faute de frappe simple (« recrutemnet », « bulettin ») est tolérée, seulement si aucun résultat ne correspond au mot tapé.",
       "La palette de commandes ne propose que les pages ouvertes au profil, onglets et sous-onglets compris (en Formation et en Recrutement : selon l'équipe, l'encadrement et l'accès au budget) ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.",
       "« Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.",
     ],
@@ -223,20 +224,18 @@ const FICHES_SOCLE: FicheSirh[] = [
     titre: "Page d'accueil",
     route: "/accueil",
     rolesAutorises: TOUS,
-    objectif: "Retrouver ses accès favoris, ses indicateurs du jour et tous ses espaces.",
+    objectif: "Retrouver ses accès favoris et ses indicateurs du jour.",
     rubriques: [
       { nom: "Mes raccourcis rapides", description: "6 accès directs au maximum, à choisir avec « Personnaliser ».", rolesAutorises: TOUS },
       { nom: "Mon tableau de bord (Collaborateur)", description: "Soldes GTA, 3 dernières demandes, collègues absents ou en télétravail aujourd'hui.", rolesAutorises: ["COLLABORATEUR"] },
       { nom: "Mon tableau de bord (Manager)", description: "Demandes GTA à valider, équipe du jour, recrutement de son périmètre et ses propres soldes.", rolesAutorises: ["MANAGER"] },
       { nom: "Mon tableau de bord (RH / Admin)", description: "Effectif actif par type de contrat, actions RH en attente, pilotage du recrutement.", rolesAutorises: ADMIN },
-      { nom: "Tous les espaces SIRH", description: "Une carte par espace autorisé, plus « Mes échanges ».", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [
       "Ouvrir un raccourci en un clic.",
       "Cliquer sur « Personnaliser », cocher ou décocher des raccourcis, puis « Terminer ».",
       "Revenir à la sélection d'origine avec « Réinitialiser par défaut ».",
       "Cliquer sur un indicateur du tableau de bord pour ouvrir la page concernée, quand il est cliquable.",
-      "Cliquer sur la carte d'un espace pour l'ouvrir.",
       "Relancer la « Visite guidée » à tout moment, en haut de la page.",
     ],
     reglesCles: [
@@ -244,10 +243,9 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Les raccourcis proposés dépendent du rôle et du service : « Mes bulletins de paie » et « Formation » pour tous, « Gérer la paie » pour les RH / Admin, « Communication RH » pour le service RH et les RH / Admin.",
       "Les indicateurs sont relus à chaque ouverture de la page.",
       "Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».",
-      "La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.",
       "À la fin d'une visite guidée, ou si vous la quittez, l'onglet et le sous-onglet de départ se rouvrent, puis l'écran revient en douceur à l'endroit où vous l'avez lancée.",
     ],
-    motsCles: ["accueil", "raccourcis", "personnaliser", "tableau de bord", "indicateurs", "soldes", "effectif", "espaces", "bulle", "onglets"],
+    motsCles: ["accueil", "raccourcis", "personnaliser", "tableau de bord", "indicateurs", "soldes", "effectif"],
     visite: [
       {
         cible: "raccourcis",
@@ -265,18 +263,9 @@ const FICHES_SOCLE: FicheSirh[] = [
         },
       },
       {
-        cible: "espaces",
-        titre: "Tous les espaces SIRH",
-        texte: {
-          COLLABORATEUR: "Votre profil ouvre : {espaces}. Cliquez sur une carte pour ouvrir l'espace ; ses rubriques sont en haut de page.",
-          MANAGER: "Votre profil ouvre : {espaces}. Cliquez sur une carte pour ouvrir l'espace ; ses rubriques sont en haut de page.",
-          RH_ADMIN: "Votre profil ouvre : {espaces}. Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.",
-        },
-      },
-      {
         cible: null,
         titre: "Continuez dans les espaces",
-        texte: "Chacun de ces espaces a sa propre visite. Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page.",
+        texte: "Vos espaces sont dans le menu de l'application. Chacun de ceux-ci a sa propre visite : ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page.",
         proposeVisites: true,
       },
     ],
@@ -409,6 +398,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Répondre à un ticket ouvert.",
       "Demander un document à un salarié.",
       "Valider un justificatif, ou le refuser en indiquant le motif.",
+      "Poser votre propre question au service RH avec « Nouvelle demande », en haut à droite.",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
@@ -706,12 +696,11 @@ export type EtapeParcours = Omit<EtapeVisite, "texte" | "proposeVisites"> & { te
 /** Visite de l'accueil pour le profil connecté. Les blocs absents de la page sont écartés au lancement. */
 export function construireVisite(role: RoleFiche, service?: string): EtapeParcours[] {
   const fiches = fichesPour(role, service);
-  const espaces = fiches.filter((f) => f.type === "MODULE").map((f) => f.titre).join(", ");
   const modules = visitesPour(role, service);
   return fiches.flatMap((f) =>
     f.visite.map(({ proposeVisites, texte, ...e }) => ({
       ...e,
-      texte: (typeof texte === "string" ? texte : texte[role]).replace("{espaces}", espaces),
+      texte: typeof texte === "string" ? texte : texte[role],
       liens: proposeVisites && modules.map((m) => ({ libelle: m.label, href: m.href })),
     })),
   );

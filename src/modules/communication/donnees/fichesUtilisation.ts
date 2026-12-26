@@ -94,20 +94,26 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
           "Répondez au ticket, ou validez ou refusez le document.",
         ],
       },
+      {
+        titre: "Faire une demande pour vous-même",
+        etapes: ["Cliquez sur « Nouvelle demande », en haut à droite.", "Choisissez la catégorie, puis saisissez l'objet et le message.", "Cliquez sur « Ouvrir le ticket »."],
+      },
     ],
     reglesEtBlocages: [
       "Par défaut, chacun voit les salariés dont il est RH référent ou RRH référent sur le contrat en vigueur. Si le référent change, l'accès change aussi.",
       "La pastille orange compte vos notifications non lues, pas tous les éléments à traiter.",
       "Un salarié sans référent ne déclenche aucune notification : un RH / Admin le retrouve avec « Tous ».",
       "Un message de collègue n'arrive pas ici, mais dans « Mes échanges ».",
+      "« Nouvelle demande » ouvre un ticket en votre nom, jamais à la place d'un salarié.",
     ],
     actionsDisponibles: [
       { libelle: "Suivi ticket", effet: "Ouvre les tickets des salariés suivis." },
       { libelle: "Suivi document", effet: "Ouvre les demandes de documents et les justificatifs déposés." },
+      { libelle: "Nouvelle demande", effet: "Ouvre le formulaire de ticket de « Mes échanges > Mes tickets », pour votre propre demande au service RH." },
       { libelle: "Visite guidée", effet: "Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu." },
     ],
     questionsFrequentes: [
-      { question: "Où est mon propre ticket ?", reponse: "Dans « Mes échanges > Mes tickets ». Il n'apparaît jamais dans « Suivi ticket »." },
+      { question: "Où est mon propre ticket ?", reponse: "Dans « Mes échanges > Mes tickets », même s'il a été créé avec « Nouvelle demande ». Il n'apparaît jamais dans « Suivi ticket »." },
       { question: "Pourquoi un salarié n'apparaît-il pas ?", reponse: "Vous n'êtes pas son RH référent ni son RRH référent. Vérifiez son contrat ; un RH / Admin peut aussi choisir « Tous »." },
     ],
     sourceDonnees: ["Tickets (adp_tickets)", "Documents et demandes (adp_documents, adp_demandes_documents)", "Pastilles : notifications non lues (alertes)", SOURCE_REFERENTS],
@@ -116,12 +122,17 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
       { profil: "RH / Admin", acces: "En plus : toute l'entreprise, avec « Tous »." },
       AUCUN_ACCES,
     ],
-    motsCles: ["communication", "ticket", "document", "RH référent", "RRH référent", "pastille orange", "notification"],
+    motsCles: ["communication", "ticket", "document", "RH référent", "RRH référent", "pastille orange", "notification", "nouvelle demande"],
     visite: [
       {
         cible: "communication-onglets",
         titre: "Les deux onglets",
         texte: "« Suivi ticket » pour les questions des salariés, « Suivi document » pour leurs pièces. Une pastille orange compte vos notifications non lues.",
+      },
+      {
+        cible: "communication-nouvelle-demande",
+        titre: "Nouvelle demande",
+        texte: "Pour poser votre propre question au service RH. Le formulaire s'ouvre dans « Mes échanges », où vous suivez ensuite la réponse.",
       },
     ],
   },

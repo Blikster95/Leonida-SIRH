@@ -139,7 +139,7 @@ export function NouvelleEmbauche({
         e.preventDefault();
         envoyer(false);
       }}
-      className="space-y-5"
+      className="space-y-5 [&_input]:scroll-my-28 [&_select]:scroll-my-28"
     >
       <div>
         <Link href="/parcours" className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
@@ -278,40 +278,43 @@ export function NouvelleEmbauche({
         </Champ>
       </Bloc>
 
-      {erreur && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl border border-erreur/50 bg-erreur/10 p-3 text-sm">
-          <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" /> {erreur}
-        </p>
-      )}
-      {homonymes && (
-        <div role="alert" className="rounded-xl border border-alerte/50 bg-alerte/10 p-4 text-sm">
-          <p className="font-medium">Cette personne existe peut-être déjà : même nom et même date de naissance. Rien n&apos;a été enregistré.</p>
-          <ul className="mt-2 space-y-1">
-            {homonymes.map((h) => (
-              <li key={h.id}>
-                {h.prenom} {h.nom}, matricule {h.id}, {h.poste},{" "}
-                {h.sorti && h.fin ? `sorti(e) le ${dateFr(h.fin)}` : `${h.embauche > aujourdhui ? "arrivée prévue" : "en poste depuis"} le ${dateFr(h.embauche)}`}.{" "}
-                <Link href={`/administration/contrats/${h.id}`} className="text-accent underline underline-offset-2">
-                  {h.sorti ? "Ajouter une période sur son ancienne fiche" : "Ouvrir sa fiche"}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {prefill && (
-            <p className="mt-2">Si c&apos;est la même personne, retournez à la liste et utilisez « Rattacher à une fiche existante ».</p>
-          )}
-          <button type="button" disabled={enCours} onClick={() => envoyer(true)} className={`${SECONDAIRE} mt-3 bg-surface`}>
-            C&apos;est une autre personne : créer la fiche
-          </button>
-        </div>
-      )}
+      {/* Toujours à l'écran : création, message de refus et homonymes à confirmer. */}
+      <div className="sticky bottom-0 z-10 -mx-4 max-h-[60dvh] space-y-3 overflow-y-auto border-t border-bord bg-fond px-4 py-3">
+        {erreur && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-erreur/50 bg-erreur/10 p-3 text-sm">
+            <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" /> {erreur}
+          </p>
+        )}
+        {homonymes && (
+          <div role="alert" className="rounded-xl border border-alerte/50 bg-alerte/10 p-4 text-sm">
+            <p className="font-medium">Cette personne existe peut-être déjà : même nom et même date de naissance. Rien n&apos;a été enregistré.</p>
+            <ul className="mt-2 space-y-1">
+              {homonymes.map((h) => (
+                <li key={h.id}>
+                  {h.prenom} {h.nom}, matricule {h.id}, {h.poste},{" "}
+                  {h.sorti && h.fin ? `sorti(e) le ${dateFr(h.fin)}` : `${h.embauche > aujourdhui ? "arrivée prévue" : "en poste depuis"} le ${dateFr(h.embauche)}`}.{" "}
+                  <Link href={`/administration/contrats/${h.id}`} className="text-accent underline underline-offset-2">
+                    {h.sorti ? "Ajouter une période sur son ancienne fiche" : "Ouvrir sa fiche"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {prefill && (
+              <p className="mt-2">Si c&apos;est la même personne, retournez à la liste et utilisez « Rattacher à une fiche existante ».</p>
+            )}
+            <button type="button" disabled={enCours} onClick={() => envoyer(true)} className={`${SECONDAIRE} mt-3 bg-surface`}>
+              C&apos;est une autre personne : créer la fiche
+            </button>
+          </div>
+        )}
 
-      <div data-tour="parcours-creer" className="flex flex-wrap gap-3">
-        <button type="submit" disabled={enCours} className={PRINCIPAL}>
-          {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <UserPlus size={16} aria-hidden="true" />}
-          {enCours ? "Création en cours" : "Créer l'embauche"}
-        </button>
-        <Link href="/parcours" className={SECONDAIRE}>Abandonner</Link>
+        <div data-tour="parcours-creer" className="flex flex-wrap gap-3">
+          <button type="submit" disabled={enCours} className={PRINCIPAL}>
+            {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <UserPlus size={16} aria-hidden="true" />}
+            {enCours ? "Création en cours" : "Créer l'embauche"}
+          </button>
+          <Link href="/parcours" className={SECONDAIRE}>Abandonner</Link>
+        </div>
       </div>
     </form>
   );

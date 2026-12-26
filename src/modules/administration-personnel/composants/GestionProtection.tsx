@@ -287,7 +287,7 @@ export function GestionProtection({
         <h2 className="mt-2 flex flex-wrap items-center gap-2 font-titre text-xl font-semibold">
           Protection sociale
           {salarie.date_sortie && (
-            <span className="rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-0.5 font-sans text-xs font-medium text-amber-500">
+            <span className="rounded-full border border-alerte/50 bg-alerte/15 px-2.5 py-0.5 font-sans text-xs font-medium text-alerte">
               Sorti le {formaterDateCourte(salarie.date_sortie)}
             </span>
           )}
@@ -348,8 +348,8 @@ export function GestionProtection({
         </p>
       )}
       {info && !erreur && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
-          <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-emerald-500" /> {info}
+        <p role="status" className="flex items-center gap-2 rounded-xl border border-succes/40 bg-succes/10 p-3 text-sm">
+          <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-succes" /> {info}
         </p>
       )}
 
@@ -465,7 +465,7 @@ export function GestionProtection({
               type="button"
               disabled={!modifie || enCours}
               onClick={demanderEnregistrement}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-slate-900 shadow hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-texte-2 disabled:shadow-none"
+              className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Save size={16} aria-hidden="true" />} Enregistrer
             </button>
@@ -521,7 +521,7 @@ export function GestionProtection({
                       className={`cursor-pointer border-b border-bord last:border-b-0 hover:bg-surface-2 ${active ? "bg-accent/10" : ""}`}
                     >
                       <td className="px-5 py-2">{formaterDateCourte(p.date_debut)}</td>
-                      <td className="px-3 py-2">{p.date_fin ? formaterDateCourte(p.date_fin) : <span className="text-emerald-500">En cours</span>}</td>
+                      <td className="px-3 py-2">{p.date_fin ? formaterDateCourte(p.date_fin) : <span className="text-succes">En cours</span>}</td>
                       <td className="px-3 py-2">{n ?? "—"}</td>
                       <td className="px-3 py-2">{resumeMutuelle(p, refs)}</td>
                       <td className="px-3 py-2">{p.ayants_droit.length || "—"}</td>

@@ -1,5 +1,5 @@
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { ArrowRight, Eye, EyeOff, FilePlus2, History, Link2, ShieldAlert } from "lucide-react";
+import { ArrowRight, Eye, FilePlus2, History, Link2, ShieldAlert } from "lucide-react";
 import { service, SERVICES } from "@/core/auth/identite";
 import { lireEquipe, type AccesRecrutement } from "../../donnees/droits";
 import { LIBELLES_ACTION, lireHistorique } from "../../donnees/historique";
@@ -74,12 +74,10 @@ export async function OngletOffresRh({ acces, params }: { acces: AccesRecrutemen
                 </span>
                 <span className="mt-2 flex flex-wrap gap-1.5">
                   <BadgeOffre statut={x.statut} />
-                  {x.ouverteCooptation ? (
+                  {x.ouverteCooptation && (
                     <Etiquette icone={Eye} ton="succes">
                       Ouverte à la cooptation
                     </Etiquette>
-                  ) : (
-                    <Etiquette icone={EyeOff}>Cooptation : non</Etiquette>
                   )}
                   {x.exceptionSansDemande && (
                     <Etiquette icone={ShieldAlert} ton="alerte">

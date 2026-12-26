@@ -12,7 +12,10 @@
   --texte-2: #a3abcd;
   --accent: #9db0ff;
   --alerte: #ffbd62;
+  --succes: #7be0b9;
   --erreur: #ff8097;
+  --ombre-carte: 0 4px 16px rgb(5 8 22 / 0.2);
+  --degrade-action: linear-gradient(90deg, #3b5ccd, #6647c1);
   --degrade: linear-gradient(90deg, #3b5ccd, #6647c1, #da4ec6, #fe6b8f, #ffbd62);
   --degrade-v: linear-gradient(180deg, #3b5ccd, #6647c1, #da4ec6, #fe6b8f, #ffbd62);
 }
@@ -27,7 +30,9 @@
   --texte-2: #535b82;
   --accent: #3b5ccd;
   --alerte: #8a5200;
+  --succes: #146c4c;
   --erreur: #b3203f;
+  --ombre-carte: 0 1px 4px rgb(12 17 39 / 0.08);
 }
 
 @theme inline {
@@ -40,7 +45,9 @@
   --color-texte-2: var(--texte-2);
   --color-accent: var(--accent);
   --color-alerte: var(--alerte);
+  --color-succes: var(--succes);
   --color-erreur: var(--erreur);
+  --shadow-carte: var(--ombre-carte);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-titre: var(--font-poppins), system-ui, sans-serif;
   /* Échelle stricte de la charte : 12, 14, 16, 20, 28, 40 px. */
@@ -51,6 +58,9 @@
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
+  /* `text-lg` : titre de bloc ou de fenêtre, à 20 px comme `text-xl` (18 px n'est pas dans la charte). */
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
   --text-xl: 1.25rem;
   --text-xl--line-height: 1.75rem;
   --text-2xl: 1.75rem;
@@ -114,7 +124,7 @@ button { cursor: pointer; }
 }
 
 /* Bouton principal et éléments actifs : segment bleu → violet de la charte. */
-.degrade-action { background: linear-gradient(90deg, #3b5ccd, #6647c1); }
+.degrade-action { background: var(--degrade-action); }
 
 /* Carte module : contour fin, bordure en dégradé au survol, au focus et à l'ouverture. */
 .carte-module {
@@ -123,18 +133,4 @@ button { cursor: pointer; }
 }
 .carte-module:hover, .carte-module:focus-visible, .carte-module.est-ouverte {
   background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--degrade) border-box;
-}
-
-.bulle { box-shadow: 0 16px 40px rgb(5 8 22 / 0.35); }
-.bulle::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  rotate: 45deg;
-  border: solid var(--bord-champ);
-  border-width: 1px 0 0 1px;
-  background: var(--surface-2);
 }

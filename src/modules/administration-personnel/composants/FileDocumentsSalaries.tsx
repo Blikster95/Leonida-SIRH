@@ -193,7 +193,7 @@ export function FileDocumentsSalaries({
                       {d.statut !== "EN_ATTENTE" && (
                         <span
                           className={`mb-1 inline-block rounded-full px-2 py-0.5 font-medium ${
-                            d.statut === "VALIDE" ? "bg-emerald-500/15 text-emerald-500" : "bg-erreur/15 text-erreur"
+                            d.statut === "VALIDE" ? "bg-succes/15 text-succes" : "bg-erreur/15 text-erreur"
                           }`}
                         >
                           {STATUTS_DOCUMENT[d.statut]}
@@ -201,7 +201,7 @@ export function FileDocumentsSalaries({
                       )}
                       <span className="block">Déposé le {formaterHorodatage(d.date_depot)}</span>
                       {d.statut === "VALIDE" && d.date_validation && (
-                        <span className="block text-emerald-500">Validé le {formaterHorodatage(d.date_validation)}</span>
+                        <span className="block text-succes">Validé le {formaterHorodatage(d.date_validation)}</span>
                       )}
                       {d.statut === "REFUSE" && d.date_refus && <span className="block text-erreur">Refusé le {formaterHorodatage(d.date_refus)}</span>}
                     </span>
@@ -232,7 +232,7 @@ export function FileDocumentsSalaries({
                         <>
                           <button
                             type="button"
-                            className={`${bouton} border-emerald-500/60 text-emerald-500 hover:bg-emerald-500/10`}
+                            className={`${bouton} border-succes/60 text-succes hover:bg-succes/10`}
                             disabled={enCours || soi}
                             title={soi ? "Un document vous concernant doit être traité par un autre gestionnaire" : undefined}
                             onClick={() => traiter(d, "VALIDE")}

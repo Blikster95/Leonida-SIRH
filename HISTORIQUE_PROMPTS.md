@@ -7076,3 +7076,136 @@ Oui, c'est validé :
 **Résumé :**
 Lot commité, branche `feat/visite-guidee-vue-globale` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
 Aucun autre changement de l'application, aucune migration.
+
+## 280. 2026-12-26 — Audit et plan de polissage graphique et performance
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Je veux faire un audit et un léger polissage graphique + performance de Leonida SIRH, sans refonte risquée et sans toucher à la base commune ni aux fonctionnalités métier (le gel de l'application approche pour le 10 janvier 2027).
+
+Crée une nouvelle branche depuis `main` à jour (`eb51a32`). Ne pousse rien avant mon accord.
+
+### Étape 1 — Audit rapide (sans encore modifier le code)
+Vérifie dans le code :
+1. **Performance** : présence d'un debounce sur les champs de recherche (`Annuaire`, listes filtrables, `Ctrl+K`), préchargement des polices (`next/font`), préchargement des liens de navigation principaux, et endroits où un skeleton loader manque.
+2. **Design (60/30/10 & mode sombre)** : recense les dégradés/effets glow trop agressifs sur les boutons/cartes, les écrans où plus d'un bouton principal est mis en avant, les incohérences d'arrondis/ombres, et les cartes avec trop de badges empilés (ex. `Recrutement > Offres`, `Entretiens`).
+3. **Ergonomie** : vérifie si `Ctrl+K` est tolérant aux accents/fautes simples, si les longs formulaires (`Nouvelle embauche`, `Paramétrage > Entreprise`) ont un bouton d'enregistrement toujours accessible (sticky), et si les messages d'erreur de champs sont clairs et en français.
+
+Ne propose PAS : d'optimistic updates, de virtualisation de listes (98 salariés), de cache agressif sur les données métier, d'API d'adresse auto-remplie ni de changement d'images/blur placeholder.
+
+### Étape 2 — Plan d'action court
+Présente-moi une liste priorisée de petites corrections à fort impact visuel/UX (uniquement CSS/Tailwind, skeleton loaders, debounce et recherche tolérante `Ctrl+K`), en précisant les fichiers touchés, puis attends ma validation avant d'appliquer.
+`````
+
+**Résumé :**
+Branche locale `feat/polissage-ux-performance` créée depuis `main` (`eb51a32`) ; audit en lecture seule et plan priorisé présentés, en attente de validation.
+Aucun changement de l'application, aucune migration, aucun commit ni push.
+
+## 281. 2026-12-26 — Audit de la page d'accueil (grille des espaces)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+4. **Page d'accueil (`/`)** :
+   - La grille tout en bas qui liste tous les modules SIRH fait doublon avec la barre de navigation à gauche.
+   - Dans ton audit et ton plan d'action, propose soit de la supprimer complètement pour aérer la page, soit de la remplacer par un bloc réellement utile selon le rôle connecté (ex. actions à traiter / alertes prioritaires / raccourcis du quotidien) — dis-moi ce qui est déjà présent sur l'accueil avant de modifier.
+`````
+
+**Résumé :**
+Contenu de l'accueil recensé par rôle ; suppression de la grille « Tous les espaces SIRH » recommandée et ajoutée au plan de l'entrée 280, en attente de validation.
+Aucun changement de l'application, aucune migration, aucun commit ni push.
+
+## 282. 2026-12-26 — Application des 10 points de polissage
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé : applique les **10 points** en local sur `feat/polissage-ux-performance`, suppression de la grille « Tous les espaces SIRH » comprise.
+
+Quelques précisions :
+1. Garde le ton actuel pour les boutons principaux (dégradé bleu-violet unifié sans aller vers le jaune), et assure un bon contraste en mode clair comme en mode sombre.
+2. Pour `Ctrl+K`, garde la priorité aux résultats exacts et n'active la tolérance aux fautes que si aucun résultat exact ne correspond.
+3. Lance `tsc`, `lint`, `build`, `test:assistant` et vérifie visuellement dans Chrome (mode clair, mode sombre, mobile et visites guidées impactées, hors base commune).
+4. Ne commite et ne pousse rien avant de m'avoir montré le résumé des changements et des vérifications.
+`````
+
+**Résumé :**
+Boutons, statuts, éléments sélectionnés, titres et ombres harmonisés ; `Ctrl+K` tolérant aux fautes ; barres d'enregistrement collantes (Nouvelle embauche, Entreprise) ; squelettes d'entretien et de bulletin ; offres allégées.
+Grille « Tous les espaces SIRH » retirée de l'accueil (visite, fiches SIRH et miroir à jour) ; aucune migration, aucun commit ni push.
+
+## 283. 2026-12-26 — Commit, push et PR du polissage UX
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ces changements en local sur `feat/polissage-ux-performance`.
+2. Pousse la branche et ouvre la PR vers `main` avec un résumé clair en français des 10 points (boutons bleu-violet, contrastes en mode clair, `Ctrl+K` tolérant aux fautes, barres d'enregistrement fixes, titres à 20 px, allègement de `Recrutement > Offres`, ombres adoucies, squelettes de fiche, suppression de la grille « Tous les espaces SIRH » de l'accueil, mise à jour de la documentation et de l'historique).
+3. Ne fusionne pas encore la PR et n'active pas Auto-fix ni la fusion automatique.
+`````
+
+**Résumé :**
+Lot des entrées 280 à 282 commité sur `feat/polissage-ux-performance`, poussé, et PR ouverte vers `main` ; ni fusion, ni Auto-fix, ni fusion automatique.
+Aucun changement de l'application depuis la validation, aucune migration.
+
+## 284. 2026-12-26 — Serveur local laissé ouvert pour la vérification visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Lance l'application en local sur la branche `feat/polissage-ux-performance` (sur la base jetable en mémoire pour ne rien risquer sur la base commune) et donne-moi l'URL locale (ex. `http://localhost:3000`) ainsi que les identifiants de démo pour que je puisse vérifier moi-même dans mon navigateur :
+- GTA, Paie et Entretiens en mode sombre
+- la sélection dans la régularisation GTA
+- les statuts de tickets
+- les messages d'erreur de « Paramétrage > Entreprise »
+
+Laisse le serveur tourner le temps que je fasse ma vérification, puis je te dirai quand l'arrêter.
+`````
+
+**Résumé :**
+Application lancée sur `http://localhost:3000` avec une base en mémoire (98 salariés fictifs, tickets, demandes, entretiens, paie de novembre 2026 validée) et laissée ouverte.
+Aucun fichier applicatif modifié, base commune non touchée.
+
+## 285. 2026-12-26 — Bouton « Nouvelle demande » dans Communication
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Dans le module **Communication** (`/communication`), ajoute un bouton **« Nouvelle demande »** en haut à droite (à côté de « Visite guidée ») pour permettre de créer une demande RH sans avoir à deviner qu'il faut passer par « Mes échanges » en bas du menu.
+
+Consignes :
+1. Réutilise le formulaire ou la route de création de ticket déjà existante dans « Mes échanges » (aucune nouvelle table ni règle métier).
+2. Garde un seul bouton principal mis en avant par écran et respecte le style bleu-violet unifié en mode clair comme en mode sombre.
+3. Si pertinent, mets à jour la visite guidée de Communication et les fiches d'utilisation associées, puis vérifie avec `tsc`, `lint`, `build` et `test:assistant` avant tout commit.
+`````
+
+**Résumé :**
+Bouton « Nouvelle demande » dans l'en-tête de Communication, principal sur « Suivi ticket » et secondaire ailleurs : ouvre le formulaire existant de « Mes tickets » (`?nouveau=demande`, page servie par l'ADP).
+Visite guidée (une étape de plus), fiches Communication et SIRH et miroirs à jour ; aucune table, aucune règle métier, aucun commit.
+
+## 286. 2026-12-26 — Commit et push du bouton « Nouvelle demande »
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé : commite ce lot (avec l'entrée 284 de l'historique) et pousse-le sur `feat/polissage-ux-performance` pour mettre à jour la PR #16, sans la fusionner.
+`````
+
+**Résumé :**
+Lot de l'entrée 285 commité avec les entrées 284 à 286, poussé sur `feat/polissage-ux-performance` ; description de la PR complétée, sans fusion.
+Aucun changement de l'application depuis la validation, aucune migration.

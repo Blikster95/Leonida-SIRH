@@ -44,7 +44,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
                 aria-current={cle === actif ? "page" : undefined}
                 scroll={false}
                 className={`block rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap ${
-                  cle === actif ? "border-transparent bg-(image:--degrade) font-medium text-white" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
+                  cle === actif ? "border-transparent degrade-action font-medium text-white" : "border-bord text-texte-2 hover:bg-surface-2 hover:text-texte"
                 }`}
               >
                 {libelle}

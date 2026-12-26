@@ -17,6 +17,7 @@ export function ChargementModule({
   onglets,
   parametre = "onglet",
   className = "max-w-6xl",
+  children = <ChargementContenu />,
 }: {
   titre: string;
   /** Absent : il dépend du profil ou d'une donnée, un trait le remplace. `null` : la page n'en a pas. */
@@ -25,6 +26,8 @@ export function ChargementModule({
   parametre?: string;
   /** Largeur de la page, la même que celle du module. */
   className?: string;
+  /** Squelette du contenu, si la page n'affiche pas une liste (fiche détaillée). */
+  children?: React.ReactNode;
 }) {
   const demande = useSearchParams().get(parametre);
   const dossiers = usePathname().split("/");
@@ -54,7 +57,7 @@ export function ChargementModule({
         </ul>
       </div>
       <div className="pt-6">
-        <ChargementContenu />
+        {children}
       </div>
     </div>
   );

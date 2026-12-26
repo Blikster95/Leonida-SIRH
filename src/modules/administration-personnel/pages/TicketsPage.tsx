@@ -10,7 +10,10 @@ import { lireTickets } from "../donnees/tickets";
 
 export const metadata: Metadata = { title: "Mes tickets" };
 
-/** `nouveau=question` (lien de l'assistant, `src/core/assistant/moteur.ts`) : formulaire ouvert sur la catégorie des questions libres. */
+/**
+ * `nouveau` : formulaire déjà ouvert. `question` (lien de l'assistant, `src/core/assistant/moteur.ts`) : catégorie des questions libres ;
+ * `demande` (bouton « Nouvelle demande » de Communication) : formulaire vierge.
+ */
 type Params = { onglet?: string; page?: string; espace?: string; perimetre?: string; nouveau?: string };
 type Props = { searchParams: Promise<Params> };
 
@@ -19,6 +22,7 @@ async function SectionTickets({ u, espace, p }: { u: Utilisateur; espace: Espace
   const onglet = p.onglet === "clotures" ? "CLOTURES" : "OUVERTS";
   const tous = espace === "RH" && u.role === "RH_ADMIN" && p.perimetre === "tous";
   const question = espace === "PERSO" && p.nouveau === "question";
+  const demande = espace === "PERSO" && p.nouveau === "demande";
   const page = Number.parseInt(p.page ?? "1", 10);
   const [liste, refs] = await Promise.all([lireTickets(u, espace, onglet, Number.isSafeInteger(page) ? page : 1, tous), lireReferentiels()]);
   return (
@@ -28,7 +32,7 @@ async function SectionTickets({ u, espace, p }: { u: Utilisateur; espace: Espace
           ? "Demandes ouvertes par les salariés dont vous êtes RH référent ou RRH référent sur le contrat en vigueur."
           : "Posez toute question à votre service RH (paie, contrat, congés, situation personnelle…), sans document à joindre, et suivez ses réponses."}
       </p>
-      <ListeTickets key={`${espace}-${onglet}-${tous}-${question}`} question={question} liste={liste} onglet={onglet} espace={espace} admin={u.role === "RH_ADMIN"} tous={tous} categories={refs.tickets} />
+      <ListeTickets key={`${espace}-${onglet}-${tous}-${question}-${demande}`} question={question} demande={demande} liste={liste} onglet={onglet} espace={espace} admin={u.role === "RH_ADMIN"} tous={tous} categories={refs.tickets} />
     </>
   );
 }

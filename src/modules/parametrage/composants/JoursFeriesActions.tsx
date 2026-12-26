@@ -41,7 +41,7 @@ export function AjoutJour({ annee }: { annee: number }) {
           {NATURES.map((n) => (
             <label
               key={n.cle}
-              className="cursor-pointer rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              className="cursor-pointer rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade-action) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <input type="radio" name="nature" value={n.cle} checked={nature === n.cle} onChange={() => setNature(n.cle)} className="sr-only" />
               {n.libelle}

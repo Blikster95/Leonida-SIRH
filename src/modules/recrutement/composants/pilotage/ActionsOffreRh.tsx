@@ -195,7 +195,7 @@ export function FicheOffre({ o, services, competences }: { o: OffreFiche; servic
             </div>
           </fieldset>
           {!lecture && (
-            <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
+            <button type="submit" disabled={enCours} className={BOUTON}>
               <Save size={16} aria-hidden="true" />
               Enregistrer la fiche
             </button>

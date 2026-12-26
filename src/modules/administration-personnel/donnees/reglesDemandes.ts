@@ -10,9 +10,9 @@ export type StatutDemande = keyof typeof STATUTS_DEMANDE;
 
 /** Badges de statut ; « En attente » et « Déposé » (action attendue) en orange, comme les pastilles d'alerte. */
 export const BADGES_DEMANDE: Record<StatutDemande, string> = {
-  EN_ATTENTE: "bg-orange-400/15 text-orange-400",
-  DEPOSE: "bg-orange-400/15 text-orange-400",
-  VALIDE: "bg-emerald-500/15 text-emerald-500",
+  EN_ATTENTE: "bg-alerte/15 text-alerte",
+  DEPOSE: "bg-alerte/15 text-alerte",
+  VALIDE: "bg-succes/15 text-succes",
   REFUSE: "bg-erreur/15 text-erreur",
 };
 

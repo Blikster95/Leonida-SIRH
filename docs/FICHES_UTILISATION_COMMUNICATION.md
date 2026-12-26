@@ -25,24 +25,32 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 2. Ouvrez l'onglet, puis la ligne sur fond orange.
 3. Répondez au ticket, ou validez ou refusez le document.
 
+**Faire une demande pour vous-même**
+
+1. Cliquez sur « Nouvelle demande », en haut à droite.
+2. Choisissez la catégorie, puis saisissez l'objet et le message.
+3. Cliquez sur « Ouvrir le ticket ».
+
 ### Règles et blocages
 
 - Par défaut, chacun voit les salariés dont il est RH référent ou RRH référent sur le contrat en vigueur. Si le référent change, l'accès change aussi.
 - La pastille orange compte vos notifications non lues, pas tous les éléments à traiter.
 - Un salarié sans référent ne déclenche aucune notification : un RH / Admin le retrouve avec « Tous ».
 - Un message de collègue n'arrive pas ici, mais dans « Mes échanges ».
+- « Nouvelle demande » ouvre un ticket en votre nom, jamais à la place d'un salarié.
 
 ### Actions disponibles
 
 - **Suivi ticket** : Ouvre les tickets des salariés suivis.
 - **Suivi document** : Ouvre les demandes de documents et les justificatifs déposés.
+- **Nouvelle demande** : Ouvre le formulaire de ticket de « Mes échanges > Mes tickets », pour votre propre demande au service RH.
 - **Visite guidée** : Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu.
 
 ### Questions fréquentes
 
 **Où est mon propre ticket ?**
 
-Dans « Mes échanges > Mes tickets ». Il n'apparaît jamais dans « Suivi ticket ».
+Dans « Mes échanges > Mes tickets », même s'il a été créé avec « Nouvelle demande ». Il n'apparaît jamais dans « Suivi ticket ».
 
 **Pourquoi un salarié n'apparaît-il pas ?**
 
@@ -64,8 +72,9 @@ Vous n'êtes pas son RH référent ni son RRH référent. Vérifiez son contrat 
 ### Visite guidée
 
 1. **Les deux onglets** : « Suivi ticket » pour les questions des salariés, « Suivi document » pour leurs pièces. Une pastille orange compte vos notifications non lues.
+2. **Nouvelle demande** : Pour poser votre propre question au service RH. Le formulaire s'ouvre dans « Mes échanges », où vous suivez ensuite la réponse.
 
-**Mots-clés :** communication, ticket, document, RH référent, RRH référent, pastille orange, notification
+**Mots-clés :** communication, ticket, document, RH référent, RRH référent, pastille orange, notification, nouvelle demande
 
 ## Suivi ticket > En cours
 

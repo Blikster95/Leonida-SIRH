@@ -47,6 +47,7 @@ export function ListeTickets({
   tous,
   categories,
   question = false,
+  demande = false,
 }: {
   liste: Liste;
   onglet: OngletTickets;
@@ -57,9 +58,11 @@ export function ListeTickets({
   categories: Choix[];
   /** Arrivée depuis l'assistant : formulaire déjà ouvert, prêt pour une question libre. */
   question?: boolean;
+  /** Arrivée depuis « Nouvelle demande » (Communication) : formulaire déjà ouvert, vierge. */
+  demande?: boolean;
 }) {
   const router = useRouter();
-  const [creation, setCreation] = useState(question);
+  const [creation, setCreation] = useState(question || demande);
   const clos = onglet === "CLOTURES";
 
   const onglets: [OngletTickets, string][] = [
@@ -177,7 +180,7 @@ export function ListeTickets({
           fermer={() => {
             setCreation(false);
             // Sans le paramètre, ni « Actualiser » ni « Précédent » ne rouvrent le formulaire.
-            if (question) router.replace(TICKETS_PERSO, { scroll: false });
+            if (question || demande) router.replace(TICKETS_PERSO, { scroll: false });
           }}
           ouvrir={(id) => {
             setCreation(false);

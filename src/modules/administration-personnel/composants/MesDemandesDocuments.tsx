@@ -119,7 +119,7 @@ export function MesDemandesDocuments({ demandes, types, nonLus }: { demandes: De
                 <div className="mt-3 text-xs">
                   <p className="text-texte-2">
                     {d.statut === "REFUSE" ? "Dernière réponse" : "Votre réponse"} du {formaterHorodatage(d.date_depot)}
-                    {d.statut === "VALIDE" && d.date_traitement && <span className="text-emerald-500"> · validée le {formaterHorodatage(d.date_traitement)}</span>}
+                    {d.statut === "VALIDE" && d.date_traitement && <span className="text-succes"> · validée le {formaterHorodatage(d.date_traitement)}</span>}
                   </p>
                   {d.reponse_salarie && <p className="mt-1 whitespace-pre-line">{d.reponse_salarie}</p>}
                   {f && (

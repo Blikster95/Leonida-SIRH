@@ -11,7 +11,7 @@ export const BOUTON =
 
 /** Carte « verre dépoli » de la charte : surface translucide floutée, contour fin. `tour` : repère de la visite guidée. */
 export function CarteVerre({ className = "", tour, children }: { className?: string; tour?: string; children: React.ReactNode }) {
-  return <div data-tour={tour} className={`rounded-2xl border border-bord bg-surface/70 shadow-[0_8px_32px_rgb(5_8_22/0.25)] backdrop-blur-md ${className}`}>{children}</div>;
+  return <div data-tour={tour} className={`rounded-2xl border border-bord bg-surface/70 shadow-carte backdrop-blur-md ${className}`}>{children}</div>;
 }
 
 export function MentionPedagogique() {

@@ -71,7 +71,7 @@ export function Regularisation({ salaries }: { salaries: Salarie[] }) {
                   <label
                     key={c}
                     title={bloque ? "Temps plein 35h : pas de compteur RTT / JDR" : undefined}
-                    className={`rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                    className={`rounded-full border border-bord-champ px-3 py-1.5 text-sm text-texte-2 has-checked:border-transparent has-checked:bg-(image:--degrade-action) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent ${
                       bloque ? "cursor-not-allowed opacity-40" : "cursor-pointer"
                     }`}
                   >
