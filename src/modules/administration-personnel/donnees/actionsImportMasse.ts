@@ -7,7 +7,7 @@ import { db, enTransaction } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
 import { chiffrementConfigure, encryptSensitive } from "@/core/securite";
 import { CHAMPS_IMPORT, type ChampModifiable } from "./configImportMasse";
-import { exigerAccesContrats, synchroniserSalarie } from "./contrats";
+import { exigerAccesContrats, lireSortieHorsContrat, synchroniserSalarie } from "./contrats";
 import { formaterDateCourte, formaterEuros, normaliser } from "./formats";
 import { lireSalaries, type Requeteur, type Salarie, type Valeur } from "./lectureChamps";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
@@ -409,6 +409,7 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
 /** Écrit les seules colonnes modifiées d'un salarié. Les noms de colonnes viennent de la configuration. */
 async function ecrire(client: PoolClient, e: Ecriture, idAuteur: number) {
   const affectations = (colonnes: Colonnes, decalage: number) => Object.keys(colonnes).map((c, i) => `${c} = $${i + decalage}`).join(", ");
+  const sortieHorsContrat = await lireSortieHorsContrat(client, e.idc);
   if (Object.keys(e.salarie).length) {
     await client.query(`update public.collaborateurs set ${affectations(e.salarie, 2)}, updated_at = now() where id_collaborateur = $1`, [e.idc, ...Object.values(e.salarie)]);
   }
@@ -434,8 +435,8 @@ async function ecrire(client: PoolClient, e: Ecriture, idAuteur: number) {
       [e.idc, idAuteur, ...Object.values(e.dossier)],
     );
   }
-  // Poste, service, type de contrat, manager, ancienneté… de la fiche centrale : recopiés de la période en vigueur.
-  if (Object.keys(e.periode).length || "date_embauche" in e.salarie) await synchroniserSalarie(client, e.idc);
+  // Poste, service, type de contrat, manager, ancienneté… de la fiche centrale : recopiés de la période en vigueur ; date de fin, de la dernière.
+  if (Object.keys(e.periode).length || "date_embauche" in e.salarie) await synchroniserSalarie(client, e.idc, sortieHorsContrat);
 }
 
 /** Étape 2 : contrôle à blanc. Aucune écriture en base. */

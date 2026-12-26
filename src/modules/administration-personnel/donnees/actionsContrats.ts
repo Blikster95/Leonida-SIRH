@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { exigerAccesContrats, lirePeriodes, salarieModifiable, synchroniserSalarie } from "./contrats";
+import { exigerAccesContrats, lirePeriodes, lireSortieHorsContrat, salarieModifiable, synchroniserSalarie } from "./contrats";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
 import { codeAutorise } from "./reglesReferentiels";
 import {
@@ -32,12 +32,21 @@ async function transaction(
   const client = await db().connect();
   try {
     await client.query("begin");
+    const sortieHorsContrat = await lireSortieHorsContrat(client, idCollaborateur);
     const r = (await salarieModifiable(client, idCollaborateur)) ? await travail(client) : { erreur: "Salarié introuvable." };
     if ("erreur" in r) {
       await client.query("rollback");
       return { ok: false, erreur: r.erreur };
     }
-    await synchroniserSalarie(client, idCollaborateur);
+    await synchroniserSalarie(client, idCollaborateur, sortieHorsContrat);
+    // Sortie de plus de 3 ans : le dossier disparaîtrait aussitôt, puis serait purgé (RGPD). Une année mal saisie suffirait.
+    if (!(await salarieModifiable(client, idCollaborateur))) {
+      await client.query("rollback");
+      return {
+        ok: false,
+        erreur: "Le dernier contrat serait terminé depuis plus de 3 ans et le dossier supprimé (durée de conservation). Vérifiez la date de fin, ou enregistrez d'abord la période la plus récente.",
+      };
+    }
     const periodes = await lirePeriodes(idCollaborateur, client);
     await client.query("commit");
     revalidatePath("/administration", "layout");

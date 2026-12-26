@@ -6454,3 +6454,34 @@ Livrables attendus :
 **Résumé :**
 Lot tickets commité en local (b35e38d), puis parcours recrutement → ADP → GTA → paie / DSN → sortie joué sur une base jetable en mémoire ; aucun code applicatif modifié, aucun push.
 Ajout de docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf : scénario, écrans, résultats, contournements et 13 constats (dont 5 bloquants : embauche, compte de connexion et sortie).
+
+## 254. 2026-12-26 — Date de fin de contrat reportée dans la fiche centrale
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite en local `DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` et l'entrée 253 de `HISTORIQUE_PROMPTS.md` sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, on traite le point bloquant n° 5 de l'audit (correctif ciblé de sécurité) :
+
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans le module Administration du personnel / Contrats (`src/modules/administration-personnel/` et la Server Action ou couche SQL associée), `HISTORIQUE_PROMPTS.md`, et les fichiers de documentation/navigation si impactés. Ne touche pas encore au module Parcours ni au Recrutement.
+
+Problème constaté lors de l'audit :
+- Une date de fin de contrat saisie dans `/administration/contrats/[id]` n'est pas reportée dans la fiche centrale `public.collaborateurs` (`date_sortie` / champ utilisé par le blocage d'accès et l'effectif actif).
+- Résultat : un salarié dont le contrat est terminé peut toujours se connecter et reste compté dans l'effectif actif.
+
+Tâches :
+1. Identifie la Server Action / logique serveur qui enregistre ou met à jour la date de fin dans `adp_periodes_contrat` (et celle qui gère l'import en masse pour comparaison).
+2. Fais en sorte que la mise à jour d'une date de fin de contrat (période courante / la plus récente) synchronise automatiquement la date de sortie sur la fiche centrale `public.collaborateurs` — sans écraser une période plus récente si on modifie un ancien contrat historique.
+3. Vérifie que le blocage d'accès au lendemain de la date de sortie et la mise à jour de l'effectif actif fonctionnent immédiatement sur une base de test jetable en mémoire (comme pour les lots précédents).
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`synchroniserSalarie` (`contrats.ts`) reporte la fin de la dernière période dans `collaborateurs.date_fin_contrat` (contrats, avenants, import) ; sortie d'un CDI conservée, date de plus de 3 ans refusée dans l'écran Contrat (`actionsContrats.ts`).
+Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif et cas limites vérifiés sur base jetable.

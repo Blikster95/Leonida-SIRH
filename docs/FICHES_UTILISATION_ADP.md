@@ -310,7 +310,9 @@ Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
 - La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.
 - « Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.
 - L'écran ne contrôle pas les chevauchements entre périodes de contrat : vérifiez les dates.
-- La fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.
+- La date de fin de la dernière période est reportée dans la fiche du salarié : le lendemain, il ne peut plus se connecter et quitte l'effectif. Corriger une période plus ancienne ne change pas cette date.
+- Une date de fin qui daterait la sortie de plus de 3 ans est refusée : le dossier serait supprimé. Pour reprendre un historique, enregistrez d'abord la période la plus récente.
+- Hors date de fin, la fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.
 
 ### Actions disponibles
 
@@ -334,6 +336,10 @@ Modifiez la période pour corriger une erreur. Faites un avenant pour un vrai ch
 **Pourquoi ne puis-je pas saisir de date de fin ?**
 
 Le contrat est un CDI. Choisissez un autre type de contrat si une date de fin est prévue.
+
+**Quand un salarié en fin de contrat perd-il son accès ?**
+
+Le lendemain de la date de fin de sa dernière période : il garde son accès le dernier jour. Un renouvellement ou une embauche en CDI enregistrés avant cette date le maintiennent.
 
 **Pourquoi le poste voulu n'est-il pas dans la liste ?**
 
@@ -363,12 +369,12 @@ Oui : la période précédente retrouve sa date de fin d'origine.
 
 1. **Contrat** : Recherchez un salarié pour afficher ses périodes de contrat et ses avenants. Relancez la visite fiche ouverte pour voir chaque bloc.
 2. **Agir sur les contrats** : Créez une période, effectuez un avenant ou copiez un contrat vers un autre salarié. La suppression est définitive et demande toujours confirmation.
-3. **Dates et type de contrat** : Un CDI n'a pas de date de fin à saisir. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
+3. **Dates et type de contrat** : Un CDI n'a pas de date de fin à saisir. Pour les autres contrats, l'accès du salarié est coupé le lendemain de sa dernière date de fin. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
 4. **Poste et temps de travail** : Service, poste, catégorie, cycle, ETP, salaire, manager et référents RH. Les postes proposés dépendent du service choisi.
 5. **Période d'essai** : La fin est calculée : 2 mois pour un employé, 3 pour un TAM, 4 pour un cadre. Vous pouvez saisir une date manuelle ou prévoir le renouvellement.
 6. **Historique des périodes** : Toutes les périodes, dans l'ordre. Cliquez sur une ligne pour l'afficher dans le formulaire.
 
-**Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail
+**Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, date de fin, fin de contrat, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail
 
 ## Effectuer un avenant
 

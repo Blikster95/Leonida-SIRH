@@ -125,7 +125,7 @@ const PRINCIPALES: Record<Role, string[]> = {
 /** Mots-clés des onglets de `menu.ts`, par adresse. */
 const MOTS_ONGLETS: Record<string, string> = {
   "/administration/dossiers-personnels": "salarié fiche coordonnées nir iban rib",
-  "/administration/contrats": "salarié cdi cdd avenant période",
+  "/administration/contrats": "salarié cdi cdd avenant période date de fin de contrat",
   "/administration/evenements": "salarié absence arrêt maladie correction",
   "/administration/protection-sociale": "salarié mutuelle prévoyance santé",
 };
