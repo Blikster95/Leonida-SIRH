@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { comportementDefilement } from "@/core/visiteGuidee/defilement";
 import {
   BriefcaseMedical,
   CalendarClock,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   GraduationCap,
   HeartHandshake,
   Lock,
   House,
   Plane,
+  Search,
   Star,
   type LucideIcon,
 } from "lucide-react";
@@ -29,7 +33,8 @@ import {
   type TypeDemande,
 } from "../donnees/types";
 import type { Disponible } from "../donnees/calendrier";
-import type { Eligibilites } from "../donnees/eligibilite";
+import { estActif, type Eligibilites } from "../donnees/eligibilite";
+import { correspond } from "../donnees/infosUtiles";
 
 const ICONES: Record<CleCategorie, LucideIcon> = {
   PRESENCE: House,
@@ -84,43 +89,105 @@ export function Etoile({ type, favoris, onFavori }: { type: TypeDemande } & Prop
   );
 }
 
-/** Barre « Mes favoris » : un clic choisit la bonne nature et présélectionne le motif. */
+/**
+ * Barre « Mes favoris » : un clic choisit la bonne nature et présélectionne le motif. Toujours sur une ligne, de hauteur fixe :
+ * épingler ou désépingler un motif ne déplace pas le reste de la modale. Un fondu et une flèche signalent les favoris masqués.
+ */
 export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly TypeDemande[]; valeur: TypeDemande; onChoisir: (t: TypeDemande) => void }) {
+  const piste = useRef<HTMLDivElement>(null);
+  const nombre = useRef(favoris.length);
+  const [masques, setMasques] = useState({ avant: false, apres: false });
+
+  useEffect(() => {
+    const p = piste.current;
+    if (!p) return;
+    const mesurer = () => {
+      const avant = p.scrollLeft > 1;
+      const apres = p.scrollLeft + p.clientWidth < p.scrollWidth - 1;
+      setMasques((m) => (m.avant === avant && m.apres === apres ? m : { avant, apres }));
+    };
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(p);
+    if (p.firstElementChild) observateur.observe(p.firstElementChild);
+    p.addEventListener("scroll", mesurer, { passive: true });
+    return () => {
+      observateur.disconnect();
+      p.removeEventListener("scroll", mesurer);
+    };
+  }, []);
+
+  // Un motif épinglé s'ajoute en fin de liste : il est ramené à l'écran.
+  useEffect(() => {
+    const p = piste.current;
+    if (p && favoris.length > nombre.current) p.scrollTo({ left: p.scrollWidth, behavior: comportementDefilement() });
+    nombre.current = favoris.length;
+  }, [favoris.length]);
+
+  const defiler = (sens: 1 | -1) => piste.current?.scrollBy({ left: sens * piste.current.clientWidth * 0.7, behavior: comportementDefilement() });
+  const fondu = `linear-gradient(to right, ${masques.avant ? "transparent, #000 2.5rem" : "#000"}, ${masques.apres ? "#000 calc(100% - 2.5rem), transparent" : "#000"})`;
+
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-bord bg-surface-2/40 px-3 py-2">
-      <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
+    <div className="flex h-12 items-center gap-3 rounded-xl border border-bord bg-surface-2/40 px-3">
+      <p className="flex shrink-0 items-center gap-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
         <Star size={12} aria-hidden="true" fill="currentColor" className="text-alerte" />
-        Mes favoris
+        <span className="max-sm:sr-only">Mes favoris</span>
       </p>
-      {favoris.length === 0 ? (
-        <p className="text-xs text-texte-2">Épinglez un motif avec l’étoile ★ pour le retrouver ici en un clic.</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {favoris.map((t) => {
-            const choisi = t === valeur;
-            const c = categorieDe(t);
-            return (
-              <li key={t}>
-                <button
-                  type="button"
-                  onClick={() => onChoisir(t)}
-                  aria-pressed={choisi}
-                  title={`${LIBELLES_TYPE[t]} · ${LIBELLES_NATURE[c.nature]}`}
-                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-                    choisi
-                      ? "border-transparent degrade-action font-medium text-white"
-                      : "border-bord-champ text-texte-2 hover:border-accent/60 hover:text-texte"
-                  }`}
-                >
-                  <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: choisi ? "#fff" : c.couleur }} />
-                  {LIBELLES_COURTS[t]}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="relative min-w-0 flex-1">
+        {/* Barre de défilement masquée : son apparition changerait la hauteur. `p-1` laisse la place au contour de focus. */}
+        <div ref={piste} className="-mx-1 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none]" style={{ maskImage: fondu }}>
+          <div className="w-max min-w-full">
+            {favoris.length === 0 ? (
+              <p className="flex h-8 w-0 min-w-full items-center text-xs text-texte-2">Épinglez un motif avec ★ pour le retrouver ici.</p>
+            ) : (
+              <ul className="flex gap-2">
+                {favoris.map((t) => {
+                  const choisi = t === valeur;
+                  const c = categorieDe(t);
+                  return (
+                    <li key={t} className="shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onChoisir(t)}
+                        aria-pressed={choisi}
+                        title={`${LIBELLES_TYPE[t]} · ${LIBELLES_NATURE[c.nature]}`}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                          choisi
+                            ? "border-transparent degrade-action font-medium text-white"
+                            : "border-bord-champ text-texte-2 hover:border-accent/60 hover:text-texte"
+                        }`}
+                      >
+                        <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: choisi ? "#fff" : c.couleur }} />
+                        {LIBELLES_COURTS[t]}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+        {masques.avant && <FlecheFavoris sens={-1} onClick={() => defiler(-1)} />}
+        {masques.apres && <FlecheFavoris sens={1} onClick={() => defiler(1)} />}
+      </div>
     </div>
+  );
+}
+
+/** Raccourci de souris (masqué sur écran tactile, où la barre glisse au doigt) : au clavier, la tabulation fait déjà défiler la barre. */
+function FlecheFavoris({ sens, onClick }: { sens: 1 | -1; onClick: () => void }) {
+  const Icone = sens === 1 ? ChevronRight : ChevronLeft;
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={onClick}
+      className={`absolute top-1/2 grid pointer-coarse:hidden size-7 -translate-y-1/2 place-items-center rounded-lg border border-bord bg-surface text-texte-2 hover:border-bord-champ hover:text-texte ${
+        sens === 1 ? "-right-1" : "-left-1"
+      }`}
+    >
+      <Icone size={14} />
+    </button>
   );
 }
 
@@ -211,8 +278,8 @@ export function ChoixPresence({
 }
 
 /**
- * « Absence » : un bouton affiche le motif choisi et déroule sous lui les 4 catégories d'absence. Les motifs sont
- * des boutons radio natifs (flèches pour parcourir, Entrée ou Échap pour refermer), chacun avec son étoile ★.
+ * « Absence » : un bouton affiche le motif choisi et ouvre la liste flottante des 4 catégories d'absence (`ListeMotifs`),
+ * au-dessus du formulaire qui ne bouge pas. Un clic à l'extérieur ou Échap ferme la liste, jamais la modale.
  */
 export function SelecteurMotif({
   valeur,
@@ -224,33 +291,48 @@ export function SelecteurMotif({
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
-  const panneau = useRef<HTMLDivElement>(null);
+  const zone = useRef<HTMLDivElement>(null);
   const categorie = categorieDe(valeur);
   const Icone = ICONES[categorie.cle];
   const solde = soldeDispo(valeur, disponible);
 
-  // À l'ouverture, le focus va sur le motif sélectionné.
-  useEffect(() => {
-    if (ouvert) panneau.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
-  }, [ouvert]);
-
   const refermer = () => {
     setOuvert(false);
-    bouton.current?.focus();
+    bouton.current?.focus({ preventScroll: true });
   };
 
-  const surTouche = (e: KeyboardEvent) => {
-    // Échap fermerait la modale ; Entrée sur un motif validerait le formulaire (sur une étoile, elle l'active).
-    const surMotif = e.target instanceof HTMLInputElement;
-    if (e.key === "Escape" || (e.key === "Enter" && surMotif)) {
+  // Écoute au niveau de la fenêtre, avant la modale : Échap ou un clic sur son fond la fermerait et perdrait la saisie.
+  useEffect(() => {
+    if (!ouvert) return;
+    const surTouche = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
       e.preventDefault();
       e.stopPropagation();
-      refermer();
-    }
-  };
+      setOuvert(false);
+      bouton.current?.focus({ preventScroll: true });
+    };
+    const surClic = (e: MouseEvent) => {
+      if (!(e.target instanceof Node) || zone.current?.contains(e.target)) return;
+      if (e.target instanceof HTMLDialogElement) e.stopPropagation();
+      setOuvert(false);
+    };
+    window.addEventListener("keydown", surTouche, true);
+    window.addEventListener("click", surClic, true);
+    return () => {
+      window.removeEventListener("keydown", surTouche, true);
+      window.removeEventListener("click", surClic, true);
+    };
+  }, [ouvert]);
 
   return (
-    <div>
+    <div
+      ref={zone}
+      // Tabulation hors de la liste : elle se referme. Un clic est traité plus haut.
+      onBlur={(e) => {
+        const vers = e.relatedTarget;
+        if (vers && !e.currentTarget.contains(vers) && !vers.contains(e.currentTarget)) setOuvert(false);
+      }}
+    >
       <p id={`${id}-libelle`} className="mb-2 text-sm font-medium">
         Motif
       </p>
@@ -258,7 +340,7 @@ export function SelecteurMotif({
         ref={bouton}
         type="button"
         aria-expanded={ouvert}
-        aria-controls={`${id}-liste`}
+        aria-controls={ouvert ? `${id}-liste` : undefined}
         aria-labelledby={`${id}-libelle ${id}-valeur${solde ? ` ${id}-solde` : ""}`}
         onClick={() => setOuvert((o) => !o)}
         className={`flex min-h-12 w-full items-center gap-3 rounded-xl border bg-fond px-3 py-2 text-left transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent ${
@@ -287,18 +369,176 @@ export function SelecteurMotif({
         <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-texte-2 transition-transform ${ouvert ? "rotate-180" : ""}`} />
       </button>
 
-      <div
-        ref={panneau}
-        id={`${id}-liste`}
-        hidden={!ouvert}
-        onKeyDown={surTouche}
-        className="mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-xl border border-bord bg-surface-2/60 p-2 shadow-[0_12px_32px_rgb(5_8_22/0.35)] backdrop-blur-md"
-      >
-        {CATEGORIES_ABSENCE.map((c) => {
+      {ouvert && (
+        <ListeMotifs
+          id={`${id}-liste`}
+          ancre={bouton}
+          valeur={valeur}
+          onChange={onChange}
+          refermer={refermer}
+          eligibilites={eligibilites}
+          disponible={disponible}
+          {...favoris}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Hauteur maximale de la liste, marge gardée avec les bords de l'écran et hauteur en dessous de laquelle elle s'ouvre vers le haut. */
+const HAUTEUR_LISTE = 448;
+const MARGE = 8;
+const HAUTEUR_CONFORT = 320;
+
+/**
+ * Colle la liste sous le bouton, ou au-dessus s'il y a plus de place. Mesure l'écran réellement visible (clavier d'un téléphone déduit).
+ * Vers le haut, la hauteur est fixe : le champ de recherche ne se déplace pas pendant la saisie.
+ */
+function placer(liste: HTMLElement, ancre: HTMLElement) {
+  const a = ancre.getBoundingClientRect();
+  const vue = window.visualViewport;
+  const haut = vue?.offsetTop ?? 0;
+  const bas = haut + (vue?.height ?? window.innerHeight);
+  // Bouton sorti de l'écran par le défilement : la liste reste au bord, toujours visible.
+  const sousBouton = Math.max(a.bottom, haut);
+  const surBouton = Math.min(a.top, bas);
+  const dessous = bas - sousBouton - 2 * MARGE;
+  const dessus = surBouton - haut - 2 * MARGE;
+  const versLeHaut = dessous < HAUTEUR_CONFORT && dessus > dessous;
+  const hauteur = `${Math.min(HAUTEUR_LISTE, Math.max(0, versLeHaut ? dessus : dessous))}px`;
+  Object.assign(liste.style, {
+    left: `${a.left}px`,
+    width: `${a.width}px`,
+    top: versLeHaut ? "auto" : `${sousBouton + MARGE}px`,
+    bottom: versLeHaut ? `${document.documentElement.clientHeight - surBouton + MARGE}px` : "auto",
+    height: versLeHaut ? hauteur : "auto",
+    maxHeight: hauteur,
+  });
+}
+
+/**
+ * Liste flottante des motifs d'absence. `popover` : affichée au premier plan du navigateur, donc jamais coupée par la modale qui défile.
+ * Recherche en haut (sans casse ni accents ; Entrée choisit le premier motif trouvé), puis des boutons radio natifs
+ * (flèches pour parcourir, Entrée pour choisir), chacun avec son étoile ★. Montée à chaque ouverture : la recherche repart vide.
+ */
+function ListeMotifs({
+  id,
+  ancre,
+  valeur,
+  onChange,
+  refermer,
+  eligibilites,
+  disponible,
+  ...favoris
+}: {
+  id: string;
+  ancre: RefObject<HTMLButtonElement | null>;
+  valeur: TypeDemande;
+  onChange: (t: TypeDemande) => void;
+  refermer: () => void;
+  disponible: Disponible;
+} & PropsFavoris &
+  PropsEligibilite) {
+  const liste = useRef<HTMLDivElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const [recherche, setRecherche] = useState("");
+
+  // Motifs hors profil (ex. « Contrat école » hors alternance) retirés ; catégorie vide non affichée.
+  const groupes = CATEGORIES_ABSENCE.map((c) => ({
+    ...c,
+    types: c.types.filter(
+      (t) => eligibilites[t].etat !== "MASQUE" && correspond(`${LIBELLES_TYPE[t]} ${LIBELLES_COURTS[t]} ${c.libelle}`, recherche),
+    ),
+  })).filter((c) => c.types.length > 0);
+  const trouves = groupes.flatMap((c) => c.types);
+
+  useLayoutEffect(() => {
+    const l = liste.current;
+    const a = ancre.current;
+    if (!l || !a) return;
+    l.showPopover();
+    const suivre = () => placer(l, a);
+    suivre();
+    const choisi = l.querySelector<HTMLInputElement>("input:checked");
+    choisi?.closest("[data-motif]")?.scrollIntoView({ block: "center" });
+    // Écran tactile : pas de focus dans la recherche, qui ouvrirait le clavier par-dessus la liste.
+    const cible = window.matchMedia("(pointer: fine)").matches ? champ.current : (choisi ?? l);
+    cible?.focus({ preventScroll: true });
+
+    // Le défilement du formulaire, un redimensionnement ou le clavier d'un téléphone déplacent le bouton : la liste le suit.
+    const surDefilement = (e: Event) => {
+      if (!(e.target instanceof Node && l.contains(e.target))) suivre();
+    };
+    const observateur = new ResizeObserver(suivre);
+    observateur.observe(a);
+    window.addEventListener("scroll", surDefilement, true);
+    window.addEventListener("resize", suivre);
+    window.visualViewport?.addEventListener("resize", suivre);
+    return () => {
+      observateur.disconnect();
+      window.removeEventListener("scroll", surDefilement, true);
+      window.removeEventListener("resize", suivre);
+      window.visualViewport?.removeEventListener("resize", suivre);
+    };
+  }, [ancre]);
+
+  const surTouche = (e: KeyboardEvent) => {
+    if (!(e.target instanceof HTMLInputElement)) return;
+    const dansRecherche = e.target === champ.current;
+    if (e.key === "Enter") {
+      // Entrée validerait le formulaire (sur une étoile, qui n'est pas un champ, elle l'active).
+      e.preventDefault();
+      if (!dansRecherche) onChange(e.target.value as TypeDemande);
+      else if (recherche.trim()) {
+        const premier = trouves.find((t) => estActif(eligibilites, t));
+        if (!premier) return;
+        onChange(premier);
+      }
+      refermer();
+    } else if (e.key === "ArrowDown" && dansRecherche) {
+      e.preventDefault();
+      const l = liste.current;
+      (l?.querySelector<HTMLInputElement>("input:checked") ?? l?.querySelector<HTMLInputElement>("input[type=radio]:enabled"))?.focus();
+    }
+  };
+
+  return (
+    <div
+      ref={liste}
+      id={id}
+      popover="manual"
+      role="group"
+      aria-label="Choisir un motif"
+      tabIndex={-1}
+      onKeyDown={surTouche}
+      className="fixed inset-auto m-0 flex flex-col overflow-hidden rounded-xl border border-bord-champ bg-surface text-texte shadow-[0_16px_40px_rgb(5_8_22/0.4)] outline-none transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
+    >
+      <div className="relative shrink-0 border-b border-bord p-2">
+        <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-texte-2" />
+        {/* 16 px sur téléphone : en dessous, iOS agrandit la page à la saisie. Sans `name` : jamais envoyé avec le formulaire. */}
+        <input
+          ref={champ}
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="Rechercher un motif"
+          aria-label="Rechercher un motif"
+          autoComplete="off"
+          enterKeyHint="done"
+          className="h-10 w-full rounded-lg border border-bord-champ bg-fond pr-3 pl-9 text-base text-texte placeholder:text-texte-2 sm:text-sm"
+        />
+      </div>
+      <p role="status" className="sr-only">
+        {recherche.trim() && trouves.length > 0 ? `${trouves.length} motif${trouves.length > 1 ? "s" : ""}` : ""}
+      </p>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        {trouves.length === 0 && (
+          <p role="status" className="px-2 py-6 text-center text-sm text-texte-2">
+            Aucun motif ne correspond à « {recherche.trim()} ».
+          </p>
+        )}
+        {groupes.map((c) => {
           const IconeCategorie = ICONES[c.cle];
-          // Motifs hors profil (ex. « Contrat école » hors alternance) retirés ; catégorie vide non affichée.
-          const types = c.types.filter((t) => eligibilites[t].etat !== "MASQUE");
-          if (types.length === 0) return null;
           return (
             <fieldset key={c.cle} className="mb-1 last:mb-0">
               <legend className="flex w-full items-center gap-2 px-2 pt-2 pb-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
@@ -306,13 +546,14 @@ export function SelecteurMotif({
                 {c.libelle}
               </legend>
               <div className="space-y-0.5">
-                {types.map((t) => {
+                {c.types.map((t) => {
                   const e = eligibilites[t];
                   const inactif = e.etat === "DESACTIVE";
                   const info = indication(t, disponible);
                   return (
                     <div
                       key={t}
+                      data-motif={t}
                       className={`group flex items-center gap-1 rounded-lg pr-1 text-sm text-texte-2 has-checked:bg-surface-2 has-checked:text-texte has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-accent ${
                         inactif ? "" : "hover:bg-surface-2 hover:text-texte"
                       }`}
@@ -320,7 +561,7 @@ export function SelecteurMotif({
                       <label className={`flex min-w-0 flex-1 items-center gap-3 px-2 py-2 ${inactif ? "cursor-not-allowed" : "cursor-pointer"}`}>
                         <input
                           type="radio"
-                          name={`${id}-motif`}
+                          name={id}
                           value={t}
                           checked={valeur === t}
                           disabled={inactif}
