@@ -57,7 +57,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Une candidature ne donne qu'une seule fiche salarié, même issue d'une cooptation ou d'une fusion. Si l'embauche est annulée, le candidat revient dans la liste.
 - Candidature refusée ou rouverte après la création de la fiche : une alerte s'affiche ; la fiche n'est jamais supprimée automatiquement.
 - Le report change ensemble la fiche, le contrat, la fin de la période d'essai et la protection sociale.
-- Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche.
+- Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.
 - Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien. Personne d'autre ne le connaît.
 - Aucun lien n'est envoyé automatiquement. Il n'est affiché qu'une fois et fonctionne une seule fois, à partir du premier jour.
 - Le lien expire 7 jours après l'embauche, ou 7 jours après sa création si elle est plus tardive.

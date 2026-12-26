@@ -6900,3 +6900,30 @@ Les 3 vérifications locales sont OK. Pousse la branche `feat/audit-parcours-pai
 **Résumé :**
 Vérifications locales validées par Maxime ; branche `feat/audit-parcours-paie` poussée et pull request ouverte vers `main`, non fusionnée.
 Aucun changement de code, aucune migration.
+
+## 271. 2026-12-26 — Annulations d'embauche tracées au journal d'audit
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Reprise du projet Leonida SIRH après fusion de la PR #12.
+
+État actuel :
+- Branche `main` locale et distante à jour sur `0af0127` (PR #11 Parcours/Onboarding et PR #12 Visite guidée Parcours + UX Paie/DSN fusionnées).
+- Base commune : migrations `0060_parcours_embauches.sql` et `0061_comptes_activation.sql` appliquées ; 98 salariés intacts (77 présents, 21 sortis).
+- Sauvegarde avant migrations : `C:\Users\maxim\Sauvegardes-Leonida\2026-12-26-avant-0060-0061` (données personnelles, à supprimer après validation finale).
+- Aucune donnée de test ajoutée en production ; contrôles `tsc`, `lint`, `build` et `test:assistant` (11 948 / 11 948) au vert.
+
+Tâche à réaliser maintenant :
+Prépare le lot pour tracer les annulations d'embauche au journal d'audit :
+1. Crée une nouvelle branche depuis `main` à jour (`0af0127`).
+2. Écris la migration et le code associé, puis teste uniquement sur une base jetable isolée (aucune écriture ni migration sur la base commune).
+3. Relance `tsc`, `lint`, `build` et `test:assistant`, et mets à jour `HISTORIQUE_PROMPTS.md`.
+4. Ne pousse pas encore la branche : présente-moi d'abord le résumé (ce qui est tracé, contenu de la migration, résultat des tests) avant toute application en base.
+`````
+
+**Résumé :**
+« Annuler l'embauche » écrit `EMPLOYEE_HIRE_CANCELLED` dans la même transaction que la suppression, sans nom ; migration `0062_audit_annulation_embauche.sql` (testée sur base jetable, non appliquée à la base commune) et listes d'actions des migrations `0045` à `0061` complétées.
+`src/modules/parcours/donnees/actions.ts`, `src/core/securite/types.ts`, fiches Parcours, SIRH et Paramétrage avec leurs miroirs, mots-clés Ctrl + K ; branche `feat/audit-annulation-embauche` non poussée.

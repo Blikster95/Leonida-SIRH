@@ -502,7 +502,7 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Accès : le service RH et les RH / Admin.",
       "Une embauche crée ensemble la fiche, le premier contrat et la protection sociale. En cas d'erreur, rien n'est enregistré.",
-      "Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche.",
+      "Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.",
       "Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien.",
       "« Sortie » et « Intégration » ne sont pas encore disponibles : leur contenu sera ajouté plus tard.",
     ],

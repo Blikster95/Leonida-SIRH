@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { annulerLien, creerLien, recalerLien, RefusActivation } from "@/core/auth/activation";
-import { debutEmploi, journaliserAction } from "@/core/auth/session";
+import { debutEmploi, journaliserAction, type Role } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
 import { salarieConserve } from "@/core/securite";
@@ -208,17 +208,42 @@ const REFUS_ANNULATION: Record<string, string> = {
   EMBAUCHE_RATTACHEMENTS: "D'autres salariés sont déjà rattachés à cette personne : changez d'abord leur manager ou leur référent.",
 };
 
-/** « Annuler l'embauche », jusqu'à la veille : supprime la fiche et ses données ; le matricule n'est jamais redonné. */
+/**
+ * « Annuler l'embauche », jusqu'à la veille : supprime la fiche et ses données ; le matricule n'est jamais redonné.
+ * Suppression et trace vont ensemble ou pas du tout. La trace ne nomme personne : elle survit à la fiche et ne peut pas être effacée.
+ */
 export async function annulerEmbauche(salarie: number): Promise<ResultatEmbauche> {
   await exigerParcours();
   const id = idPositif(salarie);
   if (id === null) return refus("Embauche introuvable.");
   if (!(await embauchesMigrees())) return refus(NON_MIGRE);
   try {
-    await enTransaction((c) => c.query("select public.parcours_annuler_embauche($1::int)", [id]));
+    await enTransaction(async (c) => {
+      // Lu avant la suppression, fiche et suivi verrouillés. Aucune ligne : la fonction SQL refuse juste après.
+      const { rows } = await c.query<{ profil: Role; arrivee: string; candidature: number | null }>(
+        `select c.profil_acces as profil, c.date_embauche::text as arrivee, e.id_candidature::int as candidature
+           from public.collaborateurs c join public.parcours_embauches e using (id_collaborateur)
+          where c.id_collaborateur = $1 for update of c, e`,
+        [id],
+      );
+      await c.query("select public.parcours_annuler_embauche($1::int)", [id]);
+      const { profil, arrivee, candidature } = rows[0];
+      await journaliserAction(
+        {
+          action: "EMPLOYEE_HIRE_CANCELLED",
+          ressource: { type: "salarie", id },
+          metadata: { profil, arrivee_prevue: arrivee, candidature },
+          // Même règle qu'à la création : un compte à privilèges se repère d'emblée.
+          severite: profil === "COLLABORATEUR" ? "warning" : "critical",
+        },
+        c,
+      );
+    });
   } catch (e) {
-    const { message = "", code } = e as { message?: string; code?: string };
+    const { message = "", code, constraint } = e as { message?: string; code?: string; constraint?: string };
     if (Object.hasOwn(REFUS_ANNULATION, message)) return refus(REFUS_ANNULATION[message]);
+    // Migration 0062 absente : le journal refuse la trace, donc rien n'a été supprimé.
+    if (constraint === "security_audit_logs_action_chk") return refus(NON_MIGRE);
     if (code === "23503") return refus("D'autres données sont déjà rattachées à cette personne dans un autre module : retirez-les d'abord.");
     throw e;
   }
