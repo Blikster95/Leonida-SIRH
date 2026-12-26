@@ -7209,3 +7209,70 @@ Oui, c'est validé : commite ce lot (avec l'entrée 284 de l'historique) et pous
 **Résumé :**
 Lot de l'entrée 285 commité avec les entrées 284 à 286, poussé sur `feat/polissage-ux-performance` ; description de la PR complétée, sans fusion.
 Aucun changement de l'application depuis la validation, aucune migration.
+
+## 287. 2026-12-26 — Fusion de la PR 16 dans `main`
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Tu peux arrêter le serveur local.
+Si les contrôles Vercel de la PR #16 sont au vert et sans conflit, fusionne-la dans `main` (sans activer Auto-fix ni la fusion automatique), mets à jour mon `main` local (`git checkout main && git pull`) et confirme-moi quand le déploiement Vercel de `main` est terminé.
+`````
+
+**Résumé :**
+PR 16 fusionnée dans `main` (`b4cc09c`) après contrôles Vercel au vert, `main` local à jour, déploiement Vercel de `main` terminé ; serveur local et base jetable arrêtés.
+Aucun fichier applicatif modifié, aucune migration.
+
+## 288. 2026-12-26 — Fluidité du sélecteur de motif GTA
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+### Contexte
+On travaille sur le dépôt **Leonida SIRH** (`feat/polissage-ux-performance`, liée à la PR #16 déjà ouverte). Avant toute modification, vérifie la branche active et crée une branche dédiée pour ce lot si on ne doit pas l'ajouter à `feat/polissage-ux-performance`.
+
+### Garde-fous du projet (à respecter strictement)
+- Jamais d'import direct entre deux modules → passer par `src/workflows/` (sinon `npm run lint` échoue).
+- `src/app/` = réexports uniquement • Menu : `src/core/navigation/menu.ts`.
+- Toute écriture dans `collaborateurs` passe par `administration-personnel/donnees/collaborateurs.ts`.
+- Nouvelle table : FK vers `collaborateurs` avec `on delete cascade` ou `set null`, RLS + `revoke all … from anon, authenticated`, ajout dans `src/core/securite/portabilite.ts`.
+- Base Supabase commune : ne jamais lancer `npm run db:migrate`. Seulement `node scripts/migrate.mjs 00XX_nom.sql`, annoncé avant.
+- Une branche par lot (`feat/adp-lot4`, `feat/recrutement-lot3`…), aucun push sans validation.
+
+### Objectif du lot — Fluidité du sélecteur de motif GTA
+Dans la modale **« Nouvelle demande »** du module **GTA** (composant du sélecteur de motif), rends l'ouverture et le choix des motifs d'absence plus fluides, sans changer aucune règle métier ni la base de données :
+
+1. **Liste déroulante flottante** : fais passer la liste des motifs en popover/menu flottant au-dessus du formulaire (ne plus pousser les champs Dates / Commentaire), avec une hauteur confortable et une fermeture au clic extérieur ou avec `Échap`.
+2. **Recherche rapide** : ajoute un petit champ de recherche en haut de la liste des motifs pour filtrer instantanément (insensible aux accents et aux majuscules).
+3. **Stabilité de « MES FAVORIS »** : garde le bandeau des favoris sur une seule ligne (défilement horizontal discret si nécessaire) pour éviter que tout le contenu de la modale ne saute quand on ajoute ou retire une étoile.
+
+### Vérifications et documentation
+- Vérifie le rendu en mode clair, mode sombre et mobile (sur une base jetable en mémoire, sans toucher à la base commune).
+- Lance `tsc`, `lint`, `build` et `test:assistant`.
+- Présente-moi le résumé complet avant tout commit ou push.
+
+Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères data-tour, le fichier fichesUtilisation.ts concerné, son miroir docs/FICHESUTILISATION*.md et les entrées de la barre de recherche globale (Ctrl + K).
+`````
+
+**Résumé :**
+`SelecteurMotif.tsx` (GTA) : liste des motifs flottante (clic extérieur ou Échap pour fermer), recherche sans accents ni majuscules, « Mes favoris » sur une ligne de hauteur fixe.
+Fiche GTA et son miroir `docs/` à jour ; ni règle métier, ni base de données, ni migration modifiées.
+
+## 289. 2026-12-27 — Retrait du bouton « Nouvelle demande » de l'en-tête « Planning »
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Supprime aussi le bouton doublon « + Nouvelle demande » dans la barre d'en-tête de la section « Planning » (module GTA) : le bouton principal en haut dans « Mes compteurs » et le clic direct sur un jour libre du calendrier suffisent largement.
+Mets à jour les repères `data-tour`, la fiche `fichesUtilisation.ts` du module GTA et son miroir `docs/FICHES_UTILISATION_GTA.md` si l'un d'eux pointe vers ce bouton.
+`````
+
+**Résumé :**
+`PlanningUtilisateur.tsx` et `DemandesInteractives.tsx` (GTA) : bouton doublon retiré ; le bouton de « Mes compteurs », qui porte le repère `data-tour`, et le clic sur un jour libre restent.
+Fiche GTA et son miroir `docs/` corrigés ; aucune migration.
