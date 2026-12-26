@@ -793,7 +793,7 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
         sousOnglet: "Journal d'audit",
         route: "/parametrage?onglet=cybersecurite&sous=journal",
         rolesAutorises: ADMIN,
-        objectif: "Retrouver les événements de sécurité : connexions, comptes bloqués, salariés créés, liens d'activation, comptes activés, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.",
+        objectif: "Retrouver les événements de sécurité : connexions, comptes bloqués, salariés créés, embauches annulées, liens d'activation, comptes activés, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.",
         actionsPrincipales: ["Filtrer par événement, par utilisateur ou par période.", "Exporter le résultat en CSV."],
         processEtapes: ["Choisissez un ou plusieurs filtres.", "Cliquez sur « Filtrer ».", "Cliquez sur « Exporter en CSV » pour conserver le résultat."],
         reglesCles: [
@@ -801,7 +801,7 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
           "Chaque export est lui-même inscrit au journal.",
           "Une action faite en mode proxy indique le vrai compte et le compte testé.",
         ],
-        motsCles: ["journal d'audit", "événement", "connexion", "échec", "salarié créé", "lien d'activation", "compte activé", "compte bloqué", "mode proxy", "export", "CSV", "adresse IP"],
+        motsCles: ["journal d'audit", "événement", "connexion", "échec", "salarié créé", "embauche annulée", "lien d'activation", "compte activé", "compte bloqué", "mode proxy", "export", "CSV", "adresse IP"],
         visite: [
           {
             cible: "param-cyber-journal-filtres",

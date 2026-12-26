@@ -87,7 +87,7 @@ refusée ou rouverte ensuite, elle est signalée dans Embauche, sans toucher à 
 Fiche créée ou reprise sans la candidature : `rattacherCandidature` / `detacherCandidature` (`rattache_le`).
 Compte d'une embauche (migration 0061, `src/core/auth/activation.ts`) : seulement par lien d'activation à usage unique (`/activation#<jeton>`, page publique ; empreinte seule en base, jeton jamais
 journalisé). Lien d'un `MANAGER` ou d'un `RH_ADMIN` : `RH_ADMIN` seul. `npm run db:comptes` exclut toute fiche de `parcours_embauches`.
-Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
+Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme ; tracée `EMPLOYEE_HIRE_CANCELLED` (migration 0062) dans la même transaction, sans nom. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

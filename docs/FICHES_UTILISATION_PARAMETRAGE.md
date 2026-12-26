@@ -733,7 +733,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Adresse :** `/parametrage?onglet=cybersecurite&sous=journal`
 - **Accès :** RH / Admin
 
-**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, salariés créés, liens d'activation, comptes activés, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.
+**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, salariés créés, embauches annulées, liens d'activation, comptes activés, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.
 
 #### Actions principales
 
@@ -757,7 +757,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Rechercher un événement** : Filtrez par événement, utilisateur ou période. « Exporter en CSV » reprend les filtres appliqués, et l'export est lui-même inscrit au journal.
 2. **Le journal d'audit** : Connexions, comptes bloqués, mode proxy, données sensibles révélées : du plus récent au plus ancien. Personne ne peut modifier ni effacer ce journal.
 
-**Mots-clés :** journal d'audit, événement, connexion, échec, salarié créé, lien d'activation, compte activé, compte bloqué, mode proxy, export, CSV, adresse IP
+**Mots-clés :** journal d'audit, événement, connexion, échec, salarié créé, embauche annulée, lien d'activation, compte activé, compte bloqué, mode proxy, export, CSV, adresse IP
 
 ### Cybersécurité > RGPD
 

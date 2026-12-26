@@ -6900,3 +6900,67 @@ Les 3 vérifications locales sont OK. Pousse la branche `feat/audit-parcours-pai
 **Résumé :**
 Vérifications locales validées par Maxime ; branche `feat/audit-parcours-paie` poussée et pull request ouverte vers `main`, non fusionnée.
 Aucun changement de code, aucune migration.
+
+## 271. 2026-12-26 — Annulations d'embauche tracées au journal d'audit
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Reprise du projet Leonida SIRH après fusion de la PR #12.
+
+État actuel :
+- Branche `main` locale et distante à jour sur `0af0127` (PR #11 Parcours/Onboarding et PR #12 Visite guidée Parcours + UX Paie/DSN fusionnées).
+- Base commune : migrations `0060_parcours_embauches.sql` et `0061_comptes_activation.sql` appliquées ; 98 salariés intacts (77 présents, 21 sortis).
+- Sauvegarde avant migrations : `C:\Users\maxim\Sauvegardes-Leonida\2026-12-26-avant-0060-0061` (données personnelles, à supprimer après validation finale).
+- Aucune donnée de test ajoutée en production ; contrôles `tsc`, `lint`, `build` et `test:assistant` (11 948 / 11 948) au vert.
+
+Tâche à réaliser maintenant :
+Prépare le lot pour tracer les annulations d'embauche au journal d'audit :
+1. Crée une nouvelle branche depuis `main` à jour (`0af0127`).
+2. Écris la migration et le code associé, puis teste uniquement sur une base jetable isolée (aucune écriture ni migration sur la base commune).
+3. Relance `tsc`, `lint`, `build` et `test:assistant`, et mets à jour `HISTORIQUE_PROMPTS.md`.
+4. Ne pousse pas encore la branche : présente-moi d'abord le résumé (ce qui est tracé, contenu de la migration, résultat des tests) avant toute application en base.
+`````
+
+**Résumé :**
+« Annuler l'embauche » écrit `EMPLOYEE_HIRE_CANCELLED` dans la même transaction que la suppression, sans nom ; migration `0062_audit_annulation_embauche.sql` (testée sur base jetable, non appliquée à la base commune) et listes d'actions des migrations `0045` à `0061` complétées.
+`src/modules/parcours/donnees/actions.ts`, `src/core/securite/types.ts`, fiches Parcours, SIRH et Paramétrage avec leurs miroirs, mots-clés Ctrl + K ; branche `feat/audit-annulation-embauche` non poussée.
+
+## 272. 2026-12-26 — Commit local et application de la migration 0062
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur la branche `feat/audit-annulation-embauche` (sans pousser pour l'instant).
+2. Applique uniquement la migration `0062_audit_annulation_embauche.sql` sur la base commune.
+3. Fais un contrôle rapide en lecture seule pour confirmer que `EMPLOYEE_HIRE_CANCELLED` est bien présent dans la liste autorisée et qu'aucune table ni donnée n'a bougé.
+
+Reviens ensuite vers moi avec le résultat avant de pousser et d'ouvrir la PR.
+`````
+
+**Résumé :**
+Lot commité en local (`9d8231a`), migration `0062` seule appliquée à la base commune : 25 actions autorisées au journal, dont `EMPLOYEE_HIRE_CANCELLED`.
+Empreintes avant / après identiques (99 tables, structure, 98 salariés) ; aucun changement de code, branche non poussée.
+
+## 273. 2026-12-26 — Push et pull request des annulations d'embauche tracées
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite l'entrée 272 de `HISTORIQUE_PROMPTS.md`.
+2. Pousse la branche `feat/audit-annulation-embauche`.
+3. Ouvre la PR vers `main` avec un résumé clair en français (trace `EMPLOYEE_HIRE_CANCELLED`, migration `0062` déjà appliquée sur la base commune, respect de la vie privée et tests OK).
+4. Ne fusionne pas encore la PR et n'active pas Auto-fix.
+`````
+
+**Résumé :**
+Branche `feat/audit-annulation-embauche` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
+Aucun changement de code, aucune nouvelle migration.
