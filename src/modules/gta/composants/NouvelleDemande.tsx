@@ -199,7 +199,7 @@ function Formulaire({
   };
 
   return (
-    <form onSubmit={envoyer} className="flex max-h-[calc(100dvh-2rem-2px)] flex-col" noValidate>
+    <form onSubmit={envoyer} className="flex max-h-[calc(100dvh-2rem-2px)] flex-col md:min-h-[min(42rem,calc(100dvh-2rem-2px))]" noValidate>
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-bord px-5 py-3 sm:px-6">
         <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
           {reprise ? "Reprendre le brouillon" : "Nouvelle demande"}
@@ -214,7 +214,8 @@ function Formulaire({
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1fr)_19rem]">
+      {/* `data-zone-saisie` : la liste des motifs s'arrête à son bord ; la hauteur minimale du formulaire lui garde assez de place. */}
+      <div data-zone-saisie className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-4 px-5 py-4 sm:px-6">
           <input type="hidden" name="type" value={type} />
           <BarreFavoris favoris={favorisEligibles} valeur={type} onChoisir={choisirType} />

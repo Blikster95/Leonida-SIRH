@@ -92,10 +92,13 @@ export function Etoile({ type, favoris, onFavori }: { type: TypeDemande } & Prop
 /**
  * Barre « Mes favoris » : un clic choisit la bonne nature et présélectionne le motif. Toujours sur une ligne, de hauteur fixe :
  * épingler ou désépingler un motif ne déplace pas le reste de la modale. Un fondu et une flèche signalent les favoris masqués.
+ * Le défilement ne bouge pas non plus : les favoris visibles restent en place, ou glissent si leur place change.
  */
 export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly TypeDemande[]; valeur: TypeDemande; onChoisir: (t: TypeDemande) => void }) {
   const piste = useRef<HTMLDivElement>(null);
-  const nombre = useRef(favoris.length);
+  /** Position à l'écran de chaque favori au dernier affichage. */
+  const positions = useRef(new Map<string, number>());
+  const cle = favoris.join();
   const [masques, setMasques] = useState({ avant: false, apres: false });
 
   useEffect(() => {
@@ -105,6 +108,7 @@ export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly
       const avant = p.scrollLeft > 1;
       const apres = p.scrollLeft + p.clientWidth < p.scrollWidth - 1;
       setMasques((m) => (m.avant === avant && m.apres === apres ? m : { avant, apres }));
+      positions.current = releverFavoris(p);
     };
     const observateur = new ResizeObserver(mesurer);
     observateur.observe(p);
@@ -116,12 +120,23 @@ export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly
     };
   }, []);
 
-  // Un motif épinglé s'ajoute en fin de liste : il est ramené à l'écran.
-  useEffect(() => {
+  // Liste modifiée : le premier favori visible garde sa place, ceux qui doivent bouger glissent au lieu de sauter.
+  useLayoutEffect(() => {
     const p = piste.current;
-    if (p && favoris.length > nombre.current) p.scrollTo({ left: p.scrollWidth, behavior: comportementDefilement() });
-    nombre.current = favoris.length;
-  }, [favoris.length]);
+    if (!p) return;
+    const avant = positions.current;
+    const repere = [...releverFavoris(p)].find(([t]) => (avant.get(t) ?? -1) >= 0);
+    if (repere) p.scrollLeft += repere[1] - avant.get(repere[0])!;
+    const apres = releverFavoris(p);
+    if (comportementDefilement() === "smooth") {
+      for (const li of p.querySelectorAll<HTMLElement>("[data-favori]")) {
+        const t = li.dataset.favori!;
+        const ecart = (avant.get(t) ?? apres.get(t)!) - apres.get(t)!;
+        if (Math.abs(ecart) > 1) li.animate([{ transform: `translateX(${ecart}px)` }, { transform: "none" }], { duration: 200, easing: "ease-out" });
+      }
+    }
+    positions.current = apres;
+  }, [cle]);
 
   const defiler = (sens: 1 | -1) => piste.current?.scrollBy({ left: sens * piste.current.clientWidth * 0.7, behavior: comportementDefilement() });
   const fondu = `linear-gradient(to right, ${masques.avant ? "transparent, #000 2.5rem" : "#000"}, ${masques.apres ? "#000 calc(100% - 2.5rem), transparent" : "#000"})`;
@@ -144,7 +159,7 @@ export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly
                   const choisi = t === valeur;
                   const c = categorieDe(t);
                   return (
-                    <li key={t} className="shrink-0">
+                    <li key={t} data-favori={t} className="shrink-0">
                       <button
                         type="button"
                         onClick={() => onChoisir(t)}
@@ -172,6 +187,10 @@ export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly
     </div>
   );
 }
+
+/** Position de chaque favori dans la partie visible de la barre (négative : masqué à gauche). */
+const releverFavoris = (piste: HTMLElement) =>
+  new Map([...piste.querySelectorAll<HTMLElement>("[data-favori]")].map((li) => [li.dataset.favori!, li.offsetLeft - piste.scrollLeft]));
 
 /** Raccourci de souris (masqué sur écran tactile, où la barre glisse au doigt) : au clavier, la tabulation fait déjà défiler la barre. */
 function FlecheFavoris({ sens, onClick }: { sens: 1 | -1; onClick: () => void }) {
@@ -386,21 +405,23 @@ export function SelecteurMotif({
 }
 
 /** Hauteur maximale de la liste, marge gardée avec les bords de l'écran et hauteur en dessous de laquelle elle s'ouvre vers le haut. */
-const HAUTEUR_LISTE = 448;
+const HAUTEUR_LISTE = 384;
 const MARGE = 8;
-const HAUTEUR_CONFORT = 320;
+const HAUTEUR_CONFORT = 240;
 
 /**
- * Colle la liste sous le bouton, ou au-dessus s'il y a plus de place. Mesure l'écran réellement visible (clavier d'un téléphone déduit).
+ * Colle la liste sous le bouton, ou au-dessus s'il y a plus de place. En bas, elle s'arrête à la zone de saisie (`data-zone-saisie`) :
+ * les boutons « Annuler », « Enregistrer en brouillon » et « Soumettre » ne sont jamais recouverts. Mesure l'écran réellement visible (clavier d'un téléphone déduit).
  * Vers le haut, la hauteur est fixe : le champ de recherche ne se déplace pas pendant la saisie.
  */
 function placer(liste: HTMLElement, ancre: HTMLElement) {
   const a = ancre.getBoundingClientRect();
   const vue = window.visualViewport;
   const haut = vue?.offsetTop ?? 0;
-  const bas = haut + (vue?.height ?? window.innerHeight);
-  // Bouton sorti de l'écran par le défilement : la liste reste au bord, toujours visible.
-  const sousBouton = Math.max(a.bottom, haut);
+  const zone = ancre.closest("[data-zone-saisie]")?.getBoundingClientRect();
+  const bas = Math.min(haut + (vue?.height ?? window.innerHeight), zone?.bottom ?? Infinity);
+  // Bouton sorti de la zone par le défilement : la liste reste au bord, toujours visible.
+  const sousBouton = Math.max(a.bottom, haut, zone?.top ?? 0);
   const surBouton = Math.min(a.top, bas);
   const dessous = bas - sousBouton - 2 * MARGE;
   const dessus = surBouton - haut - 2 * MARGE;
@@ -441,6 +462,7 @@ function ListeMotifs({
   PropsEligibilite) {
   const liste = useRef<HTMLDivElement>(null);
   const champ = useRef<HTMLInputElement>(null);
+  const motifs = useRef<HTMLDivElement>(null);
   const [recherche, setRecherche] = useState("");
 
   // Motifs hors profil (ex. « Contrat école » hors alternance) retirés ; catégorie vide non affichée.
@@ -460,7 +482,13 @@ function ListeMotifs({
     const suivre = () => placer(l, a);
     suivre();
     const choisi = l.querySelector<HTMLInputElement>("input:checked");
-    choisi?.closest("[data-motif]")?.scrollIntoView({ block: "center" });
+    // Motif choisi centré. Pas de `scrollIntoView`, qui ferait aussi défiler le cadre et rognerait le champ de recherche.
+    const ligne = choisi?.closest("[data-motif]")?.getBoundingClientRect();
+    const m = motifs.current;
+    if (ligne && m) {
+      const cadre = m.getBoundingClientRect();
+      m.scrollTop += ligne.top - cadre.top - (cadre.height - ligne.height) / 2;
+    }
     // Écran tactile : pas de focus dans la recherche, qui ouvrirait le clavier par-dessus la liste.
     const cible = window.matchMedia("(pointer: fine)").matches ? champ.current : (choisi ?? l);
     cible?.focus({ preventScroll: true });
@@ -471,6 +499,9 @@ function ListeMotifs({
     };
     const observateur = new ResizeObserver(suivre);
     observateur.observe(a);
+    // Un motif parcouru au clavier peut ajouter la zone de justificatif : la modale grandit et se recentre.
+    const zone = a.closest("[data-zone-saisie]");
+    if (zone) observateur.observe(zone);
     window.addEventListener("scroll", surDefilement, true);
     window.addEventListener("resize", suivre);
     window.visualViewport?.addEventListener("resize", suivre);
@@ -511,7 +542,7 @@ function ListeMotifs({
       aria-label="Choisir un motif"
       tabIndex={-1}
       onKeyDown={surTouche}
-      className="fixed inset-auto m-0 flex flex-col overflow-hidden rounded-xl border border-bord-champ bg-surface text-texte shadow-[0_16px_40px_rgb(5_8_22/0.4)] outline-none transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
+      className="fixed inset-auto m-0 flex flex-col overflow-clip rounded-xl border border-bord-champ bg-surface text-texte shadow-[0_16px_40px_rgb(5_8_22/0.4)] outline-none transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
     >
       <div className="relative shrink-0 border-b border-bord p-2">
         <Search size={16} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-texte-2" />
@@ -531,7 +562,7 @@ function ListeMotifs({
       <p role="status" className="sr-only">
         {recherche.trim() && trouves.length > 0 ? `${trouves.length} motif${trouves.length > 1 ? "s" : ""}` : ""}
       </p>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <div ref={motifs} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {trouves.length === 0 && (
           <p role="status" className="px-2 py-6 text-center text-sm text-texte-2">
             Aucun motif ne correspond à « {recherche.trim()} ».
