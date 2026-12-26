@@ -6,17 +6,30 @@ import { nomPropre } from "@/core/auth/identite";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { Homonyme, ListesEmbauche, SaisieEmbauche } from "@/workflows/embauche";
 import { creerEmbauche, suggererEmail } from "../donnees/actions";
+import type { Preremplissage } from "../donnees/preremplissage";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 
 type Rattachable = ListesEmbauche["managers"][number];
 
-/** Formulaire « Nouvelle embauche » : fiche, premier contrat et protection sociale, créés ensemble. */
-export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: ListesEmbauche; aujourdhui: string; estAdmin: boolean }) {
+/** Formulaire « Nouvelle embauche », vide ou prérempli depuis une candidature : fiche, premier contrat et protection sociale, créés ensemble. */
+export function NouvelleEmbauche({
+  listes,
+  aujourdhui,
+  estAdmin,
+  prefill,
+}: {
+  listes: ListesEmbauche;
+  aujourdhui: string;
+  estAdmin: boolean;
+  prefill?: Preremplissage;
+}) {
   const [v, setV] = useState<SaisieEmbauche>({
     nom: "",
     prenom: "",
     date_naissance: "",
     email: "",
+    email_perso: "",
+    telephone_perso: "",
     profil_acces: "COLLABORATEUR",
     type_contrat: "CDI",
     date_debut: "",
@@ -34,10 +47,11 @@ export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: Lis
     rh_referent_id: "",
     rrh_referent_id: "",
     solde_cp: "0",
+    ...prefill?.valeurs,
   });
   /** L'adresse a été saisie à la main : la proposition ne l'écrase plus. */
   const [emailLibre, setEmailLibre] = useState(false);
-  const [propose, setPropose] = useState("");
+  const [propose, setPropose] = useState(prefill?.emailPropose ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
   const [homonymes, setHomonymes] = useState<Homonyme[] | null>(null);
   const [cree, setCree] = useState<{ id: number; email: string } | null>(null);
@@ -62,7 +76,7 @@ export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: Lis
     if (enCours) return;
     setErreur(null);
     demarrer(async () => {
-      const r = await creerEmbauche({ ...v, email: emailLibre ? v.email : "" }, confirme).catch(() => ({
+      const r = await creerEmbauche({ ...v, email: emailLibre ? v.email : "" }, confirme, prefill?.candidature ?? null).catch(() => ({
         ok: false as const,
         erreur: "Le serveur n'a pas répondu. Vérifiez dans la liste des embauches si la fiche existe avant de recommencer.",
       }));
@@ -99,7 +113,7 @@ export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: Lis
 
   return (
     <form
-      data-saisie-en-cours={v.nom || v.prenom ? true : undefined}
+      data-saisie-en-cours={prefill || v.nom || v.prenom ? true : undefined}
       aria-labelledby="titre-nouvelle"
       onSubmit={(e) => {
         e.preventDefault();
@@ -111,10 +125,17 @@ export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: Lis
         <Link href="/parcours" className="inline-flex items-center gap-1 text-sm text-texte-2 hover:text-texte">
           <ArrowLeft size={16} aria-hidden="true" /> Embauches
         </Link>
-        <h2 id="titre-nouvelle" className="mt-2 font-titre text-xl font-semibold">Nouvelle embauche</h2>
+        <h2 id="titre-nouvelle" className="mt-2 font-titre text-xl font-semibold">
+          {prefill ? `Préparer l'embauche de ${v.prenom} ${nomPropre(v.nom)}` : "Nouvelle embauche"}
+        </h2>
         <p className="mt-1 text-sm text-texte-2">
-          Hors Recrutement. La fiche, le premier contrat et la protection sociale sont créés ensemble. Les champs marqués * sont obligatoires.
+          {prefill ? `Prérempli depuis la candidature n° ${prefill.candidature} : complétez et vérifiez.` : "Hors Recrutement."} La fiche, le premier contrat et la protection sociale sont créés ensemble. Les champs marqués * sont obligatoires.
         </p>
+        {prefill && prefill.aVerifier.length > 0 && (
+          <ul className="mt-3 list-disc space-y-1 rounded-xl border border-alerte/50 bg-alerte/10 py-3 pl-8 pr-4 text-sm">
+            {prefill.aVerifier.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        )}
       </div>
 
       <Bloc titre="Identité">
@@ -140,6 +161,12 @@ export function NouvelleEmbauche({ listes, aujourdhui, estAdmin }: { listes: Lis
               maj({ email: e.target.value });
             }}
           />
+        </Champ>
+        <Champ libelle="E-mail personnel" aide="Enregistré dans le dossier personnel.">
+          <input type="email" maxLength={120} autoComplete="off" className={CHAMP} value={v.email_perso} onChange={(e) => maj({ email_perso: e.target.value })} />
+        </Champ>
+        <Champ libelle="Téléphone personnel">
+          <input type="tel" maxLength={21} autoComplete="off" className={CHAMP} value={v.telephone_perso} onChange={(e) => maj({ telephone_perso: e.target.value })} />
         </Champ>
       </Bloc>
 

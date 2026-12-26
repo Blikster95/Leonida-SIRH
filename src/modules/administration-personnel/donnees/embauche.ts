@@ -8,6 +8,7 @@ import { salarieConserve } from "@/core/securite";
 import { lireCyclesContrat, lireLieux, lirePostes, lireRattachables, synchroniserSalarie } from "./contrats";
 import { insererPeriode, validerPeriode } from "./ecriturePeriode";
 import { lireReferentiels } from "./referentiels";
+import { TELEPHONE } from "./reglesDossier";
 import {
   CATEGORIES,
   MOIS_ESSAI,
@@ -61,6 +62,9 @@ export type SaisieEmbauche = Pick<
   prenom: string;
   date_naissance: string;
   email: string;
+  /** Coordonnées personnelles, facultatives : écrites dans le dossier personnel. */
+  email_perso: string;
+  telephone_perso: string;
   profil_acces: Role;
   niveau_classification: string;
   solde_cp: string;
@@ -147,12 +151,12 @@ async function chercherHomonymes(client: PoolClient, nom: string, naissance: str
 }
 
 /**
- * Crée la fiche, sa première période de contrat et sa protection sociale (déclencheur de la migration 0022). `homonymes` : rien n'est
+ * Crée la fiche, sa première période de contrat, sa protection sociale (déclencheur de la migration 0022) et ses coordonnées personnelles. `homonymes` : rien n'est
  * écrit, l'utilisateur doit confirmer (`confirme`) ou reprendre l'ancienne fiche.
  */
 export async function creerFicheSalarie(
   client: PoolClient,
-  auteur: Pick<Utilisateur, "role">,
+  auteur: Pick<Utilisateur, "id" | "role">,
   s: SaisieEmbauche,
   confirme: boolean,
 ): Promise<{ homonymes: Homonyme[] } | { id: number; email: string }> {
@@ -180,6 +184,10 @@ export async function creerFicheSalarie(
   if (!Object.hasOwn(CLASSIFICATIONS, s.categorie) || !CLASSIFICATIONS[s.categorie].includes(s.niveau_classification)) {
     throw new RefusEmbauche("Choisissez une classification de la catégorie sélectionnée.");
   }
+  const emailPerso = propre(s.email_perso).toLowerCase();
+  if (emailPerso && (emailPerso.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailPerso))) throw new RefusEmbauche("L'e-mail personnel est invalide.");
+  const telephone = propre(s.telephone_perso);
+  if (telephone && !TELEPHONE.test(telephone)) throw new RefusEmbauche("Le téléphone personnel est invalide.");
   const cpTexte = propre(s.solde_cp).replace(",", ".") || "0";
   const soldeCp = Number(cpTexte);
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(cpTexte)) throw new RefusEmbauche("Le solde de congés payés doit être compris entre 0 et 999,99 jours.");
@@ -219,6 +227,12 @@ export async function creerFicheSalarie(
     [id, nom.toLocaleUpperCase("fr"), nomPropre(prenom), email, naissance, debut, fin, type, service, poste, s.niveau_classification, statut, cycle, etp, salaire, soldeCp, s.profil_acces],
   );
   if (!(await insererPeriode(client, id, r.valeurs))) throw new Error("Première période non créée.");
+  if (emailPerso || telephone) {
+    await client.query(
+      "insert into public.adp_dossiers_personnels (id_collaborateur, email_perso, telephone_perso, id_auteur) values ($1, nullif($2, ''), nullif($3, ''), $4)",
+      [id, emailPerso, telephone, auteur.id],
+    );
+  }
   // Manager, lieu et date d'ancienneté : mêmes règles que l'écran Contrats.
   await synchroniserSalarie(client, id, null);
   return { id, email };

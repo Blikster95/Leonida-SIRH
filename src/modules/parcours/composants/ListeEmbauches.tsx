@@ -10,7 +10,14 @@ import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 type Choix = { type: "reporter" | "annuler"; embauche: Embauche };
 
 /** Embauches à venir (reportables et annulables jusqu'à la veille) et arrivées récentes. */
-export function ListeEmbauches({ embauches, aujourdhui }: { embauches: Embauche[]; aujourdhui: string }) {
+export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, children }: {
+  embauches: Embauche[];
+  aujourdhui: string;
+  /** Début de l'adresse d'une candidature ; null si le compte n'ouvre pas le pilotage du Recrutement. */
+  lienCandidature: string | null;
+  /** Candidats à embaucher, sous l'alerte. */
+  children: React.ReactNode;
+}) {
   const [choix, setChoix] = useState<Choix | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const ouvrir = (c: Choix) => {
@@ -21,8 +28,28 @@ export function ListeEmbauches({ embauches, aujourdhui }: { embauches: Embauche[
     { titre: "Arrivées à venir", vide: "Aucune arrivée prévue.", lignes: embauches.filter((e) => e.aVenir) },
     { titre: "Arrivées des 30 derniers jours", vide: null, lignes: embauches.filter((e) => !e.aVenir) },
   ];
+  const aVerifier = embauches.filter((e) => e.revenue);
   return (
     <div className="space-y-6">
+      {aVerifier.length > 0 && (
+        <section aria-labelledby="titre-a-verifier" className="rounded-2xl border border-alerte/50 bg-alerte/10 p-4 text-sm">
+          <h3 id="titre-a-verifier" className="flex items-center gap-2 font-medium">
+            <AlertTriangle size={16} aria-hidden="true" className="text-alerte" /> Candidatures modifiées après la création de la fiche ({aVerifier.length})
+          </h3>
+          <ul className="mt-2 space-y-1">
+            {aVerifier.map(({ id, nom, aVenir, revenue: k }) => k && (
+              <li key={id}>
+                <strong className="font-medium">{nom}</strong> (matricule {id}) : la candidature n° {k.actuelle} a été{" "}
+                {k.refusee ? `refusée le ${dateFr(k.le)}` : `rouverte, à l'étape « ${k.etape} » depuis le ${dateFr(k.le)}`}.{" "}
+                {lienCandidature && <Link href={`${lienCandidature}${k.actuelle}`} className="text-accent underline underline-offset-2">Voir la candidature</Link>}
+                {!aVenir && " Cette personne est déjà arrivée."}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-texte-2">Les fiches n&apos;ont pas été modifiées. Si l&apos;embauche n&apos;a plus lieu, annulez-la jusqu&apos;à la veille de l&apos;arrivée.</p>
+        </section>
+      )}
+      {children}
       <p role="status" className={message ? "sticky top-16 z-10 rounded-xl border border-bord bg-surface-2 p-3 text-sm" : "sr-only"}>{message}</p>
       {sections.map(({ titre, vide, lignes }) =>
         lignes.length === 0 && vide === null ? null : (

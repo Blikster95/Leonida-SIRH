@@ -1,9 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { PoolClient } from "pg";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
-import { RefusEmbauche, creerFicheSalarie, deplacerArrivee, proposerEmail, type Homonyme, type SaisieEmbauche } from "@/workflows/embauche";
+import {
+  RefusEmbauche,
+  creerFicheSalarie,
+  deplacerArrivee,
+  proposerEmail,
+  verrouillerCandidatRetenu,
+  type Homonyme,
+  type SaisieEmbauche,
+} from "@/workflows/embauche";
 import { embauchesMigrees, exigerParcours } from "./embauches";
 
 type Refus = { ok: false; erreur: string };
@@ -33,18 +42,33 @@ export async function suggererEmail(prenom: string, nom: string): Promise<string
   return proposerEmail(db(), String(prenom ?? "").slice(0, 80), String(nom ?? "").slice(0, 80));
 }
 
-/** « Nouvelle embauche » : fiche, premier contrat, protection sociale et suivi, ensemble ou pas du tout. */
-export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean): Promise<ResultatCreation> {
+/**
+ * Candidature à transformer en fiche : encore « Recrutement finalisé », et jamais transformée, ni elle ni une candidature qu'elle a reprise
+ * par fusion. Verrouillée jusqu'à la fin de la transaction : un double envoi attend, puis trouve la fiche. L'unicité est aussi en base.
+ */
+async function reserverCandidature(c: PoolClient, id: number) {
+  const k = await verrouillerCandidatRetenu(c, id);
+  if (!k) throw new RefusEmbauche("Cette candidature n'est plus au statut « Recrutement finalisé » : la fiche n'a pas été créée.");
+  if (k.candidat.offre?.typeContrat === "Freelance") throw new RefusEmbauche("Une mission freelance ne crée pas de fiche salarié.");
+  const { rows } = await c.query<{ matricule: number }>("select id_collaborateur as matricule from public.parcours_embauches where id_candidature = any($1::bigint[]) limit 1", [k.lignee]);
+  if (rows[0]) throw new RefusEmbauche(`Cette candidature a déjà une fiche salarié : matricule ${rows[0].matricule}.`);
+}
+
+/** « Nouvelle embauche », ou « Préparer l'embauche » d'une candidature retenue : fiche, premier contrat, protection sociale et suivi, ensemble ou pas du tout. */
+export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean, candidature: number | null = null): Promise<ResultatCreation> {
   const u = await exigerParcours();
+  const idCandidature = candidature === null ? null : idPositif(candidature);
+  if (candidature !== null && idCandidature === null) return refus("Candidature invalide.");
   if (!(await embauchesMigrees())) return refus(NON_MIGRE);
   const r = await tenter<ResultatCreation>(() =>
     enTransaction(async (c) => {
+      if (idCandidature !== null) await reserverCandidature(c, idCandidature);
       const fiche = await creerFicheSalarie(c, u, saisie, confirme === true);
       if ("homonymes" in fiche) return { ok: false as const, homonymes: fiche.homonymes };
       await c.query(
-        `insert into public.parcours_embauches (id_collaborateur, date_initiale, cree_par)
-         select id_collaborateur, date_embauche, $2 from public.collaborateurs where id_collaborateur = $1`,
-        [fiche.id, u.id],
+        `insert into public.parcours_embauches (id_collaborateur, date_initiale, cree_par, id_candidature)
+         select id_collaborateur, date_embauche, $2, $3 from public.collaborateurs where id_collaborateur = $1`,
+        [fiche.id, u.id, idCandidature],
       );
       return { ok: true as const, ...fiche };
     }),

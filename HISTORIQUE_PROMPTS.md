@@ -6632,3 +6632,29 @@ Contraintes :
 **Résumé :**
 Lot 0 commité ; `EN_POSTE` dans `recrutement` et `entretiens`, libellé d'audit `avant_embauche`, migration `0060_parcours_embauches.sql` (testée sur base jetable, non appliquée à la base commune).
 « Nouvelle embauche », report et annulation : `src/modules/parcours/`, `src/workflows/embauche.ts`, `embauche.ts` et `ecriturePeriode.ts` de l'ADP ; dates impossibles refusées (`estDate`), export RGPD, fiches SIRH, Ctrl + K et `CLAUDE.md` à jour.
+
+## 261. 2026-12-26 — Parcours, lot 2 : du candidat retenu à la fiche salarié
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 1 en local sur `feat/parcours-onboarding` (sans `git push` et sans appliquer la migration `0060` à la base commune).
+
+Ensuite, enchaîne avec le **lot 2** de `PLAN_PARCOURS_ONBOARDING.md` (pont avec le Recrutement — aucune migration SQL dans ce lot) :
+1. Afficher dans `Parcours > Embauche` les candidats au statut « Recrutement finalisé » qui n'ont pas encore de fiche salarié.
+2. Ajouter le bouton « Préparer l'embauche » qui préremplit le formulaire avec les données du candidat et de l'offre (poste, service, lieu, type de contrat, manager, e-mail perso, téléphone, date de prise de poste).
+3. Garantir qu'une candidature ne peut être convertie en fiche salarié qu'une seule fois (y compris en cas de double clic ou de candidature issue d'une cooptation).
+4. Ajouter l'alerte si une candidature déjà transformée en fiche est rouverte ou refusée (sans supprimer la fiche automatiquement).
+
+Contraintes :
+- Teste le scénario complet sur la base jetable (candidature directe, cooptation, préremplissage, unicité de conversion, alerte de réouverture).
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Parcours > Embauche : candidats « Recrutement finalisé » sans fiche, « Préparer l’embauche » prérempli, une seule fiche par candidature (double envoi, cooptation, fusion), alerte si elle est refusée ou rouverte. Lot 1 commité ; aucune migration.
+Fichiers : `src/modules/parcours/`, `embauches.ts` du Recrutement (lecture seule), `embauche.ts` de l’ADP (coordonnées personnelles), `src/workflows/embauche.ts`, fiches SIRH et Recrutement, Ctrl + K et `CLAUDE.md`.

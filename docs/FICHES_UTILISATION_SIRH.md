@@ -435,20 +435,25 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Embauche | Arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, report de l'arrivée et annulation. | RH / Admin, service RH |
+| Embauche | Candidats retenus à embaucher, arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, report de l'arrivée et annulation. | RH / Admin, service RH |
 | Sortie | Section vide pour l'instant. | RH / Admin, service RH |
 | Intégration | Section vide pour l'instant. | RH / Admin, service RH |
 
 ### Actions principales
 
 - Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.
-- Créer un futur salarié : « Embauche », bouton « Nouvelle embauche », remplir l'identité, le contrat et le poste, puis « Créer l'embauche ».
+- Embaucher un candidat retenu : « Embauche », « Préparer l'embauche » sur sa ligne, compléter le formulaire prérempli, puis « Créer l'embauche ».
+- Créer un futur salarié sans candidature : « Embauche », bouton « Nouvelle embauche », remplir l'identité, le contrat et le poste, puis « Créer l'embauche ».
 - Changer la date d'arrivée : « Reporter l'arrivée » sur la ligne de la personne, puis « Enregistrer les dates ».
 - Renoncer à une embauche : « Annuler l'embauche », puis « Supprimer la fiche ».
 
 ### Règles clés
 
 - Accès : le service RH et les RH / Admin.
+- « Embauche » liste les candidats au statut « Recrutement finalisé » qui n'ont pas encore de fiche salarié.
+- Le formulaire reprend le nom, l'e-mail personnel, le téléphone, la date de prise de poste, le poste, le service, le lieu, le contrat et le manager. Ce qui n'existe pas dans le Paramétrage est signalé et reste à choisir.
+- Une candidature ne donne qu'une seule fiche salarié, même issue d'une cooptation ou d'une fusion. Si l'embauche est annulée, le candidat revient dans la liste.
+- Candidature refusée ou rouverte après la création de la fiche : une alerte s'affiche dans « Embauche » ; la fiche n'est jamais supprimée automatiquement.
 - Une embauche crée ensemble la fiche, le premier contrat et la protection sociale (mutuelle et prévoyance Standard). En cas d'erreur, rien n'est enregistré.
 - Le matricule est attribué automatiquement, à la suite du plus élevé, et n'est jamais réutilisé.
 - L'e-mail professionnel est proposé sous la forme prenom.nom, avec un numéro en cas d'homonyme. Il reste modifiable avant la création.
@@ -460,7 +465,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - « Sortie » et « Intégration » sont vides pour l'instant : leur contenu sera ajouté plus tard.
 - L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
 
-**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche
 
 ## Recrutement
 

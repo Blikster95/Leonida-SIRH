@@ -742,6 +742,7 @@ Elle doit aussi être ouverte à la cooptation, et la date du jour comprise dans
 ### Règles et blocages
 
 - Étapes : Candidature reçue, Présélection RH, Entretien RH, Entretien manager, Entretien complémentaire, Décision finale, Proposition d'embauche, Recrutement finalisé, Candidature refusée.
+- Un recrutement finalisé apparaît dans le module « Parcours », où le service RH crée la fiche salarié.
 - Sans filtre d'étape, seules les candidatures en cours sont affichées.
 - Un doublon possible est signalé, sans bloquer la candidature.
 - Les données sont anonymisées après 24 mois sans contact, par défaut.

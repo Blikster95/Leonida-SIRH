@@ -82,6 +82,8 @@ du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `ca
 
 Embauche (Parcours, migration 0060) : `creerEmbauche` crée fiche, premier contrat, protection sociale et suivi (`parcours_embauches`) dans une seule transaction. Matricule :
 toujours `parcours_prochain_matricule()`, jamais `max + 1`. Date d'arrivée d'un futur salarié : la déplacer par `deplacerArrivee` (`donnees/embauche.ts` de l'ADP).
+Candidature retenue (`lireCandidatsRetenus`, `verrouillerCandidatRetenu`, `src/modules/recrutement/donnees/embauches.ts`, en lecture seule) : une seule fiche, y compris après une fusion ;
+refusée ou rouverte ensuite, elle est signalée dans Embauche, sans toucher à la fiche.
 Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
