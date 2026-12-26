@@ -6513,3 +6513,23 @@ Tâches :
 **Résumé :**
 Écran Contrat (`GestionContrat.tsx`, `actionsContrats.ts`, `contrats.ts`) : « Date de sortie » saisissable, modifiable et effaçable sur la dernière période d'un CDI, avec avertissement avant enregistrement ; import en masse : message dédié, fichier exporté réimportable.
 Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif, correction et annulation vérifiés sur base jetable, sans migration.
+
+## 256. 2026-12-26 — Guide de démonstration mis à jour après les correctifs de sortie
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, mets à jour `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` (sans modifier aucun code applicatif) pour refléter les correctifs que nous venons de faire sur cette branche :
+- Étape 5.1 (sortie d'un CDI) : désormais disponible dans `/administration/contrats/[id]` via « Date de sortie (dernier jour) » (note que le motif de sortie n'est pas encore stocké).
+- Étape 5.2 (fin d'un CDD) : la date de fin saisie dans Contrat se reporte désormais automatiquement dans `collaborateurs.date_fin_contrat`, sans devoir repasser par l'import en masse.
+- Retire les points 4 et 5 de la liste des bloquants actuels (garde une note sur la reprise nécessaire des anciennes dates saisies avant le correctif n° 5).
+- Ajoute une entrée dans `HISTORIQUE_PROMPTS.md`, puis commite la mise à jour du PDF en local (sans `git push`).
+`````
+
+**Résumé :**
+`docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` : étapes 5.1 et 5.2 à jour (22 étapes sur 25 fonctionnent), points 4 et 5 retirés des bloquants, synthèse et liaisons entre modules ajustées.
+Constats ajoutés : reprise des anciennes dates de fin (majeur) et motif de sortie non stocké (mineur) ; aucun code applicatif modifié.
