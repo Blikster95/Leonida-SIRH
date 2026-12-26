@@ -6533,3 +6533,23 @@ Ensuite, mets à jour `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` (sans modifier auc
 **Résumé :**
 `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` : étapes 5.1 et 5.2 à jour (22 étapes sur 25 fonctionnent), points 4 et 5 retirés des bloquants, synthèse et liaisons entre modules ajustées.
 Constats ajoutés : reprise des anciennes dates de fin (majeur) et motif de sortie non stocké (mineur) ; aucun code applicatif modifié.
+
+## 257. 2026-12-26 — Contrôle en lecture seule des dates de fin non reportées
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, fais cette vérification en lecture seule stricte sur la base commune (aucune écriture, aucune migration, aucun script de reprise pour l'instant).
+
+Objectif : lister les salariés dont la date de fin de leur dernière période de contrat (`adp_periodes_contrat`) n'est pas reportée à l'identique dans `collaborateurs.date_fin_contrat` :
+1. Affiche pour chaque cas concerné : matricule / ID, nom (ou identifiant interne si besoin), date de fin de la dernière période, valeur actuelle de `collaborateurs.date_fin_contrat`, et si un compte de connexion est encore actif.
+2. Signale explicitement les cas dont la sortie dépasse 3 ans (risque de purge RGPD lors d'une reprise).
+3. Donne une synthèse chiffrée (nombre total de fiches désynchronisées, dont > 3 ans, dont encore avec accès actif).
+4. Ne modifie rien en base ni dans le code applicatif, et ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Base commune lue dans une transaction `READ ONLY` annulée par `ROLLBACK` : 98 fiches, 1 seul écart (sortie d'un CDI connue de la seule fiche centrale), aucune sortie de plus de 3 ans parmi les écarts, aucun accès encore ouvert.
+Aucune reprise nécessaire à ce jour ; aucun code applicatif ni aucune donnée modifiés.
