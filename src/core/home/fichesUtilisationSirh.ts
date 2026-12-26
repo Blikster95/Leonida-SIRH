@@ -187,6 +187,7 @@ const FICHES_SOCLE: FicheSirh[] = [
     objectif: "Passer d'un espace à l'autre depuis toutes les pages.",
     rubriques: [],
     actionsPrincipales: [
+      "Activer son compte à la première connexion : utiliser le lien d'activation remis par le service RH, puis choisir son mot de passe.",
       "Cliquer sur le logo « LEONIDA PLATFORM » pour revenir à l'accueil.",
       "Cliquer sur un espace pour l'ouvrir ; ses rubriques s'affichent en onglets, en haut de page.",
       "Ouvrir « Mes échanges », en bas du menu, avec son nombre de mails non lus.",
@@ -202,10 +203,12 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Sur un petit écran, le menu s'affiche en haut de la page.",
       "La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.",
       "L'accès s'ouvre le jour de l'embauche et se ferme après le dernier jour du contrat. Avant son embauche, un futur salarié ne peut pas se connecter et n'apparaît ni dans l'effectif de l'accueil ni dans la messagerie.",
+      "Le lien d'activation de votre compte fonctionne une seule fois, à partir de votre premier jour. S'il a expiré, demandez-en un nouveau au service RH.",
+      "Mot de passe oublié : l'application ne permet pas encore de le réinitialiser. Prévenez le service RH.",
       "Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.",
       "Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.",
     ],
-    motsCles: ["menu", "navigation", "logo", "accueil", "onglets", "pastille orange", "actions à traiter", "déconnexion", "mot de passe", "inactivité", "session", "mode proxy", "données personnelles", "RGPD"],
+    motsCles: ["menu", "navigation", "logo", "accueil", "onglets", "pastille orange", "actions à traiter", "déconnexion", "mot de passe", "première connexion", "lien d'activation", "activer mon compte", "mot de passe oublié", "inactivité", "session", "mode proxy", "données personnelles", "RGPD"],
     visite: [
       {
         cible: "menu-lateral",
@@ -487,7 +490,7 @@ const FICHES_MODULES: FicheSirh[] = [
     services: SERVICE_RH,
     objectif: "Préparer l'arrivée des nouveaux salariés ; regrouper bientôt leur sortie et leur intégration.",
     rubriques: [
-      { nom: "Embauche", description: "Candidats retenus à embaucher, arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Embauche", description: "Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Sortie", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Intégration", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],

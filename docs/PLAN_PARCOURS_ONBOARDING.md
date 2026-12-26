@@ -1,6 +1,7 @@
 # Plan : module Parcours, de « Recrutement finalisé » au premier jour
 
-> Plan à valider, rédigé le 26/12/2026 sur `feat/parcours-onboarding`. Aucun code ni aucune migration écrits à ce stade.
+> Plan rédigé et validé le 26/12/2026 (décisions D1 à D10). Lots 0 à 4 réalisés sur `feat/parcours-onboarding` et testés sur une base jetable.
+> Reste à faire : appliquer `0060` et `0061` à la base commune, sur accord explicite, **avant** de déployer le code. Les § 1 à 4 décrivent l'état d'origine.
 
 ## 1. Résultat visé
 

@@ -44,8 +44,9 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 écrit ici. Le bouton de connexion en un clic n'existe qu'en développement, avec `DEMO_LOGIN=true`.
 
 - **Mot de passe** : 12 caractères au moins, avec majuscule, minuscule, chiffre et caractère spécial. La règle s'applique à la création
-  (`npm run db:comptes` refuse un `MOT_DE_PASSE_COMMUN` non conforme) et au changement (menu du profil). Les mots de passe
+  (`npm run db:comptes` refuse un `MOT_DE_PASSE_COMMUN` non conforme), à l'activation et au changement (menu du profil). Les mots de passe
   déjà en place restent valables.
+- **Nouvelle embauche** (module Parcours) : lien d'activation à usage unique, page publique `/activation`, ouvert à partir du premier jour.
 - **Blocage** : 15 minutes après 5 échecs consécutifs.
 - **Session** : fermée après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
 - **Double authentification** (`RH_ADMIN`, facultative) : table `comptes_2fa` et contrôle du code à la connexion en place

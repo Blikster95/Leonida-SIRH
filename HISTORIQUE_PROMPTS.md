@@ -6687,3 +6687,62 @@ Contraintes :
 **Résumé :**
 Lien d'activation à usage unique et page publique « Activer mon compte », rôles D6, embauches exclues de `db:comptes`, accès fermé entre deux contrats, rattachement d'une candidature à une fiche existante. Lot 2 commité.
 Fichiers : `0061_comptes_activation.sql` (non appliquée à la base commune), `src/core/auth/`, `src/app/activation/`, `src/modules/parcours/`, `contrats.ts` de l'ADP, `scripts/creer-comptes.mjs`, audit, export RGPD, fiches, Ctrl + K, README et `CLAUDE.md`.
+
+## 263. 2026-12-26 — Parcours, lot 4 : recette complète de A à Z et guide PDF
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 3 en local sur `feat/parcours-onboarding` (sans `git push`, et sans appliquer `0060` ni `0061` à la base commune).
+
+Ensuite, réalise le **lot 4** de `PLAN_PARCOURS_ONBOARDING.md` (recette complète de A à Z et mise à jour du guide PDF) :
+1. Rejoue le scénario complet de bout en bout sur une base jetable en mémoire (migrations `0060` et `0061` appliquées en mémoire uniquement) : Recrutement (besoin → offre → candidature / cooptation → finalisation) → `Parcours > Embauche` (préremplissage, création fiche + contrat + protection sociale, génération du lien d'activation) → blocage avant le jour J → activation le jour J → GTA → Paie / DSN → sortie → contrôle d'accès.
+2. Mets à jour `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` pour refléter l'ensemble du flux désormais fonctionnel (retire les 3 derniers points bloquants du plan initial, actualise le tableau récapitulatif et précise que la mise en ligne attend l'application des migrations `0060` et `0061` sur la base commune).
+3. Passe finale de cohérence documentaire sur l'ensemble des lots (0 à 4) : puisque ces lots ajoutent, renomment ou modifient des écrans, actions clés et règles métier, vérifie et mets à jour si besoin les repères `data-tour`, les fichiers `fichesUtilisation.ts` concernés, leurs miroirs `docs/FICHES_UTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+4. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+5. Vérifie `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et `npm run build`.
+6. Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Recette rejouée à l'écran sur une base jetable, horloge avancée du besoin de recrutement à la purge à 3 ans : aucun point bloquant. Lot 3 commité ; base commune non modifiée, `0060` et `0061` restent à y appliquer.
+Fichiers : `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf`, fiches SIRH, ADP et Paramétrage avec leurs miroirs, Ctrl + K, test de l'assistant, README et plan Parcours ; aucune règle métier modifiée.
+
+## 264. 2026-12-26 — Commit du lot 4 et check-list de mise en ligne
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Nous reprenons le travail sur `Leonida-SIRH`, branche locale `feat/parcours-onboarding` (issue de `main` après la fusion de la PR #10 en `54c4359`). Respecte strictement `CLAUDE.md`.
+
+Contexte exact (ne refais pas ce qui est déjà fait) :
+- Commits déjà présents en local sur `feat/parcours-onboarding` :
+  - `5492a24` : `docs/PLAN_PARCOURS_ONBOARDING.md` et entrée 258 de `HISTORIQUE_PROMPTS.md`
+  - `9a7a2e3` : Lot 0 (garde d'embauche `EN_POSTE`, refus GTA avant embauche, listes/effectif) + entrée 259
+  - `3c66a45` : Lot 1 (migration `0060_parcours_embauches.sql` écrite mais NON appliquée en base commune, création salarié/contrat/protection, report, annulation, `recrutement`/`entretiens` en `EN_POSTE`, libellé d'audit `avant_embauche`, refus des dates impossibles) + entrée 260
+  - `db4d83d` : Lot 2 (pont Recrutement → `Parcours > Embauche`, préremplissage, unicité double clic/cooptation/fusion, alerte de réouverture/refus) + entrée 261
+  - `44ba81e` : Lot 3 (migration `0061_comptes_activation.sql` écrite mais NON appliquée en base commune, lien d'activation à usage unique, page publique `/activation`, règles de rôles D6, exclusion de `npm run db:comptes`, retour d'ancien salarié, rattachement/détachement de candidature) + entrée 262
+- Travail en cours dans le working tree (NON commité) : **Lot 4** de `PLAN_PARCOURS_ONBOARDING.md` :
+  - Recette A à Z jouée sur base jetable en mémoire (62/62 réussis)
+  - `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` mis à jour en 14 pages (27 étapes OK, 1 contournement CP, 0 bloquant)
+  - Fiches d'utilisation, miroirs `docs/`, mots-clés Ctrl + K et réponse de l'assistant sur le lien d'activation mis à jour (`data-tour` vérifiés, rien à changer)
+  - Entrée 263 ajoutée à `HISTORIQUE_PROMPTS.md`
+  - Contrôles déjà passés : `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant` (11 839/11 839)
+
+Contraintes impératives :
+- Aucun `git push`.
+- Aucune écriture sur la base commune (ne pas appliquer `0060` ni `0061`).
+
+Tâches immédiates :
+1. Vérifie `git branch --show-current`, `git status` et `git log -n 6 --oneline`.
+2. Commite le Lot 4 en local sur `feat/parcours-onboarding` (sans `git push`).
+3. Fais-moi un court récapitulatif des commits de la branche (lots 0 à 4) et de la check-list exacte avant mise en ligne (sauvegarde base commune → `0060` → `0061` → vérification → push / PR → déploiement).
+`````
+
+**Résumé :**
+Lot 4 (entrée 263) commité en local sur `feat/parcours-onboarding`, sans push ; récapitulatif des lots 0 à 4 et check-list de mise en ligne remis.
+Aucun changement de code supplémentaire ; base commune non modifiée, `0060` et `0061` restent à y appliquer.
