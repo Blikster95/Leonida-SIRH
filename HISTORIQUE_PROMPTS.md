@@ -6746,3 +6746,25 @@ Tâches immédiates :
 **Résumé :**
 Lot 4 (entrée 263) commité en local sur `feat/parcours-onboarding`, sans push ; récapitulatif des lots 0 à 4 et check-list de mise en ligne remis.
 Aucun changement de code supplémentaire ; base commune non modifiée, `0060` et `0061` restent à y appliquer.
+
+## 265. 2026-12-26 — Push et pull request en brouillon du module Parcours
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On ne touche toujours pas à la base commune : n'applique ni `0060` ni `0061` pour l'instant, et ne fusionne rien sur `main`.
+
+Par contre, tu peux maintenant :
+1. Vérifier rapidement `git status` (et relancer `tsc`, `lint`, `test:assistant` uniquement si nécessaire — seul l'historique a changé depuis le dernier passage).
+2. Pousser la branche `feat/parcours-onboarding` sur GitHub (`git push -u origin feat/parcours-onboarding`).
+3. Ouvrir une **PR en brouillon (draft)** vers `main` avec un titre et une description clairs résumant les lots 0 à 4 (sans donnée nominative ni secret) et en précisant bien en haut de la description :
+   - ⚠️ **Ne pas fusionner avant** : sauvegarde de la base commune + application de `0060` puis `0061` (`node scripts/migrate.mjs <fichier>`).
+   - Tant que ces migrations ne sont pas appliquées, `Parcours > Embauche` affichera que la base n'est pas à jour (le reste de l'application fonctionne normalement).
+4. Donne-moi le lien de la PR et indique si la préversion Vercel passe au vert.
+`````
+
+**Résumé :**
+Branche `feat/parcours-onboarding` poussée avec une pull request en brouillon vers `main`, non fusionnée ; aucun changement de code.
+Base commune non modifiée : `0060` et `0061` restent à y appliquer avant toute fusion.
