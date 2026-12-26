@@ -257,13 +257,9 @@ export function controlerDsn(e: EnteteDsn, individus: IndividuDsn[], fichier: Fi
     ctpOk ? "OK" : "ERREUR",
     ctpOk ? `Déplafonné ${par!.ctpDeplafonne}, plafonné ${par!.ctpPlafonne}.` : "CTP déplafonné et plafonné, 3 chiffres chacun, attendus dans Paramétrage > Paie.",
   );
-  const manquants = [vide(par?.contactNom) && "nom", vide(par?.contactEmail) && "e-mail", vide(par?.contactTelephone) && "téléphone"].filter(Boolean);
-  ajouter(
-    "contact",
-    "Contact déclarant",
-    vide(par?.contactNom) || vide(par?.contactEmail) ? "ERREUR" : manquants.length ? "ALERTE" : "OK",
-    manquants.length ? `À compléter dans Paramétrage > Paie : ${manquants.join(", ")}.` : "Nom, e-mail et téléphone renseignés.",
-  );
+  // Contact facultatif : jamais bloquant. Le format d'une valeur renseignée est contrôlé à la saisie, dans Paramétrage > Paie.
+  const renseignes = [!vide(par?.contactNom) && "nom", !vide(par?.contactEmail) && "e-mail", !vide(par?.contactTelephone) && "téléphone"].filter(Boolean);
+  ajouter("contact", "Contact déclarant (facultatif)", "OK", renseignes.length ? `Renseigné : ${renseignes.join(", ")}.` : "Non renseigné : aucun contact repris dans le fichier.");
 
   const n = individus.length;
   ajouter("effectif", "Individus déclarés", n ? "OK" : "ERREUR", n ? `${n} bulletin${n > 1 ? "s" : ""} repris.` : "Aucun bulletin sur cette période.");

@@ -6352,3 +6352,47 @@ Contraintes :
 **Résumé :**
 `src/core/home/raccourcis.ts` : 6 raccourcis par défaut du Collaborateur (congé / TTV, tickets RH, documents, planning, dossier, échanges) ; « Coopter un talent » reste au choix dans « Personnaliser ».
 Catalogue, défauts des rôles Manager et RH / Admin et `BandeauRaccourcis.tsx` inchangés.
+
+## 250. 2026-12-26 — DSN : contact déclarant facultatif
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+En respectant strictement CLAUDE.md, identifie d'abord le module Paie / DSN (ex. `src/modules/paie/`) et interviens UNIQUEMENT dans ce dossier (et `HISTORIQUE_PROMPTS.md`).
+
+Problème : dans la DSN, les champs liés aux contacts bloquent la validation / génération / soumission alors qu'ils doivent être facultatifs.
+
+Tâches :
+1. Inspecte la validation front-end et serveur (Zod / contrôles manuels / Server Actions / contraintes SQL éventuelles) sur les contacts DSN.
+2. Rends les champs de contact optionnels (accepter vide, `null` ou non renseigné sans bloquer ni émettre d'erreur).
+3. Conserve une validation de format uniquement si un champ est effectivement renseigné (ex. e-mail ou téléphone non vide).
+4. Ne modifie aucune autre règle DSN ni aucun autre module.
+5. Vérifie `npx tsc --noEmit` et `npm run lint`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`src/modules/paie/donnees/dsn.ts` : le contrôle « Contact déclarant (facultatif) » ne donne plus ni erreur ni alerte ; un champ vide est simplement omis du fichier.
+Format de l'e-mail et du téléphone toujours contrôlé à la saisie dans « Paramétrage > Paie », seulement s'ils sont renseignés ; autres règles DSN inchangées.
+
+## 251. 2026-12-26 — Vérification des fiches et commit local des deux lots
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Avant de commiter en local (sans push), vérifie explicitement si les changements des deux derniers lots (raccourcis par défaut `COLLABORATEUR` + règle DSN `Contact déclarant (facultatif)`) nécessitent une mise à jour de :
+- les repères `data-tour`,
+- les fichiers `fichesUtilisation.ts` concernés et leurs miroirs `docs/FICHESUTILISATION*.md`,
+- les entrées de la barre de recherche globale (Ctrl + K).
+
+Mets-les à jour uniquement si un texte mentionne encore l'ancien comportement ou les anciens raccourcis, puis commite ces deux lots en local (sans `git push`).
+`````
+
+**Résumé :**
+Repères `data-tour`, fiches d'utilisation (accueil, Paie, Paramétrage), miroirs `docs/` et recherche globale vérifiés : aucun texte périmé, aucune mise à jour nécessaire.
+Raccourcis du Collaborateur et contact DSN facultatif commités en local, sans push ; aucun autre changement de code.
