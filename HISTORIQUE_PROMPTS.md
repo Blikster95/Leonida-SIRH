@@ -6553,3 +6553,218 @@ Objectif : lister les salariés dont la date de fin de leur dernière période d
 **Résumé :**
 Base commune lue dans une transaction `READ ONLY` annulée par `ROLLBACK` : 98 fiches, 1 seul écart (sortie d'un CDI connue de la seule fiche centrale), aucune sortie de plus de 3 ans parmi les écarts, aucun accès encore ouvert.
 Aucune reprise nécessaire à ce jour ; aucun code applicatif ni aucune donnée modifiés.
+
+## 258. 2026-12-26 — Plan du module Parcours (embauche et compte)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Parfait, merci.
+
+Oui, crée une nouvelle branche à partir de `main` à jour (par exemple `feat/parcours-onboarding`), et prépare un plan court et concret pour le module `Parcours` (sans écrire de code ni de migration pour l'instant).
+
+Le plan doit couvrir les 3 derniers points bloquants de l'audit :
+1. Pont Recrutement → ADP (pré-remplissage / déclenchement automatique ou semi-automatique après « Recrutement finalisé »).
+2. Création d'une fiche salarié (et première période de contrat) depuis un écran dédié — y compris pour une embauche hors Recrutement.
+3. Création et activation du compte de connexion du nouveau salarié.
+
+Indique clairement dans ton plan :
+- L'existant réutilisable dans le dépôt (notamment `src/modules/parcours/`, `recrutement`, `administration-personnel` et la couche auth).
+- Les questions métier à trancher avant de coder : génération du matricule, format/unicité de l'e-mail professionnel, création et activation du compte (mot de passe temporaire / lien / activation à la date d'embauche).
+- Si une migration SQL est nécessaire sur la base commune (et comment la découper proprement en lots testables).
+- Les éventuels effets de bord à éviter (par exemple l'accès ou les demandes GTA avant la date d'embauche).
+
+Ne touche pas encore au code applicatif et ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`docs/PLAN_PARCOURS_ONBOARDING.md` : existant réutilisable, 10 décisions à prendre, effets de bord, 5 lots et 2 migrations proposées, sur la branche `feat/parcours-onboarding`.
+Aucun code applicatif, aucune migration ni aucune donnée modifiés (base commune lue en lecture seule).
+
+## 259. 2026-12-26 — Parcours, lot 0 : garde d’embauche
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le plan `PLAN_PARCOURS_ONBOARDING.md` est très clair et me convient. Je valide les 10 recommandations (D1 à D10) et le découpage en lots (0 à 4).
+
+Tu as mon feu vert pour :
+1. Commiter en local `PLAN_PARCOURS_ONBOARDING.md` et l'entrée 258 de `HISTORIQUE_PROMPTS.md` sur `feat/parcours-onboarding` (sans `git push`).
+2. Démarrer le **Lot 0** (garde d'embauche `EN_POSTE`, refus GTA avant la date d'embauche, exclusion des futurs salariés dans l'effectif d'accueil, messagerie, planning, espace Expert et Formation), y compris dans les dossiers hors de `parcours` listés dans ton plan (`src/core/`, `gta`, `formation`).
+
+Contraintes pour ce lot :
+- Teste sur une base jetable en mémoire qu'un salarié embauché demain ne peut pas se connecter, ne peut pas poser d'absence avant sa date d'embauche et n'est compté nulle part — puis qu'il l'est bien le jour J, sans régression pour les 98 fiches existantes.
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/` et Ctrl + K si une règle métier change, ainsi que `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune migration sur la base commune dans ce lot, et aucun `git push`.
+`````
+
+**Résumé :**
+Condition `EN_POSTE` (`src/core/auth/session.ts`) : ni connexion, ni session, ni mode proxy avant la date d’embauche ; futurs salariés exclus de l’accueil, de la messagerie, de la GTA et de la Formation.
+GTA : demande ou brouillon refusé avant l’embauche ; fiches GTA, Formation et SIRH, miroirs `docs/`, Ctrl + K et `CLAUDE.md` à jour. Aucune migration.
+
+## 260. 2026-12-26 — Parcours, lot 1 : créer, reporter et annuler une embauche
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 0 en local sur `feat/parcours-onboarding` (sans `git push`).
+
+Ensuite, démarre le **lot 1** (`PLAN_PARCOURS_ONBOARDING.md`), en incluant les deux ajustements repérés :
+1. Passer les listes restantes de `recrutement` et `entretiens` à la règle `EN_POSTE` (afin qu'un futur salarié ne soit pas proposé comme intervenant avant son embauche).
+2. Ajouter le libellé lisible pour `avant_embauche` dans le journal d'audit du module `parametrage`.
+3. Écrire la migration `0060_parcours_embauches.sql` (numérotation des matricules, unicité de l'e-mail insensible à la casse, table `parcours_embauches` avec contraintes RGPD/RLS). **Ne l'applique surtout pas à la base commune** : teste-la uniquement sur la base jetable en mémoire.
+4. Implémenter la création d'un salarié (« Nouvelle embauche » hors Recrutement avec création simultanée de la fiche, première période de contrat et protection sociale), le report d'arrivée et l'annulation avant le jour J.
+
+Contraintes :
+- Teste tous les cas sur la base jetable (création complète, créations simultanées donnant deux matricules distincts, rollback en cas d'erreur, alerte d'homonyme/réembauche, report d'arrivée, annulation).
+- Mets à jour `data-tour` si besoin, `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Lot 0 commité ; `EN_POSTE` dans `recrutement` et `entretiens`, libellé d'audit `avant_embauche`, migration `0060_parcours_embauches.sql` (testée sur base jetable, non appliquée à la base commune).
+« Nouvelle embauche », report et annulation : `src/modules/parcours/`, `src/workflows/embauche.ts`, `embauche.ts` et `ecriturePeriode.ts` de l'ADP ; dates impossibles refusées (`estDate`), export RGPD, fiches SIRH, Ctrl + K et `CLAUDE.md` à jour.
+
+## 261. 2026-12-26 — Parcours, lot 2 : du candidat retenu à la fiche salarié
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 1 en local sur `feat/parcours-onboarding` (sans `git push` et sans appliquer la migration `0060` à la base commune).
+
+Ensuite, enchaîne avec le **lot 2** de `PLAN_PARCOURS_ONBOARDING.md` (pont avec le Recrutement — aucune migration SQL dans ce lot) :
+1. Afficher dans `Parcours > Embauche` les candidats au statut « Recrutement finalisé » qui n'ont pas encore de fiche salarié.
+2. Ajouter le bouton « Préparer l'embauche » qui préremplit le formulaire avec les données du candidat et de l'offre (poste, service, lieu, type de contrat, manager, e-mail perso, téléphone, date de prise de poste).
+3. Garantir qu'une candidature ne peut être convertie en fiche salarié qu'une seule fois (y compris en cas de double clic ou de candidature issue d'une cooptation).
+4. Ajouter l'alerte si une candidature déjà transformée en fiche est rouverte ou refusée (sans supprimer la fiche automatiquement).
+
+Contraintes :
+- Teste le scénario complet sur la base jetable (candidature directe, cooptation, préremplissage, unicité de conversion, alerte de réouverture).
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Parcours > Embauche : candidats « Recrutement finalisé » sans fiche, « Préparer l’embauche » prérempli, une seule fiche par candidature (double envoi, cooptation, fusion), alerte si elle est refusée ou rouverte. Lot 1 commité ; aucune migration.
+Fichiers : `src/modules/parcours/`, `embauches.ts` du Recrutement (lecture seule), `embauche.ts` de l’ADP (coordonnées personnelles), `src/workflows/embauche.ts`, fiches SIRH et Recrutement, Ctrl + K et `CLAUDE.md`.
+
+## 262. 2026-12-26 — Parcours, lot 3 : lien d'activation, retour d'un ancien salarié et rattachement
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 2 en local sur `feat/parcours-onboarding` (sans `git push` et sans appliquer `0060` à la base commune).
+
+Ensuite, démarre le **lot 3** de `PLAN_PARCOURS_ONBOARDING.md` (comptes de connexion et liens d'activation à usage unique) :
+1. Écris la migration `0061_comptes_activation.sql` (table `comptes_activations` avec empreinte du lien uniquement, expiration, utilisation, auteur, RLS, suppression en cascade et export RGPD + actions d'audit, en mettant aussi à jour `0045` si nécessaire). **Ne l'applique surtout pas à la base commune** : teste-la uniquement sur la base jetable en mémoire.
+2. Implémente la génération, le renvoi et l'annulation du lien d'activation à usage unique (valable 7 jours à partir de l'embauche, ou de sa création si plus tardive), ainsi que la page publique d'activation permettant au salarié de choisir son mot de passe (avec blocage avant le jour J).
+3. Respecte la règle des rôles (D6) : `RH` ne crée que des `COLLABORATEUR` ; seul un `RH_ADMIN` attribue `MANAGER` ou `RH_ADMIN`.
+4. Exclus les fiches créées via `Parcours` de `npm run db:comptes` pour qu'elles ne reçoivent jamais le mot de passe commun.
+5. Intègre aussi les deux petits ajustements repérés :
+   - Retour d'un ancien salarié : empêcher la réouverture de son accès tant que sa nouvelle période n'a pas commencé.
+   - Bouton « Rattacher à une fiche existante » dans `Parcours > Embauche` pour les candidats finalisés déjà créés ou réembauchés manuellement.
+
+Contraintes :
+- Teste tous les cas sur la base jetable (lien valide, expiré, déjà utilisé, remplacé/annulé, ouverture avant l'embauche, rôles D6, retour d'ancien salarié, rattachement).
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et la compilation.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Lien d'activation à usage unique et page publique « Activer mon compte », rôles D6, embauches exclues de `db:comptes`, accès fermé entre deux contrats, rattachement d'une candidature à une fiche existante. Lot 2 commité.
+Fichiers : `0061_comptes_activation.sql` (non appliquée à la base commune), `src/core/auth/`, `src/app/activation/`, `src/modules/parcours/`, `contrats.ts` de l'ADP, `scripts/creer-comptes.mjs`, audit, export RGPD, fiches, Ctrl + K, README et `CLAUDE.md`.
+
+## 263. 2026-12-26 — Parcours, lot 4 : recette complète de A à Z et guide PDF
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 3 en local sur `feat/parcours-onboarding` (sans `git push`, et sans appliquer `0060` ni `0061` à la base commune).
+
+Ensuite, réalise le **lot 4** de `PLAN_PARCOURS_ONBOARDING.md` (recette complète de A à Z et mise à jour du guide PDF) :
+1. Rejoue le scénario complet de bout en bout sur une base jetable en mémoire (migrations `0060` et `0061` appliquées en mémoire uniquement) : Recrutement (besoin → offre → candidature / cooptation → finalisation) → `Parcours > Embauche` (préremplissage, création fiche + contrat + protection sociale, génération du lien d'activation) → blocage avant le jour J → activation le jour J → GTA → Paie / DSN → sortie → contrôle d'accès.
+2. Mets à jour `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` pour refléter l'ensemble du flux désormais fonctionnel (retire les 3 derniers points bloquants du plan initial, actualise le tableau récapitulatif et précise que la mise en ligne attend l'application des migrations `0060` et `0061` sur la base commune).
+3. Passe finale de cohérence documentaire sur l'ensemble des lots (0 à 4) : puisque ces lots ajoutent, renomment ou modifient des écrans, actions clés et règles métier, vérifie et mets à jour si besoin les repères `data-tour`, les fichiers `fichesUtilisation.ts` concernés, leurs miroirs `docs/FICHES_UTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+4. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+5. Vérifie `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et `npm run build`.
+6. Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Recette rejouée à l'écran sur une base jetable, horloge avancée du besoin de recrutement à la purge à 3 ans : aucun point bloquant. Lot 3 commité ; base commune non modifiée, `0060` et `0061` restent à y appliquer.
+Fichiers : `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf`, fiches SIRH, ADP et Paramétrage avec leurs miroirs, Ctrl + K, test de l'assistant, README et plan Parcours ; aucune règle métier modifiée.
+
+## 264. 2026-12-26 — Commit du lot 4 et check-list de mise en ligne
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Nous reprenons le travail sur `Leonida-SIRH`, branche locale `feat/parcours-onboarding` (issue de `main` après la fusion de la PR #10 en `54c4359`). Respecte strictement `CLAUDE.md`.
+
+Contexte exact (ne refais pas ce qui est déjà fait) :
+- Commits déjà présents en local sur `feat/parcours-onboarding` :
+  - `5492a24` : `docs/PLAN_PARCOURS_ONBOARDING.md` et entrée 258 de `HISTORIQUE_PROMPTS.md`
+  - `9a7a2e3` : Lot 0 (garde d'embauche `EN_POSTE`, refus GTA avant embauche, listes/effectif) + entrée 259
+  - `3c66a45` : Lot 1 (migration `0060_parcours_embauches.sql` écrite mais NON appliquée en base commune, création salarié/contrat/protection, report, annulation, `recrutement`/`entretiens` en `EN_POSTE`, libellé d'audit `avant_embauche`, refus des dates impossibles) + entrée 260
+  - `db4d83d` : Lot 2 (pont Recrutement → `Parcours > Embauche`, préremplissage, unicité double clic/cooptation/fusion, alerte de réouverture/refus) + entrée 261
+  - `44ba81e` : Lot 3 (migration `0061_comptes_activation.sql` écrite mais NON appliquée en base commune, lien d'activation à usage unique, page publique `/activation`, règles de rôles D6, exclusion de `npm run db:comptes`, retour d'ancien salarié, rattachement/détachement de candidature) + entrée 262
+- Travail en cours dans le working tree (NON commité) : **Lot 4** de `PLAN_PARCOURS_ONBOARDING.md` :
+  - Recette A à Z jouée sur base jetable en mémoire (62/62 réussis)
+  - `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` mis à jour en 14 pages (27 étapes OK, 1 contournement CP, 0 bloquant)
+  - Fiches d'utilisation, miroirs `docs/`, mots-clés Ctrl + K et réponse de l'assistant sur le lien d'activation mis à jour (`data-tour` vérifiés, rien à changer)
+  - Entrée 263 ajoutée à `HISTORIQUE_PROMPTS.md`
+  - Contrôles déjà passés : `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant` (11 839/11 839)
+
+Contraintes impératives :
+- Aucun `git push`.
+- Aucune écriture sur la base commune (ne pas appliquer `0060` ni `0061`).
+
+Tâches immédiates :
+1. Vérifie `git branch --show-current`, `git status` et `git log -n 6 --oneline`.
+2. Commite le Lot 4 en local sur `feat/parcours-onboarding` (sans `git push`).
+3. Fais-moi un court récapitulatif des commits de la branche (lots 0 à 4) et de la check-list exacte avant mise en ligne (sauvegarde base commune → `0060` → `0061` → vérification → push / PR → déploiement).
+`````
+
+**Résumé :**
+Lot 4 (entrée 263) commité en local sur `feat/parcours-onboarding`, sans push ; récapitulatif des lots 0 à 4 et check-list de mise en ligne remis.
+Aucun changement de code supplémentaire ; base commune non modifiée, `0060` et `0061` restent à y appliquer.
+
+## 265. 2026-12-26 — Push et pull request en brouillon du module Parcours
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On ne touche toujours pas à la base commune : n'applique ni `0060` ni `0061` pour l'instant, et ne fusionne rien sur `main`.
+
+Par contre, tu peux maintenant :
+1. Vérifier rapidement `git status` (et relancer `tsc`, `lint`, `test:assistant` uniquement si nécessaire — seul l'historique a changé depuis le dernier passage).
+2. Pousser la branche `feat/parcours-onboarding` sur GitHub (`git push -u origin feat/parcours-onboarding`).
+3. Ouvrir une **PR en brouillon (draft)** vers `main` avec un titre et une description clairs résumant les lots 0 à 4 (sans donnée nominative ni secret) et en précisant bien en haut de la description :
+   - ⚠️ **Ne pas fusionner avant** : sauvegarde de la base commune + application de `0060` puis `0061` (`node scripts/migrate.mjs <fichier>`).
+   - Tant que ces migrations ne sont pas appliquées, `Parcours > Embauche` affichera que la base n'est pas à jour (le reste de l'application fonctionne normalement).
+4. Donne-moi le lien de la PR et indique si la préversion Vercel passe au vert.
+`````
+
+**Résumé :**
+Branche `feat/parcours-onboarding` poussée avec une pull request en brouillon vers `main`, non fusionnée ; aucun changement de code.
+Base commune non modifiée : `0060` et `0061` restent à y appliquer avant toute fusion.

@@ -1,6 +1,6 @@
 import "server-only";
 import { nomPropre } from "@/core/auth/identite";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { EN_POSTE, exigerUtilisateur, PRESENT } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { exigerCampagnes, exigerEquipe, roleDossier } from "./droits";
 import {
@@ -27,8 +27,6 @@ import {
   type TypeCampagne,
 } from "./types";
 
-/** Salarié actif (alias c) : déjà entré dans l'entreprise et encore présent. */
-export const ACTIF = `(c.date_embauche <= (now() at time zone 'Europe/Paris')::date and ${PRESENT})`;
 /** Dossier attendu (alias d, c) : signé, ou salarié encore présent. */
 const ATTENDU = `(d.statut = 'SIGNE' or ${PRESENT})`;
 /** Campagne qui évalue le travail : même règle que `evalueLeTravail`, côté SQL. */
@@ -79,7 +77,7 @@ export async function lireDossiers(idCampagne: number): Promise<DossierSuivi[]> 
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        join public.entretiens_parametres p on p.id = 1
        left join lateral (
-         select c.nom, c.prenom, ${PRESENT} as present from public.collaborateurs c where c.id_collaborateur = d.id_manager_evaluateur
+         select c.nom, c.prenom, ${EN_POSTE} as present from public.collaborateurs c where c.id_collaborateur = d.id_manager_evaluateur
        ) m on true
        left join lateral (
          select max(coalesce((d2.finalise_manager_le at time zone 'Europe/Paris')::date, k2.date_cloture)) as le
@@ -99,7 +97,7 @@ export async function lireChoixPopulation(): Promise<ChoixPopulation> {
   await exigerCampagnes();
   const { rows } = await db().query<{ service: string; contrat: string; n: number }>(
     `select c.code_service as service, c.type_contrat as contrat, count(*)::int as n
-       from public.collaborateurs c where ${ACTIF} group by 1, 2`,
+       from public.collaborateurs c where ${EN_POSTE} group by 1, 2`,
   );
   const grouper = (cle: "service" | "contrat") => {
     const n = new Map<string, number>();
@@ -124,7 +122,7 @@ export async function lireEquipe(): Promise<DossierEquipe[]> {
        join public.entretiens_campagnes k on k.id = d.id_campagne and k.statut <> 'BROUILLON'
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        left join public.collaborateurs m on m.id_collaborateur = d.id_manager_evaluateur
-      where (d.id_manager_evaluateur = $1 or c.id_manager = $1) and c.id_collaborateur <> $1 and ${PRESENT}
+      where (d.id_manager_evaluateur = $1 or c.id_manager = $1) and c.id_collaborateur <> $1 and ${EN_POSTE}
       order by k.statut <> 'OUVERTE', k.date_debut desc, k.id desc, c.nom, c.prenom`,
     [u.id, u.role === "RH_ADMIN"],
   );
@@ -307,7 +305,7 @@ export async function lireMatrice(demande: DemandeMatrice): Promise<Matrice> {
     db().query<{ seuils: { performance: SeuilsPerformance; potentiel: Record<string, string> } }>(
       "select seuils_9box_json as seuils from public.entretiens_parametres where id = 1",
     ),
-    db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where ${ACTIF} order by 1`),
+    db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where ${EN_POSTE} order by 1`),
     db().query<{ id: number; nom: string }>(
       `select k.id, k.nom from public.entretiens_campagnes k
         where k.statut <> 'BROUILLON' and ${evalue("k")} order by k.date_cloture desc, k.id desc`,
@@ -333,7 +331,7 @@ export async function lireMatrice(demande: DemandeMatrice): Promise<Matrice> {
             and ($2::int is null or d.id_campagne = $2)
           order by k.date_cloture desc, k.id desc limit 1
        ) n on true
-      where ${ACTIF} and ($1::text is null or c.code_service = $1)
+      where ${EN_POSTE} and ($1::text is null or c.code_service = $1)
         and ($2::int is null or exists (
           select 1 from public.entretiens_dossiers d where d.id_collaborateur = c.id_collaborateur and d.id_campagne = $2))
       order by c.nom, c.prenom`,
@@ -360,8 +358,8 @@ export async function lireEvaluateurs(): Promise<ChoixEvaluateur[]> {
   const { rows } = await db().query<ChoixEvaluateur & { prenom: string }>(
     `select c.id_collaborateur as id, c.nom, c.prenom, c.code_service as service,
             (c.profil_acces in ('RH_ADMIN', 'MANAGER') or c.id_collaborateur in (
-              select c.id_manager from public.collaborateurs c where c.id_manager is not null and ${PRESENT})) as encadrant
-       from public.collaborateurs c where ${ACTIF} order by c.nom, c.prenom`,
+              select c.id_manager from public.collaborateurs c where c.id_manager is not null and ${EN_POSTE})) as encadrant
+       from public.collaborateurs c where ${EN_POSTE} order by c.nom, c.prenom`,
   );
   return rows.map(({ prenom, ...s }) => ({ ...s, nom: `${prenom} ${nomPropre(s.nom)}` }));
 }

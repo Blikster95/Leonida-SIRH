@@ -4,7 +4,7 @@ import { db, enTransaction } from "@/core/db";
 import { logSecurityEvent } from "@/core/securite";
 import { verifierCode } from "./doubleAuth";
 import type { Jeton } from "./jeton";
-import { PRESENT, type Role } from "./session";
+import { EN_POSTE, PRESENT, type Role } from "./session";
 
 type Compte = Pick<Jeton, "id" | "version">;
 const DOMAINE = "@leonida.fr";
@@ -25,7 +25,7 @@ const deriver = (code: string, sel: Buffer) =>
   new Promise<Buffer>((ok, ko) => scrypt(code, sel, 64, (e, cle) => (e ? ko(e) : ok(cle))));
 
 /** Même format que scripts/creer-comptes.mjs. */
-async function hacher(code: string) {
+export async function hacher(code: string) {
   const sel = randomBytes(16);
   return `${sel.toString("base64")}:${(await deriver(code, sel)).toString("base64")}`;
 }
@@ -50,7 +50,7 @@ async function controler(email: string, motDePasse: string) {
       where c.id_collaborateur = a.id_collaborateur
         and lower(c.email) = $1::text
         and (a.bloque_jusqua is null or a.bloque_jusqua <= now())
-        and ${PRESENT}
+        and ${EN_POSTE}
       returning a.id_collaborateur as id, a.code_hash, a.version_session, a.bloque_jusqua is not null as verrouille,
                 exists (select 1 from public.comptes_2fa f
                          where f.id_collaborateur = a.id_collaborateur and f.active_le is not null) as double_auth`,
@@ -63,14 +63,15 @@ async function controler(email: string, motDePasse: string) {
 
 /** Journalise un échec. L'identifiant saisi n'est jamais conservé : ce peut être un mot de passe tapé au mauvais endroit. */
 async function journaliserEchec(email: string, motif: string, verrouille: boolean) {
-  // Compte visé, y compris bloqué ou sorti ; même requête si l'adresse est inconnue.
-  const { rows } = await db().query<{ id: number; bloque: boolean; present: boolean }>(
-    `select c.id_collaborateur as id, coalesce(a.bloque_jusqua > now(), false) as bloque, ${PRESENT} as present
+  // Compte visé, y compris bloqué, sorti ou pas encore embauché (ou de retour) ; même requête si l'adresse est inconnue.
+  const { rows } = await db().query<{ id: number; bloque: boolean; arrive: boolean; present: boolean }>(
+    `select c.id_collaborateur as id, coalesce(a.bloque_jusqua > now(), false) as bloque, ${PRESENT} as present,
+            ${EN_POSTE} as arrive
        from public.collaborateurs c join public.comptes_acces a using (id_collaborateur) where lower(c.email) = $1::text`,
     [email],
   );
   const c = rows[0];
-  const cause = !c ? "compte_inconnu" : !c.present ? "salarie_sorti" : c.bloque && !verrouille ? "compte_bloque" : motif;
+  const cause = !c ? "compte_inconnu" : !c.present ? "salarie_sorti" : !c.arrive ? "avant_embauche" : c.bloque && !verrouille ? "compte_bloque" : motif;
   const ressource = { type: "compte", id: c?.id };
   await logSecurityEvent({ action: "LOGIN_FAILED", acteur: null, ressource, metadata: { motif: cause } });
   if (verrouille) await logSecurityEvent({ action: "ACCOUNT_LOCKED", acteur: null, ressource, metadata: { echecs: ECHECS_MAX, minutes: BLOCAGE_MINUTES } });
@@ -178,7 +179,7 @@ export async function authentifierDemo(role: string): Promise<Compte | null> {
   const { rows } = await db().query<Compte>(
     `select a.id_collaborateur as id, a.version_session as version
        from public.comptes_acces a join public.collaborateurs c using (id_collaborateur)
-      where a.id_collaborateur = $1 and c.profil_acces = $2 and ${PRESENT}`,
+      where a.id_collaborateur = $1 and c.profil_acces = $2 and ${EN_POSTE}`,
     [COMPTES_DEMO[role as Role], role],
   );
   return rows[0] ?? null;

@@ -16,3 +16,5 @@ export { droitsRecherche as droitsRechercheRecrutement } from "./donnees/droits"
 /** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
 export { FICHES_RECRUTEMENT } from "./donnees/fichesUtilisation";
 export { droitsFiches as droitsFichesRecrutement } from "./donnees/droits";
+/** Embauche (module Parcours, `src/workflows/embauche.ts`) : candidats retenus et suivi de leur candidature, en lecture seule. */
+export { lireCandidatsRetenus, lireCandidaturesRevenues, verrouillerCandidatRetenu, type CandidatRetenu, type CandidatureRevenue } from "./donnees/embauches";

@@ -43,7 +43,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
 | Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord seul) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction |
-| Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; sections vides, sans visite guidée ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
+| Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; « Embauche » (`?vue=nouvelle` : création) écrit la fiche par `src/workflows/embauche.ts` ; les deux autres sections sont vides ; sans visite guidée ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
 
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
 les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
@@ -79,6 +79,15 @@ Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton
 PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
 Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
 du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `calcul` (colonne déduite) de `calculs.ts`.
+
+Embauche (Parcours, migration 0060) : `creerEmbauche` crée fiche, premier contrat, protection sociale et suivi (`parcours_embauches`) dans une seule transaction. Matricule :
+toujours `parcours_prochain_matricule()`, jamais `max + 1`. Date d'arrivée d'un futur salarié : la déplacer par `deplacerArrivee` (`donnees/embauche.ts` de l'ADP).
+Candidature retenue (`lireCandidatsRetenus`, `verrouillerCandidatRetenu`, `src/modules/recrutement/donnees/embauches.ts`, en lecture seule) : une seule fiche, y compris après une fusion ;
+refusée ou rouverte ensuite, elle est signalée dans Embauche, sans toucher à la fiche.
+Fiche créée ou reprise sans la candidature : `rattacherCandidature` / `detacherCandidature` (`rattache_le`).
+Compte d'une embauche (migration 0061, `src/core/auth/activation.ts`) : seulement par lien d'activation à usage unique (`/activation#<jeton>`, page publique ; empreinte seule en base, jeton jamais
+journalisé). Lien d'un `MANAGER` ou d'un `RH_ADMIN` : `RH_ADMIN` seul. `npm run db:comptes` exclut toute fiche de `parcours_embauches`.
+Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».
@@ -163,7 +172,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Aucune réponse possible depuis la corbeille, même pour un message de collègue (boutons et zone de rédaction bloqués).
   « Répondre » / « Répondre à tous » sont bloqués pour une « Notification auto » ; l'envoi des réponses reste à paramétrer.
   Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
-  encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
+  en poste uniquement (condition `EN_POSTE`), prénom ou nom commençant par la saisie, sans casse ni accents.
 - La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
 
 ## Journal d'audit de sécurité (`src/core/securite/`)
@@ -207,6 +216,8 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   pendant une simulation est tracée (`PROXY_ACTION`), sinon refusée.
 - Inactivité de 30 min : seul `GardienSession` prolonge la session (`POST /api/session/activite`), sur activité réelle. Un rafraîchissement
   automatique ne la prolonge pas. Une session expirée passe par `/session-expiree` (`LOGOUT_IDLE`).
+- Salarié en poste (embauche atteinte, pas encore sorti) : `EN_POSTE`, ou `enPoste("m")` pour un autre alias (`@/core/auth/session`), pour l'accès, les
+  effectifs et les listes de personnes ; faux entre deux contrats (retour d'un ancien salarié). `debutEmploi("c")` : début de l'emploi le plus récent. `PRESENT` reste vrai pour un futur salarié : le réserver à « pas encore sorti ».
 
 ## Règle spécifique au module GTA : accès par rôle
 

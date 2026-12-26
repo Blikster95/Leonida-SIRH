@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import type { AccesFormation } from "./droits";
 import { lireParametresFormation } from "./parametres";
 import { ANCIEN_SALARIE, type StatutProposition } from "./types";
@@ -169,7 +169,7 @@ export async function lireRealisations(a: AccesFormation, perimetre: Perimetre |
     conditions.push(sql.replaceAll("?", `$${valeurs.length}`));
   };
   if (perimetre === "mes") ajouter("r.id_collaborateur = ?", a.utilisateur.id);
-  else if (perimetre === "equipe") ajouter(`c.id_manager = ? and ${PRESENT}`, a.utilisateur.id);
+  else if (perimetre === "equipe") ajouter(`c.id_manager = ? and ${EN_POSTE}`, a.utilisateur.id);
   else if (perimetre === "tous" && !a.gestion) return [];
   else if (perimetre === "budget" && !a.budget) return [];
   if (!a.gestion) conditions.push("not r.liste_attente");
@@ -235,7 +235,7 @@ async function consommation(annee: number): Promise<Map<string, { prevu: number;
 export async function lireEnveloppes(annee: number, services?: string[]): Promise<Enveloppe[]> {
   const p = await lireParametresFormation();
   const [{ rows: liste }, { rows: montants }, conso, consoPrec] = await Promise.all([
-    db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where c.code_service is not null and ${PRESENT} order by 1`),
+    db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where c.code_service is not null and ${EN_POSTE} order by 1`),
     db().query<{ service: string; annee: number; montant: number }>(
       "select code_service as service, annee, montant::float8 as montant from public.formation_budgets where annee in ($1, $1 - 1)",
       [annee],
@@ -277,7 +277,7 @@ export async function lireEnveloppes(annee: number, services?: string[]): Promis
 
 /** Services des collaborateurs directs d'un manager (équipes dont il pilote le budget, F2-24). */
 export async function lireServicesEquipe(idManager: number): Promise<string[]> {
-  const { rows } = await db().query<{ s: string }>(`select distinct c.code_service as s from public.collaborateurs c where c.id_manager = $1 and ${PRESENT}`, [idManager]);
+  const { rows } = await db().query<{ s: string }>(`select distinct c.code_service as s from public.collaborateurs c where c.id_manager = $1 and ${EN_POSTE}`, [idManager]);
   return rows.map((r) => r.s);
 }
 
@@ -409,7 +409,7 @@ export async function lirePropositionsEquipe(idManager: number | null): Promise<
 export async function lireManagersPresents(): Promise<{ id: number; nom: string }[]> {
   const { rows } = await db().query<{ id: number; prenom: string; nom: string }>(
     `select distinct m.id_collaborateur as id, m.prenom, m.nom from public.collaborateurs c join public.collaborateurs m on m.id_collaborateur = c.id_manager
-      where ${PRESENT} order by m.nom, m.prenom`,
+      where ${EN_POSTE} order by m.nom, m.prenom`,
   );
   return rows.map((r) => ({ id: r.id, nom: nomComplet(r.prenom, r.nom) }));
 }

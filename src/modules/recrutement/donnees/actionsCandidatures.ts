@@ -31,7 +31,7 @@ import {
   type TypeDocument,
   type TypeEntretien,
 } from "./typesPilotage";
-import { journaliserAction } from "@/core/auth/session";
+import { EN_POSTE, journaliserAction } from "@/core/auth/session";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 
 /*
@@ -385,10 +385,10 @@ export async function programmerEntretien(_p: EtatAction, f: FormData): Promise<
     );
     if (!t[0].futur) throw new RefusMetier("L’entretien doit être programmé dans le futur.");
     const presents = await c.query<{ id: number }>(
-      "select id_collaborateur as id from public.collaborateurs where id_collaborateur = any($1::int[]) and (date_fin_contrat is null or date_fin_contrat >= current_date)",
+      `select c.id_collaborateur as id from public.collaborateurs c where c.id_collaborateur = any($1::int[]) and ${EN_POSTE}`,
       [intervenants],
     );
-    if (presents.rowCount !== intervenants.length) throw new RefusMetier("Un intervenant est introuvable ou n’est plus présent.");
+    if (presents.rowCount !== intervenants.length) throw new RefusMetier("Un intervenant est introuvable ou n’est pas en poste.");
     const ins = await c.query<{ id: string }>(
       `insert into public.recrutement_entretiens (id_candidature, type, debut, duree_minutes, modalite, lieu, id_auteur)
        values ($1, $2, $3, $4, $5, $6, $7) returning id`,

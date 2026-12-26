@@ -200,7 +200,7 @@ export const FICHE_DOSSIER: FicheUtilisation = {
     "Le numéro de sécurité sociale et l'IBAN sont chiffrés et masqués. Vider le champ puis enregistrer supprime la valeur.",
     "L'adresse mail professionnelle n'est pas modifiable ici.",
     "Le dossier est unique par salarié : la période choisie ne le filtre pas.",
-    "Un dossier est conservé 3 ans après la sortie, puis supprimé automatiquement. Son matricule redevient alors disponible.",
+    "Un dossier est conservé 3 ans après la sortie, puis supprimé automatiquement. Son matricule n'est jamais réutilisé.",
   ],
   actionsDisponibles: [
     { libelle: "Révéler", effet: "Affiche le numéro ou l'IBAN pendant 15 secondes et inscrit la consultation au journal d'audit." },
@@ -354,6 +354,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     "L'écran ne contrôle pas les chevauchements entre périodes de contrat : vérifiez les dates.",
     "La date de fin de la dernière période est reportée dans la fiche du salarié : le lendemain, il ne peut plus se connecter et quitte l'effectif. Corriger une période plus ancienne ne change pas cette date.",
     "Une date de fin qui daterait la sortie de plus de 3 ans est refusée : le dossier serait supprimé. Pour reprendre un historique, enregistrez d'abord la période la plus récente.",
+    "Retour d'un ancien salarié : ajoutez une « Nouvelle période » sur son ancienne fiche. Son accès reste fermé jusqu'au premier jour de cette période, et sa sortie reste inscrite sur l'ancien contrat.",
     "Hors date de fin, la fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.",
   ],
   actionsDisponibles: [
@@ -378,7 +379,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
   ],
   sourceDonnees: ["Périodes de contrat : adp_periodes_contrat", "Postes, services et sites : Paramétrage", "Cycles de travail : GTA (gta_cycles_travail)", "Fiche mise à jour : table centrale des salariés (collaborateurs)"],
   droitsAcces: ACCES_RH,
-  motsCles: ["contrat", "CDI", "CDD", "stage", "alternance", "période", "renouvellement", "embauche CDI", "période d'essai", "date de fin", "fin de contrat", "date de sortie", "démission", "licenciement", "rupture conventionnelle", "retraite", "ancienneté", "ETP", "salaire brut", "manager", "RH référent", "cycle de travail"],
+  motsCles: ["contrat", "CDI", "CDD", "stage", "alternance", "période", "renouvellement", "embauche CDI", "période d'essai", "date de fin", "fin de contrat", "date de sortie", "retour d'un ancien salarié", "réembauche", "démission", "licenciement", "rupture conventionnelle", "retraite", "ancienneté", "ETP", "salaire brut", "manager", "RH référent", "cycle de travail"],
   visite: [
     {
       cible: "adp-contrat-accueil",

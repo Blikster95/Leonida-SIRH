@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
+import { EN_POSTE } from "@/core/auth/session";
 import { lireParametres } from "./parametres";
 import { montantPrime, TYPES_CONTRAT, type OffreProduction, type OffreSalarie, type StatutOffre, type TypeContrat } from "./types";
 import type { OffreFiche } from "./typesPilotage";
@@ -114,13 +115,13 @@ export async function lireOffresProduction(idPortefeuille: number | null): Promi
   return avecPrime(rows.map(versProduction));
 }
 
-/** Managers présents (profil MANAGER), proposés comme manager du poste d'une offre. */
+/** Managers en poste (profil MANAGER), proposés comme manager du poste d'une offre. */
 export async function lireManagers(): Promise<{ id: number; nom: string; codeService: string }[]> {
   const { rows } = await db().query<{ id: number; prenom: string; nom: string; codeService: string }>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as "codeService"
        from public.collaborateurs c
       where c.profil_acces = 'MANAGER'
-        and (c.date_fin_contrat is null or c.date_fin_contrat >= ${AUJOURDHUI})
+        and ${EN_POSTE}
       order by c.code_service, c.nom, c.prenom`,
   );
   return rows.map((r) => ({ id: r.id, nom: `${r.prenom} ${nomPropre(r.nom)}`, codeService: r.codeService }));

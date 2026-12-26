@@ -113,8 +113,9 @@ export const lireProfilEligibilite = (idCollaborateur: number, q?: Requeteur): P
 const profilAffiche = cache((idCollaborateur: number) => profilEligibilite(idCollaborateur, db()));
 
 async function profilEligibilite(idCollaborateur: number, q: Requeteur): Promise<ProfilEligibilite | null> {
-  const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; cet: string; repos: boolean; forfait: boolean }>(
-    `select c.type_contrat, coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, coalesce(e.solde_jours_cet, 0) as cet,
+  const { rows } = await q.query<{ type_contrat: string; date_anciennete: string; date_embauche: string; cet: string; repos: boolean; forfait: boolean }>(
+    `select c.type_contrat, coalesce(c.date_anciennete, c.date_embauche)::text as date_anciennete, c.date_embauche::text,
+            coalesce(e.solde_jours_cet, 0) as cet,
             -- Droits RTT / JDR : cycle actuel qui en acquiert, ou reliquat d'un ancien cycle encore utilisable.
             (coalesce(g.rtt_annuels, 0) > 0 or coalesce(g.est_forfait_jours, false)
              or exists (select 1 from public.gta_compteurs_repos r
@@ -133,6 +134,7 @@ async function profilEligibilite(idCollaborateur: number, q: Requeteur): Promise
     ? {
         typeContrat: l.type_contrat,
         dateAnciennete: l.date_anciennete,
+        dateEmbauche: l.date_embauche,
         soldeCet: Number(l.cet),
         droitsRepos: l.repos,
         forfaitJours: l.forfait,

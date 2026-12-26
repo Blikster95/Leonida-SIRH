@@ -10,7 +10,7 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `npm run db:migrate` | Applique (rejoue) toutes les migrations de `supabase/migrations` |
 | `node scripts/migrate.mjs 0048_rgpd.sql` | Applique seulement la migration nommée |
 | `npm run db:import` | Importe `BDD.xlsx` sans écraser l'existant |
-| `npm run db:comptes` | Crée les comptes manquants (`-- --reinitialiser` : réapplique le mot de passe commun à tous) |
+| `npm run db:comptes` | Crée les comptes manquants (`-- --reinitialiser` : réapplique le mot de passe commun), sauf pour les embauches du module Parcours, activées par lien |
 | `npm run db:verify` | Compare la base au fichier Excel |
 | `npm run db:purger-fichiers` | Liste les fichiers Excel et CSV laissés sur le poste (`-- --confirmer` : les supprime) |
 | `npm run db:rotation-cle` | Contrôle le rechiffrement du NIR et de l'IBAN avec une nouvelle clé (`-- --confirmer` : l'applique) |
@@ -44,8 +44,9 @@ Leur mot de passe est le mot de passe commun (`MOT_DE_PASSE_COMMUN` de `.env.loc
 écrit ici. Le bouton de connexion en un clic n'existe qu'en développement, avec `DEMO_LOGIN=true`.
 
 - **Mot de passe** : 12 caractères au moins, avec majuscule, minuscule, chiffre et caractère spécial. La règle s'applique à la création
-  (`npm run db:comptes` refuse un `MOT_DE_PASSE_COMMUN` non conforme) et au changement (menu du profil). Les mots de passe
+  (`npm run db:comptes` refuse un `MOT_DE_PASSE_COMMUN` non conforme), à l'activation et au changement (menu du profil). Les mots de passe
   déjà en place restent valables.
+- **Nouvelle embauche** (module Parcours) : lien d'activation à usage unique, page publique `/activation`, ouvert à partir du premier jour.
 - **Blocage** : 15 minutes après 5 échecs consécutifs.
 - **Session** : fermée après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.
 - **Double authentification** (`RH_ADMIN`, facultative) : table `comptes_2fa` et contrôle du code à la connexion en place

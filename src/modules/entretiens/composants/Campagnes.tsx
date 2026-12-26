@@ -29,7 +29,7 @@ const population = (c: Campagne) =>
 
 const estEnRetard = (c: Campagne, aujourdhui: string) => c.statut === "OUVERTE" && c.cloture < aujourdhui && c.nombres.SIGNE < c.total;
 
-/** Dossier à confier à un nouvel évaluateur : aucun, ou parti, et l'entretien n'est ni finalisé ni signé. */
+/** Dossier à confier à un nouvel évaluateur : aucun, ou pas en poste (parti, ou pas encore arrivé), et l'entretien n'est ni finalisé ni signé. */
 const estOrphelin = (d: DossierSuivi) => d.statut !== "SIGNE" && !d.finalise && !d.evaluateurPresent;
 
 /** Écran « Campagnes » (RH_ADMIN) : création, liste des campagnes et suivi de celle choisie (`?campagne=`). */

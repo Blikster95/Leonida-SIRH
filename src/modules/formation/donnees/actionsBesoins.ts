@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE, enPoste } from "@/core/auth/session";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 import { alerterSeuilsBudget, managersDe } from "./alertesBudget";
 import { rejouerAutomatismes } from "./automatismes";
@@ -48,8 +48,8 @@ async function lireBeneficiaires(ids: number[]): Promise<Beneficiaire[]> {
   const { rows } = await db().query<Beneficiaire>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as service,
             (select m.id_collaborateur from public.collaborateurs m where m.id_collaborateur = c.id_manager
-                and (m.date_fin_contrat is null or m.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)) as manager
-       from public.collaborateurs c where c.id_collaborateur = any($1) and ${PRESENT}`,
+                and ${enPoste("m")}) as manager
+       from public.collaborateurs c where c.id_collaborateur = any($1) and ${EN_POSTE}`,
     [ids],
   );
   return rows;

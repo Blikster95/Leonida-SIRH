@@ -112,7 +112,7 @@ function ibanValide(iban: string): boolean {
   return reste === 1;
 }
 
-const TELEPHONE = /^\+?[0-9 .()-]{6,20}$/;
+export const TELEPHONE = /^\+?[0-9 .()-]{6,20}$/;
 const LONGUEURS: Partial<Record<keyof ValeursDossier, number>> = {
   nom: 80, prenom: 80, nom_jeune_fille: 80, departement_naissance: 60, ville_naissance: 80, pays_naissance: 60,
   adresse_1: 120, adresse_2: 120, ville: 80, urgence_nom: 120, urgence_lien: 60, conjoint_nom: 120, nom_banque: 80, email_perso: 120,

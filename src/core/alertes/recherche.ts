@@ -2,7 +2,7 @@
 
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE } from "@/core/auth/session";
 import { MIN_RECHERCHE, sansAccents, type Personne } from "./types";
 
 const MAX_SUGGESTIONS = 10;
@@ -19,7 +19,7 @@ export async function chercherSalaries(saisie: string): Promise<Personne[]> {
 
   // Salariés présents (même condition que la connexion) ; la comparaison sans accents se fait ci-dessous.
   const { rows } = await db().query<{ id: number; prenom: string; nom: string }>(
-    `select c.id_collaborateur as id, c.prenom, c.nom from public.collaborateurs c where ${PRESENT}`,
+    `select c.id_collaborateur as id, c.prenom, c.nom from public.collaborateurs c where ${EN_POSTE}`,
   );
   const commencePar = (s: string) => sansAccents(s).startsWith(q);
   return rows
@@ -37,7 +37,7 @@ export async function lireDestinataire(brut: string | undefined): Promise<Person
   const u = await exigerUtilisateur();
   if (!brut || !/^[1-9]\d{0,8}$/.test(brut) || Number(brut) === u.id) return null;
   const { rows } = await db().query<{ id: number; prenom: string; nom: string }>(
-    `select c.id_collaborateur as id, c.prenom, c.nom from public.collaborateurs c where c.id_collaborateur = $1 and ${PRESENT}`,
+    `select c.id_collaborateur as id, c.prenom, c.nom from public.collaborateurs c where c.id_collaborateur = $1 and ${EN_POSTE}`,
     [Number(brut)],
   );
   return rows[0] ? { id: rows[0].id, nom: `${rows[0].prenom} ${nomPropre(rows[0].nom)}` } : null;

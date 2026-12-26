@@ -1,4 +1,5 @@
 // Crée les comptes manquants avec le mot de passe commun (MOT_DE_PASSE_COMMUN dans .env.local).
+// Jamais pour une embauche du module Parcours : le salarié choisit son mot de passe avec un lien d'activation.
 // --reinitialiser : le réapplique aussi aux comptes existants et ferme leurs sessions.
 import { randomBytes, scryptSync } from "node:crypto";
 import { defautsMotDePasse } from "../src/core/auth/politiqueMotDePasse.ts";
@@ -19,7 +20,12 @@ try {
   const defauts = defautsMotDePasse(motDePasse);
   if (defauts.length) throw new Error(`MOT_DE_PASSE_COMMUN refusé par la politique de sécurité. Il manque : ${defauts.join(", ")}.`);
   await db.query("begin");
-  const { rows } = await db.query("select id_collaborateur as id from public.collaborateurs order by 1");
+  // Table absente tant que la migration 0060 n'est pas appliquée.
+  const { rows: [{ parcours }] } = await db.query("select to_regclass('public.parcours_embauches') is not null as parcours");
+  const { rows } = await db.query(
+    `select c.id_collaborateur as id from public.collaborateurs c
+      ${parcours ? "where not exists (select 1 from public.parcours_embauches e where e.id_collaborateur = c.id_collaborateur)" : ""} order by 1`,
+  );
   const conflit = reinitialiser
     ? `do update set code_hash = excluded.code_hash, echecs = 0, bloque_jusqua = null,
          version_session = public.comptes_acces.version_session + 1`
@@ -34,7 +40,7 @@ try {
     n += r.rowCount;
   }
   await db.query("commit");
-  console.log(n + " compte(s) créé(s) ou mis à jour.");
+  console.log(n + " compte(s) créé(s) ou mis à jour (embauches du module Parcours exclues).");
 } catch (e) {
   await db.query("rollback");
   throw e;

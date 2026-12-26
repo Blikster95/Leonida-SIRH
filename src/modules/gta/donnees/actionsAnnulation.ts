@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
 import { decrireJours, joursDeLaDemande, retirerJours, type PeriodeRestante } from "./annulation";
@@ -87,7 +87,7 @@ export async function demanderAnnulation(_p: EtatAction, f: FormData): Promise<E
   // Manager (N+1) et RH / Admin présents, lus en base.
   const { rows } = await db().query<{ id: number }>(
     `select c.id_collaborateur as id from public.collaborateurs c
-      where ${PRESENT} and (c.profil_acces = 'RH_ADMIN'
+      where ${EN_POSTE} and (c.profil_acces = 'RH_ADMIN'
          or c.id_collaborateur = (select id_manager from public.collaborateurs where id_collaborateur = $1))`,
     [u.id],
   );

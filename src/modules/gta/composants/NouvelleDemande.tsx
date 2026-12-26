@@ -43,6 +43,8 @@ type Props = {
   existantes: (Periode & { id: number })[];
   fermetures: JourFerme[];
   eligibilites: Eligibilites;
+  /** Aucune demande ne peut commencer avant (recontrôlé à l’envoi). */
+  dateEmbauche: string;
 };
 
 export type PropsNouvelleDemande = Props & { favoris: TypeDemande[] };
@@ -100,6 +102,7 @@ function Formulaire({
   existantes,
   fermetures: joursFermes,
   eligibilites,
+  dateEmbauche,
   favoris,
   onFavori,
   fermer,
@@ -152,13 +155,13 @@ function Formulaire({
     commentaire,
   };
   const regleJustificatif = justificatifPour(type);
-  const controle = controlerDemande(brouillon, disponible, existantes, fermetures);
+  const controle = controlerDemande(brouillon, disponible, existantes, dateEmbauche, fermetures);
   const { jours } = controle;
   const erreurs =
     regleJustificatif === "OBLIGATOIRE" && !justificatif && !dejaJoint
       ? [...controle.erreurs, `Le motif « ${LIBELLES_TYPE[type]} » exige un justificatif (PDF, JPG ou PNG).`]
       : controle.erreurs;
-  const saisieIncomplete = controlerSaisie(brouillon).length > 0;
+  const saisieIncomplete = controlerSaisie(brouillon, dateEmbauche).length > 0;
   const { feries } = heuresSup ? { feries: [] } : compterJoursOuvres(brouillon, fermetures);
   const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
   const debit = DEBITS[type];

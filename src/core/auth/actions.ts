@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { logSecurityEvent } from "@/core/securite";
+import { activer, examinerLien, type EtatLien } from "./activation";
 import { authentifier, authentifierDemo, remplacerMotDePasse } from "./connexion";
 import { defautsMotDePasse, LONGUEUR_MAX } from "./politiqueMotDePasse";
 import { fermerSession, ouvrirSession, sessionCourante } from "./session";
@@ -36,6 +37,24 @@ export async function seConnecterDemo(donnees: FormData) {
 export async function seDeconnecter() {
   await fermerSession();
   redirect("/");
+}
+
+/** Page publique « Activer mon compte » : état du lien reçu. Ne consomme rien. */
+export async function verifierLien(jeton: string): Promise<EtatLien> {
+  return examinerLien(String(jeton ?? ""));
+}
+
+export type EtatActivation = { erreur?: string; ok?: { identifiant: string }; refus?: EtatLien };
+
+/** Choix du premier mot de passe : le lien n'est consommé que si le compte est créé. */
+export async function activerCompte(_: EtatActivation, donnees: FormData): Promise<EtatActivation> {
+  const champ = (nom: string) => String(donnees.get(nom) ?? "").slice(0, LONGUEUR_MAX + 1);
+  const [jeton, nouveau, confirmation] = [champ("jeton"), champ("nouveau"), champ("confirmation")];
+  const defauts = defautsMotDePasse(nouveau);
+  if (defauts.length) return { erreur: `Mot de passe refusé. Il manque : ${defauts.join(", ")}.` };
+  if (nouveau !== confirmation) return { erreur: "La confirmation ne correspond pas au mot de passe." };
+  const r = await activer(jeton, nouveau);
+  return r.etat === "OK" ? { ok: { identifiant: r.identifiant } } : { refus: r };
 }
 
 export type EtatMotDePasse = { erreur?: string; ok?: boolean };

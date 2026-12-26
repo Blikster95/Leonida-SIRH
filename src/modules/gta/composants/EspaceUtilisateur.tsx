@@ -181,6 +181,7 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
       fermetures={fermetures}
       favoris={favoris}
       eligibilites={motifs}
+      dateEmbauche={profil.dateEmbauche}
       consultables={demandes.filter((d) => d.statut === "EN_ATTENTE" || d.statut === "VALIDEE")}
       brouillons={demandes.filter((d) => d.statut === "BROUILLON")}
     >

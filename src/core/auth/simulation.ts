@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
 import { logSecurityEvent } from "@/core/securite";
-import { ACCUEIL, cloreSimulations, PRESENT, sessionCourante, type Role } from "./session";
+import { ACCUEIL, cloreSimulations, EN_POSTE, sessionCourante, type Role } from "./session";
 
 /**
  * Mode proxy : un RH_ADMIN utilise l'application avec l'identité et les droits d'un autre compte.
@@ -30,7 +30,7 @@ export async function chercherComptes(saisie: string): Promise<CompteSimulable[]
   const { rows } = await db().query<CompteSimulable>(
     `select c.id_collaborateur as id, c.nom, c.prenom, c.code_service as service, c.profil_acces as role
        from public.collaborateurs c join public.comptes_acces a using (id_collaborateur)
-      where ${PRESENT} and c.id_collaborateur <> $1
+      where ${EN_POSTE} and c.id_collaborateur <> $1
         and concat_ws(' ', c.prenom, c.nom, c.email, c.id_collaborateur, c.code_service, c.profil_acces) ilike all ($2::text[])
       order by c.nom, c.prenom, c.id_collaborateur limit 10`,
     [s.reel.id, mots],
@@ -48,7 +48,7 @@ export async function demarrerSimulation(idCible: number): Promise<{ erreur: str
   const ok = await enTransaction(async (client) => {
     const { rows } = await client.query<{ role: Role }>(
       `select c.profil_acces as role from public.collaborateurs c join public.comptes_acces a using (id_collaborateur)
-        where c.id_collaborateur = $1 and ${PRESENT}`,
+        where c.id_collaborateur = $1 and ${EN_POSTE}`,
       [cible],
     );
     if (!rows[0]) return false;
@@ -69,7 +69,7 @@ export async function demarrerSimulation(idCible: number): Promise<{ erreur: str
     );
     return true;
   });
-  if (!ok) return { erreur: "Compte introuvable ou salarié sorti." };
+  if (!ok) return { erreur: "Compte introuvable, salarié sorti ou pas encore embauché." };
   revalidatePath("/", "layout");
   redirect(ACCUEIL);
 }

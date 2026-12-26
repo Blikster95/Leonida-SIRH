@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
-import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import { EN_POSTE, exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import type { DroitModule } from "@/core/navigation/commandes";
 import { droitsVisite } from "./ecran";
 import { lireParametres } from "./parametres";
@@ -35,7 +35,7 @@ export const lireAcces = cache(async (): Promise<AccesRecrutement> => {
   const u = await exigerUtilisateur();
   const lireRole = db().query<{ role: "RESPONSABLE" | "CHARGE" | null; managerPoste: boolean }>(
     `select (select e.role from public.recrutement_equipe e join public.collaborateurs c using (id_collaborateur)
-              where e.id_collaborateur = $1 and ${PRESENT}) as role,
+              where e.id_collaborateur = $1 and ${EN_POSTE}) as role,
             exists (select 1 from public.recrutement_offres where id_manager = $1) as "managerPoste"`,
     [u.id],
   );
@@ -79,7 +79,7 @@ export async function lireEquipe(): Promise<{ id: number; prenom: string; nom: s
     `select c.id_collaborateur as id, c.prenom, c.nom, e.role
        from public.recrutement_equipe e
        join public.collaborateurs c using (id_collaborateur)
-      where ${PRESENT}
+      where ${EN_POSTE}
       order by c.nom, c.prenom`,
   );
   return rows;

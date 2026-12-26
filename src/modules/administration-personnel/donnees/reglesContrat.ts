@@ -159,7 +159,12 @@ export const libelleAge = (naissance: string | null | undefined, aujourdhui: str
   return n === null ? "" : `(${n} an${n >= 2 ? "s" : ""})`;
 };
 
-export const estDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+/** Date « AAAA-MM-JJ » qui existe : « 2027-02-31 », que JavaScript lirait comme le 3 mars, est refusée. */
+export const estDate = (s: unknown): s is string => {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+};
 
 /** Ajoute des mois à une date ISO ; le jour est ramené au dernier jour du mois si besoin (31/01 + 1 mois = 28/02). */
 export function ajouterMois(iso: string, mois: number): string {

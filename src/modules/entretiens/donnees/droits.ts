@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import { EN_POSTE, exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { db } from "@/core/db";
 import type { RoleDossier } from "./types";
 
@@ -28,7 +28,7 @@ export const lireAcces = cache(async (): Promise<AccesEntretiens> => {
   const u = await exigerUtilisateur();
   if (u.role === "RH_ADMIN") return { utilisateur: u, equipe: true, campagnes: true };
   if (u.role === "MANAGER") return { utilisateur: u, equipe: true, campagnes: false };
-  const { rowCount } = await db().query(`select 1 from public.collaborateurs c where c.id_manager = $1 and ${PRESENT} limit 1`, [u.id]);
+  const { rowCount } = await db().query(`select 1 from public.collaborateurs c where c.id_manager = $1 and ${EN_POSTE} limit 1`, [u.id]);
   if (rowCount) return { utilisateur: u, equipe: true, campagnes: false };
   if (!(await entretiensMigres())) return { utilisateur: u, equipe: false, campagnes: false };
   const { rowCount: dossiers } = await db().query("select 1 from public.entretiens_dossiers where id_manager_evaluateur = $1 limit 1", [u.id]);

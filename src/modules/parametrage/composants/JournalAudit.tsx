@@ -22,6 +22,7 @@ const MOTIFS: Record<string, string> = {
   duree_maximale: "durée maximale atteinte",
   compte_inconnu: "compte inconnu",
   salarie_sorti: "salarié sorti",
+  avant_embauche: "pas encore embauché",
   compte_bloque: "compte déjà bloqué",
   mot_de_passe_incorrect: "mot de passe incorrect",
   code_2fa_incorrect: "code de double authentification incorrect",

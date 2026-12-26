@@ -610,6 +610,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Annuaire des accès en lecture seule : ni le rôle, ni le mot de passe, ni le blocage d'un compte ne s'y modifient.
 - Un compte bloqué se débloque seul à l'heure indiquée ; un salarié sorti n'a plus accès, même si son compte existe encore.
+- Un salarié « Sans compte » embauché depuis « Parcours » active son compte avec un lien, créé dans « Parcours » par le service RH ou un RH / Admin.
 - « Encadre sans le rôle Manager » : des salariés présents lui sont rattachés, mais son rôle est Collaborateur. « Manager sans équipe » : personne ne lui est rattaché.
 - Pendant un test, les actions sont réelles, faites au nom du compte testé, et tracées au nom de l'administrateur dans le journal d'audit.
 - « Tester » n'est proposé ni pour son propre compte, ni pour un salarié sorti ou sans compte, ni pendant un test déjà en cours.
@@ -732,7 +733,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Adresse :** `/parametrage?onglet=cybersecurite&sous=journal`
 - **Accès :** RH / Admin
 
-**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.
+**Objectif :** Retrouver les événements de sécurité : connexions, comptes bloqués, salariés créés, liens d'activation, comptes activés, mode proxy, données sensibles révélées, exports, effacements et purges RGPD.
 
 #### Actions principales
 
@@ -756,7 +757,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Rechercher un événement** : Filtrez par événement, utilisateur ou période. « Exporter en CSV » reprend les filtres appliqués, et l'export est lui-même inscrit au journal.
 2. **Le journal d'audit** : Connexions, comptes bloqués, mode proxy, données sensibles révélées : du plus récent au plus ancien. Personne ne peut modifier ni effacer ce journal.
 
-**Mots-clés :** journal d'audit, événement, connexion, échec, compte bloqué, mode proxy, export, CSV, adresse IP
+**Mots-clés :** journal d'audit, événement, connexion, échec, salarié créé, lien d'activation, compte activé, compte bloqué, mode proxy, export, CSV, adresse IP
 
 ### Cybersécurité > RGPD
 

@@ -480,6 +480,7 @@ export const FICHES_RECRUTEMENT: FicheUtilisation[] = [
     etapesProcess: [{ titre: "Retrouver un candidat", etapes: ["Filtrez par offre, étape, origine, repérage ou nom.", "Cliquez sur « Filtrer ».", "Ouvrez la fiche du candidat."] }],
     reglesEtBlocages: [
       "Étapes : Candidature reçue, Présélection RH, Entretien RH, Entretien manager, Entretien complémentaire, Décision finale, Proposition d'embauche, Recrutement finalisé, Candidature refusée.",
+      "Un recrutement finalisé apparaît dans le module « Parcours », où le service RH crée la fiche salarié.",
       "Sans filtre d'étape, seules les candidatures en cours sont affichées.",
       "Un doublon possible est signalé, sans bloquer la candidature.",
       "Les données sont anonymisées après 24 mois sans contact, par défaut.",

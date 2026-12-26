@@ -9,11 +9,41 @@ import { logSecurityEvent, type EvenementSecurite } from "@/core/securite";
 import { COOKIE, maintenantS, optionsCookie, signer, verifier, type Jeton } from "./jeton";
 
 /**
- * Condition SQL (alias c) : salarié encore présent. Le jour de sortie est le dernier jour
- * d'accès, heure de Paris. Appliquée à la connexion ET à chaque requête d'une session ouverte.
+ * Condition SQL (alias c) : salarié pas encore sorti. Le jour de sortie est le dernier jour
+ * d'accès, heure de Paris. L'accès, lui, dépend de `EN_POSTE` (connexion ET chaque requête d'une session ouverte).
  */
 export const PRESENT =
   "(c.date_fin_contrat is null or c.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)";
+
+const JOUR = "(now() at time zone 'Europe/Paris')::date";
+
+/**
+ * Condition SQL : pas entre deux contrats. Un ancien salarié dont le retour est enregistré d'avance n'est de nouveau en poste que le
+ * premier jour de sa nouvelle période. Sans période, ou si toutes sont à venir, les dates de la fiche centrale font foi.
+ */
+const horsCoupure = (alias: string) =>
+  `coalesce((select bool_or(pc.date_debut <= ${JOUR} and coalesce(pc.date_fin, ${JOUR}) >= ${JOUR})
+                    or bool_and(pc.date_debut <= ${JOUR}) or bool_and(pc.date_debut > ${JOUR})
+               from public.adp_periodes_contrat pc where pc.id_collaborateur = ${alias}.id_collaborateur), true)`;
+
+/** Date SQL : premier jour de l'emploi le plus récent, même à venir (contrats enchaînés sans coupure) ; à défaut, la date d'embauche. */
+export const debutEmploi = (alias: string) =>
+  `coalesce((select max(pc.date_debut) from public.adp_periodes_contrat pc
+               where pc.id_collaborateur = ${alias}.id_collaborateur
+                 and not exists (select 1 from public.adp_periodes_contrat pp
+                                  where pp.id_collaborateur = pc.id_collaborateur and (pp.date_debut, pp.id) < (pc.date_debut, pc.id)
+                                    and coalesce(pp.date_fin, 'infinity'::date) >= pc.date_debut - 1)), ${alias}.date_embauche)`;
+
+/**
+ * Condition SQL : salarié en poste, c'est-à-dire embauche atteinte (le jour même compris, heure de Paris), pas encore sorti et pas
+ * entre deux contrats.
+ * À utiliser pour l'accès, les effectifs et les listes de personnes. `PRESENT` seul reste vrai pour un futur salarié : ne le
+ * garder que pour distinguer un salarié sorti, ou pour préparer un dossier avant l'arrivée.
+ */
+export const enPoste = (alias: string) =>
+  `(${alias}.date_embauche <= ${JOUR} and ${PRESENT.replaceAll("c.", `${alias}.`)} and ${horsCoupure(alias)})`;
+/** `enPoste` sur l'alias c. */
+export const EN_POSTE = enPoste("c");
 
 export type Role = "RH_ADMIN" | "MANAGER" | "COLLABORATEUR";
 export type Utilisateur = { id: number; nom: string; prenom: string; code_service: string; role: Role };
@@ -32,12 +62,12 @@ export const sessionCourante = cache(async (): Promise<Session | null> => {
   if (!jeton) return null;
   const { rows } = await db().query<{ reel: Utilisateur; simule: Utilisateur | null }>(
     `select ${CHAMPS} as reel,
-            (select ${CHAMPS} from public.collaborateurs c where c.id_collaborateur = s.id_cible and ${PRESENT}) as simule
+            (select ${CHAMPS} from public.collaborateurs c where c.id_collaborateur = s.id_cible and ${EN_POSTE}) as simule
        from public.comptes_acces a
        join public.collaborateurs c using (id_collaborateur)
        left join public.securite_simulations s on s.id_session = $3 and s.id_acteur = c.id_collaborateur
              and s.fin_le is null and c.profil_acces = 'RH_ADMIN'
-      where c.id_collaborateur = $1 and a.version_session = $2 and ${PRESENT}`,
+      where c.id_collaborateur = $1 and a.version_session = $2 and ${EN_POSTE}`,
     [jeton.id, jeton.version, jeton.session],
   );
   const r = rows[0];

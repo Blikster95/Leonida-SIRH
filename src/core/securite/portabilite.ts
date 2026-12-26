@@ -19,6 +19,8 @@ type Section = {
   sql: string;
   /** Réservée à l'export préparé par un RH_ADMIN, qui la relit avant remise. */
   relire?: boolean;
+  /** Table d'une migration récente : section omise tant qu'elle n'existe pas. */
+  siTable?: string;
 };
 
 const MASQUE = "Enregistré, masqué dans cet export";
@@ -46,6 +48,12 @@ const SECTIONS_SALARIE: Section[] = [
     titre: "Périodes de contrat",
     sql: `select type_contrat, date_debut, date_fin, code_service, intitule_poste, categorie, statut_cadre, etp, salaire_brut, essai_fin_prevue, lieu_travail, avenant_motif
             from public.adp_periodes_contrat where id_collaborateur = $1 order by date_debut`,
+  },
+  {
+    titre: "Préparation de l'embauche",
+    siTable: "public.parcours_embauches",
+    // `rattache_le` vient de la migration 0061, appliquée avec la 0060.
+    sql: `select date_initiale as arrivee_prevue_a_la_creation, cree_le, reporte_le, rattache_le as candidature_rattachee_le from public.parcours_embauches where id_collaborateur = $1`,
   },
   {
     titre: "Mutuelle et prévoyance",
@@ -243,6 +251,11 @@ const SECTIONS_SALARIE: Section[] = [
     sql: `select a.created_at as cree_le, exists (select 1 from public.comptes_2fa f where f.id_collaborateur = $1 and f.active_le is not null) as double_authentification
             from public.comptes_acces a where a.id_collaborateur = $1`,
   },
+  {
+    titre: "Liens d'activation du compte",
+    siTable: "public.comptes_activations",
+    sql: "select cree_le, expire_le, utilise_le, annule_le from public.comptes_activations where id_collaborateur = $1 order by cree_le",
+  },
 ];
 
 /** Sur `$1` (candidatures) et `$2` (cooptations). La personne à l'origine d'une cooptation n'est pas nommée. */
@@ -303,7 +316,8 @@ const DROITS =
 /** `condition` : toujours vraie ; elle donne un type à chaque paramètre, même à celui qu'une section n'utilise pas. */
 async function lire(sections: Section[], valeurs: unknown[], condition = "true") {
   const donnees: ExportRgpd["donnees"] = [];
-  for (const { titre, sql, relire } of sections) {
+  for (const { titre, sql, relire, siTable } of sections) {
+    if (siTable && !(await db().query<{ ok: boolean }>("select to_regclass($1) is not null as ok", [siTable])).rows[0].ok) continue;
     const { rows } = await db().query<{ j: Record<string, unknown>[] }>(`select coalesce(json_agg(row_to_json(t)), '[]'::json) as j from (${sql}) t where ${condition}`, valeurs);
     donnees.push({ titre, ...(relire && { relire }), lignes: rows[0].j });
   }
