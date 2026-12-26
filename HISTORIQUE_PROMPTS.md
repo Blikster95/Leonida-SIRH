@@ -6886,3 +6886,17 @@ Oui, le plan est validé : lance les 3 étapes telles que proposées, sans aucun
 **Résumé :**
 Parcours : visite guidée, fiches du module, liens d'activation, messages et préremplissage (poste proche suggéré, site reconnu par sa ville). Paie : aide DSN, version `.txt`, motif de refus affiché, type proposé.
 `src/modules/parcours/`, `src/modules/paie/`, registre des visites, assistant et miroirs `docs/` ; ni base, ni Paramétrage modifiés, aucun push.
+
+## 270. 2026-12-26 — Push et pull request de l'audit Parcours et Paie
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Les 3 vérifications locales sont OK. Pousse la branche `feat/audit-parcours-paie` et ouvre une PR vers `main` avec un résumé clair en français (visite guidée Parcours, améliorations Embauche/suggestions poste & site, et améliorations UX de l'onglet DSN). Ne fusionne pas encore la PR.
+`````
+
+**Résumé :**
+Vérifications locales validées par Maxime ; branche `feat/audit-parcours-paie` poussée et pull request ouverte vers `main`, non fusionnée.
+Aucun changement de code, aucune migration.
