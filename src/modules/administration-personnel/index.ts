@@ -34,3 +34,14 @@ export { VersDocumentsSalaries } from "./pages/DocumentsSalariesPage";
 export { VersImportExport } from "./pages/ImportExportPage";
 /** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation. */
 export { FICHES_ADP } from "./donnees/fichesUtilisation";
+/** Embauche (module Parcours, `src/workflows/embauche.ts`) : fiche, premier contrat et protection sociale, dans la transaction de l'appelant. */
+export {
+  RefusEmbauche,
+  creerFicheSalarie,
+  deplacerArrivee,
+  lireListesEmbauche,
+  proposerEmail,
+  type Homonyme,
+  type ListesEmbauche,
+  type SaisieEmbauche,
+} from "./donnees/embauche";

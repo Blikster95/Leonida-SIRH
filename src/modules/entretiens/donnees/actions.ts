@@ -3,11 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { creerAlerte } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { aujourdhuiParis, idPositif } from "@/core/outils";
 import { exigerCampagnes } from "./droits";
-import { ACTIF } from "./lecture";
 import { COMMENTAIRE_MAX, dateValide, formaterDate, NIVEAUX, NOM_CAMPAGNE, pluriel, POPULATIONS, TYPES_CAMPAGNE, type EtatAction } from "./types";
 
 /*
@@ -47,7 +46,7 @@ export async function creerCampagne(_p: EtatAction, f: FormData): Promise<EtatAc
     if (doublon) return refus(`Une campagne « ${nom} » existe déjà.`);
 
     const cible = `from public.collaborateurs c
-      where ${ACTIF} and ($1::text = 'TOUS' or ($1 = 'SERVICE' and c.code_service = $2) or ($1 = 'CONTRAT' and c.type_contrat = $2))`;
+      where ${EN_POSTE} and ($1::text = 'TOUS' or ($1 = 'SERVICE' and c.code_service = $2) or ($1 = 'CONTRAT' and c.type_contrat = $2))`;
     const { rows: salaries } = await c.query<{ id: number; manager: number | null }>(
       `select c.id_collaborateur as id, c.id_manager as manager ${cible}`,
       [population, valeur],
@@ -93,17 +92,17 @@ export async function relancerEvaluateur(campagne: number, evaluateur: number): 
 
   const { rows } = await db().query<{ campagne: string; cloture: string; nom: string; prenom: string; present: boolean }>(
     `select k.nom as campagne, k.date_cloture::text as cloture, c.nom, c.prenom,
-            exists (select 1 from public.collaborateurs c where c.id_collaborateur = $2 and ${PRESENT}) as present
+            exists (select 1 from public.collaborateurs c where c.id_collaborateur = $2 and ${EN_POSTE}) as present
        from public.entretiens_dossiers d
        join public.entretiens_campagnes k on k.id = d.id_campagne
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
-      where d.id_campagne = $1 and d.id_manager_evaluateur = $2 and d.statut <> 'SIGNE' and k.statut = 'OUVERTE' and ${PRESENT}
+      where d.id_campagne = $1 and d.id_manager_evaluateur = $2 and d.statut <> 'SIGNE' and k.statut = 'OUVERTE' and ${EN_POSTE}
       order by c.nom, c.prenom`,
     [idCampagne, idEvaluateur],
   );
   if (rows.length === 0) return refus("Plus aucun entretien à relancer : rechargez la page.");
   const { campagne: nom, cloture, present } = rows[0];
-  if (!present) return refus("Cet évaluateur a quitté l'entreprise : il ne peut plus être relancé.");
+  if (!present) return refus("Cet évaluateur n'est pas en poste : il ne peut plus être relancé.");
 
   const enRetard = cloture < aujourdhuiParis();
   await creerAlerte({
@@ -141,7 +140,7 @@ export async function assignerEvaluateur(dossier: number, evaluateur: number): P
       evaluateurPresent: boolean;
     }>(
       `select d.id_collaborateur as "idCollaborateur", d.statut, k.statut as campagne, d.finalise_manager_le is not null as finalise,
-              exists (select 1 from public.collaborateurs c where c.id_collaborateur = d.id_manager_evaluateur and ${PRESENT}) as "evaluateurPresent"
+              exists (select 1 from public.collaborateurs c where c.id_collaborateur = d.id_manager_evaluateur and ${EN_POSTE}) as "evaluateurPresent"
          from public.entretiens_dossiers d
          join public.entretiens_campagnes k on k.id = d.id_campagne
         where d.id = $1
@@ -157,7 +156,7 @@ export async function assignerEvaluateur(dossier: number, evaluateur: number): P
     if (d.idCollaborateur === idEvaluateur) return refus("Un salarié ne peut pas évaluer son propre entretien.");
 
     const { rows: choisi } = await c.query<{ nom: string; prenom: string }>(
-      `select c.nom, c.prenom from public.collaborateurs c where c.id_collaborateur = $1 and ${ACTIF}`,
+      `select c.nom, c.prenom from public.collaborateurs c where c.id_collaborateur = $1 and ${EN_POSTE}`,
       [idEvaluateur],
     );
     if (!choisi[0]) return refus("Cet évaluateur n'est pas un salarié actif.");
@@ -179,7 +178,7 @@ export async function definirPotentiel(salarie: number, potentiel: number, motif
 
   const { rowCount } = await db().query(
     `insert into public.entretiens_potentiels (id_collaborateur, potentiel, motif, id_rh, updated_at)
-     select c.id_collaborateur, $2, nullif($3, ''), $4, now() from public.collaborateurs c where c.id_collaborateur = $1 and ${ACTIF}
+     select c.id_collaborateur, $2, nullif($3, ''), $4, now() from public.collaborateurs c where c.id_collaborateur = $1 and ${EN_POSTE}
      on conflict (id_collaborateur) do update
         set potentiel = excluded.potentiel, motif = excluded.motif, id_rh = excluded.id_rh, updated_at = excluded.updated_at`,
     [id, potentiel, raison, u.id],

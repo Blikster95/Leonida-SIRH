@@ -18,7 +18,7 @@ import {
   type StatutCooptation,
   type StatutOffre,
 } from "./types";
-import { journaliserAction } from "@/core/auth/session";
+import { EN_POSTE, journaliserAction } from "@/core/auth/session";
 import { aujourdhuiParis, DATE_ISO, idPositif } from "@/core/outils";
 import { echec, RefusMetier, texte, transaction } from "./transaction";
 
@@ -164,17 +164,18 @@ export async function mettreAJourOffre(_p: EtatAction, f: FormData): Promise<Eta
 
   const r = await transaction(async (c) => {
     const o = await verrouillerOffre(c, id, a);
-    if (idCharge) {
+    // Valeur inchangée : acceptée même si la personne n'est plus en poste.
+    if (idCharge && idCharge !== o.idCharge) {
       const ok = await c.query(
         `select 1 from public.collaborateurs c left join public.recrutement_equipe e using (id_collaborateur)
-          where c.id_collaborateur = $1 and (c.profil_acces = 'RH_ADMIN' or e.id_collaborateur is not null)`,
+          where c.id_collaborateur = $1 and ${EN_POSTE} and (c.profil_acces = 'RH_ADMIN' or e.id_collaborateur is not null)`,
         [idCharge],
       );
-      if (!ok.rowCount) throw new RefusMetier("Cette personne ne fait pas partie de l’équipe recrutement.");
+      if (!ok.rowCount) throw new RefusMetier("Cette personne n’est pas en poste dans l’équipe recrutement.");
     }
-    if (idManager) {
-      const ok = await c.query("select 1 from public.collaborateurs where id_collaborateur = $1 and profil_acces = 'MANAGER'", [idManager]);
-      if (!ok.rowCount) throw new RefusMetier("Le manager du poste doit avoir le profil Manager.");
+    if (idManager && idManager !== o.idManager) {
+      const ok = await c.query(`select 1 from public.collaborateurs c where c.id_collaborateur = $1 and c.profil_acces = 'MANAGER' and ${EN_POSTE}`, [idManager]);
+      if (!ok.rowCount) throw new RefusMetier("Le manager du poste doit être en poste, avec le profil Manager.");
     }
     await c.query("update public.recrutement_offres set id_charge_recrutement = $2, id_manager = $3, poste_manager = $4 where id = $1", [
       id,

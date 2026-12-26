@@ -429,27 +429,38 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/parcours`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Regrouper l'embauche, la sortie et l'intégration des salariés.
+**Objectif :** Préparer l'arrivée des nouveaux salariés ; regrouper bientôt leur sortie et leur intégration.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Embauche | Section vide pour l'instant. | RH / Admin, service RH |
+| Embauche | Arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, report de l'arrivée et annulation. | RH / Admin, service RH |
 | Sortie | Section vide pour l'instant. | RH / Admin, service RH |
 | Intégration | Section vide pour l'instant. | RH / Admin, service RH |
 
 ### Actions principales
 
 - Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.
+- Créer un futur salarié : « Embauche », bouton « Nouvelle embauche », remplir l'identité, le contrat et le poste, puis « Créer l'embauche ».
+- Changer la date d'arrivée : « Reporter l'arrivée » sur la ligne de la personne, puis « Enregistrer les dates ».
+- Renoncer à une embauche : « Annuler l'embauche », puis « Supprimer la fiche ».
 
 ### Règles clés
 
 - Accès : le service RH et les RH / Admin.
-- Les trois sections sont vides pour l'instant : leur contenu sera ajouté plus tard.
+- Une embauche crée ensemble la fiche, le premier contrat et la protection sociale (mutuelle et prévoyance Standard). En cas d'erreur, rien n'est enregistré.
+- Le matricule est attribué automatiquement, à la suite du plus élevé, et n'est jamais réutilisé.
+- L'e-mail professionnel est proposé sous la forme prenom.nom, avec un numéro en cas d'homonyme. Il reste modifiable avant la création.
+- Même nom et même date de naissance qu'une fiche existante : une alerte demande de confirmer, ou d'ajouter une période sur l'ancienne fiche.
+- Le report change ensemble la fiche, le contrat, la fin de la période d'essai et la protection sociale.
+- Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche.
+- Seul un RH / Admin peut donner le profil Manager ou RH / Admin à la création ; le service RH crée des profils Collaborateur.
+- Le compte de connexion n'est pas créé avec la fiche.
+- « Sortie » et « Intégration » sont vides pour l'instant : leur contenu sera ajouté plus tard.
 - L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
 
-**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche
 
 ## Recrutement
 

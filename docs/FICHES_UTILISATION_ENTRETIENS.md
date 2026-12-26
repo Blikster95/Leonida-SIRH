@@ -123,7 +123,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Choisir une campagne pour afficher son avancement et le nombre de dossiers par statut.
 - Relancer un évaluateur : il reçoit une notification qui liste ses entretiens non signés.
 - Filtrer les entretiens restants (statut, à assigner, parcours professionnel dû) et déplier un évaluateur pour voir ses dossiers.
-- Assigner un évaluateur à un dossier qui n'en a pas, ou dont l'évaluateur a quitté l'entreprise.
+- Assigner un évaluateur à un dossier qui n'en a pas, ou dont l'évaluateur n'est pas en poste.
 - Ouvrir n'importe quel dossier en cliquant sur le nom du salarié.
 - Clôturer une campagne ouverte.
 

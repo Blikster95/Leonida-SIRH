@@ -139,7 +139,7 @@ export function RestantsASigner({
                           )
                         );
                       })}
-                      {idEvaluateur !== null && !evaluateurPresent && <span className="text-alerte">A quitté l&apos;entreprise</span>}
+                      {idEvaluateur !== null && !evaluateurPresent && <span className="text-alerte">N&apos;est pas en poste</span>}
                     </span>
                   </span>
                 </button>

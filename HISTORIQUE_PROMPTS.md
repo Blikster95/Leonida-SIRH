@@ -6606,3 +6606,29 @@ Contraintes pour ce lot :
 **Résumé :**
 Condition `EN_POSTE` (`src/core/auth/session.ts`) : ni connexion, ni session, ni mode proxy avant la date d’embauche ; futurs salariés exclus de l’accueil, de la messagerie, de la GTA et de la Formation.
 GTA : demande ou brouillon refusé avant l’embauche ; fiches GTA, Formation et SIRH, miroirs `docs/`, Ctrl + K et `CLAUDE.md` à jour. Aucune migration.
+
+## 260. 2026-12-26 — Parcours, lot 1 : créer, reporter et annuler une embauche
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 0 en local sur `feat/parcours-onboarding` (sans `git push`).
+
+Ensuite, démarre le **lot 1** (`PLAN_PARCOURS_ONBOARDING.md`), en incluant les deux ajustements repérés :
+1. Passer les listes restantes de `recrutement` et `entretiens` à la règle `EN_POSTE` (afin qu'un futur salarié ne soit pas proposé comme intervenant avant son embauche).
+2. Ajouter le libellé lisible pour `avant_embauche` dans le journal d'audit du module `parametrage`.
+3. Écrire la migration `0060_parcours_embauches.sql` (numérotation des matricules, unicité de l'e-mail insensible à la casse, table `parcours_embauches` avec contraintes RGPD/RLS). **Ne l'applique surtout pas à la base commune** : teste-la uniquement sur la base jetable en mémoire.
+4. Implémenter la création d'un salarié (« Nouvelle embauche » hors Recrutement avec création simultanée de la fiche, première période de contrat et protection sociale), le report d'arrivée et l'annulation avant le jour J.
+
+Contraintes :
+- Teste tous les cas sur la base jetable (création complète, créations simultanées donnant deux matricules distincts, rollback en cas d'erreur, alerte d'homonyme/réembauche, report d'arrivée, annulation).
+- Mets à jour `data-tour` si besoin, `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Lot 0 commité ; `EN_POSTE` dans `recrutement` et `entretiens`, libellé d'audit `avant_embauche`, migration `0060_parcours_embauches.sql` (testée sur base jetable, non appliquée à la base commune).
+« Nouvelle embauche », report et annulation : `src/modules/parcours/`, `src/workflows/embauche.ts`, `embauche.ts` et `ecriturePeriode.ts` de l'ADP ; dates impossibles refusées (`estDate`), export RGPD, fiches SIRH, Ctrl + K et `CLAUDE.md` à jour.
