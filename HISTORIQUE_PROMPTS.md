@@ -6323,3 +6323,32 @@ Oui, pousse feat/ux-passe-visuelle sur GitHub pour mettre à jour la PR #10 (tou
 **Résumé :**
 Branche `feat/ux-passe-visuelle` poussée avec la fusion de `main` ; pull request mise à jour, toujours en brouillon et non mergée.
 Préversion Vercel relancée ; aucun changement de code.
+
+## 249. 2026-12-26 — Raccourcis par défaut du rôle Collaborateur
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans `src/core/home/` et `HISTORIQUE_PROMPTS.md` (ne touche à aucun autre rôle ni à aucun autre module).
+
+Objectif : mettre à jour les raccourcis par défaut du rôle `COLLABORATEUR` (max 6) dans `src/core/home/raccourcis.ts` (et la lecture par défaut dans `BandeauRaccourcis.tsx` uniquement si nécessaire) :
+1. Poser un congé / TTV -> `/gta`
+2. Tickets RH -> `/mes-echanges/tickets`
+3. Mes documents -> `/administration/mon-dossier?onglet=documents`
+4. Mon planning -> utilise l'URL exacte déjà prévue dans le catalogue `raccourcis.ts` pour `Mon planning`
+5. Mon dossier -> `/administration/mon-dossier`
+6. Mes échanges -> `/mes-echanges`
+
+Contraintes :
+- Ne modifie pas les raccourcis par défaut ni le catalogue des rôles `MANAGER` et `RH_ADMIN`.
+- Vérifie que chaque lien correspond bien à une route existante et autorisée pour `COLLABORATEUR`.
+- Vérifie `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+- Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`src/core/home/raccourcis.ts` : 6 raccourcis par défaut du Collaborateur (congé / TTV, tickets RH, documents, planning, dossier, échanges) ; « Coopter un talent » reste au choix dans « Personnaliser ».
+Catalogue, défauts des rôles Manager et RH / Admin et `BandeauRaccourcis.tsx` inchangés.
