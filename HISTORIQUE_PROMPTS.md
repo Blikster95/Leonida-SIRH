@@ -6553,3 +6553,32 @@ Objectif : lister les salariés dont la date de fin de leur dernière période d
 **Résumé :**
 Base commune lue dans une transaction `READ ONLY` annulée par `ROLLBACK` : 98 fiches, 1 seul écart (sortie d'un CDI connue de la seule fiche centrale), aucune sortie de plus de 3 ans parmi les écarts, aucun accès encore ouvert.
 Aucune reprise nécessaire à ce jour ; aucun code applicatif ni aucune donnée modifiés.
+
+## 258. 2026-12-26 — Plan du module Parcours (embauche et compte)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Parfait, merci.
+
+Oui, crée une nouvelle branche à partir de `main` à jour (par exemple `feat/parcours-onboarding`), et prépare un plan court et concret pour le module `Parcours` (sans écrire de code ni de migration pour l'instant).
+
+Le plan doit couvrir les 3 derniers points bloquants de l'audit :
+1. Pont Recrutement → ADP (pré-remplissage / déclenchement automatique ou semi-automatique après « Recrutement finalisé »).
+2. Création d'une fiche salarié (et première période de contrat) depuis un écran dédié — y compris pour une embauche hors Recrutement.
+3. Création et activation du compte de connexion du nouveau salarié.
+
+Indique clairement dans ton plan :
+- L'existant réutilisable dans le dépôt (notamment `src/modules/parcours/`, `recrutement`, `administration-personnel` et la couche auth).
+- Les questions métier à trancher avant de coder : génération du matricule, format/unicité de l'e-mail professionnel, création et activation du compte (mot de passe temporaire / lien / activation à la date d'embauche).
+- Si une migration SQL est nécessaire sur la base commune (et comment la découper proprement en lots testables).
+- Les éventuels effets de bord à éviter (par exemple l'accès ou les demandes GTA avant la date d'embauche).
+
+Ne touche pas encore au code applicatif et ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`docs/PLAN_PARCOURS_ONBOARDING.md` : existant réutilisable, 10 décisions à prendre, effets de bord, 5 lots et 2 migrations proposées, sur la branche `feat/parcours-onboarding`.
+Aucun code applicatif, aucune migration ni aucune donnée modifiés (base commune lue en lecture seule).
