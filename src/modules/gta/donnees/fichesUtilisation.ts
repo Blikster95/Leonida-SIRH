@@ -112,6 +112,7 @@ const FICHES_ONGLETS = {
       "Annulation de certains jours : seuls ces jours sont rendus au compteur. Si des jours sont retirés au milieu de la période, la demande est découpée en plusieurs demandes validées.",
       "Des RTT ou JDR recrédités après la fin de leur année de validité restent perdus.",
       "Une demande ne peut ni dépasser le solde disponible (demandes en attente déduites), ni chevaucher une autre demande, sauf télétravail et heures supplémentaires.",
+      "Une demande, même en brouillon, ne peut pas commencer avant la date d'embauche. Un futur salarié n'apparaît dans les plannings et les équipes qu'à partir de ce jour.",
       "Les RTT et les JDR non utilisés sont perdus au 31 décembre, sauf transfert vers le CET.",
       "JDR d'un forfait jours temps plein : jours calendaires − week-ends − jours fériés ouvrés − 25 congés payés − forfait annuel (ex. 218 j), au prorata en cas d'entrée ou de changement de cycle en cours d'année.",
       "Transfert vers le CET : ouvert après 1 an d'ancienneté, 10 jours au plus par an dont 5 jours de congés payés, hors stagiaires et freelances.",

@@ -167,7 +167,7 @@ const VUES: Record<string, Vue[]> = {
       libelle: "Espace Utilisateur",
       href: "/gta",
       icone: UserRound,
-      motsCles: "absence abs congé vacances soldes compteurs cp rtt jdr cet récupération télétravail ttv maladie mon planning calendrier mes demandes",
+      motsCles: "absence abs congé vacances soldes compteurs cp rtt jdr cet récupération télétravail ttv maladie mon planning calendrier mes demandes date d'embauche premier jour",
     },
     { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "valider refuser demandes absence congé équipe manager", roles: ENCADRANTS },
     { libelle: "Planning d'équipe", espace: EXPERT, href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, motsCles: "calendrier absence présence manager", roles: ENCADRANTS },

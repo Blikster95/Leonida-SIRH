@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@/core/db";
-import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE, enPoste, type Utilisateur } from "@/core/auth/session";
 import { nomPropre } from "@/core/auth/identite";
 import type { DroitModule } from "@/core/navigation/commandes";
 import { droitsVisite } from "./ecran";
@@ -43,8 +43,8 @@ export const lireAcces = cache(async (): Promise<AccesFormation> => {
       `select c.type_contrat as "typeContrat", c.code_service as "codeService",
               (select e.role from public.formation_equipe e where e.id_collaborateur = c.id_collaborateur) as role,
               exists (select 1 from public.collaborateurs c2 where c2.id_manager = c.id_collaborateur
-                         and (c2.date_fin_contrat is null or c2.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)) as subordonnes
-         from public.collaborateurs c where c.id_collaborateur = $1 and ${PRESENT}`,
+                         and ${enPoste("c2")}) as subordonnes
+         from public.collaborateurs c where c.id_collaborateur = $1 and ${EN_POSTE}`,
       [utilisateur.id],
     ),
     lireParametresFormation(),
@@ -99,7 +99,7 @@ export async function exigerGestion(): Promise<AccesFormation> {
 export async function lireValideursRh(): Promise<{ id: number; role: RoleEquipe }[]> {
   const { rows } = await db().query<{ id: number; role: RoleEquipe }>(
     `select e.id_collaborateur as id, e.role from public.formation_equipe e join public.collaborateurs c using (id_collaborateur)
-      where e.role in ('RESPONSABLE', 'GESTIONNAIRE') and ${PRESENT} order by e.role desc, e.id_collaborateur`,
+      where e.role in ('RESPONSABLE', 'GESTIONNAIRE') and ${EN_POSTE} order by e.role desc, e.id_collaborateur`,
   );
   return rows;
 }
@@ -112,7 +112,7 @@ export async function lireValideurManager(idAuteur: number): Promise<number | nu
   const { rows } = await db().query<{ id: number | null }>(
     `select m.id_collaborateur as id from public.collaborateurs a
        left join public.collaborateurs m on m.id_collaborateur = a.id_manager
-        and (m.date_fin_contrat is null or m.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)
+        and ${enPoste("m")}
       where a.id_collaborateur = $1`,
     [idAuteur],
   );
@@ -124,7 +124,7 @@ export async function lireValideurManager(idAuteur: number): Promise<number | nu
 export async function lireEquipe(idManager: number): Promise<{ id: number; nom: string; codeService: string; contrat: string }[]> {
   const { rows } = await db().query<{ id: number; prenom: string; nom: string; codeService: string; contrat: string }>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as "codeService", c.type_contrat as contrat
-       from public.collaborateurs c where c.id_manager = $1 and ${PRESENT} order by c.nom, c.prenom`,
+       from public.collaborateurs c where c.id_manager = $1 and ${EN_POSTE} order by c.nom, c.prenom`,
     [idManager],
   );
   return rows.map((r) => ({ id: r.id, nom: `${r.prenom} ${nomPropre(r.nom)}`, codeService: r.codeService, contrat: r.contrat }));

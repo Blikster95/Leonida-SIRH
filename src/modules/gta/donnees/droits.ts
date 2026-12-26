@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
-import { exigerUtilisateur, PRESENT, type Utilisateur } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE, type Utilisateur } from "@/core/auth/session";
 
 /*
  * Contrôle d'accès par rôle du module GTA, relu en base à chaque requête (jamais fourni par le navigateur) :
@@ -26,7 +26,7 @@ export const lireAcces = cache(async (): Promise<AccesGta> => {
   let manager = u.role === "MANAGER";
   if (!manager) {
     const { rowCount } = await db().query(
-      `select 1 from public.collaborateurs c where c.id_manager = $1 and ${PRESENT} limit 1`,
+      `select 1 from public.collaborateurs c where c.id_manager = $1 and ${EN_POSTE} limit 1`,
       [u.id],
     );
     manager = (rowCount ?? 0) > 0;

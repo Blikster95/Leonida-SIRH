@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import { bornesMois } from "./calendrier";
 import { SQL_ANNULATION, SQL_JUSTIFICATIF } from "./lecture";
 import type {
@@ -74,7 +74,7 @@ export async function lireFileAttente(idManager: number | null): Promise<Demande
 export async function lireServices(idManager: number | null): Promise<string[]> {
   const { rows } = await db().query<{ code: string }>(
     `select distinct c.code_service as code from public.collaborateurs c
-      where ${PRESENT} and ($1::int is null or c.id_manager = $1) order by 1`,
+      where ${EN_POSTE} and ($1::int is null or c.id_manager = $1) order by 1`,
     [idManager],
   );
   return rows.map((r) => r.code);
@@ -105,7 +105,7 @@ export async function lireEquipe(service: string | null, idManager: number | nul
        from public.collaborateurs c
        left join public.gta_compteurs_recup r on r.id_collaborateur = c.id_collaborateur
        left join public.gta_cycles_travail g on g.code = c.cycle_travail
-      where ${PRESENT} and ($1::text is null or c.code_service = $1) and ($2::int is null or c.id_manager = $2)
+      where ${EN_POSTE} and ($1::text is null or c.code_service = $1) and ($2::int is null or c.id_manager = $2)
       order by c.nom, c.prenom`,
     [service, idManager],
   );
@@ -138,7 +138,7 @@ export async function lireDemandesPeriode(
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
       where d.statut = any ($1::text[]) and d.date_debut <= $3::date and d.date_fin >= $2::date
-        and ${PRESENT} and ($4::text is null or c.code_service = $4) and ($5::int is null or c.id_manager = $5)`,
+        and ${EN_POSTE} and ($4::text is null or c.code_service = $4) and ($5::int is null or c.id_manager = $5)`,
     [statuts, debut, fin, service, idManager],
   );
   return rows.map((r) => ({ ...r, nbHeures: r.nbHeures === null ? null : Number(r.nbHeures) }));

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE } from "@/core/auth/session";
 import { compterJoursOuvres, controlerDemande, controlerSaisie, versFermetures, type Brouillon } from "./calendrier";
 import { eligibilite, erreurEligibilite } from "./eligibilite";
 import { disponible, lireDemandes, lireProfilEligibilite, lireSoldes } from "./lecture";
@@ -45,7 +45,7 @@ async function lireValideurs(client: PoolClient, idDemandeur: number): Promise<{
   const { rows } = await client.query<{ id: number; manager: boolean }>(
     `select c.id_collaborateur as id, c.id_collaborateur is not distinct from moi.id_manager as manager
        from public.collaborateurs moi
-       join public.collaborateurs c on c.id_collaborateur <> moi.id_collaborateur and ${PRESENT}
+       join public.collaborateurs c on c.id_collaborateur <> moi.id_collaborateur and ${EN_POSTE}
         and (c.id_collaborateur = moi.id_manager or c.profil_acces = 'RH_ADMIN')
       where moi.id_collaborateur = $1`,
     [idDemandeur],
@@ -113,10 +113,10 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
     const feries = versFermetures(fermetures);
     let erreurs: string[];
     if (enBrouillon) {
-      erreurs = controlerSaisie(d);
+      erreurs = controlerSaisie(d, profil.dateEmbauche);
       jours = d.type === "HEURES_SUP" ? 0 : compterJoursOuvres(d, feries).jours;
     } else {
-      ({ erreurs, jours } = controlerDemande(d, disponible(soldes), actives, feries));
+      ({ erreurs, jours } = controlerDemande(d, disponible(soldes), actives, profil.dateEmbauche, feries));
       if (regle === "OBLIGATOIRE" && !fichier && !dejaJoint)
         erreurs.push(`Le motif « ${LIBELLES_TYPE[d.type]} » exige un justificatif (PDF, JPG ou PNG).`);
     }

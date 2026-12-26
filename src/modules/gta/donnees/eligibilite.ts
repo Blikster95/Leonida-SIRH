@@ -14,6 +14,8 @@ import { aujourdhuiParis } from "@/core/outils";
 export type ProfilEligibilite = {
   typeContrat: string;
   dateAnciennete: string;
+  /** Aucune demande ne peut commencer avant (`controlerSaisie`). */
+  dateEmbauche: string;
   soldeCet: number;
   droitsRepos: boolean;
   forfaitJours: boolean;

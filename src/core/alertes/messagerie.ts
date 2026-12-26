@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE } from "@/core/auth/session";
 import { HEURES_PJ_BROUILLON, JOURS_CORBEILLE, TAILLE_MAX_PJ, TAILLE_MORCEAU, formaterTaille } from "./types";
 import { idPositif } from "@/core/outils";
 
@@ -43,7 +43,7 @@ export async function envoyerMessage(_: EtatEnvoi, f: FormData): Promise<EtatEnv
   try {
     await client.query("begin");
     const { rows: presents } = await client.query<{ id: number }>(
-      `select c.id_collaborateur as id from public.collaborateurs c where c.id_collaborateur = any ($1::int[]) and ${PRESENT}`,
+      `select c.id_collaborateur as id from public.collaborateurs c where c.id_collaborateur = any ($1::int[]) and ${EN_POSTE}`,
       [tous],
     );
     if (presents.length !== tous.length) {

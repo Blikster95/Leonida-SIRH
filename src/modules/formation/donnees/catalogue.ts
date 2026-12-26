@@ -1,4 +1,5 @@
 import "server-only";
+import { EN_POSTE } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";
@@ -316,7 +317,7 @@ export async function lireMesDemandes(id: number): Promise<DemandeInscription[]>
 export async function lireDemandesEquipe(idManager: number): Promise<DemandeInscription[]> {
   const { rows } = await db().query<LigneDemande>(
     `select ${COLONNES_DEMANDE} ${JOINTURES_DEMANDE}
-      where c.id_manager = $1 and (c.date_fin_contrat is null or c.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)
+      where c.id_manager = $1 and ${EN_POSTE}
       order by d.created_at desc limit 200`,
     [idManager],
   );

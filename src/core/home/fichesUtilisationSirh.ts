@@ -201,6 +201,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "La pastille orange de « Mes échanges » signale les réponses du service RH à vos tickets ; elle ne s'ajoute pas au nombre de mails.",
       "Sur un petit écran, le menu s'affiche en haut de la page.",
       "La session se ferme après 30 minutes d'inactivité, et au plus tard 8 heures après la connexion.",
+      "L'accès s'ouvre le jour de l'embauche et se ferme après le dernier jour du contrat. Avant son embauche, un futur salarié ne peut pas se connecter et n'apparaît ni dans l'effectif de l'accueil ni dans la messagerie.",
       "Mot de passe : 12 caractères au moins, avec une majuscule, une minuscule, un chiffre et un caractère spécial. Après 5 échecs de connexion, le compte est bloqué 15 minutes.",
       "Mode proxy : réservé au vrai compte RH / Admin. Les actions sont réelles, faites au nom du compte simulé, et tracées au nom de l'administrateur dans le journal d'audit.",
     ],

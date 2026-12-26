@@ -6582,3 +6582,27 @@ Ne touche pas encore au code applicatif et ne fais aucun `git push`.
 **Résumé :**
 `docs/PLAN_PARCOURS_ONBOARDING.md` : existant réutilisable, 10 décisions à prendre, effets de bord, 5 lots et 2 migrations proposées, sur la branche `feat/parcours-onboarding`.
 Aucun code applicatif, aucune migration ni aucune donnée modifiés (base commune lue en lecture seule).
+
+## 259. 2026-12-26 — Parcours, lot 0 : garde d’embauche
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Le plan `PLAN_PARCOURS_ONBOARDING.md` est très clair et me convient. Je valide les 10 recommandations (D1 à D10) et le découpage en lots (0 à 4).
+
+Tu as mon feu vert pour :
+1. Commiter en local `PLAN_PARCOURS_ONBOARDING.md` et l'entrée 258 de `HISTORIQUE_PROMPTS.md` sur `feat/parcours-onboarding` (sans `git push`).
+2. Démarrer le **Lot 0** (garde d'embauche `EN_POSTE`, refus GTA avant la date d'embauche, exclusion des futurs salariés dans l'effectif d'accueil, messagerie, planning, espace Expert et Formation), y compris dans les dossiers hors de `parcours` listés dans ton plan (`src/core/`, `gta`, `formation`).
+
+Contraintes pour ce lot :
+- Teste sur une base jetable en mémoire qu'un salarié embauché demain ne peut pas se connecter, ne peut pas poser d'absence avant sa date d'embauche et n'est compté nulle part — puis qu'il l'est bien le jour J, sans régression pour les 98 fiches existantes.
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/` et Ctrl + K si une règle métier change, ainsi que `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+- Aucune migration sur la base commune dans ce lot, et aucun `git push`.
+`````
+
+**Résumé :**
+Condition `EN_POSTE` (`src/core/auth/session.ts`) : ni connexion, ni session, ni mode proxy avant la date d’embauche ; futurs salariés exclus de l’accueil, de la messagerie, de la GTA et de la Formation.
+GTA : demande ou brouillon refusé avant l’embauche ; fiches GTA, Formation et SIRH, miroirs `docs/`, Ctrl + K et `CLAUDE.md` à jour. Aucune migration.

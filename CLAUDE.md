@@ -163,7 +163,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Aucune réponse possible depuis la corbeille, même pour un message de collègue (boutons et zone de rédaction bloqués).
   « Répondre » / « Répondre à tous » sont bloqués pour une « Notification auto » ; l'envoi des réponses reste à paramétrer.
   Zone de réponse : À, Cc, Cci en badges, auto-complétion dès 3 caractères (`chercherSalaries`) sur les salariés
-  encore présents uniquement (condition `PRESENT`), prénom ou nom commençant par la saisie, sans casse ni accents.
+  en poste uniquement (condition `EN_POSTE`), prénom ou nom commençant par la saisie, sans casse ni accents.
 - La corbeille est en lecture seule : aucune action ne vide ni ne supprime un élément ; purge automatique à J+30.
 
 ## Journal d'audit de sécurité (`src/core/securite/`)
@@ -207,6 +207,8 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   pendant une simulation est tracée (`PROXY_ACTION`), sinon refusée.
 - Inactivité de 30 min : seul `GardienSession` prolonge la session (`POST /api/session/activite`), sur activité réelle. Un rafraîchissement
   automatique ne la prolonge pas. Une session expirée passe par `/session-expiree` (`LOGOUT_IDLE`).
+- Salarié en poste (embauche atteinte, pas encore sorti) : `EN_POSTE`, ou `enPoste("m")` pour un autre alias (`@/core/auth/session`), pour l'accès, les
+  effectifs et les listes de personnes. `PRESENT` reste vrai pour un futur salarié : le réserver à « pas encore sorti ».
 
 ## Règle spécifique au module GTA : accès par rôle
 

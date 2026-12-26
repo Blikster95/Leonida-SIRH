@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/core/db";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE, enPoste } from "@/core/auth/session";
 import { lireValideursRh } from "./droits";
 import { notifier } from "./notifications";
 import { lireEnveloppes } from "./suivi";
@@ -10,7 +10,7 @@ export async function managersDe(ids: number[]): Promise<number[]> {
   if (!ids.length) return [];
   const { rows } = await db().query<{ id: number }>(
     `select distinct m.id_collaborateur as id from public.collaborateurs c join public.collaborateurs m on m.id_collaborateur = c.id_manager
-      where c.id_collaborateur = any($1) and (m.date_fin_contrat is null or m.date_fin_contrat >= (now() at time zone 'Europe/Paris')::date)`,
+      where c.id_collaborateur = any($1) and ${enPoste("m")}`,
     [ids],
   );
   return rows.map((r) => r.id);
@@ -30,7 +30,7 @@ export async function alerterSeuilsBudget(services: string[], annee: number): Pr
     );
     if (!rowCount) continue;
     const { rows } = await db().query<{ id: number }>(
-      `select distinct c.id_manager as id from public.collaborateurs c where c.code_service = $1 and c.id_manager is not null and ${PRESENT}`,
+      `select distinct c.id_manager as id from public.collaborateurs c where c.code_service = $1 and c.id_manager is not null and ${EN_POSTE}`,
       [e.codeService],
     );
     const rh = (await lireValideursRh()).map((v) => v.id);

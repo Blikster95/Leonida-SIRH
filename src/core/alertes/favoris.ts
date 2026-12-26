@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/core/db";
 import { nomPropre, service } from "@/core/auth/identite";
-import { exigerUtilisateur, PRESENT } from "@/core/auth/session";
+import { exigerUtilisateur, EN_POSTE } from "@/core/auth/session";
 import { MIN_RECHERCHE, sansAccents, type Favori } from "./types";
 
 const MAX_RESULTATS = 15;
@@ -32,7 +32,7 @@ export async function lireFavoris(): Promise<Favori[]> {
     `select ${COLONNES}
        from public.messages_favoris f
        join public.collaborateurs c on c.id_collaborateur = f.id_favori
-      where f.id_utilisateur = $1 and ${PRESENT}`,
+      where f.id_utilisateur = $1 and ${EN_POSTE}`,
     [u.id],
   );
   return rows.map(versFavori).sort((a, b) => a.nom.localeCompare(b.nom, "fr", { sensitivity: "base" }));
@@ -46,7 +46,7 @@ export async function chercherPourFavoris(saisie: string): Promise<Favori[]> {
   const u = await exigerUtilisateur();
   const q = sansAccents(String(saisie ?? "").trim()).slice(0, 50);
   if (Array.from(q).length < MIN_RECHERCHE) return [];
-  const { rows } = await db().query<Ligne>(`select ${COLONNES} from public.collaborateurs c where ${PRESENT} and c.id_collaborateur <> $1`, [u.id]);
+  const { rows } = await db().query<Ligne>(`select ${COLONNES} from public.collaborateurs c where ${EN_POSTE} and c.id_collaborateur <> $1`, [u.id]);
   const debut = (s: string) => sansAccents(s).startsWith(q);
   return rows
     .filter((r) => debut(r.prenom) || debut(r.nom) || String(r.id).startsWith(q) || debut(r.code_service) || debut(service(r.code_service).libelle))
@@ -64,7 +64,7 @@ export async function ajouterFavori(idFavori: number): Promise<{ ok: boolean; er
   if (!id || id === u.id) return { ok: false, erreur: "Ce salarié ne peut pas être ajouté à vos favoris." };
   await db().query(
     `insert into public.messages_favoris (id_utilisateur, id_favori)
-     select $1, c.id_collaborateur from public.collaborateurs c where c.id_collaborateur = $2 and ${PRESENT}
+     select $1, c.id_collaborateur from public.collaborateurs c where c.id_collaborateur = $2 and ${EN_POSTE}
      on conflict do nothing`,
     [u.id, id],
   );

@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import { candidatureConservee } from "@/core/securite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 
 /**
  * Lectures (seule) du tableau de bord d'accueil. Toutes les requêtes sont paramétrées ($1…)
@@ -9,7 +9,7 @@ import { PRESENT } from "@/core/auth/session";
  * Une table absente ou vide ne casse pas la page : chaque lecture a une valeur de repli.
  */
 
-/** Date du jour à Paris, comme la condition PRESENT. */
+/** Date du jour à Paris, comme la condition EN_POSTE. */
 const AUJOURDHUI = "(now() at time zone 'Europe/Paris')::date";
 
 async function sur<T>(lecture: () => Promise<T>, repli: T, nom: string): Promise<T> {
@@ -182,7 +182,7 @@ export const lireEquipeDuJour = (idManager: number | null, exclure: number) =>
                         and d.type_demande <> 'HEURES_SUP'
                         and d.date_debut <= ${AUJOURDHUI} and d.date_fin >= ${AUJOURDHUI}) as etat
                from public.collaborateurs c
-              where c.id_manager = $1 and c.id_collaborateur <> $2 and ${PRESENT}
+              where c.id_manager = $1 and c.id_collaborateur <> $2 and ${EN_POSTE}
               order by c.nom, c.prenom`,
             [idManager, exclure],
           );
@@ -213,7 +213,7 @@ export const lireValidationsEquipe = (idManager: number) =>
         `select d.id, c.prenom || ' ' || c.nom as salarie, d.type_demande,
                 d.date_debut::text as du, d.date_fin::text as au, count(*) over () as total
            from public.gta_demandes d join public.collaborateurs c using (id_collaborateur)
-          where d.statut = 'EN_ATTENTE' and c.id_manager = $1 and ${PRESENT}
+          where d.statut = 'EN_ATTENTE' and c.id_manager = $1 and ${EN_POSTE}
           order by d.created_at desc limit 3`,
         [idManager],
       );
@@ -279,7 +279,7 @@ export const lireEffectif = () =>
   sur(
     async () => {
       const { rows } = await db().query<{ type_contrat: string; n: number }>(
-        `select c.type_contrat, count(*)::int as n from public.collaborateurs c where ${PRESENT} group by 1`,
+        `select c.type_contrat, count(*)::int as n from public.collaborateurs c where ${EN_POSTE} group by 1`,
       );
       const parContrat = Object.fromEntries(CONTRATS.map((t) => [t, rows.find((r) => r.type_contrat === t)?.n ?? 0]));
       return { total: rows.reduce((s, r) => s + r.n, 0), parContrat };

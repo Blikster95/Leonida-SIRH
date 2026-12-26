@@ -33,6 +33,7 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 - Les coûts ne sont jamais montrés aux collaborateurs.
 - La consultation des formations, besoins ou notes d'un autre salarié est tracée : une ligne par salarié et par période de 30 minutes.
 - Aucun bouton n'enregistre automatiquement : une saisie non envoyée est perdue si vous changez d'onglet.
+- Avant son embauche, un futur salarié ne figure dans aucune équipe ni aucune liste de la Formation : il ne peut pas être bénéficiaire d'un besoin.
 - Les données de formation d'un salarié sont gardées pendant son contrat, puis 3 ans après sa sortie. Elles sont ensuite effacées avec son dossier : notes, besoins, demandes et attestations.
 
 ### Actions disponibles

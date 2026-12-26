@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import type { AccesFormation } from "./droits";
 import { lireParametresFormation } from "./parametres";
 import { libelleService } from "./services";
@@ -43,7 +43,7 @@ export async function lireNotes(a: AccesFormation, perimetre: PerimetreNotes = p
               and d.statut in ('EN_ATTENTE_MANAGER', 'EN_ATTENTE_RH', 'A_COMPLETER')
        left join public.formation_niveaux_attendus na on na.code_service = c.code_service and na.competence = l.competence
        left join public.formation_auto_evaluations ae on ae.id_collaborateur = l.id_collaborateur and ae.competence = l.competence
-      where ${PRESENT} and ${filtre}
+      where ${EN_POSTE} and ${filtre}
       order by c.nom, c.prenom, l.competence`,
     perimetre === "tous" ? [] : [a.utilisateur.id],
   );
@@ -82,7 +82,7 @@ export async function lireSalariesPerimetre(a: AccesFormation, perimetre: Perime
   const filtre = perimetre === "tous" ? "true" : perimetre === "equipe" ? "c.id_manager = $1" : "false";
   const { rows } = await db().query<{ id: number; prenom: string; nom: string; service: string }>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as service from public.collaborateurs c
-      where ${PRESENT} and ${filtre} and c.id_collaborateur <> ${perimetre === "tous" ? "0" : "$1"} order by c.nom, c.prenom`,
+      where ${EN_POSTE} and ${filtre} and c.id_collaborateur <> ${perimetre === "tous" ? "0" : "$1"} order by c.nom, c.prenom`,
     perimetre === "tous" ? [] : [a.utilisateur.id],
   );
   return rows.map((r) => ({ id: r.id, nom: `${r.prenom} ${nomPropre(r.nom)}`, service: libelleService(r.service) }));
@@ -288,6 +288,6 @@ export function profilAttendu(lignes: LigneNote[], famille?: string): Map<string
 
 /** Services ayant au moins un salarié présent (niveaux attendus par service, F3-42). */
 export async function lireServicesPresents(): Promise<{ code: string; libelle: string }[]> {
-  const { rows } = await db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where c.code_service is not null and ${PRESENT}`);
+  const { rows } = await db().query<{ code: string }>(`select distinct c.code_service as code from public.collaborateurs c where c.code_service is not null and ${EN_POSTE}`);
   return rows.map((r) => ({ code: r.code, libelle: libelleService(r.code) })).sort((a, b) => a.libelle.localeCompare(b.libelle, "fr"));
 }

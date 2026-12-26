@@ -3,7 +3,7 @@ import { cache } from "react";
 import { db } from "@/core/db";
 import { apresReponseUneFoisParJour } from "@/core/outils/quotidien";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE, enPoste } from "@/core/auth/session";
 import {
   HEURES_PJ_BROUILLON,
   JOURS_CORBEILLE,
@@ -73,7 +73,7 @@ const versAlerte = (l: Ligne): Alerte => ({
 
 /** Personnes (JSON) dont l'id figure dans le tableau SQL `tableau`, dans l'ordre du tableau. */
 const personnes = (tableau: string) =>
-  `coalesce((select json_agg(json_build_object('id', c.id_collaborateur, 'prenom', c.prenom, 'nom', c.nom, 'actif', ${PRESENT})
+  `coalesce((select json_agg(json_build_object('id', c.id_collaborateur, 'prenom', c.prenom, 'nom', c.nom, 'actif', ${EN_POSTE})
                              order by array_position(${tableau}, c.id_collaborateur))
                from public.collaborateurs c where c.id_collaborateur = any (${tableau})), '[]')`;
 
@@ -136,7 +136,7 @@ export async function lireMessage(idDestinataire: number, id: number): Promise<M
   const { rows } = await db().query<LigneMessage>(
     `select a.id, a.module, a.niveau, a.intitule, a.lien, a.genere_le, a.lu, a.corps,
             e.prenom as exp_prenom, e.nom as exp_nom, e.id_collaborateur as exp_id,
-            ${PRESENT.replaceAll("c.", "e.")} as exp_actif,
+            ${enPoste("e")} as exp_actif,
             a.deleted_at is not null as supprime,
             -- Mail envoyé depuis la messagerie : destinataires de l'envoi ; sinon (anciens messages) le seul destinataire.
             ${personnes("coalesce(m.ids_a, array[a.id_destinataire])")} as liste_a,

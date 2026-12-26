@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import { idPositif } from "@/core/outils";
 import { lireAcces, lireValideursRh, type AccesFormation } from "./droits";
 import { carteChaleur, lireHistoriqueNote, lireImpactCompetence, lireNotes, MESURES_CARTE, type MesureCarte } from "./competences";
@@ -80,7 +80,7 @@ async function appliquerNote(
   if ((ancienne ?? 0) >= p.palierExpert !== x.nouvelle >= p.palierExpert) {
     const { rows: e } = await c.query<{ n: number }>(
       `select count(*)::int as n from public.formation_niveaux n join public.collaborateurs c on c.id_collaborateur = n.id_collaborateur
-        where n.competence = $1 and n.valide and n.niveau >= $2 and ${PRESENT}`,
+        where n.competence = $1 and n.valide and n.niveau >= $2 and ${EN_POSTE}`,
       [x.competence, p.palierExpert],
     );
     dependance = e[0].n >= 1 && e[0].n < p.seuilDependance;
@@ -109,7 +109,7 @@ async function notifierAbandons(collab: number, competence: string, abandons: st
 
 type Cible = { id: number; prenom: string; nom: string; manager: number | null };
 async function lireCible(id: number): Promise<Cible | null> {
-  const { rows } = await db().query<Cible>(`select c.id_collaborateur as id, c.prenom, c.nom, c.id_manager as manager from public.collaborateurs c where c.id_collaborateur = $1 and ${PRESENT}`, [id]);
+  const { rows } = await db().query<Cible>(`select c.id_collaborateur as id, c.prenom, c.nom, c.id_manager as manager from public.collaborateurs c where c.id_collaborateur = $1 and ${EN_POSTE}`, [id]);
   return rows[0] ?? null;
 }
 
@@ -524,7 +524,7 @@ export async function solliciterExperts(_p: EtatAction, f: FormData): Promise<Et
   const p = await lireParametresFormation();
   const { rows } = await db().query<{ id: number }>(
     `select n.id_collaborateur as id from public.formation_niveaux n join public.collaborateurs c on c.id_collaborateur = n.id_collaborateur
-      where n.competence = $1 and n.valide and n.niveau >= $2 and n.id_collaborateur <> $3 and ${PRESENT}`,
+      where n.competence = $1 and n.valide and n.niveau >= $2 and n.id_collaborateur <> $3 and ${EN_POSTE}`,
     [competence, p.palierExpert, a.utilisateur.id],
   );
   if (!rows.length) return echec("Aucun expert présent sur cette compétence.");

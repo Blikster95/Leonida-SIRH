@@ -274,12 +274,13 @@ function erreursPeriode(d: Pick<Brouillon, "dateDebut" | "dateFin">): string[] {
 }
 
 /**
- * Contrôles de saisie, seuls exigés pour enregistrer un brouillon (ce sont aussi ceux de la table) : période, demi-journées
- * et nombre d'heures. Solde, chevauchement et justificatif ne sont contrôlés qu'à l'envoi (`controlerDemande`).
+ * Contrôles de saisie, seuls exigés pour enregistrer un brouillon (ce sont aussi ceux de la table) : période (jamais avant
+ * l'embauche), demi-journées et nombre d'heures. Solde, chevauchement et justificatif ne sont contrôlés qu'à l'envoi (`controlerDemande`).
  */
-export function controlerSaisie(d: Brouillon): string[] {
+export function controlerSaisie(d: Brouillon, dateEmbauche: string): string[] {
   const erreurs = erreursPeriode(d);
   if (erreurs.length > 0) return erreurs;
+  if (d.dateDebut < dateEmbauche) return [`Une demande ne peut pas commencer avant votre date d'embauche (${formaterDate(dateEmbauche)}).`];
   if (d.type === "HEURES_SUP") {
     if (d.nbHeures === null || !(d.nbHeures > 0)) return ["Indiquez le nombre d'heures supplémentaires."];
     if (d.nbHeures > MAX_HEURES) return [`Le nombre d'heures ne peut pas dépasser ${MAX_HEURES}.`];
@@ -297,11 +298,12 @@ export function controlerDemande(
   d: Brouillon,
   disponible: Disponible,
   existantes: (Periode & { id: number })[],
+  dateEmbauche: string,
   f: Fermetures = AUCUNE,
 ): { jours: number; erreurs: string[] } {
   const periode = erreursPeriode(d);
   if (periode.length > 0) return { jours: 0, erreurs: periode };
-  const erreurs = controlerSaisie(d);
+  const erreurs = controlerSaisie(d, dateEmbauche);
   const heuresSup = d.type === "HEURES_SUP";
   const jours = heuresSup ? 0 : compterJoursOuvres(d, f).jours;
   if (!heuresSup && jours === 0 && erreurs.length === 0)

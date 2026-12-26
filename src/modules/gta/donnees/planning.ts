@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/core/db";
 import { nomPropre } from "@/core/auth/identite";
-import { PRESENT } from "@/core/auth/session";
+import { EN_POSTE } from "@/core/auth/session";
 import { bornesMois } from "./calendrier";
 import { motifPourEquipe, type DemiJourneeDebut, type DemiJourneeFin, type MotifEquipe, type Statut, type TypeDemande } from "./types";
 
@@ -74,10 +74,10 @@ export async function lirePlanningEquipe(
        from public.collaborateurs moi
        join public.collaborateurs c
          on c.id_collaborateur = moi.id_collaborateur
-         or (moi.id_manager is not null and c.id_manager = moi.id_manager and ${PRESENT})
-         or (c.id_collaborateur = moi.id_manager and c.id_collaborateur <> moi.id_collaborateur and ${PRESENT})
+         or (moi.id_manager is not null and c.id_manager = moi.id_manager and ${EN_POSTE})
+         or (c.id_collaborateur = moi.id_manager and c.id_collaborateur <> moi.id_collaborateur and ${EN_POSTE})
          -- Utilisateur manager : ses subordonnés directs (N-1) présents.
-         or (c.id_manager = moi.id_collaborateur and c.id_collaborateur <> moi.id_collaborateur and ${PRESENT})
+         or (c.id_manager = moi.id_collaborateur and c.id_collaborateur <> moi.id_collaborateur and ${EN_POSTE})
       where moi.id_collaborateur = $1
       -- Manager (N+1), puis soi, puis les pairs, puis les subordonnés (N-1), par nom.
       order by c.id_collaborateur is distinct from moi.id_manager, c.id_collaborateur <> $1,
