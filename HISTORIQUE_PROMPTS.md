@@ -6309,3 +6309,17 @@ Lance ensuite un build/check rapide pour vérifier que rien ne casse avec le nou
 **Résumé :**
 `main` (tableau de bord de la Vue globale, module Parcours) fusionné en local dans `feat/ux-passe-visuelle`, sans push ; entrées 237 à 240 de la branche renumérotées 243 à 246.
 Vue globale : tableau de bord et droits de `main` conservés ; le squelette garde le titre et remplace onglets et sous-titre par des traits neutres, car les directeurs n'ont que le tableau de bord.
+
+## 248. 2026-12-26 — Push de la passe visuelle fusionnée avec main
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, pousse feat/ux-passe-visuelle sur GitHub pour mettre à jour la PR #10 (toujours en brouillon) et relancer la préversion Vercel. Préviens-moi quand les checks et le déploiement sont au vert avec le lien de préversion.
+`````
+
+**Résumé :**
+Branche `feat/ux-passe-visuelle` poussée avec la fusion de `main` ; pull request mise à jour, toujours en brouillon et non mergée.
+Préversion Vercel relancée ; aucun changement de code.
