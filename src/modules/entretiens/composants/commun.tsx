@@ -11,7 +11,7 @@ export const BOUTON_PRINCIPAL =
 export const BOUTON_SECONDAIRE =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm text-texte-2 hover:bg-surface-2 hover:text-texte";
 /** Carte « verre dépoli » de la charte : surface translucide floutée, contour fin. */
-export const CARTE = "rounded-2xl border border-bord bg-surface/70 shadow-[0_8px_32px_rgb(5_8_22/0.25)] backdrop-blur-md";
+export const CARTE = "rounded-2xl border border-bord bg-surface/70 shadow-carte backdrop-blur-md";
 
 /** Pastille de couleur par statut ; le texte, toujours présent, garde le contraste des deux thèmes. */
 const COULEURS: Record<StatutDossier, string> = {

@@ -143,7 +143,7 @@ export function RechercheSalarie({
         <button
           type="submit"
           disabled={enCours}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-slate-900 shadow hover:bg-slate-100 disabled:opacity-50 sm:col-span-2 lg:col-span-1"
+          className="degrade-action inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2 lg:col-span-1"
         >
           {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <Search size={16} aria-hidden="true" />} Rechercher
         </button>
@@ -234,7 +234,7 @@ function Ligne({ onChoisir, children }: { onChoisir: () => void; children: React
 /** Badge des salariés sortis (dossier conservé 3 ans après la sortie). */
 function BadgeSorti({ date }: { date: string }) {
   return (
-    <span className="ml-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/15 px-2 py-px text-[11px] font-medium whitespace-nowrap text-amber-500">
+    <span className="ml-2 inline-block rounded-full border border-alerte/50 bg-alerte/15 px-2 py-px text-[11px] font-medium whitespace-nowrap text-alerte">
       Sorti le {formaterDateCourte(date)}
     </span>
   );

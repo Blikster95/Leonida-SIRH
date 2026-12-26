@@ -359,6 +359,38 @@ function abrege(saisie: string, mot: string, min: number): boolean {
 
 const PARTIEL = 5;
 const ABREGE = 6;
+const FAUTE = 7;
+
+/** Longueur minimale d'une saisie corrigée : plus courte, une lettre changée donnerait n'importe quel mot. */
+const MIN_FAUTE = 4;
+
+/** Lettres doublées ramenées à une seule : « bulettin » et « bulletin » se lisent pareil. */
+const sansDoubles = (m: string) => m.replace(/(.)\1/g, "$1");
+
+/** Une seule faute sépare `a` de `b` : lettre fausse, en trop, oubliée, ou deux lettres voisines inversées. */
+function uneFaute(a: string, b: string): boolean {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const [resteA, resteB] = [a.slice(i), b.slice(i)];
+  return (
+    resteA.slice(1) === resteB.slice(1) ||
+    resteA.slice(1) === resteB ||
+    resteA === resteB.slice(1) ||
+    (resteA.length > 1 && resteA[0] === resteB[1] && resteA[1] === resteB[0] && resteA.slice(2) === resteB.slice(2))
+  );
+}
+
+/**
+ * Rang d'un mot mal tapé, ou null : « recrutemnet » trouve « recrutement ». Dans le libellé et l'espace, affichés, le début d'un mot
+ * suffit (saisie en cours) ; un mot-clé, qui ne se voit pas, doit être entier.
+ */
+function rangFaute(saisie: string, libelle: string[], espace: string[], motsCles: string[]): number | null {
+  if (saisie.length < MIN_FAUTE) return null;
+  const entier = (m: string) => m.length >= MIN_FAUTE && (uneFaute(saisie, m) || sansDoubles(saisie) === sansDoubles(m));
+  const debut = (m: string) => entier(m) || (saisie.length > MIN_FAUTE && [-1, 0, 1].some((d) => m.length > saisie.length + d && uneFaute(saisie, m.slice(0, saisie.length + d))));
+  if (libelle.some(debut)) return FAUTE;
+  return espace.some(debut) || motsCles.some(entier) ? FAUTE + 1 : null;
+}
 
 /**
  * Rang d'un mot saisi, ou null s'il ne correspond à rien. Dans l'ordre : mot entier du libellé ou de l'espace (0), début du libellé (1),
@@ -394,7 +426,8 @@ function rangLettre(lettre: string, c: Commande): number | null {
 
 /**
  * Commandes qui contiennent tous les mots saisis, de la plus proche à la moins proche ; à égalité, les pages principales d'abord.
- * Les correspondances partielles ou abrégées ne s'affichent qu'à défaut de mieux. Les groupes restent d'un seul tenant, celui de la
+ * Les correspondances partielles ou abrégées ne s'affichent qu'à défaut de mieux, et les fautes de frappe ne sont tolérées que si rien
+ * d'autre ne correspond. Les groupes restent d'un seul tenant, celui de la
  * meilleure réponse en premier. Sans saisie : actions rapides et pages principales seulement, dans l'ordre de `PRINCIPALES`.
  */
 export function filtrer(commandes: Commande[], saisie: string, role: Role): Commande[] {
@@ -405,17 +438,19 @@ export function filtrer(commandes: Commande[], saisie: string, role: Role): Comm
   const cherches = mots(saisie);
   if (!cherches.length) return [];
   const lettre = cherches.length === 1 && cherches[0].length === 1 ? cherches[0] : null;
-  const trouvees = commandes
+  const chercher = (avecFautes: boolean) => commandes
     .flatMap((c) => {
       const libelle = mots(c.libelle);
       const espace = mots(c.espace);
       const motsCles = mots(c.motsCles);
-      const rangs = lettre ? [rangLettre(lettre, c)] : cherches.map((m) => rang(m, libelle, espace, motsCles));
+      const rangs = lettre ? [rangLettre(lettre, c)] : cherches.map((m) => rang(m, libelle, espace, motsCles) ?? (avecFautes ? rangFaute(m, libelle, espace, motsCles) : null));
       if (rangs.includes(null)) return [];
       const connus = rangs.map((r) => r ?? 0);
       return [{ c, pire: Math.max(...connus), score: connus.reduce((n, r) => n + r, 0) }];
     })
     .sort((a, b) => a.score - b.score || Number(b.c.principale) - Number(a.c.principale));
+  const exactes = chercher(false);
+  const trouvees = exactes.length || lettre ? exactes : chercher(true);
   const nettes = trouvees.filter((t) => t.pire < PARTIEL);
   const partielles = trouvees.filter((t) => t.pire === PARTIEL);
   const retenues = (nettes.length ? nettes : partielles.length ? partielles : trouvees).map((t) => t.c);

@@ -108,7 +108,7 @@ export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly
                   title={`${LIBELLES_TYPE[t]} · ${LIBELLES_NATURE[c.nature]}`}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
                     choisi
-                      ? "border-transparent bg-(image:--degrade) font-medium text-white"
+                      ? "border-transparent degrade-action font-medium text-white"
                       : "border-bord-champ text-texte-2 hover:border-accent/60 hover:text-texte"
                   }`}
                 >
@@ -137,7 +137,7 @@ export function ChoixNature({ nature, onChange }: { nature: Nature; onChange: (n
           return (
             <label
               key={n}
-              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm text-texte-2 transition-colors hover:text-texte has-checked:bg-(image:--degrade) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm text-texte-2 transition-colors hover:text-texte has-checked:bg-(image:--degrade-action) has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <input type="radio" name={`${id}-nature`} value={n} checked={nature === n} onChange={() => onChange(n)} className="sr-only" />
               <Icone size={16} aria-hidden="true" />

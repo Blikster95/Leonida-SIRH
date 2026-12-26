@@ -69,7 +69,7 @@ export function CriseCyber() {
             <li key={e.titre}>
               <CarteVerre className="h-full p-5">
                 <h4 className="flex items-center gap-3 text-sm font-medium">
-                  <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xl bg-(image:--degrade) font-titre font-semibold text-white">
+                  <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xl degrade-action font-titre font-semibold text-white">
                     {i + 1}
                   </span>
                   {e.titre}

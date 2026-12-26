@@ -60,7 +60,7 @@ export function Entreprise({ fiche }: { fiche: FicheEntreprise }) {
           surSoumission(envoyer)(e);
         }}
         noValidate
-        className="space-y-4"
+        className="space-y-4 [&_input]:scroll-my-28"
       >
         <div data-tour="param-entreprise-fiche" className="scroll-mt-20 grid gap-4 lg:grid-cols-3">
           {GROUPES.map((g) => (
@@ -100,20 +100,23 @@ export function Entreprise({ fiche }: { fiche: FicheEntreprise }) {
           ))}
         </div>
 
-        {tente && erreurs.length > 0 && (
-          <ul role="alert" className="list-inside list-disc space-y-0.5 text-sm text-erreur">
-            {erreurs.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        )}
-        <Retour etat={etat} />
+        {/* Toujours à l'écran, avec le message qui explique un refus. */}
+        <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-bord bg-fond px-4 py-3">
+          {tente && erreurs.length > 0 && (
+            <ul role="alert" className="max-h-32 list-inside overflow-y-auto list-disc space-y-0.5 text-sm text-erreur">
+              {erreurs.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+          <Retour etat={etat} />
 
-        <div className="flex justify-end">
-          <button data-tour="param-entreprise-enregistrer" type="submit" disabled={enCours || !modifiee} className={BOUTON_PRINCIPAL}>
-            <Save size={16} aria-hidden="true" />
-            {enCours ? "Enregistrement…" : "Enregistrer la fiche"}
-          </button>
+          <div className="flex justify-end">
+            <button data-tour="param-entreprise-enregistrer" type="submit" disabled={enCours || !modifiee} className={BOUTON_PRINCIPAL}>
+              <Save size={16} aria-hidden="true" />
+              {enCours ? "Enregistrement…" : "Enregistrer la fiche"}
+            </button>
+          </div>
         </div>
       </form>
     </section>

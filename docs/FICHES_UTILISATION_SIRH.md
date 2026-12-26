@@ -72,6 +72,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.
 - Le mode clair ou sombre est mémorisé dans le navigateur.
 - À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.
+- Une faute de frappe simple (« recrutemnet », « bulettin ») est tolérée, seulement si aucun résultat ne correspond au mot tapé.
 - La palette de commandes ne propose que les pages ouvertes au profil, onglets et sous-onglets compris (en Formation et en Recrutement : selon l'équipe, l'encadrement et l'accès au budget) ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.
 - « Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.
 
@@ -157,7 +158,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/accueil`
 - **Accès :** Collaborateur, Manager, RH / Admin
 
-**Objectif :** Retrouver ses accès favoris, ses indicateurs du jour et tous ses espaces.
+**Objectif :** Retrouver ses accès favoris et ses indicateurs du jour.
 
 ### Rubriques
 
@@ -167,7 +168,6 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Mon tableau de bord (Collaborateur) | Soldes GTA, 3 dernières demandes, collègues absents ou en télétravail aujourd'hui. | Collaborateur |
 | Mon tableau de bord (Manager) | Demandes GTA à valider, équipe du jour, recrutement de son périmètre et ses propres soldes. | Manager |
 | Mon tableau de bord (RH / Admin) | Effectif actif par type de contrat, actions RH en attente, pilotage du recrutement. | RH / Admin |
-| Tous les espaces SIRH | Une carte par espace autorisé, plus « Mes échanges ». | Collaborateur, Manager, RH / Admin |
 
 ### Actions principales
 
@@ -175,7 +175,6 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Cliquer sur « Personnaliser », cocher ou décocher des raccourcis, puis « Terminer ».
 - Revenir à la sélection d'origine avec « Réinitialiser par défaut ».
 - Cliquer sur un indicateur du tableau de bord pour ouvrir la page concernée, quand il est cliquable.
-- Cliquer sur la carte d'un espace pour l'ouvrir.
 - Relancer la « Visite guidée » à tout moment, en haut de la page.
 
 ### Règles clés
@@ -184,7 +183,6 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Les raccourcis proposés dépendent du rôle et du service : « Mes bulletins de paie » et « Formation » pour tous, « Gérer la paie » pour les RH / Admin, « Communication RH » pour le service RH et les RH / Admin.
 - Les indicateurs sont relus à chaque ouverture de la page.
 - Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».
-- La carte « Administration du personnel » ouvre une bulle avec ses onglets ; les autres cartes mènent directement à leur espace.
 - À la fin d'une visite guidée, ou si vous la quittez, l'onglet et le sous-onglet de départ se rouvrent, puis l'écran revient en douceur à l'endroit où vous l'avez lancée.
 
 ### Visite guidée
@@ -194,13 +192,10 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
    - Collaborateur : L'essentiel du jour : vos soldes GTA, le statut de vos dernières demandes et les collègues absents ou en télétravail.
    - Manager : L'essentiel du jour : les demandes GTA à valider, la présence de votre équipe et le suivi de vos recrutements, avec vos propres soldes.
    - RH / Admin : L'essentiel du jour : l'effectif actif par type de contrat, les actions RH en attente et le pilotage du recrutement. Cliquez sur un compteur pour traiter les demandes.
-3. **Tous les espaces SIRH** : Votre profil ouvre : (espaces autorisés pour le profil). 
-   - Collaborateur, Manager : Cliquez sur une carte pour ouvrir l'espace ; ses rubriques sont en haut de page.
-   - RH / Admin : Cliquez sur « Administration du personnel » pour afficher la bulle de ses onglets. Les autres cartes ouvrent directement leur espace, avec ses rubriques en haut de page.
-4. **Continuez dans les espaces** : Chacun de ces espaces a sa propre visite. Ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page.
+3. **Continuez dans les espaces** : Vos espaces sont dans le menu de l'application. Chacun de ceux-ci a sa propre visite : ouvrez-en un, puis cliquez sur « Visite guidée », en haut de la page.
    - Accès directs : un bouton par module du registre `src/core/visiteGuidee/registre.ts` ouvert au profil
 
-**Mots-clés :** accueil, raccourcis, personnaliser, tableau de bord, indicateurs, soldes, effectif, espaces, bulle, onglets
+**Mots-clés :** accueil, raccourcis, personnaliser, tableau de bord, indicateurs, soldes, effectif
 
 ## Mes échanges
 

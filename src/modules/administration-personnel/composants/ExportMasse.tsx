@@ -79,7 +79,7 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
           data-tour="vue-globale-export-fichier"
           onClick={exporter}
           disabled={!pret || enCours}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enCours ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <FileDown size={18} aria-hidden="true" />}
           {enCours ? "Export en cours…" : "Exporter"}
@@ -91,7 +91,7 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
           </p>
         )}
         {fait && (
-          <p role="status" className="flex items-center gap-2 text-emerald-500">
+          <p role="status" className="flex items-center gap-2 text-succes">
             <CheckCircle2 size={18} aria-hidden="true" /> {fait}
           </p>
         )}

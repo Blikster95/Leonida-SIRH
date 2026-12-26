@@ -23,7 +23,7 @@ import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./Selecteur
 
 const bouton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
-const principal = `${bouton} bg-accent text-white hover:opacity-90`;
+const principal = `${bouton} degrade-action text-white`;
 const secondaire = `${bouton} border border-bord-champ bg-surface hover:bg-surface-2`;
 const carte = "rounded-2xl border border-bord bg-surface p-5";
 
@@ -217,7 +217,7 @@ export function ImportMasse() {
             {i > 0 && <ArrowRight size={14} className="text-texte-2" aria-hidden="true" />}
             <li
               aria-current={etape === i + 1 ? "step" : undefined}
-              className={`rounded-full px-3 py-1 ${etape === i + 1 ? "bg-accent text-white" : etape > i + 1 ? "bg-emerald-500/15 text-emerald-500" : "bg-surface-2 text-texte-2"}`}
+              className={`rounded-full px-3 py-1 ${etape === i + 1 ? "degrade-action text-white" : etape > i + 1 ? "bg-succes/15 text-succes" : "bg-surface-2 text-texte-2"}`}
             >
               {i + 1}. {t}
             </li>
@@ -359,7 +359,7 @@ function Recapitulatif({
     <section className={carte} aria-labelledby="titre-bilan">
       <h2 id="titre-bilan" className="font-medium">Bilan de l&apos;import</h2>
       <ul className="mt-3 space-y-2" role="status">
-        <li className="flex items-center gap-2 text-emerald-500">
+        <li className="flex items-center gap-2 text-succes">
           <CheckCircle2 size={18} aria-hidden="true" />
           {bilan.misAJour} salarié{pluriel(bilan.misAJour)} mis à jour avec succès
         </li>
@@ -413,7 +413,7 @@ function Recapitulatif({
 }
 
 const ETATS: Record<LigneAnalysee["etat"], { ligne: string; badge: string; texte: string }> = {
-  MODIFIEE: { ligne: "bg-emerald-500/10", badge: "bg-emerald-500/15 text-emerald-500", texte: "Valide, à modifier" },
+  MODIFIEE: { ligne: "bg-succes/10", badge: "bg-succes/15 text-succes", texte: "Valide, à modifier" },
   IDENTIQUE: { ligne: "bg-surface-2 text-texte-2", badge: "bg-surface text-texte-2 border border-bord", texte: "Aucun changement" },
   ERREUR: { ligne: "", badge: "bg-erreur/15 text-erreur", texte: "Erreur, non enregistrée" },
 };
@@ -489,7 +489,7 @@ function Cellule({ ligne, cle }: { ligne: LigneAnalysee; cle: CleImport }) {
     return (
       <td className="px-3 py-2 whitespace-nowrap" title={`${ch.libelle} : ${ch.avant} → ${ch.apres}`}>
         <span className="block text-texte-2 line-through">{ch.avant}</span>
-        <span className="block font-medium text-emerald-500">→ {ch.apres}</span>
+        <span className="block font-medium text-succes">→ {ch.apres}</span>
       </td>
     );
   }

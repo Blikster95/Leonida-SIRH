@@ -647,7 +647,7 @@ export function GestionContrat({
               type="button"
               disabled={!modifie || enCours}
               onClick={() => setModale({ type: "enregistrer" })}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-slate-900 shadow hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-texte-2 disabled:shadow-none"
+              className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save size={16} aria-hidden="true" /> Enregistrer
             </button>

@@ -5,7 +5,7 @@ import { DoorClosed, DoorOpen, UserCog } from "lucide-react";
 import { mettreAJourOffre, ouvrirCooptation, retirerCooptation } from "../../donnees/actionsProduction";
 import type { StatutOffre } from "../../donnees/types";
 import { FormAction } from "./FormAction";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "./styles";
+import { BOUTON, CHAMP } from "./styles";
 
 /** Actions d'une offre : ouvrir / retirer de la cooptation (L1-G02, L1-G03), responsables. Le statut se pilote dans le cycle de vie du Lot 2 (CycleOffre). */
 export function ActionsOffre({
@@ -59,7 +59,7 @@ export function ActionsOffre({
                   </label>
                   <input id={`${id}-fin`} name="fin" type="date" defaultValue={fin ?? ""} className={CHAMP} />
                 </div>
-                <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
+                <button type="submit" disabled={enCours} className={BOUTON}>
                   <DoorOpen size={16} aria-hidden="true" />
                   {ouverte ? "Modifier les dates" : "Ouvrir à la cooptation"}
                 </button>

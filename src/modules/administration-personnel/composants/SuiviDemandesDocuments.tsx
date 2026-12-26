@@ -241,7 +241,7 @@ export function SuiviDemandesDocuments({
                           <span className={`mb-1 inline-block rounded-full px-2 py-0.5 font-medium ${BADGES_DEMANDE[d.statut]}`}>{STATUTS_DEMANDE[d.statut]}</span>
                           {d.date_depot && <span className="block">Déposé le {formaterHorodatage(d.date_depot)}</span>}
                           {d.date_traitement && d.statut !== "DEPOSE" && (
-                            <span className={`block ${d.statut === "VALIDE" ? "text-emerald-500" : "text-erreur"}`}>
+                            <span className={`block ${d.statut === "VALIDE" ? "text-succes" : "text-erreur"}`}>
                               {d.statut === "VALIDE" ? "Validé" : "Refusé"} le {formaterHorodatage(d.date_traitement)}
                             </span>
                           )}
@@ -276,7 +276,7 @@ export function SuiviDemandesDocuments({
                             <>
                               <button
                                 type="button"
-                                className={`${bouton} border-emerald-500/60 text-emerald-500 hover:bg-emerald-500/10`}
+                                className={`${bouton} border-succes/60 text-succes hover:bg-succes/10`}
                                 disabled={enCours || soi}
                                 title={soi ? "Une demande vous concernant doit être traitée par un autre gestionnaire" : undefined}
                                 onClick={() => traiter(d, "VALIDE")}

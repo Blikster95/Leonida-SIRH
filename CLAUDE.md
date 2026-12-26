@@ -148,6 +148,9 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Barre d'onglets : toujours dans `DefilementOnglets` (`@/core/navigation/DefilementOnglets`), qui gère le débordement et ramène l'onglet actif à l'écran.
 - Tableau long : classe `tableau-fige` (`globals.css`) sur son conteneur défilant ; l'en-tête reste visible.
 - Bulle des visites guidées : placement uniquement par `src/core/visiteGuidee/placement.ts`.
+- Bouton principal et élément sélectionné à texte blanc : `degrade-action` (bleu → violet ; `has-checked:bg-(image:--degrade-action)`), jamais `--degrade`, dont le jaune rend le blanc illisible.
+  Statuts : `text-succes` et `text-alerte`, lisibles dans les deux thèmes, pas les couleurs Tailwind. Ombre d'une carte : `shadow-carte`.
+- Long formulaire : bouton d'enregistrement et message de refus dans une barre `sticky bottom-0` (modèle : `Entreprise.tsx` du Paramétrage).
 - Constante de style partagée : jamais exportée d'un fichier « use client » (un composant serveur n'en reçoit qu'une référence, sans style).
 
 ## Alertes multi-modules (`src/core/alertes/`)

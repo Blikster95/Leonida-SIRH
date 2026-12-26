@@ -7,9 +7,9 @@ import { STATUTS_SYNTHESE, type LigneSynthese, type StatutSynthese } from "../do
 const BADGES: Record<StatutSynthese, string> = {
   REFUSE: "bg-erreur/15 text-erreur",
   EXPIRE: "bg-erreur/15 text-erreur",
-  EN_ATTENTE: "bg-orange-400/15 text-orange-400",
-  A_FOURNIR: "bg-orange-400/15 text-orange-400",
-  A_JOUR: "bg-emerald-500/15 text-emerald-500",
+  EN_ATTENTE: "bg-alerte/15 text-alerte",
+  A_FOURNIR: "bg-alerte/15 text-alerte",
+  A_JOUR: "bg-succes/15 text-succes",
   NON_DEPOSE: "bg-surface-2 text-texte-2",
 };
 

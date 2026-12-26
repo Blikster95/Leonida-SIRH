@@ -8,7 +8,7 @@ export function CarteVerre({
   return (
     <Balise
       {...reste}
-      className={`rounded-2xl border border-bord bg-surface/70 shadow-[0_8px_32px_rgb(5_8_22/0.25)] backdrop-blur-md ${className}`}
+      className={`rounded-2xl border border-bord bg-surface/70 shadow-carte backdrop-blur-md ${className}`}
     >
       {children}
     </Balise>

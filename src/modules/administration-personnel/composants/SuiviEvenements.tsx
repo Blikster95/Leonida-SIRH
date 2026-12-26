@@ -145,8 +145,8 @@ export function SuiviEvenements({
         </div>
       )}
       {info && !erreur && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm">
-          <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-emerald-500" /> {info}
+        <p role="status" className="flex items-center gap-2 rounded-xl border border-succes/40 bg-succes/10 p-3 text-sm">
+          <CheckCircle2 size={16} aria-hidden="true" className="shrink-0 text-succes" /> {info}
         </p>
       )}
 
@@ -197,7 +197,7 @@ export function SuiviEvenements({
                     >
                       <td className={`px-5 py-2 font-medium ${vue.supprime ? "text-texte-2 line-through" : ""}`}>
                         {libelleEvenement(e.type)}
-                        {c && <span className="ml-2 text-xs font-normal text-amber-500 no-underline">(non enregistré)</span>}
+                        {c && <span className="ml-2 text-xs font-normal text-alerte no-underline">(non enregistré)</span>}
                       </td>
                       <td className={`px-3 py-2 ${vue.supprime ? "text-texte-2 line-through" : ""}`}>
                         {formaterDateCourte(vue.date_debut)}
@@ -225,7 +225,7 @@ export function SuiviEvenements({
             type="button"
             disabled={enAttente === 0 || enCours}
             onClick={enregistrer}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-slate-900 shadow hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-texte-2 disabled:shadow-none"
+            className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Save size={16} aria-hidden="true" /> Enregistrer
           </button>
@@ -369,7 +369,7 @@ function ModaleModifier({
               <button
                 type="submit"
                 disabled={Boolean(erreur)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-slate-900 shadow hover:bg-slate-100 disabled:opacity-50"
+                className="degrade-action inline-flex h-10 items-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check size={16} aria-hidden="true" /> Appliquer les dates
               </button>

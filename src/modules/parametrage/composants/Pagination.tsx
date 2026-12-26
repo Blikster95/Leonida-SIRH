@@ -26,7 +26,7 @@ export function Pagination({
   const base = "grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm";
   const inactif = `${base} text-texte-2 opacity-40`;
   const bouton = (n: number, contenu: React.ReactNode, etiquette: string, desactive = false, courant = false) => {
-    const classe = courant ? `${base} bg-(image:--degrade) font-medium text-white` : `${base} text-texte-2 hover:bg-surface-2 hover:text-texte`;
+    const classe = courant ? `${base} degrade-action font-medium text-white` : `${base} text-texte-2 hover:bg-surface-2 hover:text-texte`;
     if (desactive) return <span className={inactif} aria-hidden="true">{contenu}</span>;
     if (lien)
       return (

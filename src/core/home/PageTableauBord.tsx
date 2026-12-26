@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Hourglass,
-  LayoutGrid,
   ListChecks,
   Users,
   UsersRound,
@@ -15,7 +14,6 @@ import {
 import { exigerUtilisateur, type Role, type Utilisateur } from "@/core/auth/session";
 import { nomPropre, service } from "@/core/auth/identite";
 import { BandeauRaccourcis } from "./BandeauRaccourcis";
-import { CartesModules } from "./CarteModule";
 import { construireVisite } from "./fichesUtilisationSirh";
 import {
   CONTRATS,
@@ -90,14 +88,6 @@ export default async function PageTableauBord() {
         ) : (
           <TableauCollaborateur u={u} />
         )}
-      </section>
-
-      <section data-tour="espaces" aria-labelledby="titre-espaces" className="scroll-mt-20">
-        <h2 id="titre-espaces" className="mb-3 flex items-center gap-2 font-titre text-base font-semibold">
-          <LayoutGrid size={18} className="text-accent" aria-hidden="true" />
-          Tous les espaces SIRH
-        </h2>
-        <CartesModules role={u.role} service={u.code_service} compact />
       </section>
     </div>
   );
