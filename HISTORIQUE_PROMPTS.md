@@ -6927,3 +6927,40 @@ Prépare le lot pour tracer les annulations d'embauche au journal d'audit :
 **Résumé :**
 « Annuler l'embauche » écrit `EMPLOYEE_HIRE_CANCELLED` dans la même transaction que la suppression, sans nom ; migration `0062_audit_annulation_embauche.sql` (testée sur base jetable, non appliquée à la base commune) et listes d'actions des migrations `0045` à `0061` complétées.
 `src/modules/parcours/donnees/actions.ts`, `src/core/securite/types.ts`, fiches Parcours, SIRH et Paramétrage avec leurs miroirs, mots-clés Ctrl + K ; branche `feat/audit-annulation-embauche` non poussée.
+
+## 272. 2026-12-26 — Commit local et application de la migration 0062
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur la branche `feat/audit-annulation-embauche` (sans pousser pour l'instant).
+2. Applique uniquement la migration `0062_audit_annulation_embauche.sql` sur la base commune.
+3. Fais un contrôle rapide en lecture seule pour confirmer que `EMPLOYEE_HIRE_CANCELLED` est bien présent dans la liste autorisée et qu'aucune table ni donnée n'a bougé.
+
+Reviens ensuite vers moi avec le résultat avant de pousser et d'ouvrir la PR.
+`````
+
+**Résumé :**
+Lot commité en local (`9d8231a`), migration `0062` seule appliquée à la base commune : 25 actions autorisées au journal, dont `EMPLOYEE_HIRE_CANCELLED`.
+Empreintes avant / après identiques (99 tables, structure, 98 salariés) ; aucun changement de code, branche non poussée.
+
+## 273. 2026-12-26 — Push et pull request des annulations d'embauche tracées
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite l'entrée 272 de `HISTORIQUE_PROMPTS.md`.
+2. Pousse la branche `feat/audit-annulation-embauche`.
+3. Ouvre la PR vers `main` avec un résumé clair en français (trace `EMPLOYEE_HIRE_CANCELLED`, migration `0062` déjà appliquée sur la base commune, respect de la vie privée et tests OK).
+4. Ne fusionne pas encore la PR et n'active pas Auto-fix.
+`````
+
+**Résumé :**
+Branche `feat/audit-annulation-embauche` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
+Aucun changement de code, aucune nouvelle migration.
