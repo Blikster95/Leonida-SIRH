@@ -34,7 +34,7 @@ export function Commandes({ filtres: f, choix, aujourdhui }: { filtres: Filtres;
 
   return (
     <div className="space-y-4" aria-busy={enCours}>
-      <section aria-labelledby="titre-indicateur" className="rounded-2xl border border-bord bg-surface p-5">
+      <section aria-labelledby="titre-indicateur" data-tour="vue-globale-tableau-indicateur" className="rounded-2xl border border-bord bg-surface p-5">
         <div className="mb-3 flex items-center gap-2">
           <h2 id="titre-indicateur" className="font-titre text-xl font-semibold">Indicateur</h2>
           {enCours && <LoaderCircle size={18} className="animate-spin text-texte-2" aria-label="Mise à jour" />}
@@ -70,7 +70,7 @@ export function Commandes({ filtres: f, choix, aujourdhui }: { filtres: Filtres;
         </div>
       </section>
 
-      <section aria-label="Filtres" className="flex flex-wrap items-end gap-3 rounded-2xl border border-bord bg-surface p-5">
+      <section aria-label="Filtres" data-tour="vue-globale-tableau-filtres" className="flex flex-wrap items-end gap-3 rounded-2xl border border-bord bg-surface p-5">
         {AXES.map((a) => (
           <label key={a} className="min-w-36 flex-1 text-xs font-medium text-texte-2">
             {LIBELLES_AXES[a]}

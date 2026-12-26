@@ -17,6 +17,11 @@ export async function exigerAccesVueGlobale(): Promise<Utilisateur> {
   return u;
 }
 
+/** Droits pour l'assistant : un directeur ne se reconnaît ni à son rôle seul, ni à son service seul. */
+export async function droitsFiches(): Promise<string[]> {
+  return (await utilisateurTableauBord()) ? ["vue-globale:tableau"] : [];
+}
+
 /** Pour une Server Action : null si le compte n'a pas (ou plus) accès au tableau de bord. */
 export async function utilisateurTableauBord(): Promise<Utilisateur | null> {
   const u = await utilisateurCourant();

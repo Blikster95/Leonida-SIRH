@@ -19,7 +19,7 @@ import {
   type Rejet,
 } from "../donnees/reglesImportMasse";
 import { formatDe, telechargerClasseur } from "./classeurExcel";
-import { SelecteurColonnes, cochesParDefaut } from "./SelecteurColonnes";
+import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./SelecteurColonnes";
 
 const bouton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -204,13 +204,13 @@ export function ImportMasse() {
 
   // Sous les deux boutons au départ ; sous le contrôle du fichier une fois celui-ci importé.
   const choixColonnes = (
-    <SelecteurColonnes titre="Colonnes de la matrice" aide="Cochez les informations à mettre à jour : la matrice ne contient que ces colonnes." coches={coches} changer={setCoches}>
+    <SelecteurColonnes tour="vue-globale-import-colonnes" titre="Colonnes de la matrice" aide="Cochez les informations à mettre à jour : la matrice ne contient que ces colonnes." coches={coches} changer={setCoches}>
       <BoutonMatrice nombre={coches.size} telecharger={telecharger} style={principal} />
     </SelecteurColonnes>
   );
 
   return (
-    <div className="space-y-5 text-sm leading-6">
+    <div data-saisie-en-cours={nomFichier !== null || cochesModifiees(coches) || undefined} className="space-y-5 text-sm leading-6">
       <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label="Étapes">
         {["Télécharger la matrice", "Importer & contrôler", "Enregistrer"].map((t, i) => (
           <Fragment key={t}>
@@ -226,7 +226,7 @@ export function ImportMasse() {
       </ol>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className={carte}>
+        <section data-tour="vue-globale-import-matrice" className={carte}>
           <h2 className="font-medium">1. Télécharger la matrice</h2>
           <p className="mt-1 text-texte-2">
             Fichier Excel vierge, avec les colonnes cochées ci-dessous et une feuille « Notice ». Laissez vide toute cellule à ne pas modifier.
@@ -234,7 +234,7 @@ export function ImportMasse() {
           <BoutonMatrice nombre={coches.size} telecharger={telecharger} style={`${secondaire} mt-3`} />
         </section>
 
-        <section className={carte}>
+        <section data-tour="vue-globale-import-controle" className={carte}>
           <h2 className="font-medium">2. Importer &amp; contrôler</h2>
           <p className="mt-1 text-texte-2">
             Seules les colonnes présentes dans le fichier sont contrôlées, sans aucune écriture : chaque ligne est classée valide, inchangée ou en erreur.
@@ -293,7 +293,7 @@ export function ImportMasse() {
         fichier && (
           <>
             <Previsualisation analyse={analyse} colonnes={fichier.colonnes} />
-            <section className={carte}>
+            <section data-tour="vue-globale-import-enregistrer" className={carte}>
               <h2 className="font-medium">3. Enregistrer</h2>
               {analyse.modifiees === 0 ? (
                 <p role="status" className="mt-2 flex items-start gap-2 rounded-xl border border-bord bg-surface-2 px-4 py-3 text-texte-2">

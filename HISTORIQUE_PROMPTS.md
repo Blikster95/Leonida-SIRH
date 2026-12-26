@@ -7017,3 +7017,62 @@ Oui, c'est validé :
 **Résumé :**
 Lot commité, branche `fix/controle-rls-migrations` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
 Aucun changement de l'application, aucune migration.
+
+## 277. 2026-12-26 — Fusion de la PR #14
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Attends que le dernier contrôle passe au vert sur la PR #14, puis fusionne-la dans `main` (commit de fusion, sans activer Auto-fix ni la fusion automatique) et mets à jour mon `main` local (`git checkout main && git pull`). Confirme-moi une fois que c'est fait.
+`````
+
+**Résumé :**
+PR #14 fusionnée dans `main` par un commit de fusion (`98f8427`) ; `main` local à jour.
+Aucun changement de l'application, aucune migration.
+
+## 278. 2026-12-26 — Visite guidée de la Vue globale
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Ajoute le bouton et le scénario de **« Visite guidée »** sur le module **Vue globale** (`/vue-globale`), sur le même modèle que `Parcours`, `Paramétrage` et `Paie`.
+
+1. **Git**
+   - Crée une nouvelle branche depuis `main` à jour (`98f8427`).
+   - Ne touche pas à la base commune et ne pousse pas encore la branche.
+
+2. **Visite guidée `Vue globale`**
+   - Ajoute le bouton « Visite guidée » en haut à droite et les repères sur les écrans/onglets concernés (`Import en masse`, `Export de données`, `Tableau de bord`, selon ce qui est réellement présent et accessible).
+   - Fais sauter proprement les étapes sans contenu à montrer si nécessaire, et reviens au point de départ à la fin.
+   - Mets à jour les fiches du module, leur miroir `docs/`, l'inscription au registre et l'assistant (comme pour `Parcours`).
+
+3. **Historique & vérifications**
+   - Mets à jour `HISTORIQUE_PROMPTS.md` (en profitant de ce lot pour ajouter la trace de la fusion de la PR #14 si elle n'y est pas encore).
+   - Lance `tsc`, `lint`, `build`, `test:assistant` et teste le déroulé de la visite guidée hors base commune.
+   - Présente-moi le résumé avant commit et push.
+`````
+
+**Résumé :**
+Visite de 12 étapes sur les 3 onglets (5 étapes pour un directeur, qui n'a que le tableau de bord) : `src/modules/vue-globale/` (bouton, fiches, droit de l'assistant), repères `data-tour` et `data-saisie-en-cours` dans l'import et l'export de l'ADP.
+Registre des visites, assistant et son test, fiches SIRH, `docs/FICHES_UTILISATION_VUE_GLOBALE.md` et `CLAUDE.md` à jour ; testé sur base jetable, sans migration, commit ni push.
+
+## 279. 2026-12-26 — Push et pull request de la visite guidée de la Vue globale
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur `feat/visite-guidee-vue-globale`.
+2. Pousse la branche et ouvre la PR vers `main` avec un résumé clair en français (visite guidée Vue globale : 12 étapes RH / 5 étapes Directeurs, protection des saisies en cours, mise à jour de l'assistant et des fiches, entrées 277 et 278 de l'historique).
+3. Ne fusionne pas encore la PR et n'active pas Auto-fix.
+`````
+
+**Résumé :**
+Lot commité, branche `feat/visite-guidee-vue-globale` poussée et pull request ouverte vers `main`, non fusionnée, sans Auto-fix.
+Aucun autre changement de l'application, aucune migration.

@@ -6,7 +6,9 @@ import { ChargementModule } from "@/core/navigation/ChargementModule";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { ExportMasseSection, ImportMasseSection } from "@/workflows/briques-adp";
 import { TableauBord } from "../composants/TableauBord";
+import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { accesImportExport, exigerAccesVueGlobale } from "../donnees/droits";
+import { construireVisite } from "../donnees/fichesUtilisation";
 import { VUE_GLOBALE, type Parametres } from "../donnees/filtres";
 
 export const metadata: Metadata = { title: "Vue globale" };
@@ -38,11 +40,18 @@ export default async function VueGlobale({ searchParams }: { searchParams: Promi
   const onglet = !complet || demande === "tableau" ? "tableau" : demande === "export" ? "export" : "import";
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
-      <p className="mb-5 text-sm text-texte-2">
-        {complet ? "Mise à jour collective des fiches salariés, exports de données et indicateurs RH" : "Indicateurs RH de l'entreprise"}
-      </p>
-      <OngletsHorizontaux onglets={complet ? ONGLETS : [TABLEAU]} actif={onglet} libelle="Rubriques de la vue globale" />
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
+          <p className="text-sm text-texte-2">
+            {complet ? "Mise à jour collective des fiches salariés, exports de données et indicateurs RH" : "Indicateurs RH de l'entreprise"}
+          </p>
+        </div>
+        <VisiteGuidee etapes={construireVisite(complet)} ecran={onglet} />
+      </header>
+      <div data-tour="vue-globale-onglets">
+        <OngletsHorizontaux onglets={complet ? ONGLETS : [TABLEAU]} actif={onglet} libelle="Rubriques de la vue globale" />
+      </div>
       <div className="pt-6">
         <Suspense key={onglet} fallback={<ChargementContenu />}>
           {onglet === "import" ? <ImportMasseSection /> : onglet === "export" ? <ExportMasseSection /> : <TableauBord parametres={parametres} />}

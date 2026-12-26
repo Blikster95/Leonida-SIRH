@@ -10,6 +10,7 @@ import { FICHES_PAIE } from "@/modules/paie";
 import { FICHES_PARCOURS } from "@/modules/parcours";
 import { FICHES_PARAMETRAGE } from "@/modules/parametrage";
 import { FICHES_RECRUTEMENT } from "@/modules/recrutement";
+import { FICHES_VUE_GLOBALE } from "@/modules/vue-globale";
 
 /*
  * Base de connaissances de l'assistant : toutes les fiches d'utilisation (`fichesUtilisation*.ts`), sans copie. Leurs miroirs
@@ -45,13 +46,20 @@ const ADRESSES: Record<string, string> = {
   "paie-bulletin-detail": "/paie?onglet=bulletins",
   "paie-masse-salariale": "/paie?onglet=masse-salariale",
   "paie-dsn": "/paie?onglet=dsn",
+  "vue-globale-export": "/vue-globale?onglet=export",
+  "vue-globale-tableau": "/vue-globale?onglet=tableau",
   "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
   "parcours-sortie": "/parcours?onglet=sortie",
   "parcours-integration": "/parcours?onglet=integration",
 };
 
-/** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné). */
-const DROITS: Record<string, string[]> = { "gta-espace-expert": ["gta:manager"], "entretiens-mon-equipe": ["entretiens:manager"] };
+/** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné, directeur). */
+const DROITS: Record<string, string[]> = {
+  "gta-espace-expert": ["gta:manager"],
+  "entretiens-mon-equipe": ["entretiens:manager"],
+  "vue-globale-module": ["vue-globale:tableau"],
+  "vue-globale-tableau": ["vue-globale:tableau"],
+};
 
 /** Sans l'onglet « Besoins » ni le libellé « Suivi », un collaborateur retrouve ces écrans dans « Mes formations ». */
 const PILOTES_BESOINS = ["formation:manager", "formation:gestion"];
@@ -70,7 +78,7 @@ const simples = (espace: string, accueil: string, fiches: FicheSource[]) =>
   fiches.map((f) => normaliser(espace, f, { href: ADRESSES[f.id] ?? accueil, droits: DROITS[f.id] }));
 
 /** Espaces qui ont leurs propres fiches, plus précises que le résumé qu'en donne la fiche SIRH. */
-const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "paie", "parcours", "parametrage", "mon-dossier", "annuaire"]);
+const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "paie", "parcours", "vue-globale", "tableau-bord-rh", "parametrage", "mon-dossier", "annuaire"]);
 
 export const CORPUS: FicheAssistant[] = [
   ...FICHES_SIRH.filter((f) => !DETAILLES.has(f.id)).map((f) => normaliser(f.type === "MODULE" ? f.titre : "SIRH", { ...f, chemin: f.titre }, { href: f.route })),
@@ -83,6 +91,7 @@ export const CORPUS: FicheAssistant[] = [
   ...FICHES_RECRUTEMENT.map((f) => normaliser("Recrutement", premierChemin(f), { href: f.adresse ?? "/recrutement", droits: prefixer("recrutement", f.droits) })),
   ...simples("Paie", "/paie", FICHES_PAIE),
   ...simples("Parcours", "/parcours", FICHES_PARCOURS),
+  ...simples("Vue globale", "/vue-globale", FICHES_VUE_GLOBALE),
   ...FICHES_COMMUNICATION.map((f) => normaliser("Communication", f, { href: (f.ecran && ADRESSES_COMMUNICATION[f.ecran]) ?? "/communication/tickets" })),
   ...FICHES_PARAMETRAGE.map((f) => normaliser("Paramétrage", f, { href: f.route })),
 ];

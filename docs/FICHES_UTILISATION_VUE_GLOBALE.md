@@ -1,0 +1,140 @@
+# Fiches d'utilisation du module Vue globale
+
+Miroir lisible de `src/modules/vue-globale/donnees/fichesUtilisation.ts`, qui alimente la « Visite guidée » du module et l'assistant.
+Toute modification se fait d'abord dans ce fichier source.
+
+## Présentation générale du module Vue globale
+
+- **Identifiant :** `vue-globale-module`
+- **Accès :** RH / Admin, service RH, directeurs (managers du service Direction)
+
+**Objectif :** Réunir les outils qui portent sur toute l'entreprise : mise à jour et export des fiches salariés, indicateurs RH.
+
+### Actions principales
+
+- Ouvrir « Import en masse », « Export de données » ou « Tableau de bord » avec les onglets en haut de la page.
+- Lancer la « Visite guidée » en haut de la page pour découvrir vos onglets, étape par étape.
+
+### Règles clés
+
+- Accès : le service RH et les RH / Admin pour les 3 onglets ; les directeurs pour le tableau de bord seul.
+- L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
+
+### Visite guidée
+
+1. **Les 3 onglets de la vue globale** : « Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel et « Tableau de bord » suit les effectifs. Les directeurs ne voient que le dernier.
+
+**Mots-clés :** vue globale, import, export, tableau de bord, visite guidée
+
+## Import en masse
+
+- **Identifiant :** `vue-globale-import`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Mettre à jour les fiches de plusieurs salariés à la fois, avec un fichier Excel.
+
+### Actions principales
+
+- Cocher les informations à mettre à jour.
+- Obtenir le fichier à remplir avec « Télécharger la matrice ».
+- Contrôler le fichier rempli avec « Choisir le fichier ».
+- Écrire les lignes valides avec « Enregistrer les modifications valides ».
+- Récupérer les lignes à corriger avec « Télécharger les lignes en erreur (.xlsx) ».
+
+### Étapes
+
+- Cochez les informations à mettre à jour, puis cliquez sur « Télécharger la matrice ».
+- Remplissez une ligne par salarié, avec son matricule. Laissez vide toute cellule à ne pas modifier.
+- Cliquez sur « Choisir le fichier » : chaque ligne est classée valide, inchangée ou en erreur, sans rien écrire.
+- Cliquez sur « Enregistrer les modifications valides », puis lisez le bilan.
+- Pour corriger les lignes rejetées d'un import : cliquez sur « Télécharger les lignes en erreur (.xlsx) », corrigez-les d'après la colonne « Erreur_a_corriger », puis cliquez sur « Importer un fichier corrigé ».
+
+### Règles clés
+
+- L'import met à jour des salariés existants : il n'en crée pas.
+- Les lignes en erreur n'empêchent pas l'import des lignes valides.
+- Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
+- L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
+- L'icône « i » à côté de chaque information affiche sa description et le format attendu.
+- La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
+
+### Visite guidée
+
+1. **Choisir les colonnes** : Cochez les informations à mettre à jour. Le matricule est toujours inclus : il identifie le salarié. L'icône « i » indique le format attendu.
+2. **Télécharger la matrice** : Ce fichier Excel vierge contient les colonnes cochées et une notice. Remplissez une ligne par salarié, et laissez vide toute cellule à ne pas modifier.
+3. **Importer et contrôler** : Le fichier rempli est d'abord contrôlé, sans rien écrire : chaque ligne est classée valide, inchangée ou en erreur.
+4. **Enregistrer les lignes valides** : Seules les lignes valides sont écrites. Les lignes en erreur se téléchargent ensuite dans un fichier à corriger, puis à réimporter.
+
+**Mots-clés :** import, import en masse, Excel, xlsx, matrice, masse, fiches salariés, mise à jour collective, lignes en erreur
+
+## Export de données
+
+- **Identifiant :** `vue-globale-export`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Extraire dans un fichier Excel les informations choisies, pour les salariés choisis.
+
+### Actions principales
+
+- Cocher les informations à inclure dans le fichier.
+- Ajouter des salariés un par un, ou avec « Ajouter tous les salariés présents dans l'entreprise ».
+- Télécharger le fichier .xlsx avec « Exporter ».
+
+### Étapes
+
+- Pour exporter des données salariés : cochez les informations, ajoutez au moins un salarié, puis cliquez sur « Exporter ».
+
+### Règles clés
+
+- Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
+- Un salarié déjà parti se retrouve par la recherche, avec la mention « Non présent ». « Ajouter tous les salariés présents dans l'entreprise » ne l'ajoute pas.
+- Les colonnes proposées sont les mêmes que dans « Import en masse ».
+
+### Visite guidée
+
+1. **Les informations à exporter** : Cochez les colonnes du fichier. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.
+2. **Les salariés à exporter** : Recherchez un salarié par matricule, nom ou prénom, ou ajoutez d'un clic tous les salariés présents.
+3. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information et un salarié sont choisis.
+
+**Mots-clés :** export, export de données, extraction, Excel, xlsx, fiches salariés, liste des salariés
+
+## Tableau de bord
+
+- **Identifiant :** `vue-globale-tableau`
+- **Accès :** RH / Admin, service RH, directeurs (managers du service Direction)
+
+**Objectif :** Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.
+
+### Actions principales
+
+- Choisir l'indicateur dans la liste, puis le type de graphique.
+- Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
+- Revenir à la vue complète avec « Effacer les filtres ».
+- Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
+- Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
+
+### Étapes
+
+- Pour exporter le tableau de bord : choisissez l'indicateur, le graphique et les filtres, puis cliquez sur « Excel », « CSV » ou « PDF ».
+
+### Règles clés
+
+- Les 5 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne et taux de précaires.
+- Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.
+- Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
+- Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
+- Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
+- La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.
+- Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.
+- Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
+- Chaque export est inscrit au journal d'audit.
+
+### Visite guidée
+
+1. **Choisir l'indicateur** : Effectif, pyramide des âges, répartition par service, ancienneté ou taux de précaires. Les types de graphique proposés dépendent de l'indicateur.
+2. **Filtrer** : Limitez la vue à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
+3. **Les chiffres clés** : Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.
+4. **Exporter la vue** : Excel, CSV ou PDF : le fichier reprend l'indicateur et les filtres affichés. Chaque export est inscrit au journal d'audit.
+5. **Lire le graphique** : Survolez le graphique pour lire chaque valeur. Les mêmes données sont détaillées dans le tableau, en dessous.
+
+**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
