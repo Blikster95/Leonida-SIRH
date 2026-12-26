@@ -59,6 +59,8 @@ export function NouvelleEmbauche({
   const [erreur, setErreur] = useState<string | null>(null);
   const [homonymes, setHomonymes] = useState<Homonyme[] | null>(null);
   const [cree, setCree] = useState<{ id: number; email: string } | null>(null);
+  /** Lien créé depuis l'écran de réussite, que cette page ne relit pas. */
+  const [lien, setLien] = useState<{ jusquAu: string; expire: boolean } | null>(null);
   const [enCours, demarrer] = useTransition();
   const demande = useRef(0);
 
@@ -92,7 +94,7 @@ export function NouvelleEmbauche({
 
   if (cree) {
     return (
-      <section aria-labelledby="titre-cree" className="rounded-2xl border border-bord bg-surface p-6">
+      <section aria-labelledby="titre-cree" data-saisie-en-cours className="rounded-2xl border border-bord bg-surface p-6">
         <h2 id="titre-cree" className="flex items-center gap-2 font-titre text-lg font-semibold" role="status">
           <CheckCircle2 size={20} aria-hidden="true" className="text-accent" /> Embauche enregistrée : matricule {cree.id}
         </h2>
@@ -103,7 +105,7 @@ export function NouvelleEmbauche({
         <p className="mb-3 mt-2 text-sm text-texte-2">
           Il reste à lui remettre un lien d&apos;activation, avec lequel choisir son mot de passe. Vous pourrez aussi le créer plus tard, depuis la liste des embauches.
         </p>
-        <LienActivation id={cree.id} nom={`${nomPropre(v.prenom)} ${nomPropre(v.nom)}`} role={v.profil_acces} compte={false} lien={null} estAdmin={estAdmin} />
+        <LienActivation id={cree.id} nom={`${nomPropre(v.prenom)} ${nomPropre(v.nom)}`} role={v.profil_acces} compte={false} lien={lien} change={setLien} estAdmin={estAdmin} />
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/parcours" className={PRINCIPAL}>Voir les embauches</Link>
           <Link href={`/administration/dossiers-personnels/${cree.id}`} className={SECONDAIRE}>Compléter le dossier personnel</Link>
@@ -149,6 +151,7 @@ export function NouvelleEmbauche({
         <p className="mt-1 text-sm text-texte-2">
           {prefill ? `Prérempli depuis la candidature n° ${prefill.candidature} : complétez et vérifiez.` : "Hors Recrutement."} La fiche, le premier contrat et la protection sociale sont créés ensemble. Les champs marqués * sont obligatoires.
         </p>
+        <p className="mt-1 text-sm text-texte-2">Valeurs proposées par défaut, à vérifier : catégorie, classification, statut, cycle et temps de travail.</p>
         {prefill && prefill.aVerifier.length > 0 && (
           <ul className="mt-3 list-disc space-y-1 rounded-xl border border-alerte/50 bg-alerte/10 py-3 pl-8 pr-4 text-sm">
             {prefill.aVerifier.map((t) => <li key={t}>{t}</li>)}
@@ -156,7 +159,7 @@ export function NouvelleEmbauche({
         )}
       </div>
 
-      <Bloc titre="Identité">
+      <Bloc titre="Identité" tour="parcours-identite">
         <Champ libelle="Prénom *">
           <input required maxLength={80} autoComplete="off" className={CHAMP} value={v.prenom} onChange={(e) => maj({ prenom: e.target.value })} onBlur={proposer} />
         </Champ>
@@ -188,7 +191,7 @@ export function NouvelleEmbauche({
         </Champ>
       </Bloc>
 
-      <Bloc titre="Arrivée et contrat">
+      <Bloc titre="Arrivée et contrat" tour="parcours-contrat">
         <Champ libelle="Type de contrat *">
           <select
             className={CHAMP}
@@ -205,7 +208,11 @@ export function NouvelleEmbauche({
           <input type="date" required className={CHAMP} value={v.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
         </Champ>
         {v.type_contrat !== "CDI" && (
-          <Champ libelle="Date de fin de contrat" aide="Vide pour un contrat sans terme précis.">
+          <Champ
+            libelle="Date de fin de contrat"
+            alerte={!v.date_fin}
+            aide={v.date_fin ? undefined : "Aucune date de fin : à laisser vide seulement pour un contrat sans terme précis."}
+          >
             <input type="date" min={v.date_debut || undefined} className={CHAMP} value={v.date_fin} onChange={(e) => maj({ date_fin: e.target.value })} />
           </Champ>
         )}
@@ -223,7 +230,7 @@ export function NouvelleEmbauche({
         </Champ>
       </Bloc>
 
-      <Bloc titre="Poste et rattachement">
+      <Bloc titre="Poste et rattachement" tour="parcours-poste">
         <Champ libelle="Service *">
           <Liste requis vide="Choisir un service" valeur={v.code_service} choix={listes.services.map((s) => [s.code, s.libelle === s.code ? s.code : `${s.libelle} (${s.code})`])} onChange={(code_service) => maj({ code_service, intitule_poste: "" })} />
         </Champ>
@@ -299,7 +306,7 @@ export function NouvelleEmbauche({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div data-tour="parcours-creer" className="flex flex-wrap gap-3">
         <button type="submit" disabled={enCours} className={PRINCIPAL}>
           {enCours ? <LoaderCircle size={16} aria-hidden="true" className="animate-spin" /> : <UserPlus size={16} aria-hidden="true" />}
           {enCours ? "Création en cours" : "Créer l'embauche"}
@@ -329,21 +336,21 @@ function Liste({ valeur, choix, onChange, vide, requis }: { valeur: string; choi
   );
 }
 
-function Bloc({ titre, children }: { titre: string; children: React.ReactNode }) {
+function Bloc({ titre, tour, children }: { titre: string; tour: string; children: React.ReactNode }) {
   return (
-    <fieldset className="grid gap-x-5 gap-y-4 rounded-2xl border border-bord bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
+    <fieldset data-tour={tour} className="grid gap-x-5 gap-y-4 rounded-2xl border border-bord bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
       <legend className="px-1 text-sm font-medium">{titre}</legend>
       {children}
     </fieldset>
   );
 }
 
-function Champ({ libelle, aide, large, children }: { libelle: string; aide?: string; large?: boolean; children: React.ReactNode }) {
+function Champ({ libelle, aide, alerte, large, children }: { libelle: string; aide?: string; /** Aide à lire avant d'enregistrer. */ alerte?: boolean; large?: boolean; children: React.ReactNode }) {
   return (
     <label className={`block min-w-0 ${large ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-xs text-texte-2">{libelle}</span>
       {children}
-      {aide && <span className="mt-1 block text-xs text-texte-2">{aide}</span>}
+      {aide && <span className={`mt-1 block text-xs ${alerte ? "text-alerte" : "text-texte-2"}`}>{aide}</span>}
     </label>
   );
 }

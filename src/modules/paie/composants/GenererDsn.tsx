@@ -9,11 +9,23 @@ import { BOUTON_PRINCIPAL, CarteVerre, Retour } from "./commun";
 import { ListeControles } from "./ListeControles";
 
 /** Choix du type, contrôles correspondants et génération. Les contrôles affichés sont refaits par le serveur. */
-export function GenererDsn({ idPeriode, mois, controles }: { idPeriode: number; mois: string; controles: Record<TypeDeclaration, Controle[]> }) {
-  const [type, setType] = useState<TypeDeclaration>("NORMALE");
+export function GenererDsn({ idPeriode, mois, dejaGenere, controles }: { idPeriode: number; mois: string; /** Une DSN a déjà été générée pour cette période. */ dejaGenere: boolean; controles: Record<TypeDeclaration, Controle[]> }) {
+  /** Null tant que l'utilisateur n'a rien choisi : le type attendu est proposé. */
+  const [choix, setChoix] = useState<TypeDeclaration | null>(null);
+  const type = choix ?? (dejaGenere ? "ANNULE_REMPLACE" : "NORMALE");
   const [etat, setEtat] = useState<EtatAction>(null);
   const [enCours, demarrer] = useTransition();
   const bloque = enErreur(controles[type]);
+
+  const generer = () =>
+    demarrer(async () => {
+      const r = await genererDsn(idPeriode, type).catch((): EtatAction => ({
+        ok: false,
+        erreur: "Le serveur n'a pas répondu. Rechargez la page et vérifiez l'historique avant de recommencer.",
+      }));
+      setEtat(r);
+      if (r?.ok) setChoix(null);
+    });
 
   return (
     <CarteVerre className="relative overflow-hidden p-4 sm:p-5">
@@ -36,7 +48,7 @@ export function GenererDsn({ idPeriode, mois, controles }: { idPeriode: number; 
                   value={t}
                   checked={t === type}
                   onChange={() => {
-                    setType(t);
+                    setChoix(t);
                     setEtat(null);
                   }}
                   className="accent-(--accent)"
@@ -46,7 +58,7 @@ export function GenererDsn({ idPeriode, mois, controles }: { idPeriode: number; 
             ))}
           </div>
         </fieldset>
-        <button type="button" disabled={enCours} onClick={() => demarrer(async () => setEtat(await genererDsn(idPeriode, type)))} className={BOUTON_PRINCIPAL}>
+        <button type="button" disabled={enCours} onClick={generer} className={BOUTON_PRINCIPAL}>
           <FileCode2 size={16} aria-hidden="true" />
           {enCours ? "Génération…" : "Générer la DSN (ESSAI)"}
         </button>

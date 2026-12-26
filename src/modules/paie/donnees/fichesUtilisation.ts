@@ -253,23 +253,25 @@ export const FICHES_ONGLETS = {
       "Choisir le type de déclaration : Normale, ou Annule et remplace.",
       "Lire les contrôles de cohérence.",
       "Créer le fichier avec « Générer la DSN (ESSAI) ».",
-      "Télécharger un fichier déjà généré depuis l'historique.",
+      "Télécharger un fichier déjà généré depuis l'historique, avec « Télécharger » ou « Télécharger en .txt ».",
     ],
     processEtapes: [
       "Choisissez la période validée, puis cliquez sur « Afficher ».",
-      "Choisissez le type de déclaration et corrigez les contrôles en erreur.",
+      "Vérifiez le type de déclaration proposé et corrigez les contrôles en erreur.",
       "Cliquez sur « Générer la DSN (ESSAI) ».",
       "Téléchargez le fichier depuis « Historique des exports DSN ».",
     ],
     reglesCles: [
       "Mode ESSAI : simulation pédagogique, le fichier n'est pas transmissible à Net-Entreprises.",
       "Un contrôle en erreur bloque la création du fichier ; la tentative est inscrite à l'historique au statut Erreur.",
-      "Le matricule remplace le numéro de sécurité sociale, qui n'est jamais repris dans le fichier.",
+      "« Annule et remplace » est proposé dès qu'une DSN a déjà été générée pour la période ; sinon, c'est « Normale ».",
+      "Le fichier .dsn est un texte brut, à ouvrir avec un éditeur de texte. La version .txt a le même contenu et s'ouvre d'un double-clic sous Windows.",
+      "Le matricule remplace le numéro de sécurité sociale, qui n'est jamais repris dans le fichier. Un numéro absent du dossier donne une alerte, sans bloquer.",
       "Si les données d'un salarié ont changé depuis un export, son fichier n'est plus délivré : il faut générer une nouvelle DSN.",
       "Le contact déclarant et les codes se règlent dans « Paramétrage > Paie ».",
       "Chaque génération et chaque téléchargement sont inscrits au journal d'audit.",
     ],
-    motsCles: ["DSN", "déclaration sociale nominative", "mode ESSAI", "Net-Entreprises", "contrôles", "normale", "annule et remplace", "historique", "échéance"],
+    motsCles: ["DSN", "déclaration sociale nominative", "mode ESSAI", "Net-Entreprises", "contrôles", "normale", "annule et remplace", "historique", "échéance", "fichier texte", "txt"],
     visite: [
       {
         cible: "paie-dsn-vide",
@@ -294,7 +296,7 @@ export const FICHES_ONGLETS = {
       {
         cible: "paie-dsn-historique",
         titre: "L'historique des exports",
-        texte: "Retrouvez ici chaque génération, ses contrôles et son fichier à télécharger. Ces opérations sont inscrites au journal d'audit.",
+        texte: "Retrouvez ici chaque génération, ses contrôles et son fichier texte, en .dsn ou en .txt. Ces opérations sont inscrites au journal d'audit.",
       },
     ],
   },

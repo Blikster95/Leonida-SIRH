@@ -277,7 +277,7 @@ export function controlerDsn(e: EnteteDsn, individus: IndividuDsn[], fichier: Fi
       "NIR au dossier",
       individus.filter((i) => !i.nirRenseigne),
       "ALERTE",
-      "NIR absent du dossier, le matricule sert d'identifiant",
+      "Sans blocage : le matricule sert d'identifiant. NIR à compléter dans « Administration du personnel > Dossier personnel »",
       "Présent dans chaque dossier. Jamais repris dans le fichier : le matricule sert d'identifiant.",
     );
     parIndividu(
