@@ -12,6 +12,8 @@ const LIBRES = AVEC_CASE.filter((c) => !c.required);
 const FILTRABLES = (Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).filter((k) => k !== "CLE" && LIBRES.some((c) => c.category === k));
 /** Cases cochées à l'ouverture (hors clé obligatoire, toujours incluse). */
 export const cochesParDefaut = (): ReadonlySet<CleImport> => new Set(LIBRES.filter((c) => c.defaultSelected).map((c) => c.id));
+/** Choix différent de celui de l'ouverture : quitter l'écran l'effacerait (`data-saisie-en-cours`). */
+export const cochesModifiees = (coches: ReadonlySet<CleImport>) => LIBRES.some((c) => coches.has(c.id) !== Boolean(c.defaultSelected));
 
 const bouton = "inline-flex h-10 items-center justify-center rounded-xl border border-bord-champ bg-surface px-4 text-sm font-medium transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -24,12 +26,15 @@ export function SelecteurColonnes({
   aide,
   coches,
   changer,
+  tour,
   children,
 }: {
   titre: string;
   aide: string;
   coches: ReadonlySet<CleImport>;
   changer: (coches: ReadonlySet<CleImport>) => void;
+  /** Repère de la visite guidée (`data-tour`). */
+  tour: string;
   /** Pied du bloc (bouton d'action). */
   children?: React.ReactNode;
 }) {
@@ -45,7 +50,7 @@ export function SelecteurColonnes({
   };
   const total = colonnesMatrice(coches).length;
   return (
-    <section className="rounded-2xl border border-bord bg-surface p-5" aria-labelledby="titre-colonnes">
+    <section data-tour={tour} className="rounded-2xl border border-bord bg-surface p-5" aria-labelledby="titre-colonnes">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="titre-colonnes" className="font-medium">{titre}</h2>

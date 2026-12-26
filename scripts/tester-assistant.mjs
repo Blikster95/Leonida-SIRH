@@ -10,11 +10,13 @@ const ENCADRANT = ["formation:manager", "recrutement:manager", "gta:manager", "e
 const EQUIPES = ["formation:gestion", "formation:parametrage", "formation:budget", "formation:enveloppes", "recrutement:equipe", "recrutement:managerPoste"];
 const PROFILS = {
   "Collaborateur": { role: "COLLABORATEUR", service: "PROD", droits: [] },
-  "Collaborateur du service RH": { role: "COLLABORATEUR", service: "RH", droits: [] },
+  "Collaborateur du service RH": { role: "COLLABORATEUR", service: "RH", droits: ["vue-globale:tableau"] },
   "Collaborateur, équipe formation": { role: "COLLABORATEUR", service: "PROD", droits: ["formation:gestion", "formation:parametrage", "formation:budget"] },
   "Manager": { role: "MANAGER", service: "VENTES", droits: [...ENCADRANT, "recrutement:managerSeul"] },
-  "RH / Admin hors équipes": { role: "RH_ADMIN", service: "RH", droits: ["gta:manager", "entretiens:manager"] },
-  "RH / Admin de toutes les équipes": { role: "RH_ADMIN", service: "RH", droits: [...ENCADRANT, ...EQUIPES] },
+  "Directeur": { role: "MANAGER", service: "DIRE", droits: [...ENCADRANT, "recrutement:managerSeul", "vue-globale:tableau"] },
+  "Collaborateur de la Direction": { role: "COLLABORATEUR", service: "DIRE", droits: [] },
+  "RH / Admin hors équipes": { role: "RH_ADMIN", service: "RH", droits: ["gta:manager", "entretiens:manager", "vue-globale:tableau"] },
+  "RH / Admin de toutes les équipes": { role: "RH_ADMIN", service: "RH", droits: [...ENCADRANT, ...EQUIPES, "vue-globale:tableau"] },
 };
 
 /** Noms d'écrans qui ne doivent jamais apparaître dans une réponse, écrits ici à la main : ils ne dépendent pas du filtre testé. */
@@ -28,6 +30,9 @@ const INTERDITS = {
   "Collaborateur du service RH": [...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Préparation & Variables/, /9-box/],
   "Collaborateur, équipe formation": [...RESERVE_RH, ...RESERVE_RECRUTEMENT, /masse salariale/i, /\bDSN\b/, /9-box/, /Espace Expert/],
   "Manager": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
+  // Un directeur a le tableau de bord de la Vue globale, sans l'import ni l'export (ses exports sont inscrits au journal d'audit) ; un collaborateur du même service n'a rien.
+  "Directeur": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /la matrice/i],
+  "Collaborateur de la Direction": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
   "RH / Admin hors équipes": [...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
 };
 
@@ -47,6 +52,14 @@ const CAS = [
   ["Collaborateur du service RH", "Comment reporter une arrivée ?", "Parcours > Embauche"],
   ["RH / Admin hors équipes", "Comment remplacer un lien d'activation ?", "Parcours > Embauche"],
   ["Collaborateur", "Comment reporter une arrivée ?", null],
+  ["Collaborateur du service RH", "Comment corriger les lignes rejetées d'un import ?", "Vue globale > Import en masse"],
+  ["Collaborateur du service RH", "Comment exporter des données salariés ?", "Vue globale > Export de données"],
+  ["RH / Admin hors équipes", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
+  ["Directeur", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
+  ["Directeur", "pyramide des âges", "Vue globale > Tableau de bord"],
+  ["Directeur", "Comment exporter des données salariés ?", null],
+  ["Collaborateur de la Direction", "pyramide des âges", null],
+  ["Manager", "pyramide des âges", null],
   ["Collaborateur", "prime de cooptation", "Offres à coopter"],
   ["Collaborateur", "à quoi sert la GTA", "GTA"],
   ["Collaborateur", "Comment utiliser l'assistant ?", "Assistant"],
@@ -137,7 +150,7 @@ verif("rappel DSN en mode ESSAI", /ESSAI/.test(repondre(CORPUS, PROFILS["RH / Ad
 // Miroirs Markdown : chaque question, procédure, règle et étape des fiches s'y retrouve.
 const MIROIRS = {
   "Administration du personnel": "ADP", Annuaire: "ADP", "Mon dossier": "ADP", GTA: "GTA", "Entretiens & Performance": "ENTRETIENS",
-  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Paie: "PAIE", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE", Parcours: "PARCOURS",
+  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Paie: "PAIE", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE", Parcours: "PARCOURS", "Vue globale": "VUE_GLOBALE",
 };
 const plat = (t) => t.replace(/[*`\\]/g, "").replace(/\s+/g, " ").toLowerCase();
 const lus = new Map();

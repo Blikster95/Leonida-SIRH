@@ -31,7 +31,7 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
         </div>
       ) : (
         <>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl data-tour="vue-globale-tableau-chiffres" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {r.chiffres.map((c) => (
               <div key={c.libelle} className="rounded-2xl border border-bord bg-surface p-4">
                 <dt className="text-xs text-texte-2">{c.libelle}</dt>
@@ -41,7 +41,7 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
             ))}
           </dl>
           <section aria-label="Graphique et données" className="rounded-2xl border border-bord bg-surface p-5">
-            <div className="mb-5 flex flex-wrap items-center gap-2">
+            <div data-tour="vue-globale-tableau-exports" className="mb-5 flex flex-wrap items-center gap-2">
               <p className="min-w-60 flex-1 text-xs text-texte-2">
                 {filtresEnClair(f, choix)
                   .filter(([, v]) => v !== "Tous")
@@ -53,7 +53,7 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
               <BoutonsExport parametres={exports} />
             </div>
             <div className="space-y-8">
-              <div id={ZONE_GRAPHIQUES} className="space-y-8">
+              <div id={ZONE_GRAPHIQUES} data-tour="vue-globale-tableau-graphique" className="space-y-8">
                 {r.repartitions.map((x) => (f.graphique === "donut" ? <Donut key={x.titre} r={x} /> : <Barres key={x.titre} r={x} />))}
                 {r.pyramide && <GraphiquePyramide p={r.pyramide} />}
                 {r.courbe && <GraphiqueCourbe c={r.courbe} />}

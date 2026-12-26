@@ -4,7 +4,7 @@ import { visitesPour } from "@/core/visiteGuidee/registre";
  * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et base de
  * connaissances de l'assistant (`src/workflows/assistant-fiches.ts`). Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
  * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
- * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel, de la communication et du paramétrage se trouve dans les fiches de ces modules.
+ * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel, de la communication, de la vue globale et du paramétrage se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
  */
 
@@ -76,7 +76,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie, de la Vue globale, du module « Parcours » et du Paramétrage, selon votre profil.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -437,6 +437,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Contrôler le fichier ligne par ligne avant de l'importer.",
       "Importer les lignes valides et lire le récapitulatif des erreurs.",
       "Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Les lignes en erreur n'empêchent pas l'import des lignes valides.",
@@ -467,6 +468,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.",
       "Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.",
       "Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.",
+      "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.",

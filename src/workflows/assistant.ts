@@ -6,13 +6,14 @@ import { droitsFichesEntretiens } from "@/modules/entretiens";
 import { droitsFichesFormation } from "@/modules/formation";
 import { droitsFichesGta } from "@/modules/gta";
 import { droitsFichesRecrutement } from "@/modules/recrutement";
+import { droitsFichesVueGlobale } from "@/modules/vue-globale";
 import { CORPUS } from "./assistant-fiches";
 
 const SANS_CACHE = { headers: { "Cache-Control": "private, no-store" } };
 
 /** Droits réels, recalculés en base par chaque module. Un module en erreur n'ouvre rien : ses écrans réservés ne sont pas cités. */
 async function lireDroits(): Promise<string[]> {
-  const lus = await Promise.allSettled([droitsFichesFormation(), droitsFichesRecrutement(), droitsFichesGta(), droitsFichesEntretiens()]);
+  const lus = await Promise.allSettled([droitsFichesFormation(), droitsFichesRecrutement(), droitsFichesGta(), droitsFichesEntretiens(), droitsFichesVueGlobale()]);
   return lus.flatMap((r) => {
     if (r.status === "fulfilled") return r.value;
     console.error("Droits de l'assistant illisibles :", r.reason instanceof Error ? r.reason.message : r.reason);

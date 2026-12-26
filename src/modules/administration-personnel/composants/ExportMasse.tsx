@@ -9,7 +9,7 @@ import { CHAMPS_IMPORT } from "../donnees/configImportMasse";
 import type { SalarieExport } from "../donnees/contrats";
 import { normaliser } from "../donnees/formats";
 import { formatDe, telechargerClasseur } from "./classeurExcel";
-import { SelecteurColonnes, cochesParDefaut } from "./SelecteurColonnes";
+import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./SelecteurColonnes";
 
 const MAX_RESULTATS = 8;
 const pluriel = (n: number) => (n > 1 ? "s" : "");
@@ -57,9 +57,10 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
   };
 
   return (
-    <div className="grid items-start gap-5 text-sm leading-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div data-saisie-en-cours={retenus.size > 0 || cochesModifiees(coches) || undefined} className="grid items-start gap-5 text-sm leading-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <SelecteurColonnes
         titre="Données à exporter"
+        tour="vue-globale-export-colonnes"
         aide="Cochez les informations à inclure dans le fichier Excel."
         coches={coches}
         changer={(c) => {
@@ -75,6 +76,7 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
         )}
         <button
           type="button"
+          data-tour="vue-globale-export-fichier"
           onClick={exporter}
           disabled={!pret || enCours}
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -120,7 +122,7 @@ function PanneauSalaries({ salaries, retenus, changer }: { salaries: SalarieExpo
   const retirer = (id: number) => changer(new Set([...retenus].filter((x) => x !== id)));
 
   return (
-    <section aria-labelledby="titre-salaries" className="rounded-2xl border border-bord bg-surface p-5">
+    <section aria-labelledby="titre-salaries" data-tour="vue-globale-export-salaries" className="rounded-2xl border border-bord bg-surface p-5">
       <h2 id="titre-salaries" className="font-medium">Salariés à exporter</h2>
       <label className="relative mt-3 block">
         <span className="sr-only">Rechercher un salarié par matricule, nom ou prénom</span>

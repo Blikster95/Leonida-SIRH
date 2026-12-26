@@ -1,0 +1,225 @@
+/**
+ * Fiches d'utilisation du module Vue globale : textes de la visite guidée (`visite`) et base de l'assistant du SIRH.
+ * Texte seul, sans import ni donnée personnelle. Miroir lisible : docs/FICHES_UTILISATION_VUE_GLOBALE.md, à tenir à jour avec ce fichier.
+ */
+
+export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
+
+/** Onglets du module, dans l'ordre ; la visite les ouvre tour à tour. */
+export const ADRESSES = { import: "/vue-globale", export: "/vue-globale?onglet=export", tableau: "/vue-globale?onglet=tableau" } as const;
+export type EcranVisite = keyof typeof ADRESSES;
+
+export type EtapeVisite = {
+  /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance. */
+  cible: string;
+  titre: string;
+  texte: string;
+};
+
+export type FicheUtilisation = {
+  id: string;
+  module: "Vue globale";
+  /** Nom de l'onglet, ou null pour la présentation générale du module. */
+  onglet: string | null;
+  /** Onglet qui porte les étapes ; null : bloc présent sur tous les onglets. */
+  ecran: EcranVisite | null;
+  rolesAutorises: RoleFiche[];
+  /** Services qui y accèdent aussi, quel que soit le profil, comme dans `menu.ts`. */
+  services: string[];
+  /** Ouverte aussi aux directeurs, c'est-à-dire aux managers du service Direction (`accesTableauBord`). */
+  directeurs: boolean;
+  objectif: string;
+  actionsPrincipales: string[];
+  processEtapes: string[];
+  reglesCles: string[];
+  motsCles: string[];
+  /** Étapes de la visite guidée, dans l'ordre. */
+  visite: EtapeVisite[];
+};
+
+const RH = { module: "Vue globale" as const, rolesAutorises: ["RH_ADMIN"] as RoleFiche[], services: ["RH"], directeurs: false };
+const RH_ET_DIRECTEURS = { ...RH, directeurs: true };
+
+const FICHE_MODULE: FicheUtilisation = {
+  ...RH_ET_DIRECTEURS,
+  id: "vue-globale-module",
+  onglet: null,
+  ecran: null,
+  objectif: "Réunir les outils qui portent sur toute l'entreprise : mise à jour et export des fiches salariés, indicateurs RH.",
+  actionsPrincipales: [
+    "Ouvrir « Import en masse », « Export de données » ou « Tableau de bord » avec les onglets en haut de la page.",
+    "Lancer la « Visite guidée » en haut de la page pour découvrir vos onglets, étape par étape.",
+  ],
+  processEtapes: [],
+  reglesCles: [
+    "Accès : le service RH et les RH / Admin pour les 3 onglets ; les directeurs pour le tableau de bord seul.",
+    "L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.",
+  ],
+  motsCles: ["vue globale", "import", "export", "tableau de bord", "visite guidée"],
+  visite: [
+    {
+      cible: "vue-globale-onglets",
+      titre: "Les 3 onglets de la vue globale",
+      texte: "« Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel et « Tableau de bord » suit les effectifs. Les directeurs ne voient que le dernier.",
+    },
+  ],
+};
+
+const FICHE_IMPORT: FicheUtilisation = {
+  ...RH,
+  id: "vue-globale-import",
+  onglet: "Import en masse",
+  ecran: "import",
+  objectif: "Mettre à jour les fiches de plusieurs salariés à la fois, avec un fichier Excel.",
+  actionsPrincipales: [
+    "Cocher les informations à mettre à jour.",
+    "Obtenir le fichier à remplir avec « Télécharger la matrice ».",
+    "Contrôler le fichier rempli avec « Choisir le fichier ».",
+    "Écrire les lignes valides avec « Enregistrer les modifications valides ».",
+    "Récupérer les lignes à corriger avec « Télécharger les lignes en erreur (.xlsx) ».",
+  ],
+  processEtapes: [
+    "Cochez les informations à mettre à jour, puis cliquez sur « Télécharger la matrice ».",
+    "Remplissez une ligne par salarié, avec son matricule. Laissez vide toute cellule à ne pas modifier.",
+    "Cliquez sur « Choisir le fichier » : chaque ligne est classée valide, inchangée ou en erreur, sans rien écrire.",
+    "Cliquez sur « Enregistrer les modifications valides », puis lisez le bilan.",
+    "Pour corriger les lignes rejetées d'un import : cliquez sur « Télécharger les lignes en erreur (.xlsx) », corrigez-les d'après la colonne « Erreur_a_corriger », puis cliquez sur « Importer un fichier corrigé ».",
+  ],
+  reglesCles: [
+    "L'import met à jour des salariés existants : il n'en crée pas.",
+    "Les lignes en erreur n'empêchent pas l'import des lignes valides.",
+    "Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.",
+    "L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.",
+    "L'icône « i » à côté de chaque information affiche sa description et le format attendu.",
+    "La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.",
+  ],
+  motsCles: ["import", "import en masse", "Excel", "xlsx", "matrice", "masse", "fiches salariés", "mise à jour collective", "lignes en erreur"],
+  visite: [
+    {
+      cible: "vue-globale-import-colonnes",
+      titre: "Choisir les colonnes",
+      texte: "Cochez les informations à mettre à jour. Le matricule est toujours inclus : il identifie le salarié. L'icône « i » indique le format attendu.",
+    },
+    {
+      cible: "vue-globale-import-matrice",
+      titre: "Télécharger la matrice",
+      texte: "Ce fichier Excel vierge contient les colonnes cochées et une notice. Remplissez une ligne par salarié, et laissez vide toute cellule à ne pas modifier.",
+    },
+    {
+      cible: "vue-globale-import-controle",
+      titre: "Importer et contrôler",
+      texte: "Le fichier rempli est d'abord contrôlé, sans rien écrire : chaque ligne est classée valide, inchangée ou en erreur.",
+    },
+    {
+      cible: "vue-globale-import-enregistrer",
+      titre: "Enregistrer les lignes valides",
+      texte: "Seules les lignes valides sont écrites. Les lignes en erreur se téléchargent ensuite dans un fichier à corriger, puis à réimporter.",
+    },
+  ],
+};
+
+const FICHE_EXPORT: FicheUtilisation = {
+  ...RH,
+  id: "vue-globale-export",
+  onglet: "Export de données",
+  ecran: "export",
+  objectif: "Extraire dans un fichier Excel les informations choisies, pour les salariés choisis.",
+  actionsPrincipales: [
+    "Cocher les informations à inclure dans le fichier.",
+    "Ajouter des salariés un par un, ou avec « Ajouter tous les salariés présents dans l'entreprise ».",
+    "Télécharger le fichier .xlsx avec « Exporter ».",
+  ],
+  processEtapes: [
+    "Pour exporter des données salariés : cochez les informations, ajoutez au moins un salarié, puis cliquez sur « Exporter ».",
+  ],
+  reglesCles: [
+    "Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.",
+    "Un salarié déjà parti se retrouve par la recherche, avec la mention « Non présent ». « Ajouter tous les salariés présents dans l'entreprise » ne l'ajoute pas.",
+    "Les colonnes proposées sont les mêmes que dans « Import en masse ».",
+  ],
+  motsCles: ["export", "export de données", "extraction", "Excel", "xlsx", "fiches salariés", "liste des salariés"],
+  visite: [
+    {
+      cible: "vue-globale-export-colonnes",
+      titre: "Les informations à exporter",
+      texte: "Cochez les colonnes du fichier. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.",
+    },
+    {
+      cible: "vue-globale-export-salaries",
+      titre: "Les salariés à exporter",
+      texte: "Recherchez un salarié par matricule, nom ou prénom, ou ajoutez d'un clic tous les salariés présents.",
+    },
+    {
+      cible: "vue-globale-export-fichier",
+      titre: "Télécharger le fichier",
+      texte: "Le bouton « Exporter » s'active dès qu'une information et un salarié sont choisis.",
+    },
+  ],
+};
+
+const FICHE_TABLEAU: FicheUtilisation = {
+  ...RH_ET_DIRECTEURS,
+  id: "vue-globale-tableau",
+  onglet: "Tableau de bord",
+  ecran: "tableau",
+  objectif: "Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.",
+  actionsPrincipales: [
+    "Choisir l'indicateur dans la liste, puis le type de graphique.",
+    "Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.",
+    "Revenir à la vue complète avec « Effacer les filtres ».",
+    "Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.",
+    "Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.",
+  ],
+  processEtapes: [
+    "Pour exporter le tableau de bord : choisissez l'indicateur, le graphique et les filtres, puis cliquez sur « Excel », « CSV » ou « PDF ».",
+  ],
+  reglesCles: [
+    "Les 5 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne et taux de précaires.",
+    "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.",
+    "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
+    "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
+    "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
+    "La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.",
+    "Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.",
+    "Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.",
+    "Chaque export est inscrit au journal d'audit.",
+  ],
+  motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "graphique", "statistiques", "PDF", "CSV"],
+  visite: [
+    {
+      cible: "vue-globale-tableau-indicateur",
+      titre: "Choisir l'indicateur",
+      texte: "Effectif, pyramide des âges, répartition par service, ancienneté ou taux de précaires. Les types de graphique proposés dépendent de l'indicateur.",
+    },
+    {
+      cible: "vue-globale-tableau-filtres",
+      titre: "Filtrer",
+      texte: "Limitez la vue à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.",
+    },
+    {
+      cible: "vue-globale-tableau-chiffres",
+      titre: "Les chiffres clés",
+      texte: "Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.",
+    },
+    {
+      cible: "vue-globale-tableau-exports",
+      titre: "Exporter la vue",
+      texte: "Excel, CSV ou PDF : le fichier reprend l'indicateur et les filtres affichés. Chaque export est inscrit au journal d'audit.",
+    },
+    {
+      cible: "vue-globale-tableau-graphique",
+      titre: "Lire le graphique",
+      texte: "Survolez le graphique pour lire chaque valeur. Les mêmes données sont détaillées dans le tableau, en dessous.",
+    },
+  ],
+};
+
+/** Toutes les fiches du module, présentation générale en tête. */
+export const FICHES_VUE_GLOBALE: FicheUtilisation[] = [FICHE_MODULE, FICHE_IMPORT, FICHE_EXPORT, FICHE_TABLEAU];
+
+/** Étape placée sur son onglet, telle que jouée par `VisiteGuidee` ; null : bloc présent sur tous les onglets. */
+export type EtapeParcours = EtapeVisite & { ecran: EcranVisite | null };
+
+/** Visite du compte. `complet` : les 3 onglets (RH) ; sinon le tableau de bord seul (directeurs), sans la barre à un seul onglet. */
+export const construireVisite = (complet: boolean): EtapeParcours[] =>
+  FICHES_VUE_GLOBALE.filter((f) => complet || f.ecran === "tableau").flatMap((f) => f.visite.map((e) => ({ ...e, ecran: f.ecran })));

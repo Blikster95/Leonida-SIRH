@@ -20,7 +20,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Entrer par la page d'accueil, commune à tous les profils après la connexion.
 - Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.
 - Suivre ses notifications et ses messages depuis n'importe quelle page.
-- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie et du Paramétrage, selon votre profil.
+- Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie, de la Vue globale, du module « Parcours » et du Paramétrage, selon votre profil.
 
 ### Règles clés
 
@@ -378,6 +378,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
 - Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
@@ -412,6 +413,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
 - Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
+- Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
