@@ -7276,3 +7276,53 @@ Mets à jour les repères `data-tour`, la fiche `fichesUtilisation.ts` du module
 **Résumé :**
 `PlanningUtilisateur.tsx` et `DemandesInteractives.tsx` (GTA) : bouton doublon retiré ; le bouton de « Mes compteurs », qui porte le repère `data-tour`, et le clic sur un jour libre restent.
 Fiche GTA et son miroir `docs/` corrigés ; aucune migration.
+
+## 290. 2026-12-27 — Commit, push et PR du sélecteur de motif GTA
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur `feat/gta-selecteur-motif` (avec les entrées 287, 288 et 289 de `HISTORIQUE_PROMPTS.md`).
+2. Pousse la branche et ouvre la PR vers `main` avec un résumé clair en français (sélecteur de motif GTA flottant avec recherche rapide et favoris stables sur une ligne, suppression du bouton doublon « + Nouvelle demande » dans Planning, mise à jour de la fiche GTA et de son miroir `docs/`).
+3. Ne fusionne pas encore la PR et n'active pas Auto-fix ni la fusion automatique.
+`````
+
+**Résumé :**
+Lot commité (`bbfd0b1`) avec les entrées 287 à 289, poussé sur `feat/gta-selecteur-motif` ; PR 17 ouverte vers `main`, sans fusion, Auto-fix ni fusion automatique.
+Aucun changement de l'application depuis la validation, aucune migration.
+
+## 291. 2026-12-27 — Fusion de la PR 17 dans `main`
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fusionne la PR #17 dans `main` (si les contrôles sont au vert et sans conflit, sans activer Auto-fix ni la fusion automatique), mets à jour mon `main` local (`git checkout main && git pull`) et confirme-moi quand le déploiement Vercel de `main` est terminé.
+`````
+
+**Résumé :**
+PR 17 fusionnée dans `main` (`0c61e41`) après contrôles Vercel au vert, `main` local à jour, déploiement Vercel de `main` terminé.
+Aucun fichier applicatif modifié, aucune migration.
+
+## 292. 2026-12-27 — Placement de la liste des motifs et favoris stables (GTA)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Suite au test en ligne de la PR #17, corrige deux petits défauts visuels dans la modale **« Nouvelle demande »** (module **GTA**, `SelecteurMotif.tsx`) sans toucher aux règles métier ni à la base commune :
+
+1. **Hauteur et placement de la liste flottante** : réduis la hauteur max de la liste des motifs (ou ouvre-la à l'intérieur de l'espace disponible) pour qu'elle ne recouvre **jamais** les boutons **« Annuler »** et **« Enregistrer en brouillon »** en bas de la modale.
+2. **Défilement stable de « MES FAVORIS »** : quand on ajoute ou retire une étoile, ne fais pas sauter le bandeau `MES FAVORIS` vers la droite/gauche de façon brusque (garde la position de scroll actuelle, ou utilise une animation fluide discrète).
+
+Crée une petite branche depuis `main` à jour (`0c61e41`), vérifie dans le navigateur en clair/sombre et mobile, lance `tsc`, `lint`, `build` et `test:assistant`, puis montre-moi le résumé avant commit et push (pense à embarquer les entrées 290 et 291 de `HISTORIQUE_PROMPTS.md` restées en local).
+`````
+
+**Résumé :**
+`SelecteurMotif.tsx` et `NouvelleDemande.tsx` (GTA) : la liste des motifs s'arrête au-dessus des boutons du bas de la modale ; « Mes favoris » garde sa position quand une étoile change ; champ de recherche plus jamais rogné à l'ouverture.
+Correctif visuel, sans changement de la fiche GTA, de règle métier, de base ni de migration.
