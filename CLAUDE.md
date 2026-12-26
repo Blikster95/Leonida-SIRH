@@ -199,7 +199,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 ## RGPD (migration 0048)
 
 - Effacement : uniquement par `rgpd_effacer_candidat` / `rgpd_effacer_salarie`. Une nouvelle table contenant des données de personne : FK avec
-  `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`).
+  `on delete cascade` (sinon compléter `rgpd_supprimer_salarie`), RLS activée dans sa migration, et ajout à l'export (`src/core/securite/portabilite.ts`). `npm run test:migrations` (sans base) signale toute table sans RLS.
 - Formation (migration 0058) : le déclencheur `rgpd_effacer_formation` nettoie avant la suppression et garde les formations terminées sans identité
   (`id_collaborateur` null, « Ancien salarié » à l'écran) : lire ces lignes en `left join`, jamais en `join`, sur `collaborateurs`.
 - Purges automatiques : passer par `purgerEtTracer` (`@/core/securite`), après la réponse et une fois par jour et par instance
