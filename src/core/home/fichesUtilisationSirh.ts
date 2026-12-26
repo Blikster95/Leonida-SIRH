@@ -398,6 +398,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Répondre à un ticket ouvert.",
       "Demander un document à un salarié.",
       "Valider un justificatif, ou le refuser en indiquant le motif.",
+      "Poser votre propre question au service RH avec « Nouvelle demande », en haut à droite.",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [

@@ -7156,3 +7156,56 @@ Oui, c'est validé :
 **Résumé :**
 Lot des entrées 280 à 282 commité sur `feat/polissage-ux-performance`, poussé, et PR ouverte vers `main` ; ni fusion, ni Auto-fix, ni fusion automatique.
 Aucun changement de l'application depuis la validation, aucune migration.
+
+## 284. 2026-12-26 — Serveur local laissé ouvert pour la vérification visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Lance l'application en local sur la branche `feat/polissage-ux-performance` (sur la base jetable en mémoire pour ne rien risquer sur la base commune) et donne-moi l'URL locale (ex. `http://localhost:3000`) ainsi que les identifiants de démo pour que je puisse vérifier moi-même dans mon navigateur :
+- GTA, Paie et Entretiens en mode sombre
+- la sélection dans la régularisation GTA
+- les statuts de tickets
+- les messages d'erreur de « Paramétrage > Entreprise »
+
+Laisse le serveur tourner le temps que je fasse ma vérification, puis je te dirai quand l'arrêter.
+`````
+
+**Résumé :**
+Application lancée sur `http://localhost:3000` avec une base en mémoire (98 salariés fictifs, tickets, demandes, entretiens, paie de novembre 2026 validée) et laissée ouverte.
+Aucun fichier applicatif modifié, base commune non touchée.
+
+## 285. 2026-12-26 — Bouton « Nouvelle demande » dans Communication
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Dans le module **Communication** (`/communication`), ajoute un bouton **« Nouvelle demande »** en haut à droite (à côté de « Visite guidée ») pour permettre de créer une demande RH sans avoir à deviner qu'il faut passer par « Mes échanges » en bas du menu.
+
+Consignes :
+1. Réutilise le formulaire ou la route de création de ticket déjà existante dans « Mes échanges » (aucune nouvelle table ni règle métier).
+2. Garde un seul bouton principal mis en avant par écran et respecte le style bleu-violet unifié en mode clair comme en mode sombre.
+3. Si pertinent, mets à jour la visite guidée de Communication et les fiches d'utilisation associées, puis vérifie avec `tsc`, `lint`, `build` et `test:assistant` avant tout commit.
+`````
+
+**Résumé :**
+Bouton « Nouvelle demande » dans l'en-tête de Communication, principal sur « Suivi ticket » et secondaire ailleurs : ouvre le formulaire existant de « Mes tickets » (`?nouveau=demande`, page servie par l'ADP).
+Visite guidée (une étape de plus), fiches Communication et SIRH et miroirs à jour ; aucune table, aucune règle métier, aucun commit.
+
+## 286. 2026-12-26 — Commit et push du bouton « Nouvelle demande »
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé : commite ce lot (avec l'entrée 284 de l'historique) et pousse-le sur `feat/polissage-ux-performance` pour mettre à jour la PR #16, sans la fusionner.
+`````
+
+**Résumé :**
+Lot de l'entrée 285 commité avec les entrées 284 à 286, poussé sur `feat/polissage-ux-performance` ; description de la PR complétée, sans fusion.
+Aucun changement de l'application depuis la validation, aucune migration.

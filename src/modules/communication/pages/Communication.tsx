@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { FileCheck2, LifeBuoy } from "lucide-react";
+import { FileCheck2, LifeBuoy, Plus } from "lucide-react";
 import { ChargementModule } from "@/core/navigation/ChargementModule";
+import { LienSurvol } from "@/core/navigation/LienSurvol";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { SuiviDocuments, SuiviTickets, TicketSuivi } from "@/workflows/briques-adp";
@@ -21,6 +22,9 @@ const ONGLETS = [
 ] as const;
 type CleOnglet = (typeof ONGLETS)[number]["cle"];
 
+/** Formulaire de ticket de « Mes échanges > Mes tickets », déjà ouvert : la demande est faite au nom du compte connecté. */
+const NOUVELLE_DEMANDE = "/mes-echanges/tickets?nouveau=demande";
+
 const TITRE = "Communication";
 const SOUS_TITRE = "Suivi des tickets RH et des pièces justificatives des salariés";
 
@@ -36,6 +40,8 @@ async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: Ecra
   const u = await exigerAccesCommunication();
   // Pastilles orange : mêmes compteurs que l'entrée « Communication » du menu (tickets et documents à traiter).
   const pastilles = await lirePastillesMenu(u.id);
+  // Un seul bouton principal par écran : « Demander un document » et « Envoyer » le restent sur les leurs.
+  const principal = ecran === "tickets" || ecran === "tickets-clotures";
   const onglets = ONGLETS.map((o) => ({ ...o, pastille: totalPastilles(pastilles, o.href) }));
   return (
     <div className="max-w-7xl">
@@ -44,7 +50,19 @@ async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: Ecra
           <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
           <p className="text-sm text-texte-2">{SOUS_TITRE}</p>
         </div>
-        <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />
+        <div className="flex flex-wrap items-center gap-2">
+          <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />
+          <LienSurvol
+            href={NOUVELLE_DEMANDE}
+            data-tour="communication-nouvelle-demande"
+            title="Poser une question au service RH, en votre nom"
+            className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium ${
+              principal ? "degrade-action text-white" : "border border-bord-champ text-texte hover:bg-surface-2"
+            }`}
+          >
+            <Plus size={16} aria-hidden="true" /> Nouvelle demande
+          </LienSurvol>
+        </div>
       </header>
       <div data-tour="communication-onglets">
         <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de la communication" />
