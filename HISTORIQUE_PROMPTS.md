@@ -6658,3 +6658,32 @@ Contraintes :
 **Résumé :**
 Parcours > Embauche : candidats « Recrutement finalisé » sans fiche, « Préparer l’embauche » prérempli, une seule fiche par candidature (double envoi, cooptation, fusion), alerte si elle est refusée ou rouverte. Lot 1 commité ; aucune migration.
 Fichiers : `src/modules/parcours/`, `embauches.ts` du Recrutement (lecture seule), `embauche.ts` de l’ADP (coordonnées personnelles), `src/workflows/embauche.ts`, fiches SIRH et Recrutement, Ctrl + K et `CLAUDE.md`.
+
+## 262. 2026-12-26 — Parcours, lot 3 : lien d'activation, retour d'un ancien salarié et rattachement
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite le lot 2 en local sur `feat/parcours-onboarding` (sans `git push` et sans appliquer `0060` à la base commune).
+
+Ensuite, démarre le **lot 3** de `PLAN_PARCOURS_ONBOARDING.md` (comptes de connexion et liens d'activation à usage unique) :
+1. Écris la migration `0061_comptes_activation.sql` (table `comptes_activations` avec empreinte du lien uniquement, expiration, utilisation, auteur, RLS, suppression en cascade et export RGPD + actions d'audit, en mettant aussi à jour `0045` si nécessaire). **Ne l'applique surtout pas à la base commune** : teste-la uniquement sur la base jetable en mémoire.
+2. Implémente la génération, le renvoi et l'annulation du lien d'activation à usage unique (valable 7 jours à partir de l'embauche, ou de sa création si plus tardive), ainsi que la page publique d'activation permettant au salarié de choisir son mot de passe (avec blocage avant le jour J).
+3. Respecte la règle des rôles (D6) : `RH` ne crée que des `COLLABORATEUR` ; seul un `RH_ADMIN` attribue `MANAGER` ou `RH_ADMIN`.
+4. Exclus les fiches créées via `Parcours` de `npm run db:comptes` pour qu'elles ne reçoivent jamais le mot de passe commun.
+5. Intègre aussi les deux petits ajustements repérés :
+   - Retour d'un ancien salarié : empêcher la réouverture de son accès tant que sa nouvelle période n'a pas commencé.
+   - Bouton « Rattacher à une fiche existante » dans `Parcours > Embauche` pour les candidats finalisés déjà créés ou réembauchés manuellement.
+
+Contraintes :
+- Teste tous les cas sur la base jetable (lien valide, expiré, déjà utilisé, remplacé/annulé, ouverture avant l'embauche, rôles D6, retour d'ancien salarié, rattachement).
+- Mets à jour `fichesUtilisation.ts`, son miroir `docs/`, Ctrl + K et `HISTORIQUE_PROMPTS.md`.
+- Vérifie `npx tsc --noEmit`, `npm run lint`, `npm run test:assistant` et la compilation.
+- Aucune écriture sur la base commune et aucun `git push`.
+`````
+
+**Résumé :**
+Lien d'activation à usage unique et page publique « Activer mon compte », rôles D6, embauches exclues de `db:comptes`, accès fermé entre deux contrats, rattachement d'une candidature à une fiche existante. Lot 2 commité.
+Fichiers : `0061_comptes_activation.sql` (non appliquée à la base commune), `src/core/auth/`, `src/app/activation/`, `src/modules/parcours/`, `contrats.ts` de l'ADP, `scripts/creer-comptes.mjs`, audit, export RGPD, fiches, Ctrl + K, README et `CLAUDE.md`.

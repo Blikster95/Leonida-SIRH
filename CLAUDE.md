@@ -84,6 +84,9 @@ Embauche (Parcours, migration 0060) : `creerEmbauche` crée fiche, premier contr
 toujours `parcours_prochain_matricule()`, jamais `max + 1`. Date d'arrivée d'un futur salarié : la déplacer par `deplacerArrivee` (`donnees/embauche.ts` de l'ADP).
 Candidature retenue (`lireCandidatsRetenus`, `verrouillerCandidatRetenu`, `src/modules/recrutement/donnees/embauches.ts`, en lecture seule) : une seule fiche, y compris après une fusion ;
 refusée ou rouverte ensuite, elle est signalée dans Embauche, sans toucher à la fiche.
+Fiche créée ou reprise sans la candidature : `rattacherCandidature` / `detacherCandidature` (`rattache_le`).
+Compte d'une embauche (migration 0061, `src/core/auth/activation.ts`) : seulement par lien d'activation à usage unique (`/activation#<jeton>`, page publique ; empreinte seule en base, jeton jamais
+journalisé). Lien d'un `MANAGER` ou d'un `RH_ADMIN` : `RH_ADMIN` seul. `npm run db:comptes` exclut toute fiche de `parcours_embauches`.
 Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
@@ -214,7 +217,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - Inactivité de 30 min : seul `GardienSession` prolonge la session (`POST /api/session/activite`), sur activité réelle. Un rafraîchissement
   automatique ne la prolonge pas. Une session expirée passe par `/session-expiree` (`LOGOUT_IDLE`).
 - Salarié en poste (embauche atteinte, pas encore sorti) : `EN_POSTE`, ou `enPoste("m")` pour un autre alias (`@/core/auth/session`), pour l'accès, les
-  effectifs et les listes de personnes. `PRESENT` reste vrai pour un futur salarié : le réserver à « pas encore sorti ».
+  effectifs et les listes de personnes ; faux entre deux contrats (retour d'un ancien salarié). `debutEmploi("c")` : début de l'emploi le plus récent. `PRESENT` reste vrai pour un futur salarié : le réserver à « pas encore sorti ».
 
 ## Règle spécifique au module GTA : accès par rôle
 

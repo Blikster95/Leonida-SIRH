@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { AlertTriangle, ArrowLeft, CheckCircle2, LoaderCircle, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, LoaderCircle, UserPlus, UserX } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { Homonyme, ListesEmbauche, SaisieEmbauche } from "@/workflows/embauche";
 import { creerEmbauche, suggererEmail } from "../donnees/actions";
 import type { Preremplissage } from "../donnees/preremplissage";
+import { LienActivation } from "./LienActivation";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 
 type Rattachable = ListesEmbauche["managers"][number];
@@ -17,11 +18,14 @@ export function NouvelleEmbauche({
   aujourdhui,
   estAdmin,
   prefill,
+  indisponible,
 }: {
   listes: ListesEmbauche;
   aujourdhui: string;
   estAdmin: boolean;
   prefill?: Preremplissage;
+  /** Candidature demandée déjà transformée en fiche, ou plus « Recrutement finalisé ». */
+  indisponible: boolean;
 }) {
   const [v, setV] = useState<SaisieEmbauche>({
     nom: "",
@@ -96,12 +100,26 @@ export function NouvelleEmbauche({
           {nomPropre(v.prenom)} {nomPropre(v.nom)} arrive le {dateFr(v.date_debut)}. E-mail professionnel : <strong className="font-medium text-texte">{cree.email}</strong>.
           La fiche, le contrat et la protection sociale (mutuelle et prévoyance Standard) sont créés.
         </p>
-        <p className="mt-2 text-sm text-texte-2">Le compte de connexion n&apos;est pas encore créé.</p>
+        <p className="mb-3 mt-2 text-sm text-texte-2">
+          Il reste à lui remettre un lien d&apos;activation, avec lequel choisir son mot de passe. Vous pourrez aussi le créer plus tard, depuis la liste des embauches.
+        </p>
+        <LienActivation id={cree.id} nom={`${nomPropre(v.prenom)} ${nomPropre(v.nom)}`} role={v.profil_acces} compte={false} lien={null} estAdmin={estAdmin} />
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/parcours" className={PRINCIPAL}>Voir les embauches</Link>
           <Link href={`/administration/dossiers-personnels/${cree.id}`} className={SECONDAIRE}>Compléter le dossier personnel</Link>
           <Link href={`/administration/contrats/${cree.id}`} className={SECONDAIRE}>Ouvrir le contrat</Link>
         </div>
+      </section>
+    );
+  }
+
+  if (indisponible) {
+    return (
+      <section aria-labelledby="titre-indisponible" className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-14 text-center">
+        <UserX size={28} className="mx-auto mb-3 text-texte-2" aria-hidden="true" />
+        <h2 id="titre-indisponible" className="font-medium">Candidature indisponible</h2>
+        <p className="mt-1 text-sm text-texte-2">Elle a déjà une fiche salarié, ou elle n&apos;est plus au statut « Recrutement finalisé ».</p>
+        <Link href="/parcours" className={`${SECONDAIRE} mt-5`}>Voir les embauches</Link>
       </section>
     );
   }
@@ -272,6 +290,9 @@ export function NouvelleEmbauche({
               </li>
             ))}
           </ul>
+          {prefill && (
+            <p className="mt-2">Si c&apos;est la même personne, retournez à la liste et utilisez « Rattacher à une fiche existante ».</p>
+          )}
           <button type="button" disabled={enCours} onClick={() => envoyer(true)} className={`${SECONDAIRE} mt-3 bg-surface`}>
             C&apos;est une autre personne : créer la fiche
           </button>

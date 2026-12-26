@@ -228,8 +228,28 @@ export async function lireSortieHorsContrat(client: PoolClient, id: number): Pro
  * Date de fin (accès, effectif, conservation) : toujours celle de la DERNIÈRE période, même à venir. Corriger un ancien contrat ne
  * la change donc pas, et un CDD déjà renouvelé ne coupe pas l'accès à son premier terme. Dernière période sans terme : aucune date
  * de fin, sauf `sortieHorsContrat` (`lireSortieHorsContrat`) si elle tombe pendant cette période.
+ *
+ * Retour d'un ancien salarié : si la sortie précède la dernière période, elle devient d'abord la fin de l'ancien contrat, qui n'en avait
+ * pas. Sinon il paraîtrait n'être jamais parti, et son accès rouvrirait avant son retour (`EN_POSTE`). Sans ancien contrat (freelance),
+ * la date d'embauche devient celle du premier contrat.
  */
 export async function synchroniserSalarie(client: PoolClient, id: number, sortieHorsContrat: string | null) {
+  if (sortieHorsContrat) {
+    const retour = "(select max(d.date_debut) from public.adp_periodes_contrat d where d.id_collaborateur = $1)";
+    await client.query(
+      `update public.adp_periodes_contrat p set date_fin = $2::date, modifie_le = now()
+        where p.id = (select a.id from public.adp_periodes_contrat a where a.id_collaborateur = $1 and a.date_debut <= $2::date
+                       order by a.date_debut desc, a.id desc limit 1)
+          and (p.date_fin is null or p.date_fin > $2::date) and $2::date < ${retour}`,
+      [id, sortieHorsContrat],
+    );
+    await client.query(
+      `update public.collaborateurs set date_embauche = ${retour}, updated_at = now()
+        where id_collaborateur = $1 and $2::date < ${retour}
+          and not exists (select 1 from public.adp_periodes_contrat a where a.id_collaborateur = $1 and a.date_debut <= $2::date)`,
+      [id, sortieHorsContrat],
+    );
+  }
   await client.query(
     `update public.collaborateurs c
         set intitule_poste = p.intitule_poste, code_service = p.code_service, type_contrat = p.type_contrat,

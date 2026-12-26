@@ -435,7 +435,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Embauche | Candidats retenus à embaucher, arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, report de l'arrivée et annulation. | RH / Admin, service RH |
+| Embauche | Candidats retenus à embaucher, arrivées à venir et arrivées des 30 derniers jours ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation. | RH / Admin, service RH |
 | Sortie | Section vide pour l'instant. | RH / Admin, service RH |
 | Intégration | Section vide pour l'instant. | RH / Admin, service RH |
 
@@ -445,6 +445,8 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Embaucher un candidat retenu : « Embauche », « Préparer l'embauche » sur sa ligne, compléter le formulaire prérempli, puis « Créer l'embauche ».
 - Créer un futur salarié sans candidature : « Embauche », bouton « Nouvelle embauche », remplir l'identité, le contrat et le poste, puis « Créer l'embauche ».
 - Changer la date d'arrivée : « Reporter l'arrivée » sur la ligne de la personne, puis « Enregistrer les dates ».
+- Donner l'accès : « Créer le lien d'activation » sur la ligne de la personne, « Copier le lien », puis le lui remettre. « Renvoyer un lien » le remplace, « Annuler le lien » le bloque.
+- Candidat qui a déjà une fiche : « Rattacher à une fiche existante », choisir la fiche, puis « Rattacher ». « Détacher la candidature » corrige une erreur.
 - Renoncer à une embauche : « Annuler l'embauche », puis « Supprimer la fiche ».
 
 ### Règles clés
@@ -461,11 +463,14 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Le report change ensemble la fiche, le contrat, la fin de la période d'essai et la protection sociale.
 - Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche.
 - Seul un RH / Admin peut donner le profil Manager ou RH / Admin à la création ; le service RH crée des profils Collaborateur.
-- Le compte de connexion n'est pas créé avec la fiche.
+- Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien. Personne d'autre ne le connaît.
+- Le lien fonctionne une seule fois, à partir du premier jour. Il expire 7 jours après l'embauche, ou 7 jours après sa création si elle est plus tardive. Il n'est affiché qu'une fois.
+- Seul un RH / Admin peut créer, renvoyer ou annuler le lien d'un Manager ou d'un RH / Admin ; le service RH gère ceux des Collaborateurs.
+- Retour d'un ancien salarié : ajoutez sa nouvelle période dans ses contrats. Son accès reste fermé jusqu'au premier jour de cette période, puis il se reconnecte avec son ancien compte.
 - « Sortie » et « Intégration » sont vides pour l'instant : leur contenu sera ajouté plus tard.
 - L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
 
-**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche, lien d'activation, activer un compte, premier accès, premier mot de passe, rattacher une candidature, ancien salarié
 
 ## Recrutement
 

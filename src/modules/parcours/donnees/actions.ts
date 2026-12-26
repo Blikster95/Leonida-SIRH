@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
+import { annulerLien, creerLien, recalerLien, RefusActivation } from "@/core/auth/activation";
+import { debutEmploi, journaliserAction } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
+import { salarieConserve } from "@/core/securite";
 import {
   RefusEmbauche,
   creerFicheSalarie,
@@ -14,6 +17,7 @@ import {
   type SaisieEmbauche,
 } from "@/workflows/embauche";
 import { embauchesMigrees, exigerParcours } from "./embauches";
+import { proposerFiches, type FicheProposee } from "./rattachement";
 
 type Refus = { ok: false; erreur: string };
 export type ResultatCreation = { ok: true; id: number; email: string } | Refus | { ok: false; homonymes: Homonyme[] };
@@ -31,7 +35,7 @@ async function tenter<T>(travail: () => Promise<T>): Promise<T | Refus> {
   try {
     return await travail();
   } catch (e) {
-    if (e instanceof RefusEmbauche) return refus(e.message);
+    if (e instanceof RefusEmbauche || e instanceof RefusActivation) return refus(e.message);
     throw e;
   }
 }
@@ -48,7 +52,7 @@ export async function suggererEmail(prenom: string, nom: string): Promise<string
  */
 async function reserverCandidature(c: PoolClient, id: number) {
   const k = await verrouillerCandidatRetenu(c, id);
-  if (!k) throw new RefusEmbauche("Cette candidature n'est plus au statut « Recrutement finalisé » : la fiche n'a pas été créée.");
+  if (!k) throw new RefusEmbauche("Cette candidature n'est plus au statut « Recrutement finalisé » : rien n'a été enregistré.");
   if (k.candidat.offre?.typeContrat === "Freelance") throw new RefusEmbauche("Une mission freelance ne crée pas de fiche salarié.");
   const { rows } = await c.query<{ matricule: number }>("select id_collaborateur as matricule from public.parcours_embauches where id_candidature = any($1::bigint[]) limit 1", [k.lignee]);
   if (rows[0]) throw new RefusEmbauche(`Cette candidature a déjà une fiche salarié : matricule ${rows[0].matricule}.`);
@@ -70,6 +74,16 @@ export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean, c
          select id_collaborateur, date_embauche, $2, $3 from public.collaborateurs where id_collaborateur = $1`,
         [fiche.id, u.id, idCandidature],
       );
+      await journaliserAction(
+        {
+          action: "EMPLOYEE_CREATED",
+          ressource: { type: "salarie", id: fiche.id },
+          metadata: { profil: saisie.profil_acces, candidature: idCandidature },
+          // Un compte à privilèges se repère d'emblée dans le journal.
+          severite: saisie.profil_acces === "COLLABORATEUR" ? "info" : "critical",
+        },
+        c,
+      );
       return { ok: true as const, ...fiche };
     }),
   );
@@ -88,10 +102,103 @@ export async function reporterArrivee(salarie: number, date: string, fin: string
       const { rowCount } = await c.query("update public.parcours_embauches set reporte_par = $2, reporte_le = now() where id_collaborateur = $1", [id, u.id]);
       if (!rowCount) throw new RefusEmbauche("Embauche introuvable : rechargez la page.");
       const { ancienne } = await deplacerArrivee(c, id, String(date ?? ""), String(fin ?? ""));
+      await recalerLien(c, id);
       return { ok: true as const, message: ancienne === date ? "Fin de contrat modifiée." : `Arrivée déplacée du ${fr(ancienne)} au ${fr(date)}.` };
     }),
   );
   if (r.ok) rafraichir();
+  return r;
+}
+
+/** Fiches proposées au rattachement d'un candidat retenu. */
+export async function chercherFiches(candidature: number, saisie: string): Promise<FicheProposee[]> {
+  await exigerParcours();
+  const id = idPositif(candidature);
+  return id === null || !(await embauchesMigrees()) ? [] : proposerFiches(id, String(saisie ?? "").slice(0, 80));
+}
+
+/**
+ * « Rattacher à une fiche existante » : la candidature retenue rejoint une fiche créée, ou reprise, sans elle. Mêmes contrôles et même
+ * verrou que « Préparer l'embauche » : une candidature n'a qu'une fiche, une fiche n'a qu'une candidature. La fiche n'est pas modifiée.
+ */
+export async function rattacherCandidature(candidature: number, salarie: number): Promise<ResultatEmbauche> {
+  const u = await exigerParcours();
+  const [idCandidature, id] = [idPositif(candidature), idPositif(salarie)];
+  if (idCandidature === null || id === null) return refus("Candidature ou fiche invalide.");
+  if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  const r = await tenter<ResultatEmbauche>(() =>
+    enTransaction(async (c) => {
+      await reserverCandidature(c, idCandidature);
+      const { rowCount: existe } = await c.query(`select 1 from public.collaborateurs c where c.id_collaborateur = $1 and ${salarieConserve("c")} for update`, [id]);
+      if (!existe) throw new RefusEmbauche("Fiche introuvable : rechargez la page.");
+      const { rowCount } = await c.query(
+        `insert into public.parcours_embauches (id_collaborateur, id_candidature, date_initiale, cree_par, rattache_par, rattache_le)
+         select c.id_collaborateur, $2, ${debutEmploi("c")}, $3, $3, now() from public.collaborateurs c where c.id_collaborateur = $1
+         on conflict (id_collaborateur) do update
+           set id_candidature = excluded.id_candidature, rattache_par = excluded.rattache_par, rattache_le = excluded.rattache_le
+         where parcours_embauches.id_candidature is null`,
+        [id, idCandidature, u.id],
+      );
+      if (!rowCount) throw new RefusEmbauche("Cette fiche est déjà rattachée à une autre candidature.");
+      return { ok: true as const, message: `Candidature n° ${idCandidature} rattachée à la fiche ${id}.` };
+    }),
+  );
+  if (r.ok) rafraichir();
+  return r;
+}
+
+/** Corrige un rattachement fait par erreur : le candidat revient dans la liste, la fiche reste. Sans effet sur une fiche créée depuis la candidature. */
+export async function detacherCandidature(salarie: number): Promise<ResultatEmbauche> {
+  await exigerParcours();
+  const id = idPositif(salarie);
+  if (id === null) return refus("Fiche invalide.");
+  if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  const { rowCount } = await db().query(
+    "update public.parcours_embauches set id_candidature = null, rattache_par = null, rattache_le = null where id_collaborateur = $1 and rattache_le is not null",
+    [id],
+  );
+  if (!rowCount) return refus("Cette fiche n'a pas de candidature rattachée : rechargez la page.");
+  rafraichir();
+  return { ok: true, message: "Candidature détachée : le candidat est de nouveau dans la liste." };
+}
+
+export type ResultatActivation = { ok: true; jeton: string; jusquAu: string } | Refus;
+
+/** Embauche suivie dans Parcours : les liens d'activation ne concernent qu'elles. */
+async function exigerEmbauche(c: PoolClient, id: number) {
+  const { rowCount } = await c.query("select 1 from public.parcours_embauches where id_collaborateur = $1", [id]);
+  if (!rowCount) throw new RefusEmbauche("Embauche introuvable : rechargez la page.");
+}
+
+/** « Créer le lien d'activation » ou « Renvoyer un lien » : le jeton n'est renvoyé qu'ici, une seule fois. */
+export async function creerActivation(salarie: number): Promise<ResultatActivation> {
+  const u = await exigerParcours();
+  const id = idPositif(salarie);
+  if (id === null) return refus("Embauche introuvable.");
+  if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  const r = await tenter<ResultatActivation>(() =>
+    enTransaction(async (c) => {
+      await exigerEmbauche(c, id);
+      return { ok: true as const, ...(await creerLien(c, u, id)) };
+    }),
+  );
+  if (r.ok) revalidatePath("/parcours");
+  return r;
+}
+
+export async function annulerActivation(salarie: number): Promise<ResultatEmbauche> {
+  const u = await exigerParcours();
+  const id = idPositif(salarie);
+  if (id === null) return refus("Embauche introuvable.");
+  if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  const r = await tenter<ResultatEmbauche>(() =>
+    enTransaction(async (c) => {
+      await exigerEmbauche(c, id);
+      if (!(await annulerLien(c, u, id))) throw new RefusEmbauche("Aucun lien en cours : il a peut-être déjà servi. Rechargez la page.");
+      return { ok: true as const, message: "Lien d'activation annulé." };
+    }),
+  );
+  if (r.ok) revalidatePath("/parcours");
   return r;
 }
 

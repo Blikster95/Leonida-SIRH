@@ -25,7 +25,7 @@ const deriver = (code: string, sel: Buffer) =>
   new Promise<Buffer>((ok, ko) => scrypt(code, sel, 64, (e, cle) => (e ? ko(e) : ok(cle))));
 
 /** Même format que scripts/creer-comptes.mjs. */
-async function hacher(code: string) {
+export async function hacher(code: string) {
   const sel = randomBytes(16);
   return `${sel.toString("base64")}:${(await deriver(code, sel)).toString("base64")}`;
 }
@@ -63,10 +63,10 @@ async function controler(email: string, motDePasse: string) {
 
 /** Journalise un échec. L'identifiant saisi n'est jamais conservé : ce peut être un mot de passe tapé au mauvais endroit. */
 async function journaliserEchec(email: string, motif: string, verrouille: boolean) {
-  // Compte visé, y compris bloqué, sorti ou pas encore embauché ; même requête si l'adresse est inconnue.
+  // Compte visé, y compris bloqué, sorti ou pas encore embauché (ou de retour) ; même requête si l'adresse est inconnue.
   const { rows } = await db().query<{ id: number; bloque: boolean; arrive: boolean; present: boolean }>(
     `select c.id_collaborateur as id, coalesce(a.bloque_jusqua > now(), false) as bloque, ${PRESENT} as present,
-            c.date_embauche <= (now() at time zone 'Europe/Paris')::date as arrive
+            ${EN_POSTE} as arrive
        from public.collaborateurs c join public.comptes_acces a using (id_collaborateur) where lower(c.email) = $1::text`,
     [email],
   );

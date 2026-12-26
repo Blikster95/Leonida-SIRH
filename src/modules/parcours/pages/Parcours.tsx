@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DatabaseZap, LogOut, Sprout, UserCheck, UserPlus, UserX } from "lucide-react";
+import { DatabaseZap, LogOut, Sprout, UserCheck, UserPlus } from "lucide-react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
 import { LienSurvol } from "@/core/navigation/LienSurvol";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
@@ -9,7 +9,7 @@ import { droitsRechercheRecrutement, lienRecrutementProduction, lireListesEmbauc
 import { CandidatsAEmbaucher } from "../composants/CandidatsAEmbaucher";
 import { ListeEmbauches } from "../composants/ListeEmbauches";
 import { NouvelleEmbauche } from "../composants/NouvelleEmbauche";
-import { PRINCIPAL, SECONDAIRE } from "../composants/styles";
+import { PRINCIPAL } from "../composants/styles";
 import { embauchesMigrees, exigerParcours, lireCandidatsAEmbaucher, lireEmbauches } from "../donnees/embauches";
 import { preremplir } from "../donnees/preremplissage";
 
@@ -57,14 +57,16 @@ async function Embauche({ nouvelle, candidature, estAdmin }: { nouvelle: boolean
   if (nouvelle) {
     const [listes, candidats] = await Promise.all([lireListesEmbauche(), candidature ? lireCandidatsAEmbaucher() : []]);
     const candidat = candidats.find((k) => k.id === idPositif(candidature) && k.offre?.typeContrat !== "Freelance");
-    if (candidature && !candidat) {
-      return (
-        <Vide icone={UserX} titre="Candidature indisponible" texte="Elle a déjà une fiche salarié, ou elle n'est plus au statut « Recrutement finalisé ».">
-          <LienSurvol href={PARCOURS} className={`${SECONDAIRE} mt-5`}>Voir les embauches</LienSurvol>
-        </Vide>
-      );
-    }
-    return <NouvelleEmbauche listes={listes} aujourdhui={aujourdhui} estAdmin={estAdmin} prefill={candidat && (await preremplir(candidat, listes))} />;
+    // Même composant dans les deux cas : une fois la fiche créée, la page se rafraîchit sans effacer le message de réussite.
+    return (
+      <NouvelleEmbauche
+        listes={listes}
+        aujourdhui={aujourdhui}
+        estAdmin={estAdmin}
+        prefill={candidat && (await preremplir(candidat, listes))}
+        indisponible={Boolean(candidature) && !candidat}
+      />
+    );
   }
   const [candidats, embauches, droits] = await Promise.all([lireCandidatsAEmbaucher(), lireEmbauches(), droitsRechercheRecrutement()]);
   const lienCandidature = droits.includes("recrutement:equipe") ? `${lienRecrutementProduction({ onglet: "candidatures" })}&candidature=` : null;
@@ -76,20 +78,19 @@ async function Embauche({ nouvelle, candidature, estAdmin }: { nouvelle: boolean
           <UserPlus size={16} aria-hidden="true" /> Nouvelle embauche
         </LienSurvol>
       </div>
-      <ListeEmbauches embauches={embauches} aujourdhui={aujourdhui} lienCandidature={lienCandidature}>
+      <ListeEmbauches embauches={embauches} aujourdhui={aujourdhui} estAdmin={estAdmin} lienCandidature={lienCandidature}>
         <CandidatsAEmbaucher candidats={candidats} />
       </ListeEmbauches>
     </section>
   );
 }
 
-function Vide({ icone: Icone, titre, texte, children }: { icone: typeof LogOut; titre: string; texte: string; children?: React.ReactNode }) {
+function Vide({ icone: Icone, titre, texte }: { icone: typeof LogOut; titre: string; texte: string }) {
   return (
     <section aria-labelledby="titre-section" className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-14 text-center">
       <Icone size={28} className="mx-auto mb-3 text-texte-2" aria-hidden="true" />
       <h2 id="titre-section" className="font-medium">{titre}</h2>
       <p className="mt-1 text-sm text-texte-2">{texte}</p>
-      {children}
     </section>
   );
 }

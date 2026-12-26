@@ -52,7 +52,8 @@ const SECTIONS_SALARIE: Section[] = [
   {
     titre: "Préparation de l'embauche",
     siTable: "public.parcours_embauches",
-    sql: `select date_initiale as arrivee_prevue_a_la_creation, cree_le, reporte_le from public.parcours_embauches where id_collaborateur = $1`,
+    // `rattache_le` vient de la migration 0061, appliquée avec la 0060.
+    sql: `select date_initiale as arrivee_prevue_a_la_creation, cree_le, reporte_le, rattache_le as candidature_rattachee_le from public.parcours_embauches where id_collaborateur = $1`,
   },
   {
     titre: "Mutuelle et prévoyance",
@@ -249,6 +250,11 @@ const SECTIONS_SALARIE: Section[] = [
     titre: "Compte d'accès",
     sql: `select a.created_at as cree_le, exists (select 1 from public.comptes_2fa f where f.id_collaborateur = $1 and f.active_le is not null) as double_authentification
             from public.comptes_acces a where a.id_collaborateur = $1`,
+  },
+  {
+    titre: "Liens d'activation du compte",
+    siTable: "public.comptes_activations",
+    sql: "select cree_le, expire_le, utilise_le, annule_le from public.comptes_activations where id_collaborateur = $1 order by cree_le",
   },
 ];
 

@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, CalendarClock, UserX } from "lucide-react";
+import { useState, useTransition } from "react";
+import { AlertTriangle, CalendarClock, Unlink, UserX } from "lucide-react";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { annulerEmbauche, reporterArrivee, type ResultatEmbauche } from "../donnees/actions";
+import { annulerEmbauche, detacherCandidature, reporterArrivee, type ResultatEmbauche } from "../donnees/actions";
 import type { Embauche } from "../donnees/embauches";
+import { Dialogue } from "./Dialogue";
+import { LienActivation } from "./LienActivation";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 
-type Choix = { type: "reporter" | "annuler"; embauche: Embauche };
+type Choix = { type: "reporter" | "annuler" | "detacher"; embauche: Embauche };
 
 /** Embauches à venir (reportables et annulables jusqu'à la veille) et arrivées récentes. */
-export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, children }: {
+export function ListeEmbauches({ embauches, aujourdhui, estAdmin, lienCandidature, children }: {
   embauches: Embauche[];
   aujourdhui: string;
+  estAdmin: boolean;
   /** Début de l'adresse d'une candidature ; null si le compte n'ouvre pas le pilotage du Recrutement. */
   lienCandidature: string | null;
   /** Candidats à embaucher, sous l'alerte. */
@@ -26,7 +29,7 @@ export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, childre
   };
   const sections = [
     { titre: "Arrivées à venir", vide: "Aucune arrivée prévue.", lignes: embauches.filter((e) => e.aVenir) },
-    { titre: "Arrivées des 30 derniers jours", vide: null, lignes: embauches.filter((e) => !e.aVenir) },
+    { titre: "Arrivées récentes et comptes à activer", vide: null, lignes: embauches.filter((e) => !e.aVenir) },
   ];
   const aVerifier = embauches.filter((e) => e.revenue);
   return (
@@ -74,7 +77,7 @@ export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, childre
                         Arrivée le <strong className="font-medium">{dateFr(e.arrivee)}</strong>
                         {e.initiale && <span className="block text-xs text-texte-2">Prévue au départ le {dateFr(e.initiale)}</span>}
                       </p>
-                      {e.aVenir && (
+                      {e.modifiable && (
                         <>
                           <button type="button" className={SECONDAIRE} aria-label={`Reporter l'arrivée de ${e.nom}`} onClick={() => ouvrir({ type: "reporter", embauche: e })}>
                             <CalendarClock size={16} aria-hidden="true" /> Reporter l&apos;arrivée
@@ -84,6 +87,14 @@ export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, childre
                           </button>
                         </>
                       )}
+                      {e.rattachee && (
+                        <button type="button" className={SECONDAIRE} aria-label={`Détacher la candidature n° ${e.rattachee} de ${e.nom}`} onClick={() => ouvrir({ type: "detacher", embauche: e })}>
+                          <Unlink size={16} aria-hidden="true" /> Détacher la candidature
+                        </button>
+                      )}
+                    </div>
+                    <div className="w-full">
+                      <LienActivation id={e.id} nom={e.nom} role={e.role} estAdmin={estAdmin} {...e.activation} />
                     </div>
                   </li>
                 ))}
@@ -108,23 +119,24 @@ export function ListeEmbauches({ embauches, aujourdhui, lienCandidature, childre
   );
 }
 
+const TITRES: Record<Choix["type"], (nom: string) => string> = {
+  reporter: (nom) => `Reporter l'arrivée de ${nom}`,
+  annuler: (nom) => `Annuler l'embauche de ${nom} ?`,
+  detacher: (nom) => `Détacher la candidature de ${nom} ?`,
+};
+
 function Modale({ type, embauche, aujourdhui, fermer, reussi }: Choix & { aujourdhui: string; fermer: () => void; reussi: (message: string) => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [date, setDate] = useState(embauche.arrivee);
   const [fin, setFin] = useState(embauche.fin ?? "");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-    return () => d?.close();
-  }, []);
 
   const valider = () => {
     if (enCours) return;
     setErreur(null);
     demarrer(async () => {
-      const r: ResultatEmbauche = await (type === "reporter" ? reporterArrivee(embauche.id, date, fin) : annulerEmbauche(embauche.id)).catch(() => ({
+      const envoi = type === "reporter" ? reporterArrivee(embauche.id, date, fin) : type === "annuler" ? annulerEmbauche(embauche.id) : detacherCandidature(embauche.id);
+      const r: ResultatEmbauche = await envoi.catch(() => ({
         ok: false,
         erreur: "Le serveur n'a pas répondu. Rechargez la page avant de recommencer.",
       }));
@@ -134,25 +146,14 @@ function Modale({ type, embauche, aujourdhui, fermer, reussi }: Choix & { aujour
   };
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="titre-modale-embauche"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!enCours) fermer();
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-bord bg-surface p-0 text-sm leading-6 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
-    >
+    <Dialogue titre={TITRES[type](embauche.nom)} enCours={enCours} fermer={fermer}>
       <form
-        className="space-y-4 p-6"
+        className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           valider();
         }}
       >
-        <h2 id="titre-modale-embauche" className="font-titre text-lg font-semibold">
-          {type === "reporter" ? `Reporter l'arrivée de ${embauche.nom}` : `Annuler l'embauche de ${embauche.nom} ?`}
-        </h2>
         {type === "reporter" ? (
           <>
             <p className="text-texte-2">La fiche, le contrat (période d&apos;essai comprise) et la protection sociale changent ensemble.</p>
@@ -168,6 +169,8 @@ function Modale({ type, embauche, aujourdhui, fermer, reussi }: Choix & { aujour
             )}
             {date === aujourdhui && <p className="text-xs text-texte-2">Arrivée aujourd&apos;hui : elle ne pourra plus être ni reportée ni annulée.</p>}
           </>
+        ) : type === "detacher" ? (
+          <p className="text-texte-2">Le candidat revient dans la liste « à embaucher ». La fiche (matricule {embauche.id}) n&apos;est pas modifiée.</p>
         ) : (
           <p className="text-texte-2">
             La fiche (matricule {embauche.id}), le contrat, la protection sociale et le dossier déjà saisi sont supprimés définitivement. Le matricule ne sera pas réutilisé.
@@ -179,14 +182,14 @@ function Modale({ type, embauche, aujourdhui, fermer, reussi }: Choix & { aujour
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" autoFocus={type === "annuler"} disabled={enCours} className={SECONDAIRE} onClick={fermer}>
-            {type === "reporter" ? "Fermer" : "Garder l'embauche"}
+          <button type="button" autoFocus={type !== "reporter"} disabled={enCours} className={SECONDAIRE} onClick={fermer}>
+            {type === "annuler" ? "Garder l'embauche" : "Fermer"}
           </button>
-          <button type="submit" disabled={enCours} className={type === "reporter" ? PRINCIPAL : `${SECONDAIRE} border-erreur/60 text-erreur`}>
-            {enCours ? "Enregistrement" : type === "reporter" ? "Enregistrer les dates" : "Supprimer la fiche"}
+          <button type="submit" disabled={enCours} className={type !== "annuler" ? PRINCIPAL : `${SECONDAIRE} border-erreur/60 text-erreur`}>
+            {enCours ? "Enregistrement" : type === "reporter" ? "Enregistrer les dates" : type === "detacher" ? "Détacher" : "Supprimer la fiche"}
           </button>
         </div>
       </form>
-    </dialog>
+    </Dialogue>
   );
 }

@@ -2,6 +2,7 @@ import { UserCheck } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { LienSurvol } from "@/core/navigation/LienSurvol";
 import type { CandidatRetenu } from "@/workflows/embauche";
+import { RattacherFiche } from "./RattacherFiche";
 import { SECONDAIRE, dateFr } from "./styles";
 
 /** Candidats « Recrutement finalisé » qui n'ont pas encore de fiche salarié. */
@@ -32,9 +33,12 @@ export function CandidatsAEmbaucher({ candidats }: { candidats: CandidatRetenu[]
                   {k.offre?.typeContrat === "Freelance" ? (
                     <p className="text-sm text-texte-2">Freelance : pas de fiche salarié</p>
                   ) : (
-                    <LienSurvol href={`/parcours?vue=nouvelle&candidature=${k.id}`} aria-label={`Préparer l'embauche de ${nom}`} className={SECONDAIRE}>
-                      <UserCheck size={16} aria-hidden="true" /> Préparer l&apos;embauche
-                    </LienSurvol>
+                    <>
+                      <LienSurvol href={`/parcours?vue=nouvelle&candidature=${k.id}`} aria-label={`Préparer l'embauche de ${nom}`} className={SECONDAIRE}>
+                        <UserCheck size={16} aria-hidden="true" /> Préparer l&apos;embauche
+                      </LienSurvol>
+                      <RattacherFiche candidature={k.id} nom={nom} />
+                    </>
                   )}
                 </div>
               </li>

@@ -10,7 +10,8 @@ export type Preremplissage = {
   aVerifier: string[];
 };
 
-const cle = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ");
+/** Texte comparable : ni casse, ni accent, ni espace en trop. */
+export const cle = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ");
 
 /**
  * Valeurs du formulaire tirées de la candidature et de son offre. Les textes libres du Recrutement (poste, lieu) ne sont repris que s'ils

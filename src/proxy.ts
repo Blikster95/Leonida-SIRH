@@ -8,7 +8,8 @@ import { COOKIE, lireJeton } from "@/core/auth/jeton";
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/session-expiree") return NextResponse.next();
+  // Activation d'un compte : page publique, le lien à usage unique fait foi (`src/core/auth/activation.ts`).
+  if (pathname === "/session-expiree" || pathname === "/activation") return NextResponse.next();
   const lu = await lireJeton(request.cookies.get(COOKIE)?.value);
   if (lu?.etat === "VALIDE") return NextResponse.next();
   if (pathname === "/" && (!lu || request.method !== "GET")) return NextResponse.next();

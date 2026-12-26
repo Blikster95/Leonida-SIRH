@@ -10,7 +10,7 @@ Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 | `npm run db:migrate` | Applique (rejoue) toutes les migrations de `supabase/migrations` |
 | `node scripts/migrate.mjs 0048_rgpd.sql` | Applique seulement la migration nommée |
 | `npm run db:import` | Importe `BDD.xlsx` sans écraser l'existant |
-| `npm run db:comptes` | Crée les comptes manquants (`-- --reinitialiser` : réapplique le mot de passe commun à tous) |
+| `npm run db:comptes` | Crée les comptes manquants (`-- --reinitialiser` : réapplique le mot de passe commun), sauf pour les embauches du module Parcours, activées par lien |
 | `npm run db:verify` | Compare la base au fichier Excel |
 | `npm run db:purger-fichiers` | Liste les fichiers Excel et CSV laissés sur le poste (`-- --confirmer` : les supprime) |
 | `npm run db:rotation-cle` | Contrôle le rechiffrement du NIR et de l'IBAN avec une nouvelle clé (`-- --confirmer` : l'applique) |

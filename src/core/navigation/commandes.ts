@@ -159,7 +159,7 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique" },
   ],
   parcours: [
-    { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding reporter annuler embauches à venir candidat retenu recrutement finalisé préparer l'embauche" },
+    { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding reporter annuler embauches à venir candidat retenu recrutement finalisé préparer l'embauche lien d'activation compte accès mot de passe rattacher candidature ancien salarié" },
     { libelle: "Nouvelle embauche", href: "/parcours?vue=nouvelle", icone: UserPlus, motsCles: "parcours créer ajouter salarié fiche contrat matricule arrivée onboarding" },
     { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding" },
     { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding" },
