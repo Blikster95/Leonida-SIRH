@@ -6423,3 +6423,34 @@ Tâches :
 **Résumé :**
 Assistant (`moteur.ts`) : message plus clair et lien `/mes-echanges/tickets?nouveau=question`, qui ouvre le formulaire ; ADP (tickets) : « Question RH / Autre demande » en tête des catégories, présélectionnée à l'arrivée depuis l'assistant, textes explicites.
 Fiches Assistant et Mes échanges (`fichesUtilisationSirh.ts`), miroir `docs/FICHES_UTILISATION_SIRH.md` et mots-clés Ctrl + K de « Mes tickets » mis à jour ; aucun repère `data-tour` ni aucune donnée de la base modifiés.
+
+## 253. 2026-12-26 — Audit du parcours de A à Z et guide de démonstration (PDF)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, passe au lot suivant (en lecture seule côté code métier : ne modifie aucun code applicatif, mode audit + documentation PDF uniquement) :
+
+Tu agis en tant qu'auditeur SIRH et testeur fonctionnel bout-en-bout sur Leonida-SIRH.
+
+Objectif : simuler un parcours complet de recrutement de A à Z jusqu'à la paie et la sortie du salarié pour préparer une démonstration et identifier tout maillon manquant :
+1. **Recrutement** (`MANAGER` → `RH_ADMIN`) : création d'un besoin, validation RH, publication de l'offre, candidature/cooptation, entretiens, passage à `Proposition d'embauche` / `Recrutement finalisé`.
+2. **Entrée / ADP** : création de la fiche collaborateur dans `public.collaborateurs` (ou constat si le pont automatique manque encore), contrat / période contractuelle, dossier personnel, mutuelle/prévoyance, rattachement manager/RH/RRH, demande et validation de documents.
+3. **GTA & Espace Collaborateur** : connexion du nouveau salarié, compteurs CP/RTT/JDR/CET selon son cycle, pose d'une absence/TTV, validation manager, impact planning et variables mensuelles.
+4. **Paie & DSN** : récupération des variables GTA, génération/contrôle paie et DSN (en vérifiant que l'absence de contacts ne bloque plus).
+5. **Sortie du salarié** : enregistrement de la date de fin de contrat / sortie, blocage d'accès, mise à jour de l'effectif actif, conservation RGPD / purge.
+
+Livrables attendus :
+1. Un **rapport détaillé** listant chaque étape réalisée, le rôle utilisé, l'URL exacte, le résultat observé et tous les **points bloquants ou maillons manquants** entre modules.
+2. Un **fichier PDF clair et structuré** (ex. `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf`) prêt pour une démonstration, présentant étape par étape le scénario, les écrans, les actions à faire et les limites actuelles connues.
+3. Indique si des données de test ont été créées (utilise idéalement une base de test jetable / isolée comme pour le lot précédent afin de ne pas polluer la base commune) et comment les nettoyer proprement.
+4. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Lot tickets commité en local (b35e38d), puis parcours recrutement → ADP → GTA → paie / DSN → sortie joué sur une base jetable en mémoire ; aucun code applicatif modifié, aucun push.
+Ajout de docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf : scénario, écrans, résultats, contournements et 13 constats (dont 5 bloquants : embauche, compte de connexion et sortie).
