@@ -42,7 +42,8 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Paie (simulation pédagogique, IDCC 1513, DSN en mode `ESSAI`) | `src/modules/paie/` | `/paie` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`) : « Préparation & Variables » (défaut `RH_ADMIN`), `bulletins` (« Mes bulletins », tous), `masse-salariale`, `dsn` ; sauf `bulletins`, `RH_ADMIN` seulement ; réglages dans `/parametrage?onglet=paie` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
-| Vue globale (service RH et `RH_ADMIN`) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
+| Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord seul) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction |
+| Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; sections vides, sans visite guidée ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
 
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
 les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
@@ -70,6 +71,14 @@ Import et export en masse : colonnes déclarées dans `src/modules/administratio
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
 `SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`
 apparaît d'elle-même dans le filtre d'affichage. Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
+
+Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) : tous les filtres vivent dans l'adresse (`indicateur`, `graphique`, `service`,
+`contrat`, `categorie`, `site`, `du`, `au`), validés par `resoudreFiltres` (`donnees/filtres.ts`) ; écran et exports passent par `lireTableauBord`. Nouvel indicateur :
+`INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`). Accès : `accesTableauBord` (RH, ou `MANAGER` du service Direction) ; aucun salaire n'y est lu.
+Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton Excel d'une autre brique : `BoutonClasseur` (`briques-adp.ts`).
+PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
+Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
+du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `calcul` (colonne déduite) de `calculs.ts`.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

@@ -25,6 +25,8 @@ export { SuiviTickets } from "./pages/TicketsPage";
 export { TicketSuivi } from "./pages/TicketPage";
 export { SuiviDocuments } from "./pages/DocumentsSalariesPage";
 export { ExportMasseSection, ImportMasseSection } from "./pages/ImportExportPage";
+/** Export Excel mis en forme d'une autre brique (tableau de bord de la Vue globale). */
+export { BoutonClasseur, type ClasseurPret } from "./composants/BoutonClasseur";
 // Anciennes adresses (notifications déjà envoyées, favoris) : redirections.
 export { VersTickets } from "./pages/TicketsPage";
 export { VersTicket } from "./pages/TicketPage";

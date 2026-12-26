@@ -57,6 +57,8 @@ const TOUS: RoleFiche[] = ["COLLABORATEUR", "MANAGER", "RH_ADMIN"];
 const ENCADRANTS: RoleFiche[] = ["MANAGER", "RH_ADMIN"];
 const ADMIN: RoleFiche[] = ["RH_ADMIN"];
 const SERVICE_RH = ["RH"];
+/** RH et directeurs (service Direction). */
+const RH_ET_DIRECTION = ["RH", "DIRE", "DIR"];
 
 /* ---------------------------------------------------------------- Socle commun */
 
@@ -423,6 +425,7 @@ const FICHES_MODULES: FicheSirh[] = [
     rubriques: [
       { nom: "Import en masse", description: "Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Export de données", description: "Choisir les informations et les salariés, puis télécharger le fichier .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Tableau de bord", description: "Suivre 5 indicateurs RH en graphiques, les filtrer et les exporter.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.",
@@ -439,6 +442,62 @@ const FICHES_MODULES: FicheSirh[] = [
       "La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.",
     ],
     motsCles: ["import", "export", "Excel", "xlsx", "matrice", "masse", "fiches salariés"],
+    visite: [],
+  },
+  {
+    id: "tableau-bord-rh",
+    type: "MODULE",
+    titre: "Tableau de bord RH",
+    route: "/vue-globale?onglet=tableau",
+    rolesAutorises: ADMIN,
+    services: RH_ET_DIRECTION,
+    objectif: "Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.",
+    rubriques: [
+      { nom: "Indicateur", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne ou taux de précaires.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Filtres", description: "Service, type de contrat, classification, site et période.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de la vue affichée.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+    ],
+    actionsPrincipales: [
+      "Choisir l'indicateur dans la liste, puis le type de graphique.",
+      "Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.",
+      "Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.",
+      "Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.",
+    ],
+    reglesCles: [
+      "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.",
+      "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
+      "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
+      "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
+      "La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.",
+      "Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.",
+      "Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.",
+      "Chaque export est inscrit au journal d'audit.",
+    ],
+    motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "graphique", "statistiques", "PDF", "CSV"],
+    visite: [],
+  },
+  {
+    id: "parcours",
+    type: "MODULE",
+    titre: "Parcours",
+    route: "/parcours",
+    rolesAutorises: ADMIN,
+    services: SERVICE_RH,
+    objectif: "Regrouper l'embauche, la sortie et l'intégration des salariés.",
+    rubriques: [
+      { nom: "Embauche", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Sortie", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Intégration", description: "Section vide pour l'instant.", rolesAutorises: ADMIN, services: SERVICE_RH },
+    ],
+    actionsPrincipales: [
+      "Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.",
+    ],
+    reglesCles: [
+      "Accès : le service RH et les RH / Admin.",
+      "Les trois sections sont vides pour l'instant : leur contenu sera ajouté plus tard.",
+      "L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.",
+    ],
+    motsCles: ["parcours", "embauche", "sortie", "intégration", "onboarding", "offboarding"],
     visite: [],
   },
   {

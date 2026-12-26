@@ -1,6 +1,9 @@
 import {
   Banknote,
   BarChart3,
+  LogOut,
+  Sprout,
+  UserCheck,
   Bell,
   BookOpen,
   BookOpenCheck,
@@ -84,7 +87,7 @@ export type Commande = {
 };
 
 /** `espace` : remplace le nom du module affiché à droite. */
-type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[]; /** Au moins un de ces droits. */ droits?: DroitModule[] };
+type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[]; /** Services qui y accèdent aussi, quel que soit le rôle (avec `roles`). */ services?: string[]; /** Au moins un de ces droits. */ droits?: DroitModule[] };
 
 const ENCADRANTS: Role[] = ["MANAGER", "RH_ADMIN"];
 const ADMIN: Role[] = ["RH_ADMIN"];
@@ -150,8 +153,14 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Demandes de documents", href: "/communication/documents?demandes=attente", icone: Inbox, motsCles: "justificatifs demander relancer en attente suivi" },
   ],
   "vue-globale": [
-    { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés" },
-    { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés" },
+    { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés", roles: ADMIN, services: ["RH"] },
+    { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés", roles: ADMIN, services: ["RH"] },
+    { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique" },
+  ],
+  parcours: [
+    { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding" },
+    { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding" },
+    { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding" },
   ],
   gta: [
     {
@@ -255,7 +264,7 @@ const VUES: Record<string, Vue[]> = {
 
 /** Commandes du profil connecté. `droits` : ceux des modules qui les calculent ; `visite` : la page affichée propose une visite guidée. */
 export function commandesPour(role: Role, service: string, droits: DroitModule[], { theme, visite }: { theme: Theme; visite: boolean }): Commande[] {
-  const ouverte = (v: Vue) => (!v.roles || v.roles.includes(role)) && (!v.droits || v.droits.some((d) => droits.includes(d)));
+  const ouverte = (v: Vue) => (!v.roles || v.roles.includes(role) || (v.services ?? []).includes(service)) && (!v.droits || v.droits.some((d) => droits.includes(d)));
   const actions: Commande[] = [
     {
       id: "nouvelle-demande",

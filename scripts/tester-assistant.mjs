@@ -18,7 +18,7 @@ const PROFILS = {
 };
 
 /** Noms d'écrans qui ne doivent jamais apparaître dans une réponse, écrits ici à la main : ils ne dépendent pas du filtre testé. */
-const RESERVE_RH = [/Vue globale/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
+const RESERVE_RH = [/Vue globale/, /module « Parcours »/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
 const RESERVE_ADMIN = [/Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i, /Annuaire des accès/i];
 const RESERVE_MANAGER = [/Espace Expert/, /\bAnnuaire\b/];
 const RESERVE_FORMATION = [/Listes paramétrables/, /Pilotage »/, /Journal des consultations/, /« Gestion »/];
@@ -69,6 +69,9 @@ const CAS = [
   ["Manager", "masse salariale", null],
   ["Manager", "Comment créer un avenant ?", null],
   ["RH / Admin hors équipes", "Comment créer une demande de recrutement ?", null],
+  ["Collaborateur", "offboarding", null],
+  ["Manager", "offboarding", null],
+  ["Collaborateur du service RH", "offboarding", "Parcours"],
   // Absent des fiches.
   ["Collaborateur", "Quelle est la capitale de la France ?", null],
   ["Collaborateur", "Comment connecter Slack à mon agenda Google ?", null],
@@ -117,6 +120,12 @@ for (const [nom, question, attendu] of CAS) {
 for (const [nom, question] of [["Collaborateur", "Où voir mon bulletin de paie ?"], ["RH / Admin hors équipes", "Comment générer la DSN ?"]])
   verif(`${nom} : rappel de simulation`, /1513/.test(repondre(CORPUS, PROFILS[nom], question).rappel ?? ""), question);
 verif("rappel DSN en mode ESSAI", /ESSAI/.test(repondre(CORPUS, PROFILS["RH / Admin hors équipes"], "Comment générer la DSN ?").rappel ?? ""));
+
+// « Parcours » nomme un module réservé aux RH et une carte du Recrutement : celle-ci reste citée à l'équipe recrutement.
+{
+  const r = repondre(CORPUS, { role: "COLLABORATEUR", service: "PROD", droits: ["recrutement:equipe"] }, "Faire avancer une candidature");
+  verif("équipe recrutement : carte « Parcours »", r.etapes.some((e) => e.includes("« Parcours »")), JSON.stringify(r.etapes));
+}
 
 // Miroirs Markdown : chaque question, procédure, règle et étape des fiches s'y retrouve.
 const MIROIRS = {

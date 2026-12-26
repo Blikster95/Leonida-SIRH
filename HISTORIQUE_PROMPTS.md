@@ -6077,7 +6077,141 @@ Ne merge pas encore sur `main`.
 Branche `perf/optimisations` : un commit unique pour les patchs 1 à 6 (ils se chevauchent dans plusieurs fichiers), poussée avec une pull request vers `main`, non mergée.
 La pull request contient le récapitulatif des gains et la checklist de test sur la préversion Vercel ; aucun changement de code.
 
-## 237. 2026-12-24 — Passe d'amélioration UX et visuelle
+## 237. 2026-12-24 — Tableau de bord RH dans la Vue globale (Lot 6)
+
+**Auteur :** Naoufel
+
+````text
+Implémente le Tableau de bord RH (Lot 6) dans le module existant "Vue globale" (navigation par sous-onglets horizontaux, sans liste déroulante dans la barre latérale).
+
+### 1. Navigation & Droits d'accès
+- Ajoute un sous-onglet horizontal **"Tableau de bord"** dans le module **"Vue globale"** (en réutilisant strictement le même style/composant d'onglets horizontaux que dans ADP et Paramétrage).
+- **Accès restreint :** réservé uniquement aux **Directeurs et RH** (pas de version manager). Les données de **salaires** restent strictement visibles par les RH uniquement.
+- Assure-toi que l'onglet actif reste bien conservé au rechargement de la page (F5).
+
+### 2. Filtres liés à l'URL (partageables et conservés au F5)
+- Lie tous les filtres globaux du tableau de bord aux paramètres de l'URL (`?indicateur=&graphique=&service=&contrat=&categorie=&site=&du=&au=`), validés côté serveur (en s'inspirant des modèles `recrutement/donnees/tableauBord.ts` et `paie/donnees/masseSalariale.ts`).
+- Dès que l'utilisateur change un filtre, l'indicateur ou le type de graphique, l'URL est mise à jour automatiquement.
+- Au rechargement (F5) ou en partageant le lien à un collègue, la même vue et les mêmes filtres se chargent directement.
+- Les mêmes filtres URL s'appliquent à l'identique à l'affichage écran et aux exports.
+
+### 3. Catégorie "Indicateur" & Choix du type de graphique
+Ajoute une zone / catégorie **"Indicateur"** bien lisible en haut du tableau de bord avec :
+- **Une liste déroulante de sélection de l'indicateur** à afficher (indicateurs CDC 9.5) :
+  1. Effectif total & répartition par type de contrat
+  2. Pyramide des âges (tranches de 5 ans)
+  3. Répartition par service
+  4. Ancienneté moyenne par service / classification
+  5. Taux de précaires (CDD + Stage + Alternance)
+- **Un sélecteur direct du type de graphique** (ex. *Barres*, *Camembert / Donut*, *Courbe / Aires*, *Pyramide* selon la pertinence de l'indicateur choisi).
+- L'indicateur et le graphique sélectionnés s'affichent **immédiatement à l'écran** (graphiques en **SVG maison**, en reprenant le style de `formation/composants/suivi/Graphiques.tsx` ou `paie/composants/EvolutionMasse.tsx`), accompagnés des chiffres clés / tableau récapitulatif.
+
+### 4. Exports pour édition (Excel, CSV, PDF)
+Ajoute des boutons d'export directement liés aux filtres et à l'indicateur actifs dans l'URL :
+- **Excel :** utilise `composants/classeurExcel.ts` (`telechargerClasseur(nom, feuilles)`) via Server Action avec contrôle des droits et journalisation (sur le modèle de `actionsExportMasse.ts`).
+- **CSV :** avec `neutraliserFormule` (`@/core/outils`).
+- **PDF :** via `jspdf-autotable` (inclus dans le projet), en affichant clairement dans l'en-tête le titre de l'indicateur, les **filtres actifs**, la **date** et l'**auteur** de l'export.
+
+À la fin, fais-moi un court résumé des fichiers créés/modifiés et confirme-moi comment sont nommés les paramètres dans l'URL.
+````
+
+**Résumé :** Onglet « Tableau de bord » de la Vue globale (RH et directeurs) : 5 indicateurs, graphiques SVG au choix, filtres dans l'adresse, exports Excel, CSV et PDF des mêmes données (`src/modules/vue-globale/`).
+Exports tracés par la nouvelle action `EXPORT_DASHBOARD` (migration 0059), `BoutonClasseur` partagé par l'ADP ; menu, recherche, raccourcis, fiches SIRH et `CLAUDE.md` à jour.
+
+## 238. 2026-12-24 — Contrôle et application de la migration 0059
+
+**Auteur :** Naoufel
+
+````text
+Avant d'appliquer la migration 0059 sur la base partagée, montre-moi brièvement ce qu'elle fait (tables/colonnes ajoutées ou contraintes modifiées). Si c'est sans impact destructif pour les autres modules, tu peux l'appliquer.
+````
+
+**Résumé :** Migration `0059_audit_tableau_bord.sql` comparée à la base (une seule action ajoutée à la contrainte du journal d'audit, aucune retirée), puis appliquée seule.
+Exports Excel, CSV et PDF du tableau de bord activés et testés depuis l'écran ; aucun fichier de code modifié.
+
+## 239. 2026-12-24 — Graphique affiché intégré aux exports PDF et Excel
+
+**Auteur :** Naoufel
+
+````text
+Fais l'ajustement suivant sur les exports du sous-onglet "Tableau de bord" (module "Vue globale") :
+
+### Intégrer le graphique SVG actuellement affiché dans les exports PDF et Excel
+- **Export PDF (`jspdf` / `jspdf-autotable`) :**
+  - Convertis le graphique SVG actuellement affiché à l'écran (selon l'indicateur, les filtres URL et le type de graphique sélectionnés) en image haute résolution (via canvas -> PNG) et intègre-le proprement dans le document PDF, **au-dessus** du tableau récapitulatif des données (en conservant l'en-tête avec le titre, les filtres actifs, la date et l'auteur).
+- **Export Excel (`composants/classeurExcel.ts`) :**
+  - Intègre l'image PNG du graphique dans le classeur Excel (sur la feuille de l'indicateur ou sur une feuille dédiée "Graphique" selon ce que supporte proprement la librairie Excel en place), en conservant le tableau de données filtrées.
+- **Export CSV :**
+  - Inchangé (le format CSV ne supporte pas les images/graphiques).
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante. À la fin, précise comment le graphique a été intégré dans le PDF et dans l'Excel.
+````
+
+**Résumé :** Graphiques du tableau de bord convertis en PNG (`src/core/outils/imageGraphique.ts`), placés au-dessus des données dans le PDF et sur une feuille « Graphique » du classeur Excel ; CSV inchangé.
+`telechargerClasseur` et `BoutonClasseur` (ADP) acceptent des images ; droits, filtres et journal d'audit inchangés ; fiche SIRH et `CLAUDE.md` à jour.
+
+## 240. 2026-12-24 — Graphique Excel natif lié aux cellules
+
+**Auteur :** Naoufel
+
+````text
+Fais l'ajustement suivant sur l'export Excel du sous-onglet "Tableau de bord" (module "Vue globale") :
+
+### Graphique natif dynamique dans l'export Excel (remplace l'image PNG figée)
+- Au lieu d'intégrer une image PNG statique du graphique dans le classeur Excel (`composants/classeurExcel.ts`), génère un **vrai graphique natif Excel (chart XML / OOXML)** lié aux cellules du tableau de données de la feuille.
+- **Objectif :** quand l'utilisateur ouvre le fichier `.xlsx` et modifie une valeur dans le tableau, le graphique Excel doit se **recalculer et se mettre à jour automatiquement**.
+- Adapte le type de graphique Excel au type sélectionné à l'écran (ex. barres/colonnes, courbe, camembert/anneau, barres empilées pour la pyramide des âges).
+- Si la librairie Excel actuellement installée ne gère pas nativement les graphiques dynamiques liés aux cellules, indique-le clairement et propose la solution la plus légère (ex. injection OOXML propre dans le `.xlsx` ou dépendance adaptée) avant de modifier le package.json.
+
+### Autres formats inchangés
+- **PDF :** conserve l'intégration du graphique en image haute résolution (SVG -> PNG) au-dessus du tableau récapitulatif.
+- **CSV :** format texte brut uniquement (données éditables avec `neutraliserFormule`, sans graphique car non supporté par le format CSV).
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante.
+````
+
+**Résumé :** L'image PNG de l'export Excel est remplacée par un graphique natif lié au tableau (`graphiqueExcel.ts` et `classeurExcel.ts` de l'ADP, OOXML ajouté sans nouvelle dépendance) ; totaux, parts et taux en formules (`vue-globale/donnees/classeur.ts`).
+PDF (image) et CSV inchangés, `imageGraphique.ts` déplacé dans la Vue globale ; droits, filtres et journal d'audit inchangés ; fiche SIRH et `CLAUDE.md` à jour.
+
+## 241. 2026-12-24 — Nouveau module « Parcour »
+
+**Auteur :** Naoufel
+
+````text
+Crée un nouveau module dans la navigation principale (barre latérale gauche, sans liste déroulante accordéon) nommé **"Parcour"**.
+
+### 1. Entrée dans le menu latéral
+- Ajoute une nouvelle entrée cliquable dans `src/core/navigation/menu.ts` intitulée exactement **"Parcour"**.
+- **Accès :** réservé aux **RH** (`roles: ["RH_ADMIN"]`, `services: ["RH"]`).
+- Clic direct sur le module → ouvre la page principale sur le premier sous-onglet (**Embauche**).
+
+### 2. 3 sous-onglets horizontaux (vides pour l'instant)
+Réutilise strictement le même composant / style d'onglets horizontaux que dans **ADP**, **Paramétrage** et **Vue globale** :
+1. **Embauche** (onglet par défaut)
+2. **Sortie**
+3. **Intégration**
+
+- Synchronise l'onglet actif avec l'URL (pour que le rechargement F5 conserve bien l'onglet sélectionné).
+- Pour l'instant, laisse le contenu des 3 sous-onglets volontairement **vide** (un simple bloc d'état vide propre indiquant le nom de la section, en attendant l'implémentation métier de l'onboarding / offboarding).
+
+À la fin, indique-moi les fichiers créés/modifiés et les routes mises en place.
+````
+
+**Résumé :** Module `src/modules/parcour/` et route `/parcour`, réservés aux RH : onglets Embauche (défaut), Sortie et Intégration, vides pour l'instant et conservés dans l'adresse.
+Entrée du menu, recherche globale, fiche SIRH et son miroir, test de l'assistant et `CLAUDE.md` à jour.
+
+## 242. 2026-12-24 — Module renommé « Parcours »
+
+**Auteur :** Naoufel
+
+````text
+Parcours avec un S
+````
+
+**Résumé :** Le module « Parcour » devient « Parcours » : libellé, adresse `/parcours` et dossier `src/modules/parcours/`.
+Menu, recherche globale, fiche SIRH et son miroir et `CLAUDE.md` alignés ; l'assistant distingue ce module de la carte « Parcours » du Recrutement (`acces.ts`, test ajouté).
+
+## 243. 2026-12-24 — Passe d'amélioration UX et visuelle
 
 **Auteur :** Maxime
 
@@ -6110,7 +6244,7 @@ Procède dans une branche dédiée, garde les changements ciblés et lisibles, e
 GTA : modale « Nouvelle demande » en 2 colonnes à pied fixe, solde dans le menu Motif, raccourci près du planning ; socle : bulle des visites guidées placée à côté des blocs hauts, squelettes allégés qui gardent titre et onglets, barres d'onglets défilantes, en-têtes de tableaux figés (`tableau-fige`).
 Recrutement : styles des boutons et champs rétablis dans les écrans rendus côté serveur (`production/styles.ts`) ; fiches GTA et CLAUDE.md à jour ; aucune règle métier, aucun calcul ni droit d'accès modifié, aucune migration, aucun commit.
 
-## 238. 2026-12-24 — Commit de la passe UX et visuelle
+## 244. 2026-12-24 — Commit de la passe UX et visuelle
 
 **Auteur :** Maxime
 
@@ -6121,10 +6255,10 @@ Oui, vas-y pour le commit sur feat/ux-passe-visuelle, sans push. Garde la propos
 `````
 
 **Résumé :**
-Passe visuelle (entrée 237) commitée sur `feat/ux-passe-visuelle`, sans push ; aucun changement de code supplémentaire.
+Passe visuelle (entrée 243) commitée sur `feat/ux-passe-visuelle`, sans push ; aucun changement de code supplémentaire.
 Reportés : menu mobile repliable dans une branche et une pull request séparées ; défilement de « Masse salariale » et « DSN » à vérifier en préversion.
 
-## 239. 2026-12-24 — Pull request de la passe visuelle et test en local
+## 245. 2026-12-24 — Pull request de la passe visuelle et test en local
 
 **Auteur :** Maxime
 
@@ -6138,3 +6272,40 @@ Lance l'application en local sur la branche feat/ux-passe-visuelle (sans toucher
 **Résumé :**
 Branche `feat/ux-passe-visuelle` poussée avec une pull request en brouillon vers `main`, non mergée ; aucun changement de code.
 Application lancée en local sur une base temporaire en mémoire (hors dépôt), avec des comptes de test RH, manager et collaborateur ; base commune non touchée.
+
+## 246. 2026-12-26 — Point d'étape sur le dépôt et la PR de la passe visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fais un point complet après ces 2 jours :
+
+1. Vérifie l'état du dépôt (`git status`, `git fetch` / `git pull` si besoin sur `main` et `feat/ux-passe-visuelle` — sans rien écraser s'il y a des modifs locales).
+2. Donne-moi le statut de la PR #10 (`feat: passe UX et visuelle`), des checks GitHub et le lien de la préversion Vercel.
+3. Résume ce que tu avais terminé de vérifier juste avant mon départ (notamment les 3 connexions et les en-têtes figés de « Masse salariale » et « DSN » en Paie).
+`````
+
+**Résumé :**
+`main` local avancé de 6 commits (Vue globale, module Parcours), sans divergence ; aucun changement de code.
+PR de la passe visuelle en conflit avec `main` sur 3 fichiers (`HISTORIQUE_PROMPTS.md`, `vue-globale/index.ts`, `vue-globale/pages/VueGlobale.tsx`), non résolus.
+
+## 247. 2026-12-26 — Fusion de main dans la passe visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, fusionne `main` dans `feat/ux-passe-visuelle` en local et règle les 3 conflits sans encore pousser :
+
+* `HISTORIQUE_PROMPTS.md` : garde toutes les entrées des deux côtés et renumérote proprement.
+* `vue-globale/index.ts` et `vue-globale/pages/VueGlobale.tsx` : combine le nouveau tableau de bord avec ton squelette de chargement, en masquant bien les onglets Import/Export sur le squelette pour les directeurs.
+
+Lance ensuite un build/check rapide pour vérifier que rien ne casse avec le nouveau `main` (et le module Parcours), puis dis-moi quand c'est prêt pour que je valide le push.
+`````
+
+**Résumé :**
+`main` (tableau de bord de la Vue globale, module Parcours) fusionné en local dans `feat/ux-passe-visuelle`, sans push ; entrées 237 à 240 de la branche renumérotées 243 à 246.
+Vue globale : tableau de bord et droits de `main` conservés ; le squelette garde le titre et remplace onglets et sous-titre par des traits neutres, car les directeurs n'ont que le tableau de bord.

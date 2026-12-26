@@ -365,6 +365,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
+| Tableau de bord | Suivre 5 indicateurs RH en graphiques, les filtrer et les exporter. | RH / Admin, service RH |
 
 ### Actions principales
 
@@ -383,6 +384,70 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
 
 **Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
+
+## Tableau de bord RH
+
+- **Identifiant :** `tableau-bord-rh`
+- **Adresse :** `/vue-globale?onglet=tableau`
+- **Accès :** RH / Admin, service RH, Direction
+
+**Objectif :** Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Indicateur | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne ou taux de précaires. | RH / Admin, service RH, Direction |
+| Filtres | Service, type de contrat, classification, site et période. | RH / Admin, service RH, Direction |
+| Exporter | Fichier Excel, CSV ou PDF de la vue affichée. | RH / Admin, service RH, Direction |
+
+### Actions principales
+
+- Choisir l'indicateur dans la liste, puis le type de graphique.
+- Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
+- Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
+- Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
+
+### Règles clés
+
+- Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.
+- Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
+- Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
+- Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
+- La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.
+- Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.
+- Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
+- Chaque export est inscrit au journal d'audit.
+
+**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
+
+## Parcours
+
+- **Identifiant :** `parcours`
+- **Adresse :** `/parcours`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Regrouper l'embauche, la sortie et l'intégration des salariés.
+
+### Rubriques
+
+| Rubrique | Contenu | Accès |
+| --- | --- | --- |
+| Embauche | Section vide pour l'instant. | RH / Admin, service RH |
+| Sortie | Section vide pour l'instant. | RH / Admin, service RH |
+| Intégration | Section vide pour l'instant. | RH / Admin, service RH |
+
+### Actions principales
+
+- Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.
+
+### Règles clés
+
+- Accès : le service RH et les RH / Admin.
+- Les trois sections sont vides pour l'instant : leur contenu sera ajouté plus tard.
+- L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
+
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding
 
 ## Recrutement
 

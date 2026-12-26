@@ -1,0 +1,36 @@
+/*
+ * Palette des graphiques du tableau de bord : 5 couleurs au plus, contrôlées pour le daltonisme sur les surfaces de la charte
+ * (sombre #131a36, clair #ffffff). En clair, deux teintes sont sous 3:1 : les valeurs sont toujours écrites (légende, tableau).
+ */
+.viz-rh {
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+  --serie-4: #c93fb5;
+  --serie-5: #c98500;
+}
+:root[data-theme="clair"] .viz-rh {
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
+  --serie-5: #b98900;
+}
+.viz-rh .marque:hover,
+.viz-rh .marque:focus-visible {
+  opacity: 0.8;
+}
+.viz-rh .repere {
+  opacity: 0;
+}
+.viz-rh .point:hover .repere,
+.viz-rh .point:focus-visible .repere {
+  opacity: 1;
+}
+.viz-rh .point:focus-visible {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .viz-rh svg {
+    forced-color-adjust: none;
+  }
+}
