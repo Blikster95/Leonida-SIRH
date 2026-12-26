@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementVueGlobale as default } from "@/modules/vue-globale";

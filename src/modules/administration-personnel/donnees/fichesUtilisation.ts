@@ -333,13 +333,18 @@ export const FICHE_CONTRAT: FicheUtilisation = {
       etapes: ["Affichez la période enregistrée.", "Cliquez sur « Embauche CDI », puis sur « Oui, embaucher en CDI ».", "Une période de CDI sans date de fin est créée à la suite du contrat."],
     },
     {
+      titre: "Enregistrer la sortie d'un salarié en CDI",
+      etapes: ["Affichez la dernière période du salarié.", "Saisissez son dernier jour dans « Date de sortie » : démission, licenciement, rupture conventionnelle, retraite…", "Cliquez sur « Enregistrer », relisez l'avertissement, puis cliquez sur « Oui, enregistrer ».", "En cas d'erreur, corrigez la date ou effacez-la, puis enregistrez : l'accès est rétabli."],
+    },
+    {
       titre: "Reporter un contrat chez un autre salarié",
       etapes: ["Cliquez sur « Dupliquer / Copier la période ».", "Ouvrez l'autre salarié, puis cliquez sur « Nouvelle période » et sur « Coller la période ».", "Vérifiez les valeurs et les dates, puis cliquez sur « Enregistrer »."],
     },
   ],
   reglesEtBlocages: [
     "La date de début est obligatoire, et la date de fin ne peut pas la précéder.",
-    "Un CDI n'a pas de date de fin à saisir ; seul un avenant peut clore sa période.",
+    "Pour un CDI, la date est celle de la sortie du salarié : elle se saisit sur sa dernière période et reste vide sans départ prévu. Les périodes précédentes sont closes par un avenant.",
+    "Le motif de la sortie n'est pas enregistré. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.",
     "L'ETP va de 0,01 à 1,00, avec deux décimales au plus.",
     "Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.",
     "Période d'essai prévue : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée.",
@@ -347,7 +352,9 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     "La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.",
     "« Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.",
     "L'écran ne contrôle pas les chevauchements entre périodes de contrat : vérifiez les dates.",
-    "La fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.",
+    "La date de fin de la dernière période est reportée dans la fiche du salarié : le lendemain, il ne peut plus se connecter et quitte l'effectif. Corriger une période plus ancienne ne change pas cette date.",
+    "Une date de fin qui daterait la sortie de plus de 3 ans est refusée : le dossier serait supprimé. Pour reprendre un historique, enregistrez d'abord la période la plus récente.",
+    "Hors date de fin, la fiche du salarié suit la période en vigueur aujourd'hui. Une période future n'y est reportée qu'au premier enregistrement qui suit sa date de début.",
   ],
   actionsDisponibles: [
     { libelle: "Nouvelle période", effet: "Ouvre un formulaire vierge qui reprend le service, le poste, le cycle et les rattachements. Rien n'est créé avant « Enregistrer »." },
@@ -363,14 +370,15 @@ export const FICHE_CONTRAT: FicheUtilisation = {
   ],
   questionsFrequentes: [
     { question: "Faut-il modifier la période ou faire un avenant ?", reponse: "Modifiez la période pour corriger une erreur. Faites un avenant pour un vrai changement à une date donnée : l'historique est alors conservé." },
-    { question: "Pourquoi ne puis-je pas saisir de date de fin ?", reponse: "Le contrat est un CDI. Choisissez un autre type de contrat si une date de fin est prévue." },
+    { question: "Pourquoi la date de fin d'un CDI est-elle grisée ?", reponse: "La période affichée n'est pas la dernière : un avenant l'a close. Affichez la dernière période pour saisir la date de sortie." },
+    { question: "Quand un salarié en fin de contrat perd-il son accès ?", reponse: "Le lendemain de la date de fin de sa dernière période : il garde son accès le dernier jour. Un renouvellement ou une embauche en CDI enregistrés avant cette date le maintiennent." },
     { question: "Pourquoi le poste voulu n'est-il pas dans la liste ?", reponse: "La liste ne montre que les postes actifs du service choisi. Un RH / Admin peut les gérer dans « Paramétrage »." },
     { question: "Que signifie « hors liste » à côté d'un manager ou d'un site ?", reponse: "La valeur est enregistrée mais n'est plus proposée : salarié sorti, autre service ou site désactivé. Elle est conservée tant que vous ne la changez pas." },
     { question: "Supprimer un avenant rétablit-il l'ancien contrat ?", reponse: "Oui : la période précédente retrouve sa date de fin d'origine." },
   ],
   sourceDonnees: ["Périodes de contrat : adp_periodes_contrat", "Postes, services et sites : Paramétrage", "Cycles de travail : GTA (gta_cycles_travail)", "Fiche mise à jour : table centrale des salariés (collaborateurs)"],
   droitsAcces: ACCES_RH,
-  motsCles: ["contrat", "CDI", "CDD", "stage", "alternance", "période", "renouvellement", "embauche CDI", "période d'essai", "ancienneté", "ETP", "salaire brut", "manager", "RH référent", "cycle de travail"],
+  motsCles: ["contrat", "CDI", "CDD", "stage", "alternance", "période", "renouvellement", "embauche CDI", "période d'essai", "date de fin", "fin de contrat", "date de sortie", "démission", "licenciement", "rupture conventionnelle", "retraite", "ancienneté", "ETP", "salaire brut", "manager", "RH référent", "cycle de travail"],
   visite: [
     {
       cible: "adp-contrat-accueil",
@@ -385,7 +393,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     {
       cible: "adp-contrat-dates",
       titre: "Dates et type de contrat",
-      texte: "Un CDI n'a pas de date de fin à saisir. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.",
+      texte: "Pour un CDI, saisissez ici la date de sortie du salarié ; pour les autres contrats, la date de fin. Son accès est coupé le lendemain. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.",
     },
     {
       cible: "adp-contrat-poste",

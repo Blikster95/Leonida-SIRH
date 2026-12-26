@@ -8,7 +8,7 @@ import { exporterCooptations } from "../../donnees/actionsProduction";
 import type { FiltresCooptations } from "../../donnees/cooptations";
 import { lienProduction } from "../../donnees/liens";
 import { LIBELLES_STATUT, STATUTS_COOPTATION, type LigneExport } from "../../donnees/types";
-import { BOUTON_PRINCIPAL, CHAMP } from "./FormAction";
+import { BOUTON_PRINCIPAL, CHAMP } from "./styles";
 
 /** L1-G05 : filtres par offre, statut, période et vue (doublons, recrutements aboutis), reflétés dans l'adresse. */
 export function FiltresCooptations({ filtres, offres }: { filtres: FiltresCooptations; offres: { id: number; libelle: string }[] }) {

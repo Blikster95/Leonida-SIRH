@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FileCheck2, LifeBuoy } from "lucide-react";
+import { ChargementModule } from "@/core/navigation/ChargementModule";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { lirePastillesMenu, totalPastilles } from "@/core/navigation/pastilles";
 import { SuiviDocuments, SuiviTickets, TicketSuivi } from "@/workflows/briques-adp";
@@ -20,6 +21,14 @@ const ONGLETS = [
 ] as const;
 type CleOnglet = (typeof ONGLETS)[number]["cle"];
 
+const TITRE = "Communication";
+const SOUS_TITRE = "Suivi des tickets RH et des pièces justificatives des salariés";
+
+/** Squelette du module (`loading.tsx`) : titre et onglets réels, identiques pour tous les profils autorisés. */
+export function ChargementCommunication() {
+  return <ChargementModule className="max-w-7xl" titre={TITRE} sousTitre={SOUS_TITRE} onglets={ONGLETS.map(({ cle, libelle, icone: Icone }) => ({ cle, libelle, icone: <Icone size={16} aria-hidden="true" /> }))} />;
+}
+
 type Recherche = { searchParams: Promise<ParamsCommunication> };
 
 /** Titre, visite guidée et barre des 2 sous-onglets de la brique, communs à toutes ses pages. */
@@ -32,8 +41,8 @@ async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: Ecra
     <div className="max-w-7xl">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <h1 className="mb-1 font-titre text-2xl font-semibold">Communication</h1>
-          <p className="text-sm text-texte-2">Suivi des tickets RH et des pièces justificatives des salariés</p>
+          <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
+          <p className="text-sm text-texte-2">{SOUS_TITRE}</p>
         </div>
         <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />
       </header>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { avecVisite } from "@/core/visiteGuidee/adresse";
 import { creerDefilement, enChargement, finirSiQuittee, memoriserDepart, remonterPuis } from "@/core/visiteGuidee/defilement";
+import { basBarre, destination, placerEnRoute, type Bulle, type Cadre } from "@/core/visiteGuidee/placement";
 import type { EtapeParcours, PageVisite } from "../donnees/fichesUtilisation";
 import { abonner, definir, lire, lireServeur, terminer, type Parcours } from "./etatVisite";
 
@@ -100,62 +101,15 @@ export function VisiteGuidee({
   );
 }
 
-type Cadre = { x: number; y: number; l: number; h: number };
 type Mesure = {
   /** Étape mesurée : une mesure de l'étape précédente ne sert jamais à placer la suivante. */
   n: number;
   /** Surbrillance, en pixels dans la fenêtre ; null tant que le bloc n'est pas à l'écran. */
   cadre: Cadre | null;
-  bulle: { top: number; left: number };
+  bulle: Bulle;
   /** Le bloc existe dans la page, même défilé hors de l'écran. */
   trouve: boolean;
 };
-
-const MARGE = 8;
-const ECART = 12;
-const BORD = 16;
-/** Hauteur minimale surlignée d'un bloc trop grand pour l'écran ; en dessous, la bulle recouvre le bloc. */
-const CADRE_MIN = 96;
-const borner = (v: number, min: number, max: number) => Math.max(min, Math.min(v, Math.max(min, max)));
-
-/** Bas de la barre supérieure fixe, qui masque le haut de la page (plus bas en mode proxy). */
-const basBarre = () =>
-  Math.max(0, document.querySelector('[data-tour="alertes-messagerie"]')?.closest(".sticky")?.getBoundingClientRect().bottom ?? 0);
-
-/** Défilement qui montre le bloc et sa bulle : l'ensemble centré s'il tient à l'écran, sinon le haut du bloc sous la barre. */
-function destination(r: DOMRect, hCarte: number, haut: number): number {
-  const hFenetre = document.documentElement.clientHeight;
-  const ensemble = r.height + 2 * MARGE + ECART + hCarte;
-  const libre = Math.max(0, hFenetre - BORD - (haut + BORD) - ensemble);
-  const y = r.y + window.scrollY - MARGE - haut - BORD - libre / 2;
-  return Math.round(borner(y, 0, document.documentElement.scrollHeight - hFenetre));
-}
-
-/**
- * Bulle et surbrillance d'un bloc. Sous le bloc, sinon au-dessus, sinon en bas de l'écran : la surbrillance s'arrête
- * alors au-dessus de la bulle, qui ne cache pas la zone montrée.
- */
-function placer(r: DOMRect, carte: { l: number; h: number }, f: { l: number; h: number }, haut: number) {
-  const basMax = f.h - carte.h - BORD;
-  const dessous = r.bottom + MARGE + ECART;
-  const dessus = r.y - MARGE - ECART - carte.h;
-  const tient = dessous >= BORD && dessous <= basMax ? dessous : dessus >= BORD && dessus <= basMax ? dessus : null;
-  const bulle = {
-    top: tient ?? Math.max(BORD, basMax),
-    left: borner(tient === null ? r.x + r.width - carte.l - BORD : r.x + r.width / 2 - carte.l / 2, BORD, f.l - carte.l - BORD),
-  };
-  const y = tient === null ? Math.max(r.y - MARGE, haut) : r.y - MARGE;
-  const bas = r.bottom + MARGE;
-  const limite = bulle.top - ECART;
-  const h = (tient === null && limite - y >= CADRE_MIN ? Math.min(bas, limite) : bas) - y;
-  return { bulle, cadre: h > 0 ? { x: r.x - MARGE, y, l: r.width + 2 * MARGE, h } : null };
-}
-
-/** Pendant le défilement (`reste` pixels à parcourir) : bulle déjà à son emplacement final, surbrillance calée sur le bloc. */
-function placerEnRoute(r: DOMRect, reste: number, ...suite: [{ l: number; h: number }, { l: number; h: number }, number]) {
-  const { bulle, cadre } = placer(new DOMRect(r.x, r.y - reste, r.width, r.height), ...suite);
-  return { bulle, cadre: cadre && { ...cadre, y: cadre.y + reste } };
-}
 
 /** Voile, surbrillance et bulle. <dialog> natif : premier plan, page inerte et touche Échap inclus. */
 function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Parcours; ici: boolean; lien: string | null }) {
@@ -211,25 +165,25 @@ function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Pa
       const bloc = ici ? cibler(etape) : null;
       const page = document.documentElement;
       const fenetre = { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 };
-      const dims = { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 };
+      const hBulle = carte.current?.offsetHeight ?? 0;
       // Bloc disparu depuis le lancement : étape voisine, dans le même sens, sans changer le total.
       if (!ici || bloc || enChargement()) absentDepuis = null;
       else if (maintenant - (absentDepuis ??= maintenant) > ATTENTE_MS) {
         aller(n === 0 ? 1 : n + sens);
         return;
       }
-      let m: Mesure = { n, trouve: false, cadre: null, bulle: { top: 0, left: 0 } };
+      let m: Mesure = { n, trouve: false, cadre: null, bulle: { top: 0, left: 0, width: 0 } };
       if (bloc) {
         const haut = basBarre();
         let r = bloc.getBoundingClientRect();
         // Nouvelle étape ou mise en page modifiée : le bloc est ramené à l'écran. Un simple défilement ne déclenche rien.
-        const mesures = [r.width, r.height, page.scrollHeight, page.clientWidth, page.clientHeight, dims.h, haut].map(Math.round).join();
+        const mesures = [r.width, r.height, page.scrollHeight, page.clientWidth, page.clientHeight, hBulle, haut].map(Math.round).join();
         if (mesures !== disposition) {
           disposition = mesures;
-          defilement.vers(destination(r, dims.h, haut));
+          defilement.vers(destination(r, hBulle, haut));
           r = bloc.getBoundingClientRect();
         }
-        if (r.width > 0) m = { n, trouve: true, ...placerEnRoute(r, defilement.reste(), dims, fenetre, haut) };
+        if (r.width > 0) m = { n, trouve: true, ...placerEnRoute(r, defilement.reste(), hBulle, fenetre, haut) };
       }
       const cle = JSON.stringify(m);
       if (cle !== precedente) {
@@ -302,7 +256,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Pa
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             {derniere ? (
               <span />
             ) : (
@@ -310,7 +264,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici, lien }: { parcours: Pa
                 Passer
               </button>
             )}
-            <div className="flex gap-2">
+            <div className="ml-auto flex gap-2">
               <button
                 type="button"
                 onClick={() => aller(n - 1)}

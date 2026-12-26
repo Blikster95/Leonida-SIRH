@@ -125,7 +125,7 @@ const PRINCIPALES: Record<Role, string[]> = {
 /** Mots-clés des onglets de `menu.ts`, par adresse. */
 const MOTS_ONGLETS: Record<string, string> = {
   "/administration/dossiers-personnels": "salarié fiche coordonnées nir iban rib",
-  "/administration/contrats": "salarié cdi cdd avenant période",
+  "/administration/contrats": "salarié cdi cdd avenant période date de fin de contrat sortie départ démission licenciement rupture conventionnelle retraite",
   "/administration/evenements": "salarié absence arrêt maladie correction",
   "/administration/protection-sociale": "salarié mutuelle prévoyance santé",
 };
@@ -138,7 +138,7 @@ const SOCLE: (Vue & { espace: string })[] = [
   { libelle: "Annuaire", espace: "SIRH", href: ANNUAIRE, icone: BookUser, motsCles: "salarié collaborateur collègue recherche fiche", roles: ROLES_ANNUAIRE },
   { libelle: "Boîte de réception", espace: "Mes échanges", href: "/mes-echanges", icone: Mail, motsCles: "messagerie mail message collègue" },
   { libelle: "Notifications", espace: "Mes échanges", href: "/mes-echanges?vue=notifications", icone: Bell, motsCles: "alertes pastilles" },
-  { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question rh aide support" },
+  { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question libre rh service aide support nouveau ticket autre demande" },
 ];
 
 /**

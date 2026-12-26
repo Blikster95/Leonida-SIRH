@@ -78,7 +78,7 @@ const CATALOGUE: Raccourci[] = [
 
 /** Ordre d'affichage par défaut (le bandeau suit l'ordre de la sélection). */
 const PAR_DEFAUT: Record<Role, string[]> = {
-  COLLABORATEUR: ["conge", "mon-dossier", "coopter", "tickets", "echanges"],
+  COLLABORATEUR: ["conge", "tickets", "mes-documents", "mon-planning", "mon-dossier", "echanges"],
   MANAGER: ["valider-gta", "planning-equipe", "pilotage-recrutement", "echanges", "annuaire"],
   RH_ADMIN: ["documents-a-valider", "gta-attente", "recrutement", "suivi-tickets", "contrats", "annuaire"],
 };

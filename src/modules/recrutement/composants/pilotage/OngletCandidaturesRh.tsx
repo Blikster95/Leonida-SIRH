@@ -19,7 +19,7 @@ import {
   SOURCES_CANDIDATURE,
   type CandidatureListe,
 } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 import { AjouterNote, ChangerEtape, CompteRenduEntretien, Fusionner, InformationRgpd, NouvelleCandidature, ProgrammerEntretien, SaisirAvis } from "./ActionsCandidature";
 import { ExportCsv } from "./ExportCsv";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
@@ -211,7 +211,7 @@ function Colonnes({ lignes, compteurs, etapes }: { lignes: CandidatureListe[]; c
 
 function Liste({ lignes }: { lignes: CandidatureListe[] }) {
   return (
-    <div data-tour="recrutement-candidatures-liste" className="overflow-x-auto rounded-2xl border border-bord">
+    <div data-tour="recrutement-candidatures-liste" className="tableau-fige rounded-2xl border border-bord">
       <table className="w-full min-w-[960px] text-left text-sm">
         <caption className="sr-only">Candidatures, de la plus ancienne étape à la plus récente</caption>
         <thead className="bg-surface text-xs text-texte-2">

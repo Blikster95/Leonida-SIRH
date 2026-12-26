@@ -1,5 +1,9 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Banknote, Building2, CalendarClock, History, KeyRound, Network, ShieldCheck, Target } from "lucide-react";
+
+export const TITRE = "Paramétrage";
+export const SOUS_TITRE = "Référentiels transverses de l'entreprise, communs à tous les modules";
 
 export const ONGLETS = [
   { cle: "entreprise", libelle: "Entreprise", icone: Building2 },
@@ -16,7 +20,7 @@ export type CleOnglet = (typeof ONGLETS)[number]["cle"];
 /** Navigation interne du module : un lien par onglet, l'actif souligné du dégradé signature. */
 export function Onglets({ actif }: { actif: CleOnglet }) {
   return (
-    <nav data-tour="param-onglets" aria-label="Rubriques du paramétrage" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <DefilementOnglets data-tour="param-onglets" aria-label="Rubriques du paramétrage">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {ONGLETS.map(({ cle, libelle, icone: Icone }) => {
           const estActif = cle === actif;
@@ -37,6 +41,6 @@ export function Onglets({ actif }: { actif: CleOnglet }) {
           );
         })}
       </ul>
-    </nav>
+    </DefilementOnglets>
   );
 }

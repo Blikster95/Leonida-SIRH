@@ -183,7 +183,7 @@ export function CarteFormation({ c, gestion = false }: { c: FormationCarte; gest
 
 function ListeFormations({ cartes }: { cartes: FormationCarte[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-bord">
+    <div className="tableau-fige rounded-2xl border border-bord">
       <table className="w-full min-w-[640px] text-sm">
         <caption className="sr-only">Formations du catalogue</caption>
         <thead className="bg-surface-2 text-left">

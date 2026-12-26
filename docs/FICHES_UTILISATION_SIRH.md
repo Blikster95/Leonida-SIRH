@@ -100,7 +100,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 ### Règles clés
 
-- L'assistant cite uniquement les fiches d'utilisation du SIRH. Si la réponse n'y est pas, il le dit et propose d'ouvrir un ticket au service RH.
+- L'assistant cite uniquement les fiches d'utilisation du SIRH. Si la réponse n'y est pas, il le dit et propose de poser la question au service RH : son lien ouvre un nouveau ticket, sur « Question RH / Autre demande ».
 - Il ne parle que des écrans et des actions ouverts à votre profil : une question sur un écran réservé reçoit la même réponse qu'une question sans réponse.
 - Il est en lecture seule : il ne consulte aucune donnée personnelle (solde, salaire, dossier) et ne fait aucune action à votre place.
 - Chaque question est traitée seule : il ne tient pas compte de la question précédente.
@@ -215,25 +215,26 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Envoyés | Mails envoyés. | Collaborateur, Manager, RH / Admin |
 | Corbeille | Messages supprimés, conservés 30 jours en lecture seule. | Collaborateur, Manager, RH / Admin |
 | Favoris | Collègues à qui l'on écrit souvent. | Collaborateur, Manager, RH / Admin |
-| Mes tickets | Questions posées au service RH et suivi des réponses. | Collaborateur, Manager, RH / Admin |
+| Mes tickets | Toute question au service RH, avec ou sans document, et suivi des réponses. | Collaborateur, Manager, RH / Admin |
 
 ### Actions principales
 
 - Écrire avec « Nouveau message » : destinataires, copie, copie cachée et pièces jointes.
 - Répondre à un collègue, ou à tous.
 - Ouvrir une notification, puis cliquer sur son bouton pour aller à la demande, au document ou au ticket.
-- Ouvrir un ticket RH dans « Mes tickets » et suivre la réponse.
+- Poser une question au service RH avec « Nouveau ticket », dans « Mes tickets », et suivre la réponse.
 
 ### Règles clés
 
 - On ne peut pas répondre à une notification automatique.
 - Depuis une pastille de la barre supérieure, une notification ouvre directement la page concernée ; depuis l'onglet « Notification », elle s'affiche d'abord en lecture.
 - Pièces jointes : 25 Mo au maximum par message.
+- Un ticket sert à toute question RH, pas seulement à demander un document : choisissez « Question RH / Autre demande » pour une question libre. La pièce jointe est facultative.
 - Dans « Mes tickets », un ticket sur fond orange a reçu une réponse non lue du service RH ; l'ouvrir suffit à le remettre en apparence normale.
 - La recherche de destinataires commence à 3 caractères et ne propose que les salariés présents dans l'entreprise.
 - La corbeille ne se vide pas à la main et n'autorise aucune réponse ; elle s'efface automatiquement après 30 jours.
 
-**Mots-clés :** messagerie, mail, message, boîte de réception, envoyés, favoris, pièce jointe, corbeille, 30 jours, notification, ticket, question RH
+**Mots-clés :** messagerie, mail, message, boîte de réception, envoyés, favoris, pièce jointe, corbeille, 30 jours, notification, ticket, question RH, question libre, autre demande
 
 ## Mon dossier
 

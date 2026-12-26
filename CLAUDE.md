@@ -132,6 +132,15 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 - ADP : les pages importent les gros composants interactifs depuis `composants/aLaDemande.tsx` (`next/dynamic`), jamais directement : son `index.ts` réunit
   toutes ses pages, un import direct alourdirait chaque route qui passe par lui. Garder le rendu serveur (pas de `ssr: false`), que lisent les visites guidées.
 
+## Conventions d'affichage
+
+- Squelette d'un module : `ChargementModule` (`@/core/navigation/ChargementModule`), qui garde le vrai titre et les vrais onglets. Tout onglet ajouté ou renommé
+  se reporte dans le `Chargement*.tsx` du module ; ne jamais y montrer un onglet réservé à un rôle que le squelette ne connaît pas.
+- Barre d'onglets : toujours dans `DefilementOnglets` (`@/core/navigation/DefilementOnglets`), qui gère le débordement et ramène l'onglet actif à l'écran.
+- Tableau long : classe `tableau-fige` (`globals.css`) sur son conteneur défilant ; l'en-tête reste visible.
+- Bulle des visites guidées : placement uniquement par `src/core/visiteGuidee/placement.ts`.
+- Constante de style partagée : jamais exportée d'un fichier « use client » (un composant serveur n'en reçoit qu'une référence, sans style).
+
 ## Alertes multi-modules (`src/core/alertes/`)
 
 - Table `public.alertes` (migration `0003_alertes.sql`) : une ligne par destinataire (`id_destinataire` → `id_collaborateur`),

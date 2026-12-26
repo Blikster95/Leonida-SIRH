@@ -108,8 +108,13 @@ export const lireSalarieContrat = cache(async (id: number): Promise<SalarieContr
   return rows[0] ?? null;
 });
 
+// Dernière période sans terme : la sortie connue de la seule fiche centrale (import initial) y est affichée, donc corrigeable et effaçable.
 const SELECT_PERIODES = `
-  select id::int, type_contrat, date_debut::text, date_fin::text, code_service, intitule_poste, categorie, statut_cadre,
+  select id::int, type_contrat, date_debut::text,
+         coalesce(date_fin, (select c.date_fin_contrat from public.collaborateurs c
+                              where c.id_collaborateur = $1 and c.date_fin_contrat >= date_debut
+                                and id = (select d.id from public.adp_periodes_contrat d where d.id_collaborateur = $1
+                                           order by d.date_debut desc, d.id desc limit 1)))::text as date_fin, code_service, intitule_poste, categorie, statut_cadre,
          cycle_travail, etp::float8, salaire_brut::float8, essai_fin_prevue::text, essai_conserve,
          essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif,
          manager_id, rh_referent_id, rrh_referent_id
@@ -200,24 +205,46 @@ export async function lireRattachables(periodes: Periode[] = []): Promise<Rattac
 }
 
 /**
+ * Date de sortie de la fiche centrale qui ne vient d'aucun contrat (départ d'un CDI, dont la période n'a pas de terme) ; null sinon.
+ * À lire AVANT de modifier les périodes, puis à transmettre à `synchroniserSalarie` : sans elle, enregistrer le contrat d'un
+ * salarié parti effacerait sa sortie et rouvrirait son accès. Verrouille la fiche jusqu'à la fin de la transaction.
+ */
+export async function lireSortieHorsContrat(client: PoolClient, id: number): Promise<string | null> {
+  const { rows } = await client.query<{ sortie: string | null }>(
+    `select case when (select p.date_fin from public.adp_periodes_contrat p where p.id_collaborateur = c.id_collaborateur
+                       order by p.date_debut desc, p.id desc limit 1) is null then c.date_fin_contrat end::text as sortie
+       from public.collaborateurs c where c.id_collaborateur = $1 for update`,
+    [id],
+  );
+  return rows[0]?.sortie ?? null;
+}
+
+/**
  * Recopie la période en vigueur aujourd'hui (la plus récente déjà commencée ; à défaut, la première à venir)
  * dans la table centrale des salariés : poste, service, type de contrat, cycle de travail, statut cadre, lieu de travail,
  * manager et date d'ancienneté qui fait foi (manuelle si renseignée, sinon date d'embauche). Un avenant à effet futur
  * n'est donc pas reporté dans le dossier avant sa date d'effet. Sans période, le dossier n'est pas modifié.
+ *
+ * Date de fin (accès, effectif, conservation) : toujours celle de la DERNIÈRE période, même à venir. Corriger un ancien contrat ne
+ * la change donc pas, et un CDD déjà renouvelé ne coupe pas l'accès à son premier terme. Dernière période sans terme : aucune date
+ * de fin, sauf `sortieHorsContrat` (`lireSortieHorsContrat`) si elle tombe pendant cette période.
  */
-export async function synchroniserSalarie(client: PoolClient, id: number) {
+export async function synchroniserSalarie(client: PoolClient, id: number, sortieHorsContrat: string | null) {
   await client.query(
     `update public.collaborateurs c
         set intitule_poste = p.intitule_poste, code_service = p.code_service, type_contrat = p.type_contrat,
             cycle_travail = p.cycle_travail, statut_cadre = p.statut_cadre, lieu_travail = p.lieu_travail,
             id_manager = p.manager_id,
+            date_fin_contrat = coalesce(d.date_fin, case when $2::date >= d.date_debut then $2::date end),
             date_anciennete = coalesce(p.anciennete_manuelle, c.date_embauche), updated_at = now()
        from (select * from public.adp_periodes_contrat, (select (now() at time zone 'Europe/Paris')::date as jour) j
               where id_collaborateur = $1
               order by (date_debut <= j.jour) desc, case when date_debut <= j.jour then date_debut end desc nulls last, date_debut, id desc
-              limit 1) p
+              limit 1) p,
+            (select date_debut, date_fin from public.adp_periodes_contrat
+              where id_collaborateur = $1 order by date_debut desc, id desc limit 1) d
       where c.id_collaborateur = $1`,
-    [id],
+    [id, sortieHorsContrat],
   );
 }
 

@@ -28,7 +28,7 @@ import { lireParametresPilotage } from "../../donnees/parametresPilotage";
 import { lireFiltresTableau, lireIndicateursPilotage } from "../../donnees/tableauBord";
 import { LIBELLES_STATUT_CANDIDATURE, LIBELLES_STATUT_OFFRE, STATUTS_OFFRE, type Parametres } from "../../donnees/types";
 import { LIBELLES_PRIORITE, LIBELLES_SOURCE, LIBELLES_STATUT_DEMANDE, PRIORITES, STATUTS_DEMANDE } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 import { ActionsDemande } from "./ActionsDemande";
 import { DetailDemande } from "./DetailDemande";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
@@ -288,7 +288,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
           {lignesDemandes.length === 0 ? (
             <Vide>Aucune demande ne correspond.</Vide>
           ) : (
-            <div data-tour="recrutement-demandes-liste" className="overflow-x-auto rounded-2xl border border-bord">
+            <div data-tour="recrutement-demandes-liste" className="tableau-fige rounded-2xl border border-bord">
               <table className="w-full min-w-[980px] text-left text-sm">
                 <caption className="sr-only">Demandes de recrutement, à traiter d’abord</caption>
                 <thead className="bg-surface text-xs text-texte-2">
@@ -338,7 +338,7 @@ export async function OngletDemandes({ acces, params }: { acces: AccesRecrutemen
           {lignesProcessus.length === 0 ? (
             <Vide>Aucun processus ne correspond.</Vide>
           ) : (
-            <div data-tour="recrutement-processus-liste" className="overflow-x-auto rounded-2xl border border-bord">
+            <div data-tour="recrutement-processus-liste" className="tableau-fige rounded-2xl border border-bord">
               <table className="w-full min-w-[1100px] text-left text-sm">
                 <caption className="sr-only">Processus de recrutement en cours</caption>
                 <thead className="bg-surface text-xs text-texte-2">

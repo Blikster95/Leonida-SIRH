@@ -15,6 +15,17 @@ export const CATEGORIES_TICKET = {
 /** Code d'une catégorie de ticket du Paramétrage. */
 export type CategorieTicket = string;
 
+/** Catégorie générale, celle des questions libres. */
+export const CATEGORIE_LIBRE = "AUTRE";
+/**
+ * Catégories du formulaire : la générale en tête, annoncée comme « Question RH ». Le libellé du Paramétrage reste repris ;
+ * les listes et le détail d'un ticket l'affichent tel quel.
+ */
+export const categoriesFormulaire = <T extends { code: string; libelle: string }>(categories: readonly T[]): T[] => [
+  ...categories.filter((c) => c.code === CATEGORIE_LIBRE).map((c) => (/question/i.test(c.libelle) ? c : { ...c, libelle: `Question RH / ${c.libelle}` })),
+  ...categories.filter((c) => c.code !== CATEGORIE_LIBRE),
+];
+
 export const STATUTS_TICKET = {
   OUVERT: "Ouvert",
   EN_COURS: "En cours",

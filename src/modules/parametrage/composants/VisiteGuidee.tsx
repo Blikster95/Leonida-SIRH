@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { enChargement, finirSiQuittee, memoriserDepart, montrerBloc, remonterPuis, revenirAuDepart, type Ouvrir } from "@/core/visiteGuidee/defilement";
+import { basBarre, MARGE, placer, type Cadre } from "@/core/visiteGuidee/placement";
 import type { EtapeParcours } from "../donnees/fichesUtilisation";
 import { SOUS_ONGLETS_ADP } from "../donnees/typesAdp";
 import { SOUS_ONGLETS_ENTRETIENS } from "../donnees/typesEntretiens";
@@ -95,30 +96,12 @@ type Mesure = {
   /** Étape mesurée : une mesure de l'étape précédente ne sert jamais à placer la suivante. */
   n: number;
   /** Bloc surligné, en pixels dans la fenêtre ; null tant qu'il n'est pas à l'écran. */
-  cadre: { x: number; y: number; l: number; h: number } | null;
+  cadre: Cadre | null;
   fenetre: { l: number; h: number };
-  carte: { l: number; h: number };
+  /** Hauteur de la bulle, et bas de la barre supérieure fixe. */
+  hBulle: number;
+  haut: number;
 };
-
-const MARGE = 8;
-const ECART = 12;
-const BORD = 16;
-const borner = (v: number, min: number, max: number) => Math.max(min, Math.min(v, Math.max(min, max)));
-
-/**
- * Sous le bloc, sinon au-dessus, sinon en bas à droite de l'écran (bloc plus haut que la fenêtre). Dans tous les cas, la
- * carte reste entière dans la fenêtre, à `BORD` pixels au moins de chaque bord, même si le bloc en dépasse.
- */
-function placer(c: NonNullable<Mesure["cadre"]>, { fenetre: f, carte }: Mesure): { top: number; left: number } {
-  const basMax = f.h - carte.h - BORD;
-  const dessous = c.y + c.h + MARGE + ECART;
-  const dessus = c.y - MARGE - ECART - carte.h;
-  const aCote = dessous <= basMax || dessus >= BORD;
-  return {
-    top: borner(dessous <= basMax ? dessous : dessus >= BORD ? dessus : basMax, BORD, basMax),
-    left: borner(aCote ? c.x + c.l / 2 - carte.l / 2 : c.x + c.l - carte.l - BORD, BORD, f.l - carte.l - BORD),
-  };
-}
 
 /** Voile, surbrillance et bulle. <dialog> natif : premier plan, page inerte et touche Échap inclus. */
 function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours; ici: boolean }) {
@@ -188,7 +171,8 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
         n,
         cadre: r && r.width > 0 ? { x: r.x, y: r.y, l: r.width, h: r.height } : null,
         fenetre: { l: dialogue.current?.clientWidth ?? 0, h: dialogue.current?.clientHeight ?? 0 },
-        carte: { l: carte.current?.offsetWidth ?? 0, h: carte.current?.offsetHeight ?? 0 },
+        hBulle: carte.current?.offsetHeight ?? 0,
+        haut: basBarre(),
       };
       const cle = JSON.stringify(m);
       if (cle !== precedente) {
@@ -232,7 +216,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
       <div
         ref={carte}
         className="absolute max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-2xl border border-bord bg-surface/95 shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl"
-        style={mesure && c ? placer(c, mesure) : { visibility: "hidden" }}
+        style={mesure && c ? placer(new DOMRect(c.x, c.y, c.l, c.h), mesure.hBulle, mesure.fenetre, mesure.haut).bulle : { visibility: "hidden" }}
       >
         <div aria-hidden="true" className="h-1 bg-surface-2">
           <div className="h-full bg-(image:--degrade) transition-[width] motion-reduce:transition-none" style={{ width: `${((n + 1) / etapes.length) * 100}%` }} />
@@ -259,7 +243,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             {derniere ? (
               <span />
             ) : (
@@ -267,7 +251,7 @@ function Projecteur({ parcours: { etapes, n, sens }, ici }: { parcours: Parcours
                 Passer
               </button>
             )}
-            <div className="flex gap-2">
+            <div className="ml-auto flex gap-2">
               <button
                 type="button"
                 onClick={() => aller(n - 1)}

@@ -258,7 +258,7 @@ async function Journal() {
       {lignes.length === 0 ? (
         <p className={`${CARTE} text-sm text-texte-2`}>Aucune consultation enregistrée.</p>
       ) : (
-        <div className="relative overflow-x-auto rounded-2xl border border-bord">
+        <div className="tableau-fige rounded-2xl border border-bord">
           <table className="w-full text-sm">
             <caption className="sr-only">Journal des consultations et exports</caption>
             <thead className="bg-surface-2 text-left">

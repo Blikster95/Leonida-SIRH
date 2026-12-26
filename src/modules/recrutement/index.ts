@@ -1,5 +1,6 @@
 /** Seule porte d'entrée du module : tout le reste est privé. */
 export { default as AccueilRecrutement, metadata as metadataAccueilRecrutement } from "./pages/AccueilRecrutement";
+export { ChargementRecrutement } from "./composants/Chargement";
 
 /*
  * Points de connexion pour les futurs workflows (`src/workflows/`) :

@@ -19,7 +19,7 @@ import { lireFermetures } from "../donnees/parametrage";
 import { lireMonPlanning, lirePlanningEquipe, type CasePlanning, type MembreEquipe } from "../donnees/planning";
 import { LIBELLES_COURTS, couleurMotifEquipe, libelleMotifEquipe, type MotifEquipe } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
-import { CaseDemande, CaseLibre } from "./DemandesInteractives";
+import { CaseDemande, CaseLibre, RaccourciNouvelleDemande } from "./DemandesInteractives";
 
 export type ParamsPlanning = { planning?: string; mois?: string };
 type Mode = "moi" | "equipe";
@@ -107,33 +107,36 @@ export async function PlanningUtilisateur({ idCollaborateur, params }: { idColla
         <h2 id="titre-planning" className="font-titre text-xl font-semibold">
           Planning
         </h2>
-        <nav aria-label="Vue du planning">
-          <ul className="flex flex-wrap gap-2">
-            {(
-              [
-                ["moi", "Mon planning", UserRound],
-                ["equipe", "Planning de mon équipe", UsersRound],
-              ] as const
-            ).map(([cle, libelle, Icone]) => {
-              const actif = cle === mode;
-              return (
-                <li key={cle}>
-                  <Link
-                    href={lienPlanning(cle, mois)}
-                    scroll={false}
-                    aria-current={actif ? "page" : undefined}
-                    className={`inline-flex h-9 items-center gap-2 rounded-full border px-4 text-sm ${
-                      actif ? "degrade-action border-transparent font-medium text-white" : "border-bord-champ text-texte-2 hover:text-texte"
-                    }`}
-                  >
-                    <Icone size={16} aria-hidden="true" />
-                    {libelle}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <div className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Vue du planning">
+            <ul className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["moi", "Mon planning", UserRound],
+                  ["equipe", "Planning de mon équipe", UsersRound],
+                ] as const
+              ).map(([cle, libelle, Icone]) => {
+                const actif = cle === mode;
+                return (
+                  <li key={cle}>
+                    <Link
+                      href={lienPlanning(cle, mois)}
+                      scroll={false}
+                      aria-current={actif ? "page" : undefined}
+                      className={`inline-flex h-9 items-center gap-2 rounded-full border px-4 text-sm ${
+                        actif ? "degrade-action border-transparent font-medium text-white" : "border-bord-champ text-texte-2 hover:text-texte"
+                      }`}
+                    >
+                      <Icone size={16} aria-hidden="true" />
+                      {libelle}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <RaccourciNouvelleDemande />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

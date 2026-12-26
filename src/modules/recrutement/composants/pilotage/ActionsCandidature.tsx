@@ -33,7 +33,8 @@ import {
   type MoyenInformation,
   type OrigineDonnees,
 } from "../../donnees/typesPilotage";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "../production/FormAction";
+import { FormAction } from "../production/FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "../production/styles";
 
 const ZONE = `${CHAMP} h-auto w-full py-2`;
 

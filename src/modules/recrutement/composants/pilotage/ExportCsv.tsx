@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { neutraliserFormule } from "@/core/outils";
-import { BOUTON } from "../production/FormAction";
+import { BOUTON } from "../production/styles";
 
 type Tableau = { ok: true; entetes: string[]; lignes: (string | number | null)[][] } | { ok: false; erreur: string };
 

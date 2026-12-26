@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useState, type FormEvent, type RefObject } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { AlertTriangle, CalendarCheck, FileText, Trash2, X } from "lucide-react";
 import { creerDemande } from "../donnees/actions";
 import {
@@ -49,7 +49,8 @@ export type PropsNouvelleDemande = Props & { favoris: TypeDemande[] };
 
 /**
  * Modale « Nouvelle demande » (<dialog> natif : piège de focus et touche Échap inclus), ouverte par
- * `DemandesInteractives`. `ouverture.n` change à chaque ouverture : le formulaire repart vide ;
+ * `DemandesInteractives`. En-tête et boutons fixes, seul le contenu défile ; récapitulatif à droite dès 768 px, dessous sinon.
+ * `ouverture.n` change à chaque ouverture : le formulaire repart vide ;
  * `ouverture.jour` : jour cliqué dans le planning, repris en date de début et de fin ;
  * `ouverture.reprise` : brouillon rouvert, dont le formulaire reprend toutes les valeurs.
  */
@@ -79,7 +80,7 @@ export function ModaleNouvelleDemande({
       onClick={(e) => {
         if (e.target === e.currentTarget) fermer();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl border border-bord bg-surface/90 text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
     >
       {ouverture.n > 0 && (
         <Formulaire key={ouverture.n} {...props} jour={ouverture.jour} reprise={ouverture.reprise} favoris={favoris} onFavori={basculer} fermer={fermer} />
@@ -162,6 +163,9 @@ function Formulaire({
   const erreursServeur = etat && !etat.ok ? etat.erreurs : [];
   const debit = DEBITS[type];
   const volume = volumeDebite(type, jours);
+  const solde = debit ? disponible[debit.compteur] : 0;
+  const messages = [...new Set([...erreurs, ...erreursServeur])];
+  const recapitulatif = useRef<HTMLElement>(null);
 
   /** Choisit un motif, en basculant au besoin sur sa nature (barre « Mes favoris »). */
   const choisirType = (t: TypeDemande) => {
@@ -192,16 +196,11 @@ function Formulaire({
   };
 
   return (
-    <form onSubmit={envoyer} className="p-6" noValidate>
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
-            {reprise ? "Reprendre le brouillon" : "Nouvelle demande"}
-          </h2>
-          <p className="text-sm text-texte-2">
-            Elle sera envoyée en validation à votre manager, ou aux RH si vous n’avez pas de manager en poste. Un brouillon n’est envoyé à personne.
-          </p>
-        </div>
+    <form onSubmit={envoyer} className="flex max-h-[calc(100dvh-2rem-2px)] flex-col" noValidate>
+      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-bord px-5 py-3 sm:px-6">
+        <h2 id="titre-nouvelle-demande" className="font-titre text-xl font-semibold">
+          {reprise ? "Reprendre le brouillon" : "Nouvelle demande"}
+        </h2>
         <button
           type="button"
           onClick={fermer}
@@ -212,161 +211,206 @@ function Formulaire({
         </button>
       </div>
 
-      <input type="hidden" name="type" value={type} />
-      <BarreFavoris favoris={favorisEligibles} valeur={type} onChoisir={choisirType} />
-      <ChoixNature nature={nature} onChange={choisirNature} />
-      {nature === "PRESENCE" ? (
-        <ChoixPresence valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} eligibilites={eligibilites} />
-      ) : (
-        <SelecteurMotif valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} eligibilites={eligibilites} />
-      )}
-
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Champ libelle="Date de début" htmlFor={`${id}-debut`}>
-          <input
-            id={`${id}-debut`}
-            type="date"
-            name="dateDebut"
-            required
-            value={dateDebut}
-            onChange={(e) => {
-              setDateDebut(e.target.value);
-              if (e.target.value > dateFin) setDateFin(e.target.value);
-            }}
-            className={CLASSE_CHAMP}
-          />
-          {!heuresSup && (
-            <Case name="debutApresMidi" coche={debutApresMidi} onChange={setDebutApresMidi}>
-              Commencer l’après-midi
-            </Case>
+      <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-4 px-5 py-4 sm:px-6">
+          <input type="hidden" name="type" value={type} />
+          <BarreFavoris favoris={favorisEligibles} valeur={type} onChoisir={choisirType} />
+          <ChoixNature nature={nature} onChange={choisirNature} />
+          {nature === "PRESENCE" ? (
+            <ChoixPresence valeur={type} onChange={choisirType} favoris={favoris} onFavori={onFavori} eligibilites={eligibilites} />
+          ) : (
+            <SelecteurMotif
+              valeur={type}
+              onChange={choisirType}
+              favoris={favoris}
+              onFavori={onFavori}
+              eligibilites={eligibilites}
+              disponible={disponible}
+            />
           )}
-        </Champ>
-        <Champ libelle="Date de fin" htmlFor={`${id}-fin`}>
-          <input
-            id={`${id}-fin`}
-            type="date"
-            name="dateFin"
-            required
-            min={dateDebut}
-            value={dateFin}
-            onChange={(e) => setDateFin(e.target.value)}
-            className={CLASSE_CHAMP}
-          />
-          {!heuresSup && (
-            <Case name="finMatin" coche={finMatin} onChange={setFinMatin}>
-              Terminer le matin
-            </Case>
-          )}
-        </Champ>
-      </div>
 
-      {heuresSup && (
-        <div className="mt-4">
-          <Champ libelle={`Nombre d'heures (${MAX_HEURES} max, par quarts d'heure)`} htmlFor={`${id}-heures`}>
-            <input
-              id={`${id}-heures`}
-              type="number"
-              name="nbHeures"
-              inputMode="decimal"
-              min={0.25}
-              max={MAX_HEURES}
-              step={0.25}
-              required
-              value={heures}
-              onChange={(e) => setHeures(e.target.value)}
-              className={`${CLASSE_CHAMP} sm:max-w-40`}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Champ libelle="Date de début" htmlFor={`${id}-debut`}>
+              <input
+                id={`${id}-debut`}
+                type="date"
+                name="dateDebut"
+                required
+                value={dateDebut}
+                onChange={(e) => {
+                  setDateDebut(e.target.value);
+                  if (e.target.value > dateFin) setDateFin(e.target.value);
+                }}
+                className={CLASSE_CHAMP}
+              />
+              {!heuresSup && (
+                <Case name="debutApresMidi" coche={debutApresMidi} onChange={setDebutApresMidi}>
+                  Commencer l’après-midi
+                </Case>
+              )}
+            </Champ>
+            <Champ libelle="Date de fin" htmlFor={`${id}-fin`}>
+              <input
+                id={`${id}-fin`}
+                type="date"
+                name="dateFin"
+                required
+                min={dateDebut}
+                value={dateFin}
+                onChange={(e) => setDateFin(e.target.value)}
+                className={CLASSE_CHAMP}
+              />
+              {!heuresSup && (
+                <Case name="finMatin" coche={finMatin} onChange={setFinMatin}>
+                  Terminer le matin
+                </Case>
+              )}
+            </Champ>
+          </div>
+
+          {heuresSup && (
+            <Champ libelle={`Nombre d'heures (${MAX_HEURES} max, par quarts d'heure)`} htmlFor={`${id}-heures`}>
+              <input
+                id={`${id}-heures`}
+                type="number"
+                name="nbHeures"
+                inputMode="decimal"
+                min={0.25}
+                max={MAX_HEURES}
+                step={0.25}
+                required
+                value={heures}
+                onChange={(e) => setHeures(e.target.value)}
+                className={`${CLASSE_CHAMP} sm:max-w-40`}
+              />
+            </Champ>
+          )}
+
+          {regleJustificatif !== "AUCUN" && dejaJoint && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">Justificatif</p>
+              <div className="flex items-center gap-3 rounded-xl border border-bord bg-surface-2/60 p-3">
+                <FileText size={20} aria-hidden="true" className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{dejaJoint.nom}</span>
+                  <span className="block text-xs text-texte-2">Enregistré avec le brouillon. Retirez-le pour en joindre un autre.</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDejaJoint(null)}
+                  aria-label={`Retirer ${dejaJoint.nom}`}
+                  className="grid size-9 shrink-0 place-items-center rounded-xl text-texte-2 hover:bg-surface-2 hover:text-erreur"
+                >
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          {regleJustificatif !== "AUCUN" && !dejaJoint && (
+            <DepotJustificatif
+              obligatoire={regleJustificatif === "OBLIGATOIRE"}
+              fichier={justificatif}
+              onChange={setJustificatif}
+              onPreparation={setPreparation}
+            />
+          )}
+
+          <Champ libelle="Commentaire (facultatif)" htmlFor={`${id}-commentaire`}>
+            {/* 2 lignes, agrandi au fil de la saisie ; poignée d'agrandissement pour les navigateurs sans `field-sizing`. */}
+            <textarea
+              id={`${id}-commentaire`}
+              name="commentaire"
+              rows={2}
+              maxLength={MAX_COMMENTAIRE}
+              value={commentaire}
+              onChange={(e) => setCommentaire(e.target.value)}
+              className={`${CLASSE_CHAMP} field-sizing-content h-auto max-h-40 min-h-15 resize-y py-2`}
             />
           </Champ>
         </div>
-      )}
 
-      {regleJustificatif !== "AUCUN" && dejaJoint && (
-        <div className="mt-4 space-y-1.5">
-          <p className="text-sm font-medium">Justificatif</p>
-          <div className="flex items-center gap-3 rounded-xl border border-bord bg-surface-2/60 p-3">
-            <FileText size={20} aria-hidden="true" className="shrink-0 text-accent" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{dejaJoint.nom}</span>
-              <span className="block text-xs text-texte-2">Enregistré avec le brouillon. Retirez-le pour en joindre un autre.</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setDejaJoint(null)}
-              aria-label={`Retirer ${dejaJoint.nom}`}
-              className="grid size-9 shrink-0 place-items-center rounded-xl text-texte-2 hover:bg-surface-2 hover:text-erreur"
-            >
-              <Trash2 size={18} aria-hidden="true" />
-            </button>
+        {/* Récapitulatif recalculé à chaque saisie. */}
+        <aside
+          ref={recapitulatif}
+          aria-labelledby={`${id}-recapitulatif`}
+          className="border-t border-bord bg-surface-2/40 px-5 py-4 text-sm sm:px-6 md:border-t-0 md:border-l md:px-5"
+        >
+          <div className="space-y-4 md:sticky md:top-4">
+            <h3 id={`${id}-recapitulatif`} className="flex items-center gap-2 font-medium">
+              <CalendarCheck size={16} aria-hidden="true" className="text-accent" />
+              Récapitulatif
+            </h3>
+            <div aria-live="polite" className="space-y-3">
+              <dl className="space-y-2">
+                {heuresSup ? (
+                  <Ligne libelle="À créditer après validation" fort>
+                    {formaterNombre(brouillon.nbHeures ?? 0)} h
+                  </Ligne>
+                ) : (
+                  <Ligne libelle={`Jour${jours > 1 ? "s" : ""} ouvré${jours > 1 ? "s" : ""}`} fort>
+                    {formaterNombre(jours)} j
+                  </Ligne>
+                )}
+                {debit && (
+                  <>
+                    <Ligne libelle={`Solde ${debit.libelle}`}>
+                      {formaterNombre(Math.max(0, solde))} {debit.unite}
+                    </Ligne>
+                    <Ligne libelle="Après cette demande">
+                      {volume > solde ? (
+                        <span className="text-erreur">Insuffisant</span>
+                      ) : (
+                        <>
+                          {formaterNombre(Math.max(0, solde - volume))} {debit.unite}
+                        </>
+                      )}
+                    </Ligne>
+                  </>
+                )}
+              </dl>
+              <div className="space-y-1 text-xs text-texte-2">
+                {debit?.unite === "h" && jours > 0 && <p>{formaterNombre(volume)} h débitées, 7 h par jour.</p>}
+                {debit && <p>Demandes en attente déjà déduites du solde.</p>}
+                {!heuresSup && <p>Samedis, dimanches, jours fériés, ponts et fermetures exclus.</p>}
+                {feries.length > 0 && (
+                  <p>
+                    Jour{feries.length > 1 ? "s" : ""} non travaillé{feries.length > 1 ? "s" : ""} exclu{feries.length > 1 ? "s" : ""} :{" "}
+                    {feries.map((f) => `${f.nom} (${formaterDate(f.date, { day: "numeric", month: "short" })})`).join(", ")}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {messages.length > 0 && (
+              <ul role="alert" className="space-y-1.5 rounded-xl border border-erreur/50 bg-erreur/10 p-3">
+                {messages.map((e) => (
+                  <li key={e} className="flex items-start gap-2">
+                    <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" />
+                    <span className="min-w-0 break-words">{e}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <p className="border-t border-bord pt-3 text-xs text-texte-2">
+              La demande sera envoyée en validation à votre manager, ou aux RH si vous n’avez pas de manager en poste. Un brouillon n’est envoyé à personne.
+            </p>
           </div>
-        </div>
-      )}
-      {regleJustificatif !== "AUCUN" && !dejaJoint && (
-        <DepotJustificatif
-          obligatoire={regleJustificatif === "OBLIGATOIRE"}
-          fichier={justificatif}
-          onChange={setJustificatif}
-          onPreparation={setPreparation}
-        />
-      )}
-
-      <div className="mt-4">
-        <Champ libelle="Commentaire (facultatif)" htmlFor={`${id}-commentaire`}>
-          <textarea
-            id={`${id}-commentaire`}
-            name="commentaire"
-            rows={3}
-            maxLength={MAX_COMMENTAIRE}
-            value={commentaire}
-            onChange={(e) => setCommentaire(e.target.value)}
-            className={`${CLASSE_CHAMP} h-auto py-2`}
-          />
-        </Champ>
+        </aside>
       </div>
 
-      {/* Récapitulatif recalculé à chaque saisie. */}
-      <div aria-live="polite" className="mt-5 rounded-xl border border-bord bg-surface-2/60 p-4 text-sm">
-        <p className="flex items-center gap-2">
-          <CalendarCheck size={16} aria-hidden="true" className="text-accent" />
-          {heuresSup ? (
-            <span>
-              <span className="font-titre text-base font-semibold">{formaterNombre(brouillon.nbHeures ?? 0)} h</span> à créditer
-              après validation
-            </span>
-          ) : (
-            <span>
-              <span className="font-titre text-base font-semibold">{formaterNombre(jours)}</span> jour{jours > 1 ? "s" : ""} ouvré
-              {jours > 1 ? "s" : ""}
-            </span>
-          )}
-        </p>
-        {!heuresSup && <p className="mt-1 text-xs text-texte-2">Samedis, dimanches, jours fériés, ponts et fermetures exclus.</p>}
-        {feries.length > 0 && (
-          <p className="mt-1 text-xs text-texte-2">
-            Jour{feries.length > 1 ? "s" : ""} non travaillé{feries.length > 1 ? "s" : ""} exclu{feries.length > 1 ? "s" : ""} :{" "}
-            {feries.map((f) => `${f.nom} (${formaterDate(f.date, { day: "numeric", month: "short" })})`).join(", ")}
-          </p>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-bord px-5 py-3 sm:px-6">
+        {/* Téléphone : le récapitulatif est sous le formulaire, la raison du blocage reste donc signalée à côté des boutons. */}
+        {messages.length > 0 && (
+          <button
+            type="button"
+            onClick={() => recapitulatif.current?.scrollIntoView({ block: "start" })}
+            className="mr-auto inline-flex items-center gap-1.5 text-xs text-erreur underline underline-offset-2 md:hidden"
+          >
+            <AlertTriangle size={14} aria-hidden="true" />
+            {messages.length > 1 ? `${messages.length} points à corriger` : "1 point à corriger"}
+          </button>
         )}
-        {debit && (
-          <p className="mt-1 text-xs text-texte-2">
-            Solde {debit.libelle} disponible : {formaterNombre(Math.max(0, disponible[debit.compteur]))} {debit.unite}, après
-            cette demande : {formaterNombre(Math.max(0, disponible[debit.compteur] - volume))} {debit.unite}
-            {debit.unite === "h" && jours > 0 && ` (${formaterNombre(volume)} h débitées, 7 h par jour)`}
-          </p>
-        )}
-      </div>
-
-      {(erreurs.length > 0 || erreursServeur.length > 0) && (
-        <ul role="alert" className="mt-4 space-y-1.5 rounded-xl border border-erreur/50 bg-erreur/10 p-4 text-sm">
-          {[...new Set([...erreurs, ...erreursServeur])].map((e) => (
-            <li key={e} className="flex items-start gap-2">
-              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-erreur" />
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
         <button type="button" onClick={fermer} className="h-10 rounded-xl px-4 text-sm text-texte-2 hover:bg-surface-2 hover:text-texte">
           {reprise ? "Fermer" : "Annuler"}
         </button>
@@ -387,6 +431,16 @@ function Formulaire({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Ligne « libellé : valeur » du récapitulatif. */
+function Ligne({ libelle, fort = false, children }: { libelle: string; fort?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-texte-2">{libelle}</dt>
+      <dd className={`shrink-0 tabular-nums ${fort ? "font-titre text-xl font-semibold" : "font-medium"}`}>{children}</dd>
+    </div>
   );
 }
 

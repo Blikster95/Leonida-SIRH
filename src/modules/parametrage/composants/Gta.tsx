@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Suspense } from "react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
@@ -20,7 +21,7 @@ export function Gta({ sous, annee }: { sous: SousOngletGta; annee?: string }) {
   const enCours = Number(aujourdhuiParis().slice(0, 4));
   return (
     <div>
-      <nav aria-label="Réglages de la GTA" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
+      <DefilementOnglets aria-label="Réglages de la GTA" className="mb-6">
         <ul className="flex min-w-max gap-1.5">
           {SOUS_ONGLETS_GTA.map(({ cle, libelle }) => {
             const actif = cle === sous;
@@ -40,7 +41,7 @@ export function Gta({ sous, annee }: { sous: SousOngletGta; annee?: string }) {
             );
           })}
         </ul>
-      </nav>
+      </DefilementOnglets>
       <Suspense key={sous} fallback={<ChargementContenu />}>
         {sous === "cycles" && <OngletCycles annee={enCours} />}
         {sous === "majorations" && <OngletMajorations />}

@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Suspense } from "react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
@@ -20,7 +21,7 @@ export function Organisation({ sous }: { sous: SousOngletAdp }) {
         titre="Administration du personnel"
         sousTitre="Référentiels proposés dans les formulaires de l'Administration du personnel."
       />
-      <nav data-tour="param-adp-rubriques" aria-label="Référentiels de l'Administration du personnel" className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none]">
+      <DefilementOnglets data-tour="param-adp-rubriques" aria-label="Référentiels de l'Administration du personnel" className="mb-4">
         <ul className="flex min-w-max gap-1.5">
           {SOUS_ONGLETS_ADP.map(({ cle, libelle }) => {
             const actif = cle === sous;
@@ -40,7 +41,7 @@ export function Organisation({ sous }: { sous: SousOngletAdp }) {
             );
           })}
         </ul>
-      </nav>
+      </DefilementOnglets>
       <p className="mb-5 flex items-start gap-2 rounded-xl border border-bord bg-surface-2/50 px-3 py-2 text-xs text-texte-2">
         <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
         Aucune suppression : un élément désactivé n&apos;est plus proposé à la saisie, mais reste affiché sur les fiches

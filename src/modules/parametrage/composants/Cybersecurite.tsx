@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Suspense } from "react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
@@ -34,7 +35,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
         titre="Cybersécurité"
         sousTitre="Contrôles actifs, gestion de crise, journal d'audit, RGPD et protection de votre compte."
       />
-      <nav aria-label="Rubriques de cybersécurité" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
+      <DefilementOnglets aria-label="Rubriques de cybersécurité" className="mb-6">
         <ul className="flex min-w-max gap-1.5">
           {SOUS_ONGLETS.map(({ cle, libelle }) => (
             <li key={cle}>
@@ -51,7 +52,7 @@ export async function Cybersecurite({ sous, filtres, page }: { sous?: string; fi
             </li>
           ))}
         </ul>
-      </nav>
+      </DefilementOnglets>
       <Suspense key={actif} fallback={<ChargementContenu />}>
         <Rubrique actif={actif} session={s} filtres={filtres} page={page} />
       </Suspense>

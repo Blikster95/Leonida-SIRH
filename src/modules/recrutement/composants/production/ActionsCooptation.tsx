@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { Download, Save, Shuffle } from "lucide-react";
 import { lireCvCooptation, traiterCooptation, transformerEnCandidature } from "../../donnees/actionsProduction";
 import { estArchivee, LIBELLES_STATUT, STATUTS_COOPTATION, type StatutCooptation } from "../../donnees/types";
-import { BOUTON, BOUTON_PRINCIPAL, CHAMP, FormAction } from "./FormAction";
+import { FormAction } from "./FormAction";
+import { BOUTON, BOUTON_PRINCIPAL, CHAMP } from "./styles";
 
 const TEXTE = "w-full rounded-xl border border-bord-champ bg-fond px-3 py-2 text-sm";
 

@@ -185,7 +185,7 @@ async function ListeCooptations({
         {lignes.length === 0 ? "Aucune cooptation ne correspond." : `${lignes.length} cooptation(s)${filtres.statut ? "" : filtres.archive ? " archivée(s)" : " en cours"}`}
       </p>
       {lignes.length > 0 && (
-        <div data-tour="recrutement-cooptations-liste" className="overflow-x-auto rounded-2xl border border-bord">
+        <div data-tour="recrutement-cooptations-liste" className="tableau-fige rounded-2xl border border-bord">
           <table className="w-full min-w-[960px] text-left text-sm">
             <caption className="sr-only">Cooptations reçues, de la plus récente à la plus ancienne</caption>
             <thead className="bg-surface text-xs text-texte-2">

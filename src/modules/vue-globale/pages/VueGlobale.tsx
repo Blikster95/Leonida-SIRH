@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ChartColumn, FileDown, FileUp } from "lucide-react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
+import { ChargementModule } from "@/core/navigation/ChargementModule";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { ExportMasseSection, ImportMasseSection } from "@/workflows/briques-adp";
 import { TableauBord } from "../composants/TableauBord";
@@ -17,6 +18,14 @@ const ONGLETS = [
   TABLEAU,
 ];
 
+const TITRE = "Vue globale";
+
+/**
+ * Squelette du module (`loading.tsx`), affiché avant la lecture des droits : les directeurs n'ont que le tableau de bord, donc aucun
+ * onglet n'y est nommé (surtout pas Import et Export). Le sous-titre dépend aussi du profil.
+ */
+export const ChargementVueGlobale = () => <ChargementModule titre={TITRE} onglets={3} />;
+
 /**
  * Brique « Vue globale ». Service RH et RH_ADMIN : « Import en masse » par défaut, `?onglet=export` (tous deux servis par le module
  * ADP, avec la même configuration de colonnes) et `?onglet=tableau` (tableau de bord RH, filtres dans l'adresse).
@@ -29,7 +38,7 @@ export default async function VueGlobale({ searchParams }: { searchParams: Promi
   const onglet = !complet || demande === "tableau" ? "tableau" : demande === "export" ? "export" : "import";
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-1 font-titre text-2xl font-semibold">Vue globale</h1>
+      <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
       <p className="mb-5 text-sm text-texte-2">
         {complet ? "Mise à jour collective des fiches salariés, exports de données et indicateurs RH" : "Indicateurs RH de l'entreprise"}
       </p>

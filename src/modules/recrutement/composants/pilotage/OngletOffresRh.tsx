@@ -8,7 +8,7 @@ import { lireDemandesSansOffre, lireManagers, lireOffreFiche, lireOffresFiches, 
 import { LIBELLES_STATUT_OFFRE, STATUTS_OFFRE, type StatutOffre } from "../../donnees/types";
 import { Etiquette } from "../BadgeStatut";
 import { ActionsOffre } from "../production/ActionsOffre";
-import { BOUTON_PRINCIPAL } from "../production/FormAction";
+import { BOUTON_PRINCIPAL } from "../production/styles";
 import { CreerOffre, CycleOffre, FicheOffre } from "./ActionsOffreRh";
 import { PiecesJointesObjet } from "./PiecesJointesObjet";
 import { BadgeOffre, Carte, dateFr, dateHeureFr, Vide } from "./Statuts";

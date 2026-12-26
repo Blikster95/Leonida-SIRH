@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { BookOpen, UserRound, UsersRound } from "lucide-react";
 
@@ -13,7 +14,7 @@ const href = (cle: CleOnglet) => (cle === "utilisateur" ? "/gta" : `/gta?onglet=
 /** Navigation interne du module : un lien par onglet autorisé, l'actif souligné du dégradé signature. */
 export function Onglets({ actif, visibles }: { actif: CleOnglet; visibles: readonly CleOnglet[] }) {
   return (
-    <nav aria-label="Espaces GTA" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <DefilementOnglets aria-label="Espaces GTA">
       <ul className="flex min-w-max gap-1 border-b border-bord">
         {ONGLETS.filter((o) => visibles.includes(o.cle)).map(({ cle, libelle, icone: Icone }) => {
           const estActif = cle === actif;
@@ -34,6 +35,6 @@ export function Onglets({ actif, visibles }: { actif: CleOnglet; visibles: reado
           );
         })}
       </ul>
-    </nav>
+    </DefilementOnglets>
   );
 }

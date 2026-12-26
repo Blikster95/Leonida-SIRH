@@ -274,6 +274,8 @@ export function GestionContrat({
     const soi = String(salarie.id_collaborateur);
     setValeurs({
       ...copie,
+      // Le départ d'un salarié en CDI ne se reporte pas sur un autre.
+      date_fin: copie.type_contrat === "CDI" ? "" : copie.date_fin,
       manager_id: copie.manager_id === soi ? "" : copie.manager_id ?? "",
       rh_referent_id: copie.rh_referent_id === soi ? "" : copie.rh_referent_id ?? "",
       rrh_referent_id: copie.rrh_referent_id === soi ? "" : copie.rrh_referent_id ?? "",
@@ -302,6 +304,10 @@ export function GestionContrat({
   const renouvelee = valeurs ? finEssaiRenouvelee(valeurs) : null;
   // Date manuelle du formulaire (ou de la dernière période enregistrée), sinon date d'embauche.
   const ancienneteFaitFoi = (valeurs ? valeurs.anciennete_manuelle : periodes.at(-1)?.anciennete_manuelle) || salarie.date_embauche;
+  // CDI : la date est celle de la sortie du salarié, sur la dernière période seulement ; les précédentes sont closes par un avenant.
+  const cdi = valeurs?.type_contrat === "CDI";
+  const cdiClos = cdi && enregistree !== null && enregistree.id !== periodes.at(-1)?.id;
+  const sortieChangee = cdi && !cdiClos && valeurs.date_fin !== (reference?.date_fin ?? "") ? valeurs.date_fin : null;
   const actionSurEnregistree = enregistree !== null && !modifie;
 
   return (
@@ -401,18 +407,23 @@ export function GestionContrat({
             <Champ libelle="Date de début de contrat *">
               <input type="date" required className={champ} value={valeurs.date_debut} onChange={(e) => maj("date_debut", e.target.value)} />
             </Champ>
-            <Champ libelle="Date de fin de contrat">
+            <Champ libelle={cdi && !cdiClos ? "Date de sortie (dernier jour)" : "Date de fin de contrat"}>
               <input
                 type="date"
+                aria-label={cdi && !cdiClos ? "Date de sortie" : "Date de fin de contrat"}
+                aria-describedby={cdi && !cdiClos ? "aide-sortie" : undefined}
                 className={champ}
                 value={valeurs.date_fin}
-                disabled={valeurs.type_contrat === "CDI"}
-                title={
-                  valeurs.type_contrat !== "CDI" ? undefined : valeurs.date_fin ? "Période de CDI close par un avenant" : "Pas de date de fin pour un CDI"
-                }
+                disabled={cdiClos}
+                title={cdiClos ? "Période de CDI close par la suivante" : undefined}
                 min={valeurs.date_debut || undefined}
                 onChange={(e) => maj("date_fin", e.target.value)}
               />
+              {cdi && !cdiClos && (
+                <span id="aide-sortie" className="mt-1 block text-xs text-texte-2">
+                  Démission, licenciement, rupture conventionnelle, retraite… Laissez vide si aucun départ n&apos;est prévu.
+                </span>
+              )}
             </Champ>
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2 pb-1">
               {valeurs.type_contrat === "CDD" && (
@@ -666,6 +677,7 @@ export function GestionContrat({
         numero={numero}
         enregistree={enregistree}
         enCours={enCours}
+        sortieChangee={sortieChangee}
         onEnregistrer={() => {
           setModale(null);
           enregistrer();
@@ -806,7 +818,7 @@ function Historique({
                 <tr aria-selected className={ligne(true, periodes.length)}>
                   <td className="px-5 py-2 font-medium">{periodes.length + 1} (nouvelle)</td>
                   <td className="px-3 py-2">{nouvelle.date_debut ? formaterDateCourte(nouvelle.date_debut) : "—"}</td>
-                  <td className="px-3 py-2">{nouvelle.date_fin && nouvelle.type_contrat !== "CDI" ? formaterDateCourte(nouvelle.date_fin) : "—"}</td>
+                  <td className="px-3 py-2">{nouvelle.date_fin ? formaterDateCourte(nouvelle.date_fin) : "—"}</td>
                   <td className="px-3 py-2">{horaireHebdo(cycles.get(nouvelle.cycle_travail), nouvelle.cycle_travail)}</td>
                   <td className="px-3 py-2">{CATEGORIES_COURTES[nouvelle.categorie]}</td>
                 </tr>
@@ -826,6 +838,7 @@ function Modales({
   numero,
   enregistree,
   enCours,
+  sortieChangee,
   onEnregistrer,
   onSupprimer,
   onCdi,
@@ -839,6 +852,8 @@ function Modales({
   numero: number;
   enregistree: Periode | null;
   enCours: boolean;
+  /** Date de sortie d'un CDI saisie ou corrigée ; « » : effacée ; null : inchangée. */
+  sortieChangee: string | null;
   onEnregistrer: () => void;
   onSupprimer: () => void;
   onCdi: () => void;
@@ -864,6 +879,13 @@ function Modales({
     contenu = (
       <>
         <p>Enregistrer les modifications ? Elles remplaceront les informations de la période n° {numero} et mettront à jour le dossier du salarié.</p>
+        {sortieChangee !== null && (
+          <p className="mt-3 rounded-xl border border-alerte/50 bg-alerte/10 p-3 text-sm">
+            {sortieChangee
+              ? `Sortie du salarié le ${formaterDateCourte(sortieChangee)} : dès le lendemain, il ne pourra plus se connecter et ne comptera plus dans l'effectif.`
+              : "Aucune date de sortie : le salarié garde ou retrouve son accès et compte dans l'effectif."}
+          </p>
+        )}
         <Boutons>
           <button type="button" className={secondaire} onClick={fermer}>Non</button>
           <button type="button" className={principal} onClick={onEnregistrer} disabled={enCours}>Oui, enregistrer</button>

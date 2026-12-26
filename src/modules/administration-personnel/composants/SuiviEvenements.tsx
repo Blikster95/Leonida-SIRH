@@ -162,7 +162,7 @@ export function SuiviEvenements({
         {visibles.length === 0 ? (
           <p className="px-5 py-6 text-sm text-texte-2">Aucun événement d&apos;absence enregistré dans la GTA sur cette période.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="tableau-fige">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-bord text-left text-xs text-texte-2">

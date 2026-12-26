@@ -2,7 +2,7 @@ import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Briefcase, ClipboardList, Search, UserRound } from "lucide-react";
 import type { AccesRecrutement } from "../../donnees/droits";
 import { rechercherRecrutement } from "../../donnees/recherche";
-import { CHAMP } from "../production/FormAction";
+import { CHAMP } from "../production/styles";
 
 const ICONES = { DEMANDE: ClipboardList, OFFRE: Briefcase, CANDIDATURE: UserRound };
 

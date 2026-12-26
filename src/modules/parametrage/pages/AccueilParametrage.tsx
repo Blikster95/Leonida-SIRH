@@ -8,7 +8,7 @@ import { Entreprise } from "../composants/Entreprise";
 import { Entretiens } from "../composants/Entretiens";
 import { Gta } from "../composants/Gta";
 import { Historique } from "../composants/Historique";
-import { ONGLETS, Onglets, type CleOnglet } from "../composants/Onglets";
+import { ONGLETS, Onglets, SOUS_TITRE, TITRE, type CleOnglet } from "../composants/Onglets";
 import { Organisation } from "../composants/Organisation";
 import { Paie } from "../composants/Paie";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
@@ -51,8 +51,8 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
     <div className="max-w-6xl">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="mb-1 font-titre text-2xl font-semibold">Paramétrage</h1>
-          <p className="text-sm text-texte-2">Référentiels transverses de l&apos;entreprise, communs à tous les modules</p>
+          <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
+          <p className="text-sm text-texte-2">{SOUS_TITRE}</p>
         </div>
         {etapes.length > 0 && <VisiteGuidee etapes={etapes} />}
       </div>

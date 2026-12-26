@@ -1,3 +1,4 @@
+import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { Suspense } from "react";
 import { ChargementContenu } from "@/core/navigation/Chargement";
@@ -10,7 +11,7 @@ import { Delais, Echelles, Matrice } from "./ReglagesEntretiens";
 export function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
   return (
     <div>
-      <nav aria-label="Réglages des entretiens" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]">
+      <DefilementOnglets aria-label="Réglages des entretiens" className="mb-6">
         <ul className="flex min-w-max gap-1.5">
           {SOUS_ONGLETS_ENTRETIENS.map(({ cle, libelle }) => {
             const actif = cle === sous;
@@ -30,7 +31,7 @@ export function Entretiens({ sous }: { sous: SousOngletEntretiens }) {
             );
           })}
         </ul>
-      </nav>
+      </DefilementOnglets>
       <Suspense key={sous} fallback={<ChargementContenu />}>
         <Rubrique sous={sous} />
       </Suspense>

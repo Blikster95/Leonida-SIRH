@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementAdp as default } from "@/modules/administration-personnel";

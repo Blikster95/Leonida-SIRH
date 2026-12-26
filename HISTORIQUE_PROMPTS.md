@@ -6210,3 +6210,346 @@ Parcours avec un S
 
 **Résumé :** Le module « Parcour » devient « Parcours » : libellé, adresse `/parcours` et dossier `src/modules/parcours/`.
 Menu, recherche globale, fiche SIRH et son miroir et `CLAUDE.md` alignés ; l'assistant distingue ce module de la carte « Parcours » du Recrutement (`acces.ts`, test ajouté).
+
+## 243. 2026-12-24 — Passe d'amélioration UX et visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+J'aimerais que tu fasses une passe d'amélioration UX / visuelle sur l'application (sans modifier aucune règle métier, aucun calcul ni aucun droit d'accès).
+Voici déjà les points concrets repérés lors d'une revue rapide :
+1. Modale « Nouvelle demande » (module GTA)
+
+* Tout est empilé verticalement : sur un écran de laptop ou dès qu'une alerte de solde apparaît, il faut scroller pour atteindre les boutons d'action (`Annuler`, `Enregistrer en brouillon`, `Soumettre la demande`).
+* Mettre un pied de modale fixe (`sticky footer`) pour que les boutons restent toujours visibles.
+* Passer la modale en 2 colonnes sur desktop : formulaire à gauche (Favoris, Présence / Absence, Motif, Dates, Commentaire) et récapitulatif compact à droite (jours ouvrés, solde actuel, solde après demande, éventuelle alerte d'insuffisance).
+* Réduire la hauteur par défaut du champ `Commentaire (facultatif)` (2 lignes extensibles au lieu de 4–5).
+* Afficher le solde directement dans le menu `Motif` (ex. `Congés Payés (CP) — 0,6 j dispo`) pour éviter de remplir les dates avant de découvrir qu'il manque du solde.
+* Garder un accès rapide au bouton `Nouvelle demande` quand on descend vers le Planning (ex. raccourci à côté de Mon planning / Planning de mon équipe ou en-tête compact).
+
+2. Autres points repérés ailleurs dans l'app
+
+* Visites guidées sur les modales (ex. création d'une demande de recrutement) : l'infobulle se superpose parfois sur les champs du bas du formulaire (`Date de prise de poste souhaitée`, `Le besoin`). La repositionner sur le côté ou ajuster le scroll.
+* Squelettes de chargement : ils sont un peu massifs (grands blocs bleus vides). Garder le titre du module et les onglets visibles pendant le chargement rendra la transition plus fluide.
+* Tableaux longs (Demandes de recrutement, Journal d'audit, Paie) : figer les en-têtes de colonnes (`sticky header`) pour ne pas avoir à remonter pour lire les titres.
+* Barre d'onglets de Paramétrage : elle est déjà très chargée (Entreprise, GTA, Administration du personnel, Entretiens & Performance, Paie, Annuaire des accès, Cybersécurité, Historique) et risque de déborder sur des écrans plus petits. Prévoir une meilleure adaptation responsive / overflow propre.
+
+En plus de ces points, n'hésite pas à auditer l'interface et à proposer / appliquer d'autres améliorations UX évidentes que tu repères (espacements, hiérarchie visuelle, lisibilité, états vides, feedback utilisateur).
+Procède dans une branche dédiée, garde les changements ciblés et lisibles, et résume-moi ce que tu as modifié + vérifie que `tsc`, `lint` et `build` passent.
+`````
+
+**Résumé :**
+GTA : modale « Nouvelle demande » en 2 colonnes à pied fixe, solde dans le menu Motif, raccourci près du planning ; socle : bulle des visites guidées placée à côté des blocs hauts, squelettes allégés qui gardent titre et onglets, barres d'onglets défilantes, en-têtes de tableaux figés (`tableau-fige`).
+Recrutement : styles des boutons et champs rétablis dans les écrans rendus côté serveur (`production/styles.ts`) ; fiches GTA et CLAUDE.md à jour ; aucune règle métier, aucun calcul ni droit d'accès modifié, aucune migration, aucun commit.
+
+## 244. 2026-12-24 — Commit de la passe UX et visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, vas-y pour le commit sur feat/ux-passe-visuelle, sans push. Garde la proposition du menu mobile repliable pour une prochaine branche / PR séparée pour qu'on puisse d'abord tester et valider cette passe visuelle tranquillement (on vérifiera aussi en préversion le défilement de Masse salariale et DSN en Paie).
+`````
+
+**Résumé :**
+Passe visuelle (entrée 243) commitée sur `feat/ux-passe-visuelle`, sans push ; aucun changement de code supplémentaire.
+Reportés : menu mobile repliable dans une branche et une pull request séparées ; défilement de « Masse salariale » et « DSN » à vérifier en préversion.
+
+## 245. 2026-12-24 — Pull request de la passe visuelle et test en local
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Tu peux pousser la branche feat/ux-passe-visuelle sur GitHub et ouvrir une PR (en brouillon si tu préfères) pour que je puisse tout tester directement sur la préversion Vercel. Je te ferai un retour si je repère un détail à ajuster.
+Lance l'application en local sur la branche feat/ux-passe-visuelle (sans toucher à la base Supabase commune — utilise la base temporaire PGlite ou un environnement de test sûr), et ouvre-la dans le navigateur pour que je puisse tester moi-même étape par étape. Donne-moi simplement l'URL locale et les identifiants de test (RH, manager, collaborateur) si besoin.
+`````
+
+**Résumé :**
+Branche `feat/ux-passe-visuelle` poussée avec une pull request en brouillon vers `main`, non mergée ; aucun changement de code.
+Application lancée en local sur une base temporaire en mémoire (hors dépôt), avec des comptes de test RH, manager et collaborateur ; base commune non touchée.
+
+## 246. 2026-12-26 — Point d'étape sur le dépôt et la PR de la passe visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fais un point complet après ces 2 jours :
+
+1. Vérifie l'état du dépôt (`git status`, `git fetch` / `git pull` si besoin sur `main` et `feat/ux-passe-visuelle` — sans rien écraser s'il y a des modifs locales).
+2. Donne-moi le statut de la PR #10 (`feat: passe UX et visuelle`), des checks GitHub et le lien de la préversion Vercel.
+3. Résume ce que tu avais terminé de vérifier juste avant mon départ (notamment les 3 connexions et les en-têtes figés de « Masse salariale » et « DSN » en Paie).
+`````
+
+**Résumé :**
+`main` local avancé de 6 commits (Vue globale, module Parcours), sans divergence ; aucun changement de code.
+PR de la passe visuelle en conflit avec `main` sur 3 fichiers (`HISTORIQUE_PROMPTS.md`, `vue-globale/index.ts`, `vue-globale/pages/VueGlobale.tsx`), non résolus.
+
+## 247. 2026-12-26 — Fusion de main dans la passe visuelle
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, fusionne `main` dans `feat/ux-passe-visuelle` en local et règle les 3 conflits sans encore pousser :
+
+* `HISTORIQUE_PROMPTS.md` : garde toutes les entrées des deux côtés et renumérote proprement.
+* `vue-globale/index.ts` et `vue-globale/pages/VueGlobale.tsx` : combine le nouveau tableau de bord avec ton squelette de chargement, en masquant bien les onglets Import/Export sur le squelette pour les directeurs.
+
+Lance ensuite un build/check rapide pour vérifier que rien ne casse avec le nouveau `main` (et le module Parcours), puis dis-moi quand c'est prêt pour que je valide le push.
+`````
+
+**Résumé :**
+`main` (tableau de bord de la Vue globale, module Parcours) fusionné en local dans `feat/ux-passe-visuelle`, sans push ; entrées 237 à 240 de la branche renumérotées 243 à 246.
+Vue globale : tableau de bord et droits de `main` conservés ; le squelette garde le titre et remplace onglets et sous-titre par des traits neutres, car les directeurs n'ont que le tableau de bord.
+
+## 248. 2026-12-26 — Push de la passe visuelle fusionnée avec main
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, pousse feat/ux-passe-visuelle sur GitHub pour mettre à jour la PR #10 (toujours en brouillon) et relancer la préversion Vercel. Préviens-moi quand les checks et le déploiement sont au vert avec le lien de préversion.
+`````
+
+**Résumé :**
+Branche `feat/ux-passe-visuelle` poussée avec la fusion de `main` ; pull request mise à jour, toujours en brouillon et non mergée.
+Préversion Vercel relancée ; aucun changement de code.
+
+## 249. 2026-12-26 — Raccourcis par défaut du rôle Collaborateur
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans `src/core/home/` et `HISTORIQUE_PROMPTS.md` (ne touche à aucun autre rôle ni à aucun autre module).
+
+Objectif : mettre à jour les raccourcis par défaut du rôle `COLLABORATEUR` (max 6) dans `src/core/home/raccourcis.ts` (et la lecture par défaut dans `BandeauRaccourcis.tsx` uniquement si nécessaire) :
+1. Poser un congé / TTV -> `/gta`
+2. Tickets RH -> `/mes-echanges/tickets`
+3. Mes documents -> `/administration/mon-dossier?onglet=documents`
+4. Mon planning -> utilise l'URL exacte déjà prévue dans le catalogue `raccourcis.ts` pour `Mon planning`
+5. Mon dossier -> `/administration/mon-dossier`
+6. Mes échanges -> `/mes-echanges`
+
+Contraintes :
+- Ne modifie pas les raccourcis par défaut ni le catalogue des rôles `MANAGER` et `RH_ADMIN`.
+- Vérifie que chaque lien correspond bien à une route existante et autorisée pour `COLLABORATEUR`.
+- Vérifie `npx tsc --noEmit` et `npm run lint`.
+- Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+- Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`src/core/home/raccourcis.ts` : 6 raccourcis par défaut du Collaborateur (congé / TTV, tickets RH, documents, planning, dossier, échanges) ; « Coopter un talent » reste au choix dans « Personnaliser ».
+Catalogue, défauts des rôles Manager et RH / Admin et `BandeauRaccourcis.tsx` inchangés.
+
+## 250. 2026-12-26 — DSN : contact déclarant facultatif
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+En respectant strictement CLAUDE.md, identifie d'abord le module Paie / DSN (ex. `src/modules/paie/`) et interviens UNIQUEMENT dans ce dossier (et `HISTORIQUE_PROMPTS.md`).
+
+Problème : dans la DSN, les champs liés aux contacts bloquent la validation / génération / soumission alors qu'ils doivent être facultatifs.
+
+Tâches :
+1. Inspecte la validation front-end et serveur (Zod / contrôles manuels / Server Actions / contraintes SQL éventuelles) sur les contacts DSN.
+2. Rends les champs de contact optionnels (accepter vide, `null` ou non renseigné sans bloquer ni émettre d'erreur).
+3. Conserve une validation de format uniquement si un champ est effectivement renseigné (ex. e-mail ou téléphone non vide).
+4. Ne modifie aucune autre règle DSN ni aucun autre module.
+5. Vérifie `npx tsc --noEmit` et `npm run lint`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`src/modules/paie/donnees/dsn.ts` : le contrôle « Contact déclarant (facultatif) » ne donne plus ni erreur ni alerte ; un champ vide est simplement omis du fichier.
+Format de l'e-mail et du téléphone toujours contrôlé à la saisie dans « Paramétrage > Paie », seulement s'ils sont renseignés ; autres règles DSN inchangées.
+
+## 251. 2026-12-26 — Vérification des fiches et commit local des deux lots
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Avant de commiter en local (sans push), vérifie explicitement si les changements des deux derniers lots (raccourcis par défaut `COLLABORATEUR` + règle DSN `Contact déclarant (facultatif)`) nécessitent une mise à jour de :
+- les repères `data-tour`,
+- les fichiers `fichesUtilisation.ts` concernés et leurs miroirs `docs/FICHESUTILISATION*.md`,
+- les entrées de la barre de recherche globale (Ctrl + K).
+
+Mets-les à jour uniquement si un texte mentionne encore l'ancien comportement ou les anciens raccourcis, puis commite ces deux lots en local (sans `git push`).
+`````
+
+**Résumé :**
+Repères `data-tour`, fiches d'utilisation (accueil, Paie, Paramétrage), miroirs `docs/` et recherche globale vérifiés : aucun texte périmé, aucune mise à jour nécessaire.
+Raccourcis du Collaborateur et contact DSN facultatif commités en local, sans push ; aucun autre changement de code.
+
+## 252. 2026-12-26 — Assistant et tickets RH : question libre au service RH
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On ne pousse pas encore sur GitHub : on continue en local sur `feat/ux-passe-visuelle` avec le lot suivant.
+
+En respectant strictement CLAUDE.md, inspecte en lecture seule l'agent IA et le flux Tickets RH (`/mes-echanges/tickets` et `src/modules/administration-personnel/`), puis applique la correction strictement dans les dossiers concernés, `HISTORIQUE_PROMPTS.md` et les fichiers de documentation/navigation listés ci-dessous si impactés (ne touche pas à GTA, Recrutement ou Paie).
+
+Problème signalé : quand une question est trop complexe, l'agent IA invite l'utilisateur à poser sa question via un ticket, mais l'utilisateur a l'impression que le ticket sert uniquement à demander des documents.
+
+Tâches :
+1. Vérifie où pointe exactement le bouton/lien de l'agent IA (il doit pointer vers `/mes-echanges/tickets`, pas vers une demande de document).
+2. Vérifie le formulaire `+ Nouveau ticket` : assure-toi qu'on peut bien ouvrir un ticket pour une question libre (sans pièce jointe obligatoire, avec des libellés clairs : ex. catégorie `Question RH / Autre demande` ou `Autre demande` bien visible et explicite).
+3. Si l'utilisateur arrive depuis l'agent IA, pré-sélectionne ou indique clairement qu'il peut poser sa question complexe au service RH.
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Assistant (`moteur.ts`) : message plus clair et lien `/mes-echanges/tickets?nouveau=question`, qui ouvre le formulaire ; ADP (tickets) : « Question RH / Autre demande » en tête des catégories, présélectionnée à l'arrivée depuis l'assistant, textes explicites.
+Fiches Assistant et Mes échanges (`fichesUtilisationSirh.ts`), miroir `docs/FICHES_UTILISATION_SIRH.md` et mots-clés Ctrl + K de « Mes tickets » mis à jour ; aucun repère `data-tour` ni aucune donnée de la base modifiés.
+
+## 253. 2026-12-26 — Audit du parcours de A à Z et guide de démonstration (PDF)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, passe au lot suivant (en lecture seule côté code métier : ne modifie aucun code applicatif, mode audit + documentation PDF uniquement) :
+
+Tu agis en tant qu'auditeur SIRH et testeur fonctionnel bout-en-bout sur Leonida-SIRH.
+
+Objectif : simuler un parcours complet de recrutement de A à Z jusqu'à la paie et la sortie du salarié pour préparer une démonstration et identifier tout maillon manquant :
+1. **Recrutement** (`MANAGER` → `RH_ADMIN`) : création d'un besoin, validation RH, publication de l'offre, candidature/cooptation, entretiens, passage à `Proposition d'embauche` / `Recrutement finalisé`.
+2. **Entrée / ADP** : création de la fiche collaborateur dans `public.collaborateurs` (ou constat si le pont automatique manque encore), contrat / période contractuelle, dossier personnel, mutuelle/prévoyance, rattachement manager/RH/RRH, demande et validation de documents.
+3. **GTA & Espace Collaborateur** : connexion du nouveau salarié, compteurs CP/RTT/JDR/CET selon son cycle, pose d'une absence/TTV, validation manager, impact planning et variables mensuelles.
+4. **Paie & DSN** : récupération des variables GTA, génération/contrôle paie et DSN (en vérifiant que l'absence de contacts ne bloque plus).
+5. **Sortie du salarié** : enregistrement de la date de fin de contrat / sortie, blocage d'accès, mise à jour de l'effectif actif, conservation RGPD / purge.
+
+Livrables attendus :
+1. Un **rapport détaillé** listant chaque étape réalisée, le rôle utilisé, l'URL exacte, le résultat observé et tous les **points bloquants ou maillons manquants** entre modules.
+2. Un **fichier PDF clair et structuré** (ex. `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf`) prêt pour une démonstration, présentant étape par étape le scénario, les écrans, les actions à faire et les limites actuelles connues.
+3. Indique si des données de test ont été créées (utilise idéalement une base de test jetable / isolée comme pour le lot précédent afin de ne pas polluer la base commune) et comment les nettoyer proprement.
+4. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Lot tickets commité en local (b35e38d), puis parcours recrutement → ADP → GTA → paie / DSN → sortie joué sur une base jetable en mémoire ; aucun code applicatif modifié, aucun push.
+Ajout de docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf : scénario, écrans, résultats, contournements et 13 constats (dont 5 bloquants : embauche, compte de connexion et sortie).
+
+## 254. 2026-12-26 — Date de fin de contrat reportée dans la fiche centrale
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite en local `DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` et l'entrée 253 de `HISTORIQUE_PROMPTS.md` sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, on traite le point bloquant n° 5 de l'audit (correctif ciblé de sécurité) :
+
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans le module Administration du personnel / Contrats (`src/modules/administration-personnel/` et la Server Action ou couche SQL associée), `HISTORIQUE_PROMPTS.md`, et les fichiers de documentation/navigation si impactés. Ne touche pas encore au module Parcours ni au Recrutement.
+
+Problème constaté lors de l'audit :
+- Une date de fin de contrat saisie dans `/administration/contrats/[id]` n'est pas reportée dans la fiche centrale `public.collaborateurs` (`date_sortie` / champ utilisé par le blocage d'accès et l'effectif actif).
+- Résultat : un salarié dont le contrat est terminé peut toujours se connecter et reste compté dans l'effectif actif.
+
+Tâches :
+1. Identifie la Server Action / logique serveur qui enregistre ou met à jour la date de fin dans `adp_periodes_contrat` (et celle qui gère l'import en masse pour comparaison).
+2. Fais en sorte que la mise à jour d'une date de fin de contrat (période courante / la plus récente) synchronise automatiquement la date de sortie sur la fiche centrale `public.collaborateurs` — sans écraser une période plus récente si on modifie un ancien contrat historique.
+3. Vérifie que le blocage d'accès au lendemain de la date de sortie et la mise à jour de l'effectif actif fonctionnent immédiatement sur une base de test jetable en mémoire (comme pour les lots précédents).
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+`synchroniserSalarie` (`contrats.ts`) reporte la fin de la dernière période dans `collaborateurs.date_fin_contrat` (contrats, avenants, import) ; sortie d'un CDI conservée, date de plus de 3 ans refusée dans l'écran Contrat (`actionsContrats.ts`).
+Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif et cas limites vérifiés sur base jetable.
+
+## 255. 2026-12-26 — Sortie d'un salarié en CDI
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce correctif en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, on traite le point bloquant n° 4 de l'audit : permettre d'enregistrer la sortie d'un salarié en CDI (démission, licenciement, retraite, rupture conventionnelle, etc.).
+
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans le module Administration du personnel / Contrats (`src/modules/administration-personnel/` et la Server Action associée), `HISTORIQUE_PROMPTS.md`, et les fichiers de documentation/navigation si impactés. Ne touche pas encore au module Parcours ni au Recrutement.
+
+Tâches :
+1. Inspecte l'écran `/administration/contrats/[id]` et la logique serveur `contrats.ts` pour voir comment la date de fin et le motif de sortie sont gérés sur un CDI.
+2. Permets de saisir (et modifier/effacer si erreur) la **date de sortie** d'un CDI (avec réutilisation du même mécanisme de synchronisation vers `collaborateurs.date_fin_contrat` et du même garde-fou de 3 ans que tu viens d'ajouter).
+3. Vérifie que cette date coupe bien l'accès dès le lendemain et retire le salarié de l'effectif actif.
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Teste le scénario complet (saisie de sortie CDI, dernier jour, lendemain, annulation/correction) sur une base jetable en mémoire.
+6. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+7. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+8. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Écran Contrat (`GestionContrat.tsx`, `actionsContrats.ts`, `contrats.ts`) : « Date de sortie » saisissable, modifiable et effaçable sur la dernière période d'un CDI, avec avertissement avant enregistrement ; import en masse : message dédié, fichier exporté réimportable.
+Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif, correction et annulation vérifiés sur base jetable, sans migration.
+
+## 256. 2026-12-26 — Guide de démonstration mis à jour après les correctifs de sortie
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, mets à jour `docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` (sans modifier aucun code applicatif) pour refléter les correctifs que nous venons de faire sur cette branche :
+- Étape 5.1 (sortie d'un CDI) : désormais disponible dans `/administration/contrats/[id]` via « Date de sortie (dernier jour) » (note que le motif de sortie n'est pas encore stocké).
+- Étape 5.2 (fin d'un CDD) : la date de fin saisie dans Contrat se reporte désormais automatiquement dans `collaborateurs.date_fin_contrat`, sans devoir repasser par l'import en masse.
+- Retire les points 4 et 5 de la liste des bloquants actuels (garde une note sur la reprise nécessaire des anciennes dates saisies avant le correctif n° 5).
+- Ajoute une entrée dans `HISTORIQUE_PROMPTS.md`, puis commite la mise à jour du PDF en local (sans `git push`).
+`````
+
+**Résumé :**
+`docs/DEMO_RECRUTEMENT_A_Z_LEONIDA.pdf` : étapes 5.1 et 5.2 à jour (22 étapes sur 25 fonctionnent), points 4 et 5 retirés des bloquants, synthèse et liaisons entre modules ajustées.
+Constats ajoutés : reprise des anciennes dates de fin (majeur) et motif de sortie non stocké (mineur) ; aucun code applicatif modifié.
+
+## 257. 2026-12-26 — Contrôle en lecture seule des dates de fin non reportées
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, fais cette vérification en lecture seule stricte sur la base commune (aucune écriture, aucune migration, aucun script de reprise pour l'instant).
+
+Objectif : lister les salariés dont la date de fin de leur dernière période de contrat (`adp_periodes_contrat`) n'est pas reportée à l'identique dans `collaborateurs.date_fin_contrat` :
+1. Affiche pour chaque cas concerné : matricule / ID, nom (ou identifiant interne si besoin), date de fin de la dernière période, valeur actuelle de `collaborateurs.date_fin_contrat`, et si un compte de connexion est encore actif.
+2. Signale explicitement les cas dont la sortie dépasse 3 ans (risque de purge RGPD lors d'une reprise).
+3. Donne une synthèse chiffrée (nombre total de fiches désynchronisées, dont > 3 ans, dont encore avec accès actif).
+4. Ne modifie rien en base ni dans le code applicatif, et ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Base commune lue dans une transaction `READ ONLY` annulée par `ROLLBACK` : 98 fiches, 1 seul écart (sortie d'un CDI connue de la seule fiche centrale), aucune sortie de plus de 3 ans parmi les écarts, aucun accès encore ouvert.
+Aucune reprise nécessaire à ce jour ; aucun code applicatif ni aucune donnée modifiés.

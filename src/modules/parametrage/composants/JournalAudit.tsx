@@ -119,7 +119,7 @@ export async function JournalAudit({ filtres, page }: { filtres: FiltresJournal;
           <ExportJournal filtres={actifs} vide={d.total === 0} />
         </div>
       </Form>
-      <CarteVerre data-tour="param-cyber-journal" className="scroll-mt-20 overflow-x-auto">
+      <CarteVerre data-tour="param-cyber-journal" className="scroll-mt-20 tableau-fige">
         <table className="w-full min-w-[56rem] text-left text-sm">
           <caption className="sr-only">Journal d&apos;audit de sécurité, du plus récent au plus ancien</caption>
           <thead>

@@ -1,1 +1,1 @@
-export { default } from "@/core/navigation/Chargement";
+export { ChargementParametrage as default } from "@/modules/parametrage";

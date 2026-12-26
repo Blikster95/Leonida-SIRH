@@ -22,11 +22,13 @@ import {
   LIBELLES_NATURE,
   LIBELLES_TYPE,
   categorieDe,
+  formaterNombre,
   justificatifPour,
   type CleCategorie,
   type Nature,
   type TypeDemande,
 } from "../donnees/types";
+import type { Disponible } from "../donnees/calendrier";
 import type { Eligibilites } from "../donnees/eligibilite";
 
 const ICONES: Record<CleCategorie, LucideIcon> = {
@@ -45,10 +47,18 @@ export type PropsFavoris = { favoris: readonly TypeDemande[]; onFavori: (t: Type
 /** Éligibilité de chaque motif pour le profil connecté : masqué, grisé avec sa raison, ou actif. */
 type PropsEligibilite = { eligibilites: Eligibilites };
 
-/** Courte indication à droite d'un motif : compteur débité ou justificatif attendu. */
-function indication(t: TypeDemande): { texte: string; fort: boolean } | null {
+/** « 0,6 j dispo » : solde du compteur que le motif débite, demandes en attente déduites ; null s'il n'en débite aucun. */
+function soldeDispo(t: TypeDemande, disponible: Disponible): { texte: string; fort: boolean } | null {
   const debit = DEBITS[t];
-  if (debit) return { texte: `Débite ${debit.compteur === "RECUP" ? "Récup" : debit.compteur}`, fort: false };
+  if (!debit) return null;
+  const solde = Math.max(0, disponible[debit.compteur]);
+  return { texte: `${formaterNombre(solde)} ${debit.unite} dispo`, fort: solde === 0 };
+}
+
+/** Courte indication à droite d'un motif : solde disponible du compteur débité, ou justificatif attendu. */
+function indication(t: TypeDemande, disponible: Disponible): { texte: string; fort: boolean } | null {
+  const solde = soldeDispo(t, disponible);
+  if (solde) return solde;
   const j = justificatifPour(t);
   if (j === "OBLIGATOIRE") return { texte: "Justificatif requis", fort: true };
   if (j === "FACULTATIF") return { texte: "Justificatif possible", fort: false };
@@ -77,8 +87,8 @@ export function Etoile({ type, favoris, onFavori }: { type: TypeDemande } & Prop
 /** Barre « Mes favoris » : un clic choisit la bonne nature et présélectionne le motif. */
 export function BarreFavoris({ favoris, valeur, onChoisir }: { favoris: readonly TypeDemande[]; valeur: TypeDemande; onChoisir: (t: TypeDemande) => void }) {
   return (
-    <div className="mb-5 rounded-xl border border-bord bg-surface-2/40 px-3 py-2.5">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-bord bg-surface-2/40 px-3 py-2">
+      <p className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-texte-2 uppercase">
         <Star size={12} aria-hidden="true" fill="currentColor" className="text-alerte" />
         Mes favoris
       </p>
@@ -119,7 +129,7 @@ export function ChoixNature({ nature, onChange }: { nature: Nature; onChange: (n
   const id = useId();
   const icones: Record<Nature, LucideIcon> = { PRESENCE: House, ABSENCE: Plane };
   return (
-    <fieldset className="mb-5">
+    <fieldset>
       <legend className="sr-only">Nature de la demande</legend>
       <div className="grid grid-cols-2 gap-1 rounded-xl border border-bord-champ bg-fond p-1">
         {(["PRESENCE", "ABSENCE"] as const).map((n) => {
@@ -208,14 +218,16 @@ export function SelecteurMotif({
   valeur,
   onChange,
   eligibilites,
+  disponible,
   ...favoris
-}: { valeur: TypeDemande; onChange: (t: TypeDemande) => void } & PropsFavoris & PropsEligibilite) {
+}: { valeur: TypeDemande; onChange: (t: TypeDemande) => void; disponible: Disponible } & PropsFavoris & PropsEligibilite) {
   const id = useId();
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
   const panneau = useRef<HTMLDivElement>(null);
   const categorie = categorieDe(valeur);
   const Icone = ICONES[categorie.cle];
+  const solde = soldeDispo(valeur, disponible);
 
   // À l'ouverture, le focus va sur le motif sélectionné.
   useEffect(() => {
@@ -247,7 +259,7 @@ export function SelecteurMotif({
         type="button"
         aria-expanded={ouvert}
         aria-controls={`${id}-liste`}
-        aria-labelledby={`${id}-libelle ${id}-valeur`}
+        aria-labelledby={`${id}-libelle ${id}-valeur${solde ? ` ${id}-solde` : ""}`}
         onClick={() => setOuvert((o) => !o)}
         className={`flex min-h-12 w-full items-center gap-3 rounded-xl border bg-fond px-3 py-2 text-left transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent ${
           ouvert ? "border-accent/60" : "border-bord-champ"
@@ -264,6 +276,14 @@ export function SelecteurMotif({
           <span className="block truncate text-sm font-medium">{LIBELLES_TYPE[valeur]}</span>
           <span className="block truncate text-xs text-texte-2">{categorie.libelle}</span>
         </span>
+        {solde && (
+          <span
+            id={`${id}-solde`}
+            className={`shrink-0 rounded-full border px-2 py-0.5 text-xs tabular-nums ${solde.fort ? "border-alerte/50 bg-alerte/10 text-alerte" : "border-bord text-texte"}`}
+          >
+            {solde.texte}
+          </span>
+        )}
         <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-texte-2 transition-transform ${ouvert ? "rotate-180" : ""}`} />
       </button>
 
@@ -289,7 +309,7 @@ export function SelecteurMotif({
                 {types.map((t) => {
                   const e = eligibilites[t];
                   const inactif = e.etat === "DESACTIVE";
-                  const info = indication(t);
+                  const info = indication(t, disponible);
                   return (
                     <div
                       key={t}

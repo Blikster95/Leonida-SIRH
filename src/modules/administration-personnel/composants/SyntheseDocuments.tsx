@@ -29,7 +29,7 @@ export function SyntheseDocuments({ lignes }: { lignes: LigneSynthese[] }) {
       {lignes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-bord p-6 text-center text-sm text-texte-2">Aucun type de document à suivre.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-bord">
+        <div className="tableau-fige rounded-xl border border-bord">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-bord text-xs text-texte-2">
               <tr>
