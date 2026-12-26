@@ -8,7 +8,7 @@ import { SECONDAIRE, dateFr } from "./styles";
 /** Candidats « Recrutement finalisé » qui n'ont pas encore de fiche salarié. */
 export function CandidatsAEmbaucher({ candidats }: { candidats: CandidatRetenu[] }) {
   return (
-    <section aria-labelledby="titre-candidats">
+    <section aria-labelledby="titre-candidats" data-tour="parcours-candidats">
       <h3 id="titre-candidats" className="mb-2 text-sm font-medium">Candidats retenus à embaucher ({candidats.length})</h3>
       {candidats.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-6 text-center text-sm text-texte-2">

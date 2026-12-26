@@ -170,12 +170,12 @@ Toute modification se fait d'abord dans ce fichier source.
 - Choisir le type de déclaration : Normale, ou Annule et remplace.
 - Lire les contrôles de cohérence.
 - Créer le fichier avec « Générer la DSN (ESSAI) ».
-- Télécharger un fichier déjà généré depuis l'historique.
+- Télécharger un fichier déjà généré depuis l'historique, avec « Télécharger » ou « Télécharger en .txt ».
 
 ### Étapes
 
 1. Choisissez la période validée, puis cliquez sur « Afficher ».
-2. Choisissez le type de déclaration et corrigez les contrôles en erreur.
+2. Vérifiez le type de déclaration proposé et corrigez les contrôles en erreur.
 3. Cliquez sur « Générer la DSN (ESSAI) ».
 4. Téléchargez le fichier depuis « Historique des exports DSN ».
 
@@ -183,7 +183,9 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Mode ESSAI : simulation pédagogique, le fichier n'est pas transmissible à Net-Entreprises.
 - Un contrôle en erreur bloque la création du fichier ; la tentative est inscrite à l'historique au statut Erreur.
-- Le matricule remplace le numéro de sécurité sociale, qui n'est jamais repris dans le fichier.
+- « Annule et remplace » est proposé dès qu'une DSN a déjà été générée pour la période ; sinon, c'est « Normale ».
+- Le fichier .dsn est un texte brut, à ouvrir avec un éditeur de texte. La version .txt a le même contenu et s'ouvre d'un double-clic sous Windows.
+- Le matricule remplace le numéro de sécurité sociale, qui n'est jamais repris dans le fichier. Un numéro absent du dossier donne une alerte, sans bloquer.
 - Si les données d'un salarié ont changé depuis un export, son fichier n'est plus délivré : il faut générer une nouvelle DSN.
 - Le contact déclarant et les codes se règlent dans « Paramétrage > Paie ».
 - Chaque génération et chaque téléchargement sont inscrits au journal d'audit.
@@ -194,9 +196,9 @@ Toute modification se fait d'abord dans ce fichier source.
 2. **La période à déclarer** : Choisissez une période validée. Son effectif, ses totaux et l'échéance théorique s'affichent à côté.
 3. **Générer en mode ESSAI** : Choisissez « Normale », ou « Annule et remplace » pour corriger une déclaration déjà générée, puis générez le fichier. C'est une simulation pédagogique, non transmissible à Net-Entreprises.
 4. **Les contrôles de cohérence** : Chaque point est noté OK, ALERTE ou ERREUR. Une seule erreur suffit à bloquer la création du fichier.
-5. **L'historique des exports** : Retrouvez ici chaque génération, ses contrôles et son fichier à télécharger. Ces opérations sont inscrites au journal d'audit.
+5. **L'historique des exports** : Retrouvez ici chaque génération, ses contrôles et son fichier texte, en .dsn ou en .txt. Ces opérations sont inscrites au journal d'audit.
 
-**Mots-clés :** DSN, déclaration sociale nominative, mode ESSAI, Net-Entreprises, contrôles, normale, annule et remplace, historique, échéance
+**Mots-clés :** DSN, déclaration sociale nominative, mode ESSAI, Net-Entreprises, contrôles, normale, annule et remplace, historique, échéance, fichier texte, txt
 
 ## Détail d'un bulletin
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useContext, useEffect, useState, useTransition } from "react";
 import { AlertTriangle, Link2 } from "lucide-react";
 import { chercherFiches, rattacherCandidature } from "../donnees/actions";
 import type { FicheProposee } from "../donnees/rattachement";
+import { Annonce } from "./annonce";
 import { Dialogue } from "./Dialogue";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 
@@ -21,6 +22,7 @@ export function RattacherFiche({ candidature, nom }: { candidature: number; nom:
 }
 
 function Choix({ candidature, nom, fermer }: { candidature: number; nom: string; fermer: () => void }) {
+  const annoncer = useContext(Annonce);
   const [saisie, setSaisie] = useState("");
   const [fiches, setFiches] = useState<FicheProposee[] | null>(null);
   const [choisie, setChoisie] = useState<number | null>(null);
@@ -59,8 +61,10 @@ function Choix({ candidature, nom, fermer }: { candidature: number; nom: string;
           setErreur(null);
           demarrer(async () => {
             const r = await rattacherCandidature(candidature, fiche.id).catch(() => ({ ok: false as const, erreur: "Le serveur n'a pas répondu. Rechargez la page avant de recommencer." }));
-            if (r.ok) fermer();
-            else setErreur(r.erreur);
+            if (r.ok) {
+              annoncer(r.message);
+              fermer();
+            } else setErreur(r.erreur);
           });
         }}
       >

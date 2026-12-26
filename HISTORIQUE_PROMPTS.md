@@ -6768,3 +6768,135 @@ Par contre, tu peux maintenant :
 **Résumé :**
 Branche `feat/parcours-onboarding` poussée avec une pull request en brouillon vers `main`, non fusionnée ; aucun changement de code.
 Base commune non modifiée : `0060` et `0061` restent à y appliquer avant toute fusion.
+
+## 266. 2026-12-26 — Mise en ligne du module Parcours : migrations 0060 et 0061, fusion de la PR #11
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Je ne veux rien faire manuellement dans Supabase : occupe-toi de toute la mise en ligne de la PR #11 depuis le terminal.
+
+Procède dans cet ordre strict et arrête-toi immédiatement au moindre écart ou erreur :
+
+1. **Contrôles en lecture seule** (sur la base commune via Node / la connexion du projet) :
+   - Exécute `select lower(email), count(*) from public.collaborateurs group by 1 having count(*) > 1;` (doit renvoyer 0 ligne).
+   - Exécute `select count(*), max(id_collaborateur) from public.collaborateurs;` et note les valeurs.
+   - Si tu peux faire un export JSON/CSV local rapide de sauvegarde de `public.collaborateurs` (et tables clés) hors git avant de migrer, fais-le.
+
+2. **Application des migrations** (ne lance surtout pas `npm run db:migrate` ni `npm run db:comptes`) :
+   - `node scripts/migrate.mjs 0060_parcours_embauches.sql`
+   - `node scripts/migrate.mjs 0061_comptes_activation.sql`
+
+3. **Vérification post-migration** :
+   - Exécute la requête SQL de contrôle (tables `parcours_embauches` et `comptes_activations`, index `collaborateurs_email_minuscules_uidx`, RLS active, contrainte `ACCOUNT_ACTIVATED` dans `security_audit_logs_action_chk`, séquence `collaborateurs_matricule_seq >= max(id_collaborateur)`).
+   - Vérifie que le nombre de lignes dans `public.collaborateurs` est identique à l'étape 1.
+
+4. **Fusion & déploiement** :
+   - Si tout est à `true`, passe la PR #11 en prête (`ready for review`) et fusionne-la sur `main`.
+   - Vérifie que le déploiement Vercel de `main` est au vert et confirme-moi que je peux tester `Parcours > Embauche` et `/activation` en production.
+`````
+
+**Résumé :**
+Base commune sauvegardée hors dépôt (97 tables), puis `0060` et `0061` appliquées et vérifiées : 98 salariés avant comme après, aucune ligne modifiée.
+PR #11 fusionnée sur `main` (`c8a830a`) et déployée sur Vercel ; aucun changement de code supplémentaire.
+
+## 267. 2026-12-26 — Recette du module Parcours après la mise en ligne
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fais la recette post-push du module Parcours en production (`main` · `c8a830a`) sans laisser aucune donnée de test dans la base commune, et rends-moi un compte rendu structuré (OK / KO / Non testable sans connexion).
+
+Consignes strictes :
+- N'écris rien d'irréversible en production : aucune validation de paie, aucune sortie de vrai salarié, aucun « Recrutement finalisé ».
+- Ne saisis pas de mot de passe en production.
+
+Vérifie dans cet ordre :
+1. **Base commune (lecture seule)** :
+   - Confirme les 98 salariés, le `max(id_collaborateur)` (1100), 0 doublon d'e-mail.
+   - Confirme que `parcours_embauches` et `comptes_activations` sont présentes, propres (0 ligne d'essai) et avec RLS active.
+   - Vérifie qu'aucune erreur n'apparaît côté journal d'audit ou cohérence des dates de fin de contrat.
+2. **Production publique** :
+   - Vérifie que `/`, `/activation` (avec un faux jeton), `/parcours` (redirection vers connexion) répondent correctement sans erreur serveur.
+3. **Scénario réversible Parcours (sur base jetable locale, code exact de `main`)** :
+   - Création d'une embauche future → garde `EN_POSTE` (absent des effectifs/listes) → génération, renvoi et annulation du lien d'activation → blocage avant le jour J → report d'arrivée → annulation de l'embauche et retour à l'effectif initial.
+4. **Répétition des contrôles automatisés** :
+   - Résume le dernier état de `tsc`, `lint`, `build`, `test:assistant` et de l'état de `git status` / entrée `266` de `HISTORIQUE_PROMPTS.md`.
+
+Termine le compte rendu par une courte check-list des 3 ou 4 vérifications visuelles que je devrai faire moi-même en 2 minutes une fois connecté sur la production (dont `Parcours > Embauche` sans message « base pas à jour »).
+`````
+
+**Résumé :**
+Recette sans anomalie : base commune lue seulement (98 salariés, tables Parcours vides), pages publiques de production conformes, scénario réversible rejoué sur une base jetable (34 / 34).
+`tsc`, lint, build et test de l'assistant repassés ; aucun fichier de code modifié, aucune donnée d'essai en base commune.
+
+## 268. 2026-12-26 — Audit de Parcours, de la DSN et des paramètres liés
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Avant toute chose, mets à jour la branche `main` :
+0. **Synchronisation Git**
+   - Vérifie `git status` (et préviens-moi s'il reste des modifications locales non commitées, notamment sur `HISTORIQUE_PROMPTS.md`).
+   - Bascule sur `main`, lance `git pull` pour récupérer la dernière version à jour, puis crée une nouvelle branche depuis `main`. Ne lance aucune commande `db:migrate` ni `db:comptes` avant que cette mise à jour soit faite.
+
+Ensuite, fais un audit ciblé et un plan de correction (sans toucher à la base commune tant que je n'ai pas validé) sur les trois points suivants :
+
+1. **Module `Parcours` (`/parcours`)**
+   - Ajoute le bouton et le scénario de **« Visite guidée »** en haut à droite, sur le même modèle que `Paramétrage` et `Paie`.
+   - Passe en revue tout l'onglet `Embauche` (formulaire, préremplissage Recrutement, alertes poste/lieu absents, liens d'activation, report/annulation) pour signaler tout bug, oubli UX ou texte peu clair.
+   - Vérifie si les onglets `Sortie` et `Intégration` doivent rester en attente ou recevoir un message d'état propre cohérent avec la visite guidée.
+
+2. **Module `Paie` (`/paie` et onglet `DSN`)**
+   - La génération et le téléchargement `.dsn` fonctionnent, mais l'utilisateur pense que ça ne « se lance pas » car Windows n'associe pas l'extension `.dsn`. Ajoute une courte aide UX dans l'onglet DSN (ex. : « Fichier texte brut à ouvrir avec un éditeur de texte ») et propose, si pertinent, un bouton **« Aperçu »** ou **« Télécharger en .txt »** à côté de **« Télécharger »**.
+   - Vérifie pourquoi des exports antérieurs du `25/12/2026` apparaissent en statut `Erreur` (lecture seule sur la base commune) et confirme si un correctif est nécessaire.
+   - Passe en revue les contrôles DSN (`Type de déclaration`, `NIR au dossier`, `Contact déclarant`) et le reste du module `Paie` pour relever d'éventuelles améliorations rapides.
+
+3. **Lien avec `Paramétrage`**
+   - Ne modifie pas tout le module `Paramétrage`. Vérifie uniquement les écrans liés à `Parcours` et `Paie` (`Administration du personnel > Postes / Sites` et `Paie`), notamment pourquoi le poste/site de l'offre d'Inès Lefèvre remonte en alerte, et dis-moi s'il suffit d'ajouter ces entrées dans le paramétrage ou s'il faut améliorer la correspondance dans le code.
+
+4. **Livrable**
+   - Présente-moi d'abord le diagnostic court (point par point) et ce que tu proposes de modifier avant d'appliquer des changements en base.
+   - Une fois les corrections validées : relance `tsc`, `lint`, `build`, `test:assistant` et mets à jour les fiches d'utilisation / `HISTORIQUE_PROMPTS.md`.
+`````
+
+**Résumé :**
+Diagnostic et plan, base commune lue seulement : exports DSN en erreur dus au contact déclarant, alors obligatoire (déjà corrigé) ; alerte d'Inès Lefèvre justifiée.
+`main` local mis à jour (`c8a830a`), branche `feat/audit-parcours-paie` créée ; aucun code modifié à cette étape.
+
+## 269. 2026-12-26 — Visite guidée de Parcours, corrections d'Embauche et aide DSN
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, le plan est validé : lance les 3 étapes telles que proposées, sans aucune écriture en base et sans push.
+- Laisse de côté la migration pour tracer les annulations d'embauche (on la fera dans un lot séparé).
+- Commite bien les entrées 266 et 267 d'HISTORIQUE_PROMPTS.md avec ce lot sur la branche feat/audit-parcours-paie.
+- Ne touche pas au Paramétrage (je verrai moi-même pour désactiver le service/poste « Test » si besoin).
+`````
+
+**Résumé :**
+Parcours : visite guidée, fiches du module, liens d'activation, messages et préremplissage (poste proche suggéré, site reconnu par sa ville). Paie : aide DSN, version `.txt`, motif de refus affiché, type proposé.
+`src/modules/parcours/`, `src/modules/paie/`, registre des visites, assistant et miroirs `docs/` ; ni base, ni Paramétrage modifiés, aucun push.
+
+## 270. 2026-12-26 — Push et pull request de l'audit Parcours et Paie
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Les 3 vérifications locales sont OK. Pousse la branche `feat/audit-parcours-paie` et ouvre une PR vers `main` avec un résumé clair en français (visite guidée Parcours, améliorations Embauche/suggestions poste & site, et améliorations UX de l'onglet DSN). Ne fusionne pas encore la PR.
+`````
+
+**Résumé :**
+Vérifications locales validées par Maxime ; branche `feat/audit-parcours-paie` poussée et pull request ouverte vers `main`, non fusionnée.
+Aucun changement de code, aucune migration.

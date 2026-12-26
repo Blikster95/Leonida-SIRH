@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, Unlink, UserX } from "lucide-react";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { annulerEmbauche, detacherCandidature, reporterArrivee, type ResultatEmbauche } from "../donnees/actions";
 import type { Embauche } from "../donnees/embauches";
+import { Annonce } from "./annonce";
 import { Dialogue } from "./Dialogue";
 import { LienActivation } from "./LienActivation";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
@@ -52,11 +53,11 @@ export function ListeEmbauches({ embauches, aujourdhui, estAdmin, lienCandidatur
           <p className="mt-2 text-texte-2">Les fiches n&apos;ont pas été modifiées. Si l&apos;embauche n&apos;a plus lieu, annulez-la jusqu&apos;à la veille de l&apos;arrivée.</p>
         </section>
       )}
-      {children}
+      <Annonce.Provider value={setMessage}>{children}</Annonce.Provider>
       <p role="status" className={message ? "sticky top-16 z-10 rounded-xl border border-bord bg-surface-2 p-3 text-sm" : "sr-only"}>{message}</p>
       {sections.map(({ titre, vide, lignes }) =>
         lignes.length === 0 && vide === null ? null : (
-          <section key={titre} aria-label={titre}>
+          <section key={titre} aria-label={titre} data-tour={vide === null ? "parcours-recentes" : "parcours-a-venir"}>
             <h3 className="mb-2 text-sm font-medium">{titre} ({lignes.length})</h3>
             {lignes.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-10 text-center text-sm text-texte-2">{vide}</p>
@@ -75,7 +76,7 @@ export function ListeEmbauches({ embauches, aujourdhui, estAdmin, lienCandidatur
                     <div className="flex flex-wrap items-center gap-3">
                       <p className="text-sm">
                         Arrivée le <strong className="font-medium">{dateFr(e.arrivee)}</strong>
-                        {e.initiale && <span className="block text-xs text-texte-2">Prévue au départ le {dateFr(e.initiale)}</span>}
+                        {e.initiale && <span className="block text-xs text-texte-2">Initialement prévue le {dateFr(e.initiale)}</span>}
                       </p>
                       {e.modifiable && (
                         <>
@@ -93,7 +94,7 @@ export function ListeEmbauches({ embauches, aujourdhui, estAdmin, lienCandidatur
                         </button>
                       )}
                     </div>
-                    <div className="w-full">
+                    <div className="w-full" data-tour="parcours-lien">
                       <LienActivation id={e.id} nom={e.nom} role={e.role} estAdmin={estAdmin} {...e.activation} />
                     </div>
                   </li>

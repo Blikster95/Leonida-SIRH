@@ -170,7 +170,7 @@ async function exigerEmbauche(c: PoolClient, id: number) {
   if (!rowCount) throw new RefusEmbauche("Embauche introuvable : rechargez la page.");
 }
 
-/** « Créer le lien d'activation » ou « Renvoyer un lien » : le jeton n'est renvoyé qu'ici, une seule fois. */
+/** « Créer le lien d'activation » ou « Remplacer le lien » : le jeton n'est renvoyé qu'ici, une seule fois. */
 export async function creerActivation(salarie: number): Promise<ResultatActivation> {
   const u = await exigerParcours();
   const id = idPositif(salarie);

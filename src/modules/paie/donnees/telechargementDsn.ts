@@ -15,8 +15,9 @@ const NOM_FICHIER = /^dsn-essai-\d{4}-\d{2}-(normale|annule-remplace)-\d{2,}\.ds
 /**
  * `GET /api/paie/dsn/<id>` : fichier d'un export généré, RH / Admin seulement. Il est régénéré depuis l'en-tête conservé et
  * les bulletins, puis comparé à l'empreinte d'origine : un fichier différent n'est jamais délivré sous le même nom.
+ * `?format=txt` : même contenu et même trace, sous une extension que Windows sait ouvrir.
  */
-export async function telechargerDsn(_r: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function telechargerDsn(requete: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const u = await utilisateurCourant();
   if (!u) return refus("Authentification requise.", 401);
   if (u.role !== "RH_ADMIN") return refus("Téléchargement réservé aux administrateurs RH.", 403);
@@ -39,17 +40,19 @@ export async function telechargerDsn(_r: NextRequest, { params }: { params: Prom
     const { contenu } = construireDsn(e.periode, e.suivi.entete, await lireIndividus(e.periode));
     if (empreinteDe(contenu) !== e.suivi.empreinte)
       return refus("Les données d'un salarié ont changé depuis cet export. Générez une nouvelle DSN de type Annule et remplace.", 409);
+    const format = requete.nextUrl.searchParams.get("format") === "txt" ? "txt" : "dsn";
+    const nom = NOM_FICHIER.test(e.nom) ? e.nom : `dsn-essai-${id}.dsn`;
     // Identités et rémunérations de tous les salariés : pas de fichier sans trace.
     const trace = await journaliserAction({
       action: "PAYROLL_DSN_EXPORTED",
       ressource: { type: "paie_dsn_exports", id: id! },
-      metadata: { operation: "TELECHARGEMENT", periode: cleMois(e.periode), type: e.suivi.entete.type, mode: "ESSAI" },
+      metadata: { operation: "TELECHARGEMENT", periode: cleMois(e.periode), type: e.suivi.entete.type, mode: "ESSAI", format },
     });
     if (!trace) return refus("Journal d'audit indisponible : fichier non délivré.", 503);
     return new NextResponse(contenu, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${NOM_FICHIER.test(e.nom) ? e.nom : `dsn-essai-${id}.dsn`}"`,
+        "Content-Disposition": `attachment; filename="${nom.replace(/\.dsn$/, `.${format}`)}"`,
         "Cache-Control": "private, no-store",
       },
     });

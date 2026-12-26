@@ -44,6 +44,9 @@ const CAS = [
   ["Collaborateur", "Comment utiliser le lien d'activation de mon compte ?", "Menu latéral"],
   ["Collaborateur du service RH", "Comment créer un lien d'activation ?", "Parcours"],
   ["Collaborateur du service RH", "Comment rattacher une candidature à une fiche existante ?", "Parcours"],
+  ["Collaborateur du service RH", "Comment reporter une arrivée ?", "Parcours > Embauche"],
+  ["RH / Admin hors équipes", "Comment remplacer un lien d'activation ?", "Parcours > Embauche"],
+  ["Collaborateur", "Comment reporter une arrivée ?", null],
   ["Collaborateur", "prime de cooptation", "Offres à coopter"],
   ["Collaborateur", "à quoi sert la GTA", "GTA"],
   ["Collaborateur", "Comment utiliser l'assistant ?", "Assistant"],
@@ -134,7 +137,7 @@ verif("rappel DSN en mode ESSAI", /ESSAI/.test(repondre(CORPUS, PROFILS["RH / Ad
 // Miroirs Markdown : chaque question, procédure, règle et étape des fiches s'y retrouve.
 const MIROIRS = {
   "Administration du personnel": "ADP", Annuaire: "ADP", "Mon dossier": "ADP", GTA: "GTA", "Entretiens & Performance": "ENTRETIENS",
-  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Paie: "PAIE", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE",
+  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Paie: "PAIE", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE", Parcours: "PARCOURS",
 };
 const plat = (t) => t.replace(/[*`\\]/g, "").replace(/\s+/g, " ").toLowerCase();
 const lus = new Map();

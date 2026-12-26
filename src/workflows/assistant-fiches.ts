@@ -7,6 +7,7 @@ import { FICHES_ENTRETIENS } from "@/modules/entretiens";
 import { FICHES_FORMATION } from "@/modules/formation";
 import { FICHES_GTA } from "@/modules/gta";
 import { FICHES_PAIE } from "@/modules/paie";
+import { FICHES_PARCOURS } from "@/modules/parcours";
 import { FICHES_PARAMETRAGE } from "@/modules/parametrage";
 import { FICHES_RECRUTEMENT } from "@/modules/recrutement";
 
@@ -44,6 +45,9 @@ const ADRESSES: Record<string, string> = {
   "paie-bulletin-detail": "/paie?onglet=bulletins",
   "paie-masse-salariale": "/paie?onglet=masse-salariale",
   "paie-dsn": "/paie?onglet=dsn",
+  "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
+  "parcours-sortie": "/parcours?onglet=sortie",
+  "parcours-integration": "/parcours?onglet=integration",
 };
 
 /** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné). */
@@ -66,7 +70,7 @@ const simples = (espace: string, accueil: string, fiches: FicheSource[]) =>
   fiches.map((f) => normaliser(espace, f, { href: ADRESSES[f.id] ?? accueil, droits: DROITS[f.id] }));
 
 /** Espaces qui ont leurs propres fiches, plus précises que le résumé qu'en donne la fiche SIRH. */
-const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "paie", "parametrage", "mon-dossier", "annuaire"]);
+const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "paie", "parcours", "parametrage", "mon-dossier", "annuaire"]);
 
 export const CORPUS: FicheAssistant[] = [
   ...FICHES_SIRH.filter((f) => !DETAILLES.has(f.id)).map((f) => normaliser(f.type === "MODULE" ? f.titre : "SIRH", { ...f, chemin: f.titre }, { href: f.route })),
@@ -78,6 +82,7 @@ export const CORPUS: FicheAssistant[] = [
   ),
   ...FICHES_RECRUTEMENT.map((f) => normaliser("Recrutement", premierChemin(f), { href: f.adresse ?? "/recrutement", droits: prefixer("recrutement", f.droits) })),
   ...simples("Paie", "/paie", FICHES_PAIE),
+  ...simples("Parcours", "/parcours", FICHES_PARCOURS),
   ...FICHES_COMMUNICATION.map((f) => normaliser("Communication", f, { href: (f.ecran && ADRESSES_COMMUNICATION[f.ecran]) ?? "/communication/tickets" })),
   ...FICHES_PARAMETRAGE.map((f) => normaliser("Paramétrage", f, { href: f.route })),
 ];

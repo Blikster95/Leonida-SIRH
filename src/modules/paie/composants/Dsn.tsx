@@ -1,4 +1,4 @@
-import { Download, FileCode2 } from "lucide-react";
+import { FileCode2 } from "lucide-react";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { exigerRhAdmin } from "../donnees/droits";
 import { LIBELLES_TYPE, TYPES_DECLARATION } from "../donnees/dsn";
@@ -9,6 +9,7 @@ import { AVenir } from "./AVenir";
 import { BOUTON, BOUTON_PRINCIPAL, CarteVerre, CHAMP } from "./commun";
 import { GenererDsn } from "./GenererDsn";
 import { ListeControles } from "./ListeControles";
+import { TelechargerDsn } from "./TelechargerDsn";
 
 const majuscule = (t: string) => t.charAt(0).toLocaleUpperCase("fr") + t.slice(1);
 
@@ -74,11 +75,15 @@ export async function Dsn({ periode: demandee }: { periode?: string }) {
         key={periode.id}
         idPeriode={periode.id}
         mois={libelleMois(periode)}
+        dejaGenere={declarations[1].entete.remplace !== null}
         controles={{ NORMALE: declarations[0].controles, ANNULE_REMPLACE: declarations[1].controles }}
       />
 
       <CarteVerre tour="paie-dsn-historique" className="p-4 sm:p-5">
-        <h2 className="mb-3 font-titre text-xl font-semibold">Historique des exports DSN</h2>
+        <h2 className="font-titre text-xl font-semibold">Historique des exports DSN</h2>
+        <p className="mt-1 mb-3 text-sm text-texte-2">
+          Un fichier .dsn est un fichier texte brut : ouvrez-le avec un éditeur de texte, comme le Bloc-notes. Windows ne l&apos;associe à aucun logiciel ; la version .txt, au contenu identique, s&apos;ouvre d&apos;un double-clic.
+        </p>
         {historique.exports.length === 0 ? (
           <p className="text-sm text-texte-2">Aucun export pour l&apos;instant.</p>
         ) : (
@@ -145,10 +150,7 @@ function Historique({ exports }: { exports: ExportDsn[] }) {
                 </td>
                 <td className={CELLULE}>
                   {e.statut === "GENERE" ? (
-                    <a href={`/api/paie/dsn/${e.id}`} download aria-label={`Télécharger ${e.nomFichier}`} title={e.nomFichier} className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline">
-                      <Download size={16} aria-hidden="true" />
-                      Télécharger
-                    </a>
+                    <TelechargerDsn id={e.id} nomFichier={e.nomFichier} />
                   ) : (
                     <span className="text-texte-2">Aucun fichier</span>
                   )}
