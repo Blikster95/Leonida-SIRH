@@ -108,8 +108,13 @@ export const lireSalarieContrat = cache(async (id: number): Promise<SalarieContr
   return rows[0] ?? null;
 });
 
+// Dernière période sans terme : la sortie connue de la seule fiche centrale (import initial) y est affichée, donc corrigeable et effaçable.
 const SELECT_PERIODES = `
-  select id::int, type_contrat, date_debut::text, date_fin::text, code_service, intitule_poste, categorie, statut_cadre,
+  select id::int, type_contrat, date_debut::text,
+         coalesce(date_fin, (select c.date_fin_contrat from public.collaborateurs c
+                              where c.id_collaborateur = $1 and c.date_fin_contrat >= date_debut
+                                and id = (select d.id from public.adp_periodes_contrat d where d.id_collaborateur = $1
+                                           order by d.date_debut desc, d.id desc limit 1)))::text as date_fin, code_service, intitule_poste, categorie, statut_cadre,
          cycle_travail, etp::float8, salaire_brut::float8, essai_fin_prevue::text, essai_conserve,
          essai_fin_manuelle::text, essai_renouvelable, anciennete_manuelle::text, lieu_travail, avenant_motif,
          manager_id, rh_referent_id, rrh_referent_id

@@ -6485,3 +6485,31 @@ Tâches :
 **Résumé :**
 `synchroniserSalarie` (`contrats.ts`) reporte la fin de la dernière période dans `collaborateurs.date_fin_contrat` (contrats, avenants, import) ; sortie d'un CDI conservée, date de plus de 3 ans refusée dans l'écran Contrat (`actionsContrats.ts`).
 Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif et cas limites vérifiés sur base jetable.
+
+## 255. 2026-12-26 — Sortie d'un salarié en CDI
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce correctif en local sur `feat/ux-passe-visuelle` (sans `git push`).
+
+Ensuite, on traite le point bloquant n° 4 de l'audit : permettre d'enregistrer la sortie d'un salarié en CDI (démission, licenciement, retraite, rupture conventionnelle, etc.).
+
+En respectant strictement CLAUDE.md, interviens UNIQUEMENT dans le module Administration du personnel / Contrats (`src/modules/administration-personnel/` et la Server Action associée), `HISTORIQUE_PROMPTS.md`, et les fichiers de documentation/navigation si impactés. Ne touche pas encore au module Parcours ni au Recrutement.
+
+Tâches :
+1. Inspecte l'écran `/administration/contrats/[id]` et la logique serveur `contrats.ts` pour voir comment la date de fin et le motif de sortie sont gérés sur un CDI.
+2. Permets de saisir (et modifier/effacer si erreur) la **date de sortie** d'un CDI (avec réutilisation du même mécanisme de synchronisation vers `collaborateurs.date_fin_contrat` et du même garde-fou de 3 ans que tu viens d'ajouter).
+3. Vérifie que cette date coupe bien l'accès dès le lendemain et retire le salarié de l'effectif actif.
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Teste le scénario complet (saisie de sortie CDI, dernier jour, lendemain, annulation/correction) sur une base jetable en mémoire.
+6. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+7. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+8. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Écran Contrat (`GestionContrat.tsx`, `actionsContrats.ts`, `contrats.ts`) : « Date de sortie » saisissable, modifiable et effaçable sur la dernière période d'un CDI, avec avertissement avant enregistrement ; import en masse : message dédié, fichier exporté réimportable.
+Fiche et visite « Contrat », miroir `docs/FICHES_UTILISATION_ADP.md` et mots-clés Ctrl + K mis à jour ; accès, effectif, correction et annulation vérifiés sur base jetable, sans migration.

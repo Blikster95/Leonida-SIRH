@@ -260,7 +260,10 @@ function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): E
 
   if (finVoulue) {
     const debut = premiere?.id === s.id_periode && premiere ? premiere.debut : s.date_debut!;
-    if (type === "CDI") signaler("date_fin", "Un CDI n'a pas de date de fin.");
+    // Sortie d'un CDI : saisie dans l'écran Contrat seulement. Un fichier exporté, qui la contient, reste réimportable tel quel.
+    if (type === "CDI") {
+      if (finVoulue !== (s.actuelles.get("date_fin") ?? s.copies.get("date_fin"))) signaler("date_fin", "Contrat en CDI : la date de sortie se saisit dans l'écran Contrat.");
+    }
     else if (finVoulue < debut) signaler("date_fin", `Antérieure au début du contrat en vigueur (${date(debut)}).`);
     else if (s.suivante && finVoulue >= s.suivante) signaler("date_fin", `Chevauche le contrat suivant, qui commence le ${date(s.suivante)}.`);
   }

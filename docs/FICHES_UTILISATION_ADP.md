@@ -293,6 +293,13 @@ Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
 2. Cliquez sur « Embauche CDI », puis sur « Oui, embaucher en CDI ».
 3. Une période de CDI sans date de fin est créée à la suite du contrat.
 
+**Enregistrer la sortie d'un salarié en CDI**
+
+1. Affichez la dernière période du salarié.
+2. Saisissez son dernier jour dans « Date de sortie » : démission, licenciement, rupture conventionnelle, retraite…
+3. Cliquez sur « Enregistrer », relisez l'avertissement, puis cliquez sur « Oui, enregistrer ».
+4. En cas d'erreur, corrigez la date ou effacez-la, puis enregistrez : l'accès est rétabli.
+
 **Reporter un contrat chez un autre salarié**
 
 1. Cliquez sur « Dupliquer / Copier la période ».
@@ -302,7 +309,8 @@ Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
 ### Règles et blocages
 
 - La date de début est obligatoire, et la date de fin ne peut pas la précéder.
-- Un CDI n'a pas de date de fin à saisir ; seul un avenant peut clore sa période.
+- Pour un CDI, la date est celle de la sortie du salarié : elle se saisit sur sa dernière période et reste vide sans départ prévu. Les périodes précédentes sont closes par un avenant.
+- Le motif de la sortie n'est pas enregistré. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.
 - L'ETP va de 0,01 à 1,00, avec deux décimales au plus.
 - Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.
 - Période d'essai prévue : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée.
@@ -333,9 +341,9 @@ Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
 
 Modifiez la période pour corriger une erreur. Faites un avenant pour un vrai changement à une date donnée : l'historique est alors conservé.
 
-**Pourquoi ne puis-je pas saisir de date de fin ?**
+**Pourquoi la date de fin d'un CDI est-elle grisée ?**
 
-Le contrat est un CDI. Choisissez un autre type de contrat si une date de fin est prévue.
+La période affichée n'est pas la dernière : un avenant l'a close. Affichez la dernière période pour saisir la date de sortie.
 
 **Quand un salarié en fin de contrat perd-il son accès ?**
 
@@ -369,12 +377,12 @@ Oui : la période précédente retrouve sa date de fin d'origine.
 
 1. **Contrat** : Recherchez un salarié pour afficher ses périodes de contrat et ses avenants. Relancez la visite fiche ouverte pour voir chaque bloc.
 2. **Agir sur les contrats** : Créez une période, effectuez un avenant ou copiez un contrat vers un autre salarié. La suppression est définitive et demande toujours confirmation.
-3. **Dates et type de contrat** : Un CDI n'a pas de date de fin à saisir. Pour les autres contrats, l'accès du salarié est coupé le lendemain de sa dernière date de fin. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
+3. **Dates et type de contrat** : Pour un CDI, saisissez ici la date de sortie du salarié ; pour les autres contrats, la date de fin. Son accès est coupé le lendemain. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
 4. **Poste et temps de travail** : Service, poste, catégorie, cycle, ETP, salaire, manager et référents RH. Les postes proposés dépendent du service choisi.
 5. **Période d'essai** : La fin est calculée : 2 mois pour un employé, 3 pour un TAM, 4 pour un cadre. Vous pouvez saisir une date manuelle ou prévoir le renouvellement.
 6. **Historique des périodes** : Toutes les périodes, dans l'ordre. Cliquez sur une ligne pour l'afficher dans le formulaire.
 
-**Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, date de fin, fin de contrat, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail
+**Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, date de fin, fin de contrat, date de sortie, démission, licenciement, rupture conventionnelle, retraite, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail
 
 ## Effectuer un avenant
 

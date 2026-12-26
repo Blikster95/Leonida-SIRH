@@ -27,7 +27,8 @@ const entier = (v: unknown) => (Number.isSafeInteger(v) && (v as number) > 0 ? (
 /** Exécute une modification dans une transaction, synchronise le dossier du salarié et renvoie les périodes à jour. */
 async function transaction(
   idCollaborateur: number,
-  travail: (client: PoolClient) => Promise<{ erreur: string } | { selection: number | null }>,
+  /** `sortieSaisie` : la date de fin du formulaire fait foi, même vide (sortie corrigée ou annulée). */
+  travail: (client: PoolClient) => Promise<{ erreur: string } | { selection: number | null; sortieSaisie?: boolean }>,
 ): Promise<ResultatContrat> {
   const client = await db().connect();
   try {
@@ -38,7 +39,7 @@ async function transaction(
       await client.query("rollback");
       return { ok: false, erreur: r.erreur };
     }
-    await synchroniserSalarie(client, idCollaborateur, sortieHorsContrat);
+    await synchroniserSalarie(client, idCollaborateur, r.sortieSaisie ? null : sortieHorsContrat);
     // Sortie de plus de 3 ans : le dossier disparaîtrait aussitôt, puis serait purgé (RGPD). Une année mal saisie suffirait.
     if (!(await salarieModifiable(client, idCollaborateur))) {
       await client.query("rollback");
@@ -86,10 +87,10 @@ async function valider(client: PoolClient, idc: number, v: ValeursPeriode, actue
   if (!v || typeof v !== "object") return { erreur: "Formulaire invalide." };
   if (!TYPES_CONTRAT.includes(v.type_contrat)) return { erreur: "Type de contrat invalide." };
   if (!estDate(v.date_debut)) return { erreur: "La date de début de contrat est obligatoire." };
-  // Un CDI n'a pas de date de fin saisissable ; seule celle posée par un avenant (clôture de période) est conservée.
+  // Pour un CDI : date de sortie du salarié sur la dernière période, ou clôture par un avenant sur une période antérieure.
   const fin = !v.date_fin ? null : v.date_fin;
-  if (fin !== null && !estDate(fin)) return { erreur: "Date de fin de contrat invalide." };
-  if (fin !== null && fin < v.date_debut) return { erreur: "La date de fin ne peut pas précéder la date de début." };
+  if (fin !== null && !estDate(fin)) return { erreur: v.type_contrat === "CDI" ? "Date de sortie invalide." : "Date de fin de contrat invalide." };
+  if (fin !== null && fin < v.date_debut) return { erreur: `La date de ${v.type_contrat === "CDI" ? "sortie" : "fin"} ne peut pas précéder la date de début.` };
   const { services } = await lireReferentiels();
   if (!codeAutorise(services, String(v.code_service ?? ""), actuelle?.code_service)) return { erreur: "Choisissez un service actif." };
   if (!(await posteAutorise(client, v.code_service, String(v.intitule_poste ?? ""), actuelle))) {
@@ -198,6 +199,11 @@ export async function enregistrerPeriode(idCollaborateur: number, idPeriode: num
       );
       return rows[0] ? { selection: rows[0].id } : { erreur: "Salarié introuvable." };
     }
+    // Dernière période : le formulaire montrait la sortie connue, sa valeur la remplace donc.
+    const { rows: dernieres } = await client.query<{ id: number }>(
+      "select id::int from public.adp_periodes_contrat where id_collaborateur = $1 order by date_debut desc, id desc limit 1",
+      [idc],
+    );
     const { rowCount } = await client.query(
       `update public.adp_periodes_contrat
           set (${COLONNES}) = ($3::text, $4::date, $5::date, $6::text, $7::text, $8::text, $9::text, $10::text, $11::numeric, $12::numeric, $13::date, $14::boolean, $15::date, $16::boolean, $17::date, $18::text,
@@ -206,7 +212,7 @@ export async function enregistrerPeriode(idCollaborateur: number, idPeriode: num
         where id = $1 and id_collaborateur = $2`,
       [entier(idPeriode), idc, ...r.valeurs],
     );
-    return rowCount ? { selection: idPeriode } : { erreur: "Cette période n'existe plus : rechargez la page." };
+    return rowCount ? { selection: idPeriode, sortieSaisie: dernieres[0]?.id === idPeriode } : { erreur: "Cette période n'existe plus : rechargez la page." };
   });
 }
 
