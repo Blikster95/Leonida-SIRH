@@ -6396,3 +6396,30 @@ Mets-les à jour uniquement si un texte mentionne encore l'ancien comportement o
 **Résumé :**
 Repères `data-tour`, fiches d'utilisation (accueil, Paie, Paramétrage), miroirs `docs/` et recherche globale vérifiés : aucun texte périmé, aucune mise à jour nécessaire.
 Raccourcis du Collaborateur et contact DSN facultatif commités en local, sans push ; aucun autre changement de code.
+
+## 252. 2026-12-26 — Assistant et tickets RH : question libre au service RH
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+On ne pousse pas encore sur GitHub : on continue en local sur `feat/ux-passe-visuelle` avec le lot suivant.
+
+En respectant strictement CLAUDE.md, inspecte en lecture seule l'agent IA et le flux Tickets RH (`/mes-echanges/tickets` et `src/modules/administration-personnel/`), puis applique la correction strictement dans les dossiers concernés, `HISTORIQUE_PROMPTS.md` et les fichiers de documentation/navigation listés ci-dessous si impactés (ne touche pas à GTA, Recrutement ou Paie).
+
+Problème signalé : quand une question est trop complexe, l'agent IA invite l'utilisateur à poser sa question via un ticket, mais l'utilisateur a l'impression que le ticket sert uniquement à demander des documents.
+
+Tâches :
+1. Vérifie où pointe exactement le bouton/lien de l'agent IA (il doit pointer vers `/mes-echanges/tickets`, pas vers une demande de document).
+2. Vérifie le formulaire `+ Nouveau ticket` : assure-toi qu'on peut bien ouvrir un ticket pour une question libre (sans pièce jointe obligatoire, avec des libellés clairs : ex. catégorie `Question RH / Autre demande` ou `Autre demande` bien visible et explicite).
+3. Si l'utilisateur arrive depuis l'agent IA, pré-sélectionne ou indique clairement qu'il peut poser sa question complexe au service RH.
+4. Si ce lot ajoute, renomme ou retire un onglet, un écran, une action clé ou une règle métier, mets aussi à jour dans le même lot les repères `data-tour`, le fichier `fichesUtilisation.ts` concerné, son miroir `docs/FICHESUTILISATION*.md` et les entrées de la barre de recherche globale (Ctrl + K).
+5. Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run test:assistant`.
+6. Ajoute l'entrée correspondante à la fin de `HISTORIQUE_PROMPTS.md`.
+7. Ne fais aucun `git push`.
+`````
+
+**Résumé :**
+Assistant (`moteur.ts`) : message plus clair et lien `/mes-echanges/tickets?nouveau=question`, qui ouvre le formulaire ; ADP (tickets) : « Question RH / Autre demande » en tête des catégories, présélectionnée à l'arrivée depuis l'assistant, textes explicites.
+Fiches Assistant et Mes échanges (`fichesUtilisationSirh.ts`), miroir `docs/FICHES_UTILISATION_SIRH.md` et mots-clés Ctrl + K de « Mes tickets » mis à jour ; aucun repère `data-tour` ni aucune donnée de la base modifiés.

@@ -138,7 +138,7 @@ const SOCLE: (Vue & { espace: string })[] = [
   { libelle: "Annuaire", espace: "SIRH", href: ANNUAIRE, icone: BookUser, motsCles: "salarié collaborateur collègue recherche fiche", roles: ROLES_ANNUAIRE },
   { libelle: "Boîte de réception", espace: "Mes échanges", href: "/mes-echanges", icone: Mail, motsCles: "messagerie mail message collègue" },
   { libelle: "Notifications", espace: "Mes échanges", href: "/mes-echanges?vue=notifications", icone: Bell, motsCles: "alertes pastilles" },
-  { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question rh aide support" },
+  { libelle: "Mes tickets", espace: "Mes échanges", href: "/mes-echanges/tickets", icone: LifeBuoy, motsCles: "question libre rh service aide support nouveau ticket autre demande" },
 ];
 
 /**

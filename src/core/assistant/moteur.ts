@@ -137,7 +137,8 @@ function noter(corpus: FicheAssistant[], profil: ProfilAssistant, question: stri
 /* ---------------------------------------------------------------- Rédaction */
 
 const VIDE = { etapes: [], aSavoir: [], ecran: null, rappel: null } satisfies Partial<ReponseAssistant>;
-const TICKETS = { chemin: "Mes échanges > Mes tickets", href: "/mes-echanges/tickets" };
+/** `nouveau=question` : « Mes tickets » s'ouvre sur le formulaire, prêt pour une question libre (`TicketsPage.tsx` de l'ADP). */
+const TICKETS = { chemin: "Poser ma question au service RH (Mes échanges > Mes tickets)", href: "/mes-echanges/tickets?nouveau=question" };
 
 /** Espaces ouverts au compte, dans l'ordre des fiches. */
 const espacesOuverts = (corpus: FicheAssistant[], profil: ProfilAssistant) => [...new Set(corpus.filter((f) => ficheOuverte(profil, f)).map((f) => f.espace))];
@@ -193,7 +194,10 @@ export function repondre(corpus: FicheAssistant[], profil: ProfilAssistant, ques
       ...VIDE,
       statut: "inconnu",
       titre: "Je n'ai pas cette information",
-      texte: ["Les fiches d'utilisation ouvertes à votre profil ne répondent pas à cette question. Reformulez-la avec les mots de l'écran, ou demandez au service RH par un ticket."],
+      texte: [
+        "Les fiches d'utilisation ouvertes à votre profil ne répondent pas à cette question. Reformulez-la avec les mots de l'écran.",
+        "Question complexe ou personnelle ? Posez-la au service RH dans un ticket : il sert à toute question, pas seulement à demander un document.",
+      ],
       ecran: TICKETS,
       suggestions: questionsProches(permises).slice(0, 3),
     };

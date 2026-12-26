@@ -9,10 +9,12 @@ import { creerTicket } from "../donnees/actionsTickets";
 import { erreurFichier, formaterHorodatage } from "../donnees/reglesDocuments";
 import {
   BADGES_TICKET,
+  CATEGORIE_LIBRE,
   LONGUEUR_CORPS,
   LONGUEUR_OBJET,
   STATUTS_TICKET,
   TICKETS_PERSO,
+  categoriesFormulaire,
   cheminTickets,
   adresseTickets,
   type CategorieTicket,
@@ -44,6 +46,7 @@ export function ListeTickets({
   admin,
   tous,
   categories,
+  question = false,
 }: {
   liste: Liste;
   onglet: OngletTickets;
@@ -52,9 +55,11 @@ export function ListeTickets({
   tous: boolean;
   /** Catégories du Paramétrage : actives proposées à l'ouverture, toutes pour les libellés. */
   categories: Choix[];
+  /** Arrivée depuis l'assistant : formulaire déjà ouvert, prêt pour une question libre. */
+  question?: boolean;
 }) {
   const router = useRouter();
-  const [creation, setCreation] = useState(false);
+  const [creation, setCreation] = useState(question);
   const clos = onglet === "CLOTURES";
 
   const onglets: [OngletTickets, string][] = [
@@ -165,15 +170,30 @@ export function ListeTickets({
         <Pagination page={liste.page} total={liste.total} unite="ticket" onChange={(p) => router.push(adresseTickets(onglet, p, espace, tous))} />
       )}
 
-      {creation && <ModaleNouveauTicket categories={categories} fermer={() => setCreation(false)} ouvrir={(id) => router.push(`${TICKETS_PERSO}/${id}`)} />}
+      {creation && (
+        <ModaleNouveauTicket
+          categories={categories}
+          question={question}
+          fermer={() => {
+            setCreation(false);
+            // Sans le paramètre, ni « Actualiser » ni « Précédent » ne rouvrent le formulaire.
+            if (question) router.replace(TICKETS_PERSO, { scroll: false });
+          }}
+          ouvrir={(id) => {
+            setCreation(false);
+            router[question ? "replace" : "push"](`${TICKETS_PERSO}/${id}`);
+          }}
+        />
+      )}
     </>
   );
 }
 
 /** « + Nouveau ticket » : catégorie, objet, message détaillé (obligatoires) et pièce jointe facultative. */
-function ModaleNouveauTicket({ categories, fermer, ouvrir }: { categories: Choix[]; fermer: () => void; ouvrir: (id: number) => void }) {
+function ModaleNouveauTicket({ categories, question, fermer, ouvrir }: { categories: Choix[]; question: boolean; fermer: () => void; ouvrir: (id: number) => void }) {
+  const choix = categoriesFormulaire(proposes(categories));
   const ref = useRef<HTMLDialogElement>(null);
-  const [categorie, setCategorie] = useState<CategorieTicket | "">("");
+  const [categorie, setCategorie] = useState<CategorieTicket | "">(question && choix.some((c) => c.code === CATEGORIE_LIBRE) ? CATEGORIE_LIBRE : "");
   const [objet, setObjet] = useState("");
   const [message, setMessage] = useState("");
   const [fichier, setFichier] = useState<File | null>(null);
@@ -201,7 +221,7 @@ function ModaleNouveauTicket({ categories, fermer, ouvrir }: { categories: Choix
       const r = await creerTicket({ categorie, objet, message, piece });
       if (!r.ok) throw new Error(r.erreur);
       if (r.id) ouvrir(r.id);
-      fermer();
+      else fermer();
     } catch (e) {
       setErreur(e instanceof Error && e.message ? e.message : "Le serveur n'a pas répondu. Réessayez.");
       setProgression(null);
@@ -220,13 +240,18 @@ function ModaleNouveauTicket({ categories, fermer, ouvrir }: { categories: Choix
       className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-bord bg-surface p-6 text-sm text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop:bg-[rgb(5_8_22/0.6)] backdrop:backdrop-blur-sm"
     >
       <h2 id="titre-nouveau-ticket" className="mb-1 font-titre text-lg font-semibold">Nouveau ticket</h2>
-      <p className="mb-4 text-xs text-texte-2">Votre RH référent et votre RRH référent seront notifiés.</p>
+      <p className="mb-4 text-xs text-texte-2">
+        {question
+          ? "L'assistant n'a pas la réponse ? Expliquez ici votre situation : le service RH vous répondra dans ce ticket."
+          : "Posez une question libre ou faites une demande, même sans document à joindre."}{" "}
+        Votre RH référent et votre RRH référent seront notifiés.
+      </p>
       <div className="space-y-4">
         <label className="block">
           <span className="mb-1 block text-xs text-texte-2">Catégorie *</span>
           <select className={champ} value={categorie} disabled={envoi} onChange={(e) => setCategorie(e.target.value as CategorieTicket | "")}>
             <option value="">Choisissez une catégorie</option>
-            {proposes(categories).map(({ code, libelle }) => (
+            {choix.map(({ code, libelle }) => (
               <option key={code} value={code}>{libelle}</option>
             ))}
           </select>
@@ -237,7 +262,7 @@ function ModaleNouveauTicket({ categories, fermer, ouvrir }: { categories: Choix
         </label>
         <label className="block">
           <span className="mb-1 block text-xs text-texte-2">Message détaillé *</span>
-          <textarea rows={6} maxLength={LONGUEUR_CORPS} value={message} disabled={envoi} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-xl border border-bord-champ bg-fond p-2 text-sm" />
+          <textarea rows={6} maxLength={LONGUEUR_CORPS} value={message} disabled={envoi} onChange={(e) => setMessage(e.target.value)} placeholder="Décrivez votre question ou votre situation" className="w-full rounded-xl border border-bord-champ bg-fond p-2 text-sm" />
         </label>
         <ChampPieceJointe fichier={fichier} changer={setFichier} desactive={envoi} progression={progression} />
         {erreur && (
