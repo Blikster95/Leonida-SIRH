@@ -61,7 +61,9 @@ function Formulaire({ salaries, aujourdhui, fermer, reussi }: {
   const [fin, setFin] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
-  const trouves = salaries.filter((s) => correspondSalarie(s, saisie));
+  // Rien n'est listé tant que rien n'est saisi ; ensuite, toutes les correspondances.
+  const recherche = saisie.trim() !== "";
+  const trouves = recherche ? salaries.filter((s) => correspondSalarie(s, saisie)) : [];
   const choisir = (s: SalarieSortant) => {
     setChoisi(s);
     if (estMotifSortie(motif) && !motifPossible(motif, s.fin)) setMotif("");
@@ -103,17 +105,17 @@ function Formulaire({ salaries, aujourdhui, fermer, reussi }: {
               />
             </label>
             <div>
-              <p role="status" className="mb-1 text-xs text-texte-2">
-                {trouves.length === 0 ? "Aucun salarié trouvé." : `${trouves.length} salarié${trouves.length > 1 ? "s" : ""}`}
+              <p role="status" className={recherche ? "mb-1 text-xs text-texte-2" : "sr-only"}>
+                {!recherche ? "" : trouves.length === 0 ? "Aucun salarié trouvé." : `${trouves.length} salarié${trouves.length > 1 ? "s" : ""}`}
               </p>
-              <ul className="max-h-64 space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-bord p-2">
+              {trouves.length > 0 && <ul className="mb-2 max-h-64 space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-bord p-2">
                 {trouves.map((s) => (
                   <li key={s.id}>
                     <button type="button" className="w-full rounded-xl border border-bord p-3 text-left hover:bg-surface-2" onClick={() => choisir(s)}><Salarie s={s} /></button>
                   </li>
                 ))}
-              </ul>
-              <p className="mt-2 text-xs text-texte-2">
+              </ul>}
+              <p className="text-xs text-texte-2">
                 Absents de la liste : les salariés déjà sortis ou qui ont déjà une date de sortie (sauf CDD et alternance), et ceux sans contrat enregistré.
               </p>
             </div>

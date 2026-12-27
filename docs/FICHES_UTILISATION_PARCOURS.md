@@ -128,7 +128,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Étapes
 
 1. Cliquez sur « Effectuer une fin de contrat ».
-2. Choisissez le salarié dans la liste, filtrée par nom, prénom ou matricule : cliquez sur sa ligne.
+2. Commencez à taper le nom, le prénom ou le matricule du salarié, puis cliquez sur sa ligne. La liste reste vide tant que rien n'est saisi.
 3. Choisissez le motif de sortie et la date de fin de contrat, qui est le dernier jour.
 4. Cliquez sur « Enregistrer la sortie ».
 

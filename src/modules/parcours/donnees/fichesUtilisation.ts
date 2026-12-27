@@ -193,7 +193,7 @@ const FICHE_SORTIE: FicheUtilisation = {
   ],
   processEtapes: [
     "Cliquez sur « Effectuer une fin de contrat ».",
-    "Choisissez le salarié dans la liste, filtrée par nom, prénom ou matricule : cliquez sur sa ligne.",
+    "Commencez à taper le nom, le prénom ou le matricule du salarié, puis cliquez sur sa ligne. La liste reste vide tant que rien n'est saisi.",
     "Choisissez le motif de sortie et la date de fin de contrat, qui est le dernier jour.",
     "Cliquez sur « Enregistrer la sortie ».",
   ],

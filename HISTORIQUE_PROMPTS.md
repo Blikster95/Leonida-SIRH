@@ -7535,3 +7535,23 @@ Garde les fichiers dédiés à la partie Sortie pour éviter tout conflit avec l
 **Résumé :**
 Formulaire de fin de contrat : tous les salariés éligibles dans une liste défilante ; « Rupture anticipée » réservée aux contrats à date de fin prévue, à l'écran et côté serveur (`motifPossible`, `reglesSortie.ts`).
 3e sous-onglet « Salarié sortie » (`&sous=sortis`, `lireSalariesSortis`), même tableau et même filtre, sans annulation ; fiches, visite guidée et recherche à jour. Aucune migration.
+
+## 301. 2026-12-27 — Parcours : recherche du salarié vide au départ dans « Effectuer une fin de contrat »
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais l'ajustement suivant dans la modale « Effectuer une fin de contrat » de l'onglet "Sortie" (module "Parcours") :
+
+- **Au chargement (champ de recherche vide) :** n'affiche **aucun** salarié dans la liste (liste masquée/vide tant que rien n'est saisi).
+- **Dès que l'utilisateur commence à taper** dans le champ de recherche (par Nom, Prénom ou Matricule) : affiche dynamiquement les salariés éligibles correspondants (en conservant les règles d'exclusion/inclusion existantes : pas de salariés déjà sortis, et exception CDD/apprentissage/pro pour rupture anticipée).
+- Retire toute limite artificielle de 10 résultats et tout message demandant de préciser la recherche : affiche toutes les correspondances trouvées (avec scroll interne si la liste est longue).
+
+Ne touche pas aux autres onglets ni aux règles de motif / annulation déjà en place.
+`````
+
+**Résumé :**
+`SortieFinContrat.tsx` : aucun salarié listé tant que rien n'est saisi, puis toutes les correspondances par nom, prénom ou matricule, dans une liste défilante.
+Étape de la fiche « Sortie > Fin de contrat » et son miroir `docs/` mis à jour ; règles de sélection, de motif et d'annulation inchangées.
