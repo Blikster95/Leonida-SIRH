@@ -17,7 +17,7 @@ import {
 } from "../donnees/calendrier";
 import { lireFermetures } from "../donnees/parametrage";
 import { lireMonPlanning, lirePlanningEquipe, type CasePlanning, type MembreEquipe } from "../donnees/planning";
-import { LIBELLES_COURTS, couleurMotifEquipe, libelleMotifEquipe, type MotifEquipe } from "../donnees/types";
+import { LIBELLES_COURTS, couleurMotifEquipe, libelleMotifEquipe, preavisEnDernier, type MotifEquipe } from "../donnees/types";
 import { CarteVerre } from "./CarteVerre";
 import { CaseDemande, CaseLibre } from "./DemandesInteractives";
 
@@ -50,7 +50,7 @@ function creneauxDe(c: CasePlanning): [number, number] {
 /** Occupant de chaque créneau, par collaborateur. */
 function indexer(cases: CasePlanning[]) {
   const parPersonne = new Map<number, { c: CasePlanning; de: number; a: number }[]>();
-  for (const c of cases) {
+  for (const c of preavisEnDernier(cases, (c) => c.motif)) {
     const [de, a] = creneauxDe(c);
     const l = parPersonne.get(c.idCollaborateur) ?? [];
     l.push({ c, de, a });
@@ -319,7 +319,8 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
   ].filter(Boolean);
 
   // Demandes de la case : une seule couvre toute la case, deux demi-journées se partagent la hauteur.
-  const demandes = [...new Set([matin, apresMidi])].filter((c) => c !== undefined);
+  // Pendant un préavis, le clic crée une demande, comme sur un jour travaillé : le préavis se consulte dans « Mes demandes ».
+  const demandes = [...new Set([matin, apresMidi])].filter((c) => c !== undefined && c.motif !== "PREAVIS") as CasePlanning[];
 
   return (
     <td
@@ -345,7 +346,7 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
           </>
         )}
       </div>
-      {travaille && !matin && !apresMidi && <CaseLibre jour={versIso(n)} />}
+      {travaille && demandes.length === 0 && <CaseLibre jour={versIso(n)} />}
       {demandes.map((c, i) => (
         <CaseDemande
           key={c.id}

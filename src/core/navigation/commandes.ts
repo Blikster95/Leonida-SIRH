@@ -161,7 +161,9 @@ const VUES: Record<string, Vue[]> = {
   parcours: [
     { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding reporter annuler embauches à venir candidat retenu recrutement finalisé préparer l'embauche lien d'activation compte accès mot de passe rattacher candidature ancien salarié" },
     { libelle: "Nouvelle embauche", href: "/parcours?vue=nouvelle", icone: UserPlus, motsCles: "parcours créer ajouter salarié fiche contrat matricule arrivée onboarding" },
-    { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding" },
+    { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding effectuer une fin de contrat date de sortie motif licenciement rupture conventionnelle démission rupture anticipée retraite décès fin de période d'essai préavis" },
+    { libelle: "Sortie en cours", href: "/parcours?onglet=sortie&sous=en-cours", icone: LogOut, motsCles: "parcours sorties prévues départs du mois annuler la sortie offboarding préavis" },
+    { libelle: "Salarié sortie", href: "/parcours?onglet=sortie&sous=sortis", icone: LogOut, motsCles: "parcours salariés sortis anciens salariés départs passés sortie effective offboarding" },
     { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding" },
   ],
   gta: [
@@ -258,7 +260,7 @@ const VUES: Record<string, Vue[]> = {
       libelle: "Cybersécurité",
       href: "/parametrage?onglet=cybersecurite",
       icone: ShieldCheck,
-      motsCles: "journal audit salarié créé embauche annulée lien d'activation compte activé export crise cyberattaque double authentification 2fa sécurité rgpd effacement données personnelles",
+      motsCles: "journal audit salarié créé embauche annulée sortie enregistrée sortie annulée lien d'activation compte activé export crise cyberattaque double authentification 2fa sécurité rgpd effacement données personnelles",
     },
     { libelle: "Historique", href: "/parametrage?onglet=historique", icone: History, motsCles: "journal modifications" },
   ],

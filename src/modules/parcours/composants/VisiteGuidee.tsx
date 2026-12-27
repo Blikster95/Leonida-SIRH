@@ -10,7 +10,7 @@ import { ADRESSES, type EcranVisite, type EtapeParcours } from "../donnees/fiche
 /**
  * Visite guidée : met en surbrillance, étape par étape, les blocs réels de la page (attributs `data-tour`).
  *
- * L'état vit hors de React : les étapes se trouvent sur deux écrans (liste et formulaire), et la visite doit survivre au changement
+ * L'état vit hors de React : les étapes se trouvent sur plusieurs écrans, et la visite doit survivre au changement
  * de page. Elle est perdue au rechargement complet, ou si l'on quitte le module. Lecture seule : ces écrans n'écrivent rien à l'ouverture.
  */
 /** `etapes` est figée au lancement (le compteur ne varie plus) ; `sens` : dernier déplacement, 1 en avant, -1 en arrière. */
@@ -38,10 +38,11 @@ function abonner(f: () => void) {
 
 const cibler = (e: EtapeParcours, page: Document = document) => page.querySelector(`[data-tour="${e.cible}"]`);
 
-/** Écran affiché ; null pour « Sortie » et « Intégration », que la visite n'ouvre pas. Mêmes règles que `pages/Parcours.tsx`. */
+/** Écran affiché ; null pour « Intégration », que la visite n'ouvre pas. Mêmes règles que `pages/Parcours.tsx`. */
 function ecranAffiche(params: { get(cle: string): string | null }): EcranVisite | null {
   const onglet = params.get("onglet");
-  if (onglet === "sortie" || onglet === "integration") return null;
+  if (onglet === "integration") return null;
+  if (onglet === "sortie") return params.get("sous") === "en-cours" ? "sorties" : params.get("sous") === "sortis" ? "sortis" : "sortie";
   return params.get("vue") === "nouvelle" ? "nouvelle" : "embauche";
 }
 
@@ -76,7 +77,7 @@ export function VisiteGuidee({ etapes: toutes }: { etapes: EtapeParcours[] }) {
     };
   }, []);
 
-  // Étapes sans bloc correspondant (aucune arrivée récente…) : écartées une fois pour toutes, sur les deux écrans.
+  // Étapes sans bloc correspondant (aucune arrivée récente…) : écartées une fois pour toutes, sur tous les écrans.
   const demarrer = async () => {
     memoriserDepart();
     setPreparation(true);

@@ -344,7 +344,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
   reglesEtBlocages: [
     "La date de début est obligatoire, et la date de fin ne peut pas la précéder.",
     "Pour un CDI, la date est celle de la sortie du salarié : elle se saisit sur sa dernière période et reste vide sans départ prévu. Les périodes précédentes sont closes par un avenant.",
-    "Le motif de la sortie n'est pas enregistré. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.",
+    "Le motif de la sortie ne s'enregistre pas ici : passez par le module « Parcours », onglet « Sortie », qui remplit aussi cette date. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.",
     "L'ETP va de 0,01 à 1,00, avec deux décimales au plus.",
     "Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.",
     "Période d'essai prévue : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée.",

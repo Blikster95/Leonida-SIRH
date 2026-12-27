@@ -8,7 +8,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `parcours-module`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Préparer l'arrivée des nouveaux salariés ; regrouper bientôt leur sortie et leur intégration.
+**Objectif :** Préparer l'arrivée des nouveaux salariés et enregistrer leur sortie ; suivre bientôt leur intégration.
 
 ### Actions principales
 
@@ -18,12 +18,12 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Règles clés
 
 - Accès : le service RH et les RH / Admin.
-- « Sortie » et « Intégration » ne sont pas encore disponibles : leur contenu sera ajouté plus tard.
+- « Intégration » n'est pas encore disponible : son contenu sera ajouté plus tard.
 - L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
 
 ### Visite guidée
 
-1. **Les 3 rubriques du parcours** : « Embauche » prépare les arrivées. « Sortie » et « Intégration » viendront plus tard : d'ici là, la date de sortie s'enregistre dans le contrat, et le lien d'activation se remet depuis « Embauche ».
+1. **Les 3 rubriques du parcours** : « Embauche » prépare les arrivées, « Sortie » enregistre les départs. « Intégration » viendra plus tard : d'ici là, le lien d'activation se remet depuis « Embauche ».
 
 **Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, visite guidée
 
@@ -114,22 +114,98 @@ Toute modification se fait d'abord dans ce fichier source.
 
 **Mots-clés :** nouvelle embauche, nouveau salarié, créer un salarié, préparer l'embauche, matricule, e-mail professionnel, homonyme
 
-## Sortie
+## Sortie > Fin de contrat
 
 - **Identifiant :** `parcours-sortie`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Regrouper les démarches de départ d'un salarié. Rubrique pas encore disponible.
+**Objectif :** Enregistrer la fin de contrat d'un salarié : le motif, la date et ses effets dans le contrat et la GTA.
 
 ### Actions principales
 
-- Ouvrir les contrats avec « Ouvrir les contrats », pour enregistrer une date de sortie.
+- Enregistrer un départ avec « Effectuer une fin de contrat ».
+
+### Étapes
+
+1. Cliquez sur « Effectuer une fin de contrat ».
+2. Choisissez le salarié dans la liste, filtrée par nom, prénom ou matricule : cliquez sur sa ligne.
+3. Choisissez le motif de sortie et la date de fin de contrat, qui est le dernier jour.
+4. Cliquez sur « Enregistrer la sortie ».
 
 ### Règles clés
 
-- D'ici là, la date de sortie d'un salarié s'enregistre dans son contrat.
+- Motifs : licenciement, rupture conventionnelle, fin de période d'essai, démission, rupture anticipée, départ à la retraite, mise à la retraite et décès. « Rupture anticipée » n'est proposée que si le contrat a déjà une date de fin prévue.
+- Ne sont pas proposés : les salariés déjà sortis, ceux qui ont déjà une date de sortie, ceux qui ne sont pas encore arrivés et ceux sans contrat enregistré, comme les freelances.
+- CDD et alternance (apprentissage, professionnalisation) : ils restent proposés malgré leur date de fin, pour une rupture anticipée. La nouvelle date doit être plus tôt.
+- La date est écrite ensemble dans le contrat et dans la fiche du salarié. En cas d'erreur, rien n'est enregistré. L'accès se ferme le lendemain du dernier jour.
+- Licenciement, rupture conventionnelle et démission : « Préavis en cours » est posé dans la GTA, du jour de la saisie à la date de fin incluse. Le salarié et son manager le voient ; ses collègues, non.
+- Une date déjà passée rend la sortie effective aussitôt : aucun préavis n'est posé, et elle ne s'annule plus ici.
+- L'enregistrement est inscrit au journal d'audit, sans nom ni motif.
 
-**Mots-clés :** départ, offboarding, sortie d'un salarié
+### Visite guidée
+
+1. **Enregistrer un départ** : Ce bouton ouvre le formulaire : le salarié, le motif et le dernier jour. La date est écrite dans son contrat, et le préavis dans la GTA si le motif en ouvre un.
+
+**Mots-clés :** départ, offboarding, sortie d'un salarié, fin de contrat, licenciement, rupture conventionnelle, démission, rupture anticipée, retraite, décès, période d'essai, préavis
+
+## Sortie > Sortie en cours
+
+- **Identifiant :** `parcours-sorties-en-cours`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Suivre les départs enregistrés, par mois ou par année, et annuler une sortie avant le dernier jour.
+
+### Actions principales
+
+- Filtrer par année, puis par mois ou « Toute l'année ».
+- Revenir sur un départ avec « Annuler la sortie ».
+
+### Étapes
+
+- Pour annuler la sortie d'un salarié : cliquez sur « Annuler la sortie » sur sa ligne, puis confirmez.
+- Pour voir les départs d'un mois : choisissez l'année, puis le mois. Le nombre de sorties est indiqué entre parenthèses.
+
+### Règles clés
+
+- Statuts : « En cours » jusqu'au dernier jour inclus, puis « Effective » : le salarié passe alors dans « Salarié sortie ». « Annulée » après une annulation.
+- Une sortie effective ne s'annule plus : le serveur refuse la demande.
+- L'annulation retire la date de fin du contrat et de la fiche, ou rétablit la date d'origine d'un CDD ou d'une alternance. Elle supprime aussi le « Préavis en cours » de la GTA et s'inscrit au journal d'audit.
+- La date affichée est celle du contrat : si elle y a été modifiée depuis, la date saisie ici est rappelée en dessous.
+- Si un nouveau contrat a été ajouté après la sortie, corrigez les dates dans les contrats.
+
+### Visite guidée
+
+1. **Choisir la période** : Une année, puis un mois ou « Toute l'année ». Le nombre de sorties est indiqué à côté de chaque choix.
+2. **Les sorties en cours** : Le motif, la date de saisie, la date de fin et le statut de chaque départ. « Annuler la sortie » reste possible jusqu'au dernier jour.
+
+**Mots-clés :** sortie en cours, annuler la sortie, départs du mois, sorties prévues, sortie effective
+
+## Sortie > Salarié sortie
+
+- **Identifiant :** `parcours-salaries-sortis`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Consulter les salariés déjà sortis, par mois ou par année de départ.
+
+### Actions principales
+
+- Filtrer par année, puis par mois ou « Toute l'année ».
+
+### Étapes
+
+- Pour retrouver les salariés sortis un mois donné : choisissez l'année, puis le mois. Le nombre de sorties est indiqué entre parenthèses.
+
+### Règles clés
+
+- La liste ne contient que les salariés dont la date de fin de contrat est dépassée, sans bouton d'annulation.
+- « Non renseigné » : le départ a été saisi directement dans le contrat, sans passer par « Effectuer une fin de contrat ».
+- Un salarié sorti depuis plus de 3 ans n'apparaît plus : son dossier est supprimé automatiquement.
+
+### Visite guidée
+
+1. **Les salariés déjà sortis** : Même tableau et même filtre, pour les départs dont la date est dépassée. Une sortie effective ne peut plus être annulée.
+
+**Mots-clés :** salarié sortie, salariés sortis, anciens salariés, sortie effective, départs passés
 
 ## Intégration
 

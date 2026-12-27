@@ -104,7 +104,7 @@ export function Historique({ demandes, aide }: { demandes: Demande[]; aide: stri
               </button>
             </form>
           )}
-          {d.statut === "VALIDEE" && !annulationEnCours(d) && (
+          {d.statut === "VALIDEE" && d.type !== "PREAVIS" && !annulationEnCours(d) && (
             <BoutonConsulter
               id={d.id}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bord-champ px-3 text-sm text-texte-2 hover:border-erreur hover:text-erreur"

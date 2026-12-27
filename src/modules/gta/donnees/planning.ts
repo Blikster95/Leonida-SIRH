@@ -103,7 +103,8 @@ export async function lirePlanningEquipe(
     // Absences EN_ATTENTE et VALIDEE de chacun : motif réel pour l'utilisateur connecté, « Absent » pour
     // les motifs sensibles des autres (masqués ici, côté serveur).
     // Une annulation en attente ne regarde que le salarié et ses valideurs : jamais montrée aux collègues.
-    cases: rows.map(({ type, annulation, ...l }) => {
+    // Le préavis d'un collègue annoncerait son départ, et il n'est pas absent : il n'est pas transmis.
+    cases: rows.filter((l) => l.type !== "PREAVIS" || l.idCollaborateur === idCollaborateur).map(({ type, annulation, ...l }) => {
       const moi = l.idCollaborateur === idCollaborateur;
       return { ...l, motif: moi ? type : motifPourEquipe(type), annulation: moi ? annulation : null };
     }),

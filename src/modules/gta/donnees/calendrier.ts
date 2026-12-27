@@ -168,8 +168,9 @@ export function creneaux(p: Periode): [number, number] | null {
   ];
 }
 
-/** Heures supplémentaires et télétravail peuvent coexister ; toute autre superposition est interdite. */
+/** Heures supplémentaires et télétravail peuvent coexister, et tout motif pendant un préavis ; toute autre superposition est interdite. */
 const compatibles = (a: TypeDemande, b: TypeDemande) =>
+  a === "PREAVIS" || b === "PREAVIS" ||
   (a === "HEURES_SUP" && b === "TELETRAVAIL") || (a === "TELETRAVAIL" && b === "HEURES_SUP");
 
 export function chevauche(a: Periode, b: Periode): boolean {

@@ -56,6 +56,11 @@ const SECTIONS_SALARIE: Section[] = [
     sql: `select date_initiale as arrivee_prevue_a_la_creation, cree_le, reporte_le, rattache_le as candidature_rattachee_le from public.parcours_embauches where id_collaborateur = $1`,
   },
   {
+    titre: "Sorties",
+    siTable: "public.parcours_sorties",
+    sql: `select motif, statut, date_saisie, date_fin_saisie, ancienne_date_fin, annulee_le from public.parcours_sorties where id_collaborateur = $1 order by id`,
+  },
+  {
     titre: "Mutuelle et prévoyance",
     sql: `select date_debut, date_fin, mutuelle, motif_dispense, contrat_mutuelle, option_mutuelle, prevoyance, formule_prevoyance
             from public.adp_protection_periodes where id_collaborateur = $1 order by date_debut`,

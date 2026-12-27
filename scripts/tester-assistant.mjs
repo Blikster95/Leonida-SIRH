@@ -92,6 +92,10 @@ const CAS = [
   ["Collaborateur", "offboarding", null],
   ["Manager", "offboarding", null],
   ["Collaborateur du service RH", "offboarding", "Parcours"],
+  ["Collaborateur du service RH", "Comment effectuer une fin de contrat ?", "Parcours > Sortie"],
+  ["RH / Admin hors équipes", "Comment annuler la sortie d'un salarié ?", "Parcours > Sortie"],
+  ["Collaborateur", "Comment annuler la sortie d'un salarié ?", null],
+  ["Manager", "Comment effectuer une fin de contrat ?", null],
   // Absent des fiches.
   ["Collaborateur", "Quelle est la capitale de la France ?", null],
   ["Collaborateur", "Comment connecter Slack à mon agenda Google ?", null],

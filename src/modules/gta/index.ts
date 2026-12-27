@@ -4,3 +4,5 @@ export { ChargementGta } from "./composants/Chargement";
 /** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
 export { FICHES_GTA } from "./donnees/fichesUtilisation";
 export { droitsFiches as droitsFichesGta } from "./donnees/droits";
+/** Sortie d'un salarié (module Parcours, `src/workflows/sortie.ts`) : « Préavis en cours », dans la transaction de l'appelant. */
+export { poserPreavis, retirerPreavis } from "./donnees/preavis";

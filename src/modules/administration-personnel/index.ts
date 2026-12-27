@@ -45,3 +45,12 @@ export {
   type ListesEmbauche,
   type SaisieEmbauche,
 } from "./donnees/embauche";
+/** Sortie (module Parcours, `src/workflows/sortie.ts`) : date de fin du contrat et de la fiche, dans la transaction de l'appelant. */
+export {
+  RefusSortie,
+  annulerFinContrat,
+  enregistrerFinContrat,
+  lireFinsContrat,
+  listerSalariesSortants,
+  type SalarieSortant,
+} from "./donnees/sortie";

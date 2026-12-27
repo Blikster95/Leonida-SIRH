@@ -105,6 +105,8 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
       }
       continue;
     }
+    // Préavis : présence sans effet sur les variables de paie.
+    if (d.type === "PREAVIS") continue;
     const cle = COLONNE_DU_TYPE[d.type];
     // Motifs sans colonne dans ce tableau (événements familiaux, formation…) : repris dans « autres » (export PDF).
     if (!cle) l.autres += joursOuvresDansMois(d, filtres.mois, fermetures);
@@ -132,7 +134,7 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
   // Répartition par grande famille : tous les motifs d'absence comptent (y compris ceux sans colonne ci-dessous).
   const parFamille = { cp: 0, rtt: 0, teletravail: 0, absences: 0 };
   for (const d of demandes) {
-    if (!lignes.has(d.idCollaborateur) || d.type === "HEURES_SUP") continue;
+    if (!lignes.has(d.idCollaborateur) || d.type === "HEURES_SUP" || d.type === "PREAVIS") continue;
     const famille = d.type === "CP" ? "cp" : d.type === "RTT" ? "rtt" : d.type === "TELETRAVAIL" ? "teletravail" : "absences";
     parFamille[famille] += joursOuvresDansMois(d, filtres.mois, fermetures);
   }

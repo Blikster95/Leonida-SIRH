@@ -68,8 +68,8 @@ export async function SyntheseEquipe({ idManager }: { idManager: number | null }
   const parId = new Map(equipe.map((s) => [s.id, s]));
   const lignes = new Map<number, Ligne>();
   for (const d of demandes) {
-    // Les heures supplémentaires sont une déclaration de présence : elles n'apparaissent pas ici.
-    if (d.type === "HEURES_SUP") continue;
+    // Heures supplémentaires et préavis : le salarié est présent, ils n'apparaissent pas ici.
+    if (d.type === "HEURES_SUP" || d.type === "PREAVIS") continue;
     const s = parId.get(d.idCollaborateur);
     const c = creneaux(d);
     if (!s || !c) continue;

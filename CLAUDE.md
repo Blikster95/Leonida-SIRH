@@ -43,7 +43,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
 | Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord seul) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction ; visite guidée (`donnees/fichesUtilisation.ts`) sur les 3 onglets, réduite au tableau de bord pour un directeur ; les repères `data-tour` de l'import et de l'export sont dans les composants de l'ADP ; droit de l'assistant : `vue-globale:tableau` (`droitsFiches`) |
-| Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; « Embauche » (`?vue=nouvelle` : création) écrit la fiche par `src/workflows/embauche.ts` ; les deux autres sections sont en attente ; visite guidée (`donnees/fichesUtilisation.ts`) sur la liste et le formulaire, qui n'écrivent rien à l'ouverture ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
+| Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; « Embauche » (`?vue=nouvelle` : création) écrit la fiche par `src/workflows/embauche.ts` ; « Sortie » : `composants/Sortie*.tsx` (`&sous=en-cours` ou `sortis`, `&annee=`, `&mois=`) ; « Intégration » est en attente ; visite guidée (`donnees/fichesUtilisation.ts`) sur les écrans d'Embauche et de Sortie, qui n'écrivent rien à l'ouverture ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
 
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
 les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
@@ -89,6 +89,11 @@ Fiche créée ou reprise sans la candidature : `rattacherCandidature` / `detache
 Compte d'une embauche (migration 0061, `src/core/auth/activation.ts`) : seulement par lien d'activation à usage unique (`/activation#<jeton>`, page publique ; empreinte seule en base, jeton jamais
 journalisé). Lien d'un `MANAGER` ou d'un `RH_ADMIN` : `RH_ADMIN` seul. `npm run db:comptes` exclut toute fiche de `parcours_embauches`.
 Annulation avant l'arrivée : `parcours_annuler_embauche`, pas `rgpd_supprimer_salarie`, qui toucherait aussi un homonyme ; tracée `EMPLOYEE_HIRE_CANCELLED` (migration 0062) dans la même transaction, sans nom. Contrôle d'un contrat : `ecriturePeriode.ts` de l'ADP.
+
+Sortie (Parcours, migration 0063) : `enregistrerSortie` / `annulerSortie` (`donnees/actionsSortie.ts`) écrivent ensemble, par `src/workflows/sortie.ts`, la date de fin du contrat et de la fiche
+(`donnees/sortie.ts` de l'ADP), le « Préavis en cours » de la GTA (type `PREAVIS`, `donnees/preavis.ts`), le suivi `parcours_sorties` et la trace `EMPLOYEE_EXIT_*` (sans nom ni motif).
+La date en vigueur est toujours celle du contrat (`lireFinsContrat`, avenants compris) ; `date_fin_saisie` n'est qu'une trace. « Effective » se calcule, ne s'enregistre pas.
+`PREAVIS` est une présence : à exclure de tout compte d'absences ; compatible avec toute demande, jamais proposé au salarié, jamais transmis à ses collègues. Nouveau type GTA : la liste SQL est aussi dans la 0018, rejouée.
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».

@@ -2,7 +2,7 @@ import { nomPropre, SERVICES } from "@/core/auth/identite";
 import { creneaux, joursOuvresDuMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
-import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, couleurDemande, type DemandeEquipe } from "../../donnees/types";
+import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, couleurDemande, preavisEnDernier, type DemandeEquipe } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { Filtres } from "./Filtres";
 import type { Filtres as TFiltres } from "./liens";
@@ -37,7 +37,7 @@ export async function Planning({ filtres, services, idManager }: { filtres: TFil
 
   // Créneaux (demi-journées) occupés, par salarié. Les heures supplémentaires n'apparaissent pas au planning.
   const parSalarie = new Map<number, { d: DemandePlanning; de: number; a: number }[]>();
-  for (const d of demandes) {
+  for (const d of preavisEnDernier(demandes, (d) => d.type)) {
     if (d.type === "HEURES_SUP") continue;
     const c = creneaux(d);
     if (!c) continue;

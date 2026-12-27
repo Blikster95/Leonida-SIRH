@@ -7447,3 +7447,91 @@ Avant de commiter, vérifie rapidement la visite guidée lancée depuis le déta
 **Résumé :**
 Visite guidée parcourue en entier depuis un ticket ouvert (5 étapes, mode clair) et un ticket clôturé (4 étapes, mode sombre), sans anomalie ; lot commité avec les entrées 296 à 298 et poussé sur `origin/main`.
 Aucun changement de l'application depuis l'entrée 297, aucune migration.
+
+## 299. 2026-12-27 — Parcours : onglet « Sortie » (fin de contrat, sortie en cours, préavis dans la GTA)
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Implémente l'onglet "Sortie" dans le module existant "Parcours" (src/modules/parcours/).
+Pour limiter les conflits Git avec le travail de Maxime sur "Embauche", crée des fichiers dédiés et séparés pour la partie Sortie (ex. composants/Sortie*.tsx, donnees/sorties.ts, donnees/actionsSortie.ts) et ne modifie que le strict nécessaire dans Parcours.tsx.
+
+### 1. Base de données & Migration (numéro réservé : 0063)
+- Utilise exclusivement le numéro de migration `0063`.
+- Ne crée PAS de deuxième date de sortie concurrente : appuie-toi sur la date de fin déjà existante dans le contrat (ADP) et sur `collaborateurs.date_fin_contrat`.
+- Stocke le suivi métier de la sortie (motif, statut en cours / annulée / effective, date de saisie, auteur, ancienne date de fin éventuelle pour pouvoir la restaurer en cas d'annulation) dans une table dédiée (ex. `parcours_sorties`) reliée au salarié et à la période de contrat.
+- Si tu ajoutes une nouvelle action dans le journal d'audit, n'oublie pas de la déclarer proprement sans casser les anciennes migrations.
+
+### 2. Bouton principal « Effectuer une fin de contrat »
+- Dans l'onglet "Sortie", affiche un bouton bien visible **« Effectuer une fin de contrat »**.
+- Au clic, ouvre un formulaire/modale qui permet de :
+  1. **Sélectionner un salarié** par *Nom*, *Prénom* ou *Matricule*.
+     - **Règle d'inclusion / exclusion stricte :**
+       - Exclure tous les salariés déjà sortis (date de fin dépassée).
+       - Exclure les salariés ayant déjà une date de sortie renseignée, **SAUF** ceux en contrat **CDD**, **apprentissage** ou **professionnalisation** (car leur date de fin est connue dès l'embauche, ils doivent rester sélectionnables pour une rupture anticipée).
+  2. **Choisir un motif de sortie** parmi la liste exacte suivante (sans "Fin de CDD", "Fin d'apprentissage", "Fin de professionnalisation" ni "Fin de stage") :
+     - `Licenciement`
+     - `Rupture conventionnelle`
+     - `Fin de période d'essai`
+     - `Démission`
+     - `Rupture anticipée`
+     - `Départ à la retraite`
+     - `Mise à la retraite`
+     - `Décès`
+  3. **Saisir la date de fin de contrat**.
+
+### 3. Impacts automatiques à la validation (dans la même transaction)
+- **Données contrat / ADP :** renseigne (ou met à jour, dans le cas d'une rupture anticipée) la date de fin saisie dans `collaborateurs.date_fin_contrat` ET sur la période de contrat active (`adp_periodes_contrat`).
+- **Impact GTA (Préavis en cours) :**
+  - Si le motif est **`Licenciement`**, **`Rupture conventionnelle`** ou **`Démission`**, génère automatiquement dans la **GTA** un motif de présence intitulé **« Préavis en cours »** sur toute la période allant **de la date de saisie jusqu'à la date de fin** incluse.
+- **Journalisation :** trace l'action dans le journal d'audit.
+
+### 4. Sous-onglet « Sortie en cours »
+Dans l'onglet `Sortie`, ajoute un sous-onglet **`Sortie en cours`** :
+- Affiche la liste des salariés ayant une sortie prévue (nom/prénom, matricule, motif, date de saisie, date de fin, statut).
+- **Filtre de période sélectionnable :** permet de filtrer par **mois** (ex. Janvier, Février... de l'année sélectionnée) ou d'afficher **Toute l'année**.
+- **Annulation d'une sortie :**
+  - Ajoute un bouton **« Annuler la sortie »** sur chaque ligne concernée (avec confirmation).
+  - **Restriction stricte :** l'annulation est **impossible** (bouton masqué ou désactivé + contrôle côté Server Action) pour les salariés déjà effectivement sortis (date de fin dépassée).
+  - Lorsqu'une sortie est annulée : retire la date de fin (ou restaure l'ancienne date de fin du contrat s'il s'agissait d'une rupture anticipée sur CDD/apprentissage/pro) dans `collaborateurs` et `adp_periodes_contrat`, supprime les entrées GTA « Préavis en cours » générées pour cette sortie, et journalise l'annulation.
+
+### 5. Droits & Vérifications
+- Accès réservé aux **RH** (`RH_ADMIN`, service `RH`), avec contrôle côté Server Action.
+- À la fin, fais-moi un court résumé des fichiers créés/modifiés et de ce que contient la migration `0063` (sans l'appliquer sur la base partagée sans mon accord).
+`````
+
+**Résumé :**
+Onglet « Sortie » de Parcours (`composants/Sortie*.tsx`, `donnees/reglesSortie.ts`, `sorties.ts`, `actionsSortie.ts`, `src/workflows/sortie.ts`) : fin de contrat, liste par mois ou par année, annulation ; date écrite par l'ADP (`donnees/sortie.ts`), motif GTA `PREAVIS` (`donnees/preavis.ts`), traces `EMPLOYEE_EXIT_*`, fiches et visite guidée à jour.
+Migration 0063 (table `parcours_sorties`, listes GTA et audit) essayée dans une transaction annulée, puis appliquée seule à la base partagée après accord (« Oui, applique la 0063 ») ; listes alignées dans les migrations rejouées 0018 et 0045 à 0062.
+
+## 300. 2026-12-27 — Parcours : ajustements de l'onglet « Sortie » (liste complète, rupture anticipée, « Salarié sortie »)
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais les 3 ajustements suivants sur l'onglet "Sortie" du module "Parcours" (src/modules/parcours/) :
+
+### 1. Afficher tous les salariés éligibles dans la recherche (retirer la limite de 10)
+- Dans la modale « Effectuer une fin de contrat », retire la limite d'affichage des 10 premiers salariés et supprime le message demandant de préciser la recherche.
+- Affiche l'ensemble des salariés éligibles (avec un scroll interne propre dans la liste) tout en conservant le filtre instantané par Nom, Prénom ou Matricule.
+
+### 2. Restreindre le motif « Rupture anticipée » aux contrats avec date de fin prévue
+- Dans le choix du motif de sortie :
+  - **« Rupture anticipée »** ne doit être proposé (et accepté côté Server Action) **QUE** si le salarié sélectionné possède déjà une date de fin de contrat prévue (CDD, apprentissage ou professionnalisation).
+  - Pour les salariés sans date de fin prévue (ex. CDI), masque/désactive ce motif et refuse-le côté serveur si envoyé manuellement.
+
+### 3. Ajouter un 3e sous-onglet « Salarié sortie »
+- Ajoute un **3e sous-onglet** nommé exactement **« Salarié sortie »** dans l'onglet `Sortie`.
+- Reprends strictement la **même disposition** (tableau, colonnes, filtre par mois / toute l'année) que le sous-onglet **« Sortie en cours »**.
+- Affiche **uniquement les salariés déjà effectivement sortis** (date de fin dépassée), sans bouton d'annulation (puisque l'annulation est interdite pour une sortie effective).
+
+Garde les fichiers dédiés à la partie Sortie pour éviter tout conflit avec le travail de Maxime sur "Embauche", et ne touche pas aux autres modules.
+`````
+
+**Résumé :**
+Formulaire de fin de contrat : tous les salariés éligibles dans une liste défilante ; « Rupture anticipée » réservée aux contrats à date de fin prévue, à l'écran et côté serveur (`motifPossible`, `reglesSortie.ts`).
+3e sous-onglet « Salarié sortie » (`&sous=sortis`, `lireSalariesSortis`), même tableau et même filtre, sans annulation ; fiches, visite guidée et recherche à jour. Aucune migration.

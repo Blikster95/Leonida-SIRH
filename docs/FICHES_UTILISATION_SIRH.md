@@ -430,14 +430,14 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/parcours`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Préparer l'arrivée des nouveaux salariés ; regrouper bientôt leur sortie et leur intégration.
+**Objectif :** Préparer l'arrivée des nouveaux salariés et enregistrer leur sortie ; suivre bientôt leur intégration.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Embauche | Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation. | RH / Admin, service RH |
-| Sortie | Pas encore disponible. | RH / Admin, service RH |
+| Sortie | Fin de contrat d'un salarié (motif, date, préavis dans la GTA) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis. | RH / Admin, service RH |
 | Intégration | Pas encore disponible. | RH / Admin, service RH |
 
 ### Actions principales
@@ -445,6 +445,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.
 - Embaucher un candidat retenu avec « Préparer l'embauche », ou créer un futur salarié avec « Nouvelle embauche ».
 - Remettre au nouveau salarié son lien d'activation, reporter son arrivée ou annuler son embauche.
+- Enregistrer un départ avec « Effectuer une fin de contrat », puis le suivre ou l'annuler dans « Sortie en cours ».
 
 ### Règles clés
 
@@ -452,9 +453,10 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Une embauche crée ensemble la fiche, le premier contrat et la protection sociale. En cas d'erreur, rien n'est enregistré.
 - Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.
 - Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien.
-- « Sortie » et « Intégration » ne sont pas encore disponibles : leur contenu sera ajouté plus tard.
+- Une sortie écrit la date de fin dans le contrat et la fiche. Elle s'annule jusqu'au dernier jour, jamais après.
+- « Intégration » n'est pas encore disponible : son contenu sera ajouté plus tard.
 
-**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche, lien d'activation, activer un compte, premier accès, premier mot de passe, rattacher une candidature, ancien salarié
+**Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche, lien d'activation, activer un compte, premier accès, premier mot de passe, rattacher une candidature, ancien salarié, fin de contrat, départ, licenciement, démission, rupture conventionnelle, préavis, annuler la sortie
 
 ## Recrutement
 

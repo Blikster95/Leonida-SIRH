@@ -104,6 +104,8 @@ export function aUnAnAnciennete(dateAnciennete: string, aujourdhui: string): boo
  * ancienneté (grisé, ou masqué pour un stagiaire), solde CET (grisé).
  */
 export function eligibilite(t: TypeDemande, p: ProfilEligibilite, aujourdhui: string): Eligibilite {
+  // Posé seulement par la sortie du salarié (module Parcours).
+  if (t === "PREAVIS") return { etat: "MASQUE" };
   const stagiaire = estStagiaire(p);
   // Freelances (hors salariat) et stagiaires (convention de stage) : motifs grisés, avec la raison.
   if (estFreelance(p) && GRISES_FREELANCE.includes(t)) return { etat: "DESACTIVE", raison: RAISON_FREELANCE };

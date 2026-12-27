@@ -217,7 +217,11 @@ function Consultation({
         )}
       </div>
 
-      {d.statut === "EN_ATTENTE" ? (
+      {d.type === "PREAVIS" ? (
+        <p className="mt-4 text-sm text-texte-2">
+          Période enregistrée par le service RH avec votre fin de contrat. Vous restez en activité : vos demandes de congé ou de télétravail se font comme d’habitude.
+        </p>
+      ) : d.statut === "EN_ATTENTE" ? (
         <AnnulationDirecte id={d.id} fermer={fermer} />
       ) : enCours ? (
         <RetraitAnnulation demande={d} fermetures={fermetures} fermer={fermer} />

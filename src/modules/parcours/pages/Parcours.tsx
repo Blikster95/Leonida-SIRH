@@ -9,6 +9,7 @@ import { droitsRechercheRecrutement, lienRecrutementProduction, lireListesEmbauc
 import { CandidatsAEmbaucher } from "../composants/CandidatsAEmbaucher";
 import { ListeEmbauches } from "../composants/ListeEmbauches";
 import { NouvelleEmbauche } from "../composants/NouvelleEmbauche";
+import { Sortie, type ParamsSortie } from "../composants/Sortie";
 import { PRINCIPAL, SECONDAIRE } from "../composants/styles";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { embauchesMigrees, exigerParcours, lireCandidatsAEmbaucher, lireEmbauches } from "../donnees/embauches";
@@ -26,10 +27,6 @@ const ONGLETS = [
 
 /** Rubriques en attente : où faire ces démarches d'ici là. */
 const EN_ATTENTE: Record<string, { texte: string; lien: { libelle: string; href: string } }> = {
-  sortie: {
-    texte: "Cette rubrique n'est pas encore disponible. D'ici là, enregistrez la date de sortie d'un salarié dans son contrat.",
-    lien: { libelle: "Ouvrir les contrats", href: "/administration/contrats" },
-  },
   integration: {
     texte: "Cette rubrique n'est pas encore disponible. D'ici là, remettez au nouveau salarié son lien d'activation depuis « Embauche ».",
     lien: { libelle: "Voir les embauches", href: PARCOURS },
@@ -38,11 +35,11 @@ const EN_ATTENTE: Record<string, { texte: string; lien: { libelle: string; href:
 
 /**
  * Module « Parcours » (service RH et RH_ADMIN) : `/parcours` ouvre « Embauche » (`?vue=nouvelle` : formulaire, prérempli avec
- * `&candidature=<id>`), `?onglet=sortie` et `?onglet=integration` les deux autres, en attente. Un onglet inconnu ouvre « Embauche ».
+ * `&candidature=<id>`), `?onglet=sortie` la fin de contrat (voir `composants/Sortie.tsx`), `?onglet=integration` la rubrique en attente. Un onglet inconnu ouvre « Embauche ».
  */
-export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[] }> }) {
+export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[] } & ParamsSortie> }) {
   const u = await exigerParcours();
-  const { onglet: demande, vue, candidature } = await searchParams;
+  const { onglet: demande, vue, candidature, ...paramsSortie } = await searchParams;
   const { cle, libelle, icone } = ONGLETS.find((o) => o.cle === demande) ?? ONGLETS[0];
   const nouvelle = cle === "embauche" && vue === "nouvelle";
   return (
@@ -62,6 +59,8 @@ export default async function Parcours({ searchParams }: { searchParams: Promise
           <Suspense key={nouvelle ? `nouvelle-${candidature ?? ""}` : "liste"} fallback={<ChargementContenu />}>
             <Embauche nouvelle={nouvelle} candidature={candidature} estAdmin={u.role === "RH_ADMIN"} />
           </Suspense>
+        ) : cle === "sortie" ? (
+          <Sortie params={paramsSortie} />
         ) : (
           <Vide icone={icone} titre={libelle} {...EN_ATTENTE[cle]} />
         )}

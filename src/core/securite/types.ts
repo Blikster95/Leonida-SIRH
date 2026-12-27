@@ -1,4 +1,4 @@
-/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0062). */
+/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0063). */
 export const ACTIONS_SECURITE = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -25,6 +25,8 @@ export const ACTIONS_SECURITE = [
   "ACTIVATION_LINK_REVOKED",
   "ACCOUNT_ACTIVATED",
   "EMPLOYEE_HIRE_CANCELLED",
+  "EMPLOYEE_EXIT_RECORDED",
+  "EMPLOYEE_EXIT_CANCELLED",
 ] as const;
 export type ActionSecurite = (typeof ACTIONS_SECURITE)[number];
 
@@ -58,6 +60,8 @@ export const SEVERITE_PAR_DEFAUT: Record<ActionSecurite, Severite> = {
   ACTIVATION_LINK_REVOKED: "info",
   ACCOUNT_ACTIVATED: "warning",
   EMPLOYEE_HIRE_CANCELLED: "warning",
+  EMPLOYEE_EXIT_RECORDED: "warning",
+  EMPLOYEE_EXIT_CANCELLED: "warning",
 };
 
 export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
@@ -86,6 +90,8 @@ export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
   ACTIVATION_LINK_REVOKED: "Lien d'activation annulé",
   ACCOUNT_ACTIVATED: "Compte activé",
   EMPLOYEE_HIRE_CANCELLED: "Embauche annulée",
+  EMPLOYEE_EXIT_RECORDED: "Sortie enregistrée",
+  EMPLOYEE_EXIT_CANCELLED: "Sortie annulée",
 };
 export const LIBELLES_SEVERITES: Record<Severite, string> = { info: "Information", warning: "Attention", critical: "Critique" };
 

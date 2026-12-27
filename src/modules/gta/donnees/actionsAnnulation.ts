@@ -63,6 +63,7 @@ export async function demanderAnnulation(_p: EtatAction, f: FormData): Promise<E
         [id, u.id],
       );
       if (!rows[0]) throw new Refus("Demande introuvable.");
+      if (rows[0].type === "PREAVIS") throw new Refus("Le préavis est enregistré par le service RH : il ne s'annule pas ici.");
       if (rows[0].statut !== "VALIDEE") throw new Refus("Seule une demande validée peut faire l'objet d'une demande d'annulation.");
       if (partielle) {
         if (rows[0].type === "HEURES_SUP") throw new Refus("Une déclaration d'heures supplémentaires s'annule en entier.");

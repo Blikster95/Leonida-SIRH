@@ -1,7 +1,7 @@
 /** Suivi des événements d'absence : types et règles partagés entre l'écran et les actions serveur. */
 
-/** Motifs GTA exclus du suivi : le télétravail et les heures supplémentaires ne sont pas des absences. */
-export const MOTIFS_EXCLUS = ["TELETRAVAIL", "HEURES_SUP"] as const;
+/** Motifs GTA exclus du suivi : le télétravail, les heures supplémentaires et le préavis ne sont pas des absences. */
+export const MOTIFS_EXCLUS = ["TELETRAVAIL", "HEURES_SUP", "PREAVIS"] as const;
 
 /** Libellés des motifs d'absence de la GTA (codes de public.gta_demandes.type_demande). */
 export const LIBELLES_EVENEMENT: Record<string, string> = {

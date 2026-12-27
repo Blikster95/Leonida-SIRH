@@ -144,6 +144,7 @@ const LIBELLES_GTA: Record<string, string> = {
   FORMATION_PAYEE: "Formation",
   CONTRAT_ECOLE: "École / alternance",
   CONGE_SABBATIQUE: "Congé sabbatique",
+  PREAVIS: "Préavis en cours",
 };
 
 /** Libellé du salarié pour SA propre demande. */
@@ -179,7 +180,7 @@ export const lireEquipeDuJour = (idManager: number | null, exclure: number) =>
                        from public.gta_demandes d
                       where d.id_collaborateur = c.id_collaborateur
                         and d.statut in ('VALIDEE', 'EN_ATTENTE')
-                        and d.type_demande <> 'HEURES_SUP'
+                        and d.type_demande not in ('HEURES_SUP', 'PREAVIS')
                         and d.date_debut <= ${AUJOURDHUI} and d.date_fin >= ${AUJOURDHUI}) as etat
                from public.collaborateurs c
               where c.id_manager = $1 and c.id_collaborateur <> $2 and ${EN_POSTE}

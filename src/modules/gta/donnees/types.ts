@@ -3,6 +3,7 @@
 /*
  * Motifs de demande. Codes historiques conservés (lignes déjà en base) : MALADIE = « Arrêt de travail »,
  * ABSENCE_NON_REMUNEREE = « Congé sans solde ». HEURES_SUP n'est pas un motif d'absence : c'est une déclaration.
+ * PREAVIS : présence posée par la sortie d'un salarié (`preavis.ts`), jamais demandée ni annulée par lui.
  */
 export const TYPES_DEMANDE = [
   "CP",
@@ -29,6 +30,7 @@ export const TYPES_DEMANDE = [
   "FORMATION_POMPIER",
   "CONGE_SABBATIQUE",
   "HEURES_SUP",
+  "PREAVIS",
 ] as const;
 export type TypeDemande = (typeof TYPES_DEMANDE)[number];
 
@@ -63,6 +65,7 @@ export const LIBELLES_TYPE: Record<TypeDemande, string> = {
   FORMATION_POMPIER: "Formation pompier volontaire",
   CONGE_SABBATIQUE: "Congé sabbatique",
   HEURES_SUP: "Heures supplémentaires",
+  PREAVIS: "Préavis en cours",
 };
 
 /** Libellés courts, pour les intitulés d'alerte (38 caractères au plus : 20 au plus ici). */
@@ -91,6 +94,7 @@ export const LIBELLES_COURTS: Record<TypeDemande, string> = {
   FORMATION_POMPIER: "Formation pompier",
   CONGE_SABBATIQUE: "Congé sabbatique",
   HEURES_SUP: "Heures sup",
+  PREAVIS: "Préavis en cours",
 };
 
 /** Couleurs du planning (légende), prises dans le dégradé signature. */
@@ -100,6 +104,7 @@ export const COULEURS_TYPE = {
   MALADIE: "#da4ec6",
   ABSENCE_NON_REMUNEREE: "#fe6b8f",
   TELETRAVAIL: "#ffbd62",
+  PREAVIS: "#1f7f7b",
 } as const satisfies Partial<Record<TypeDemande, string>>;
 
 /** Justificatif : masqué, facultatif ou obligatoire selon le motif. */
@@ -107,7 +112,7 @@ export type Justificatif = "AUCUN" | "FACULTATIF" | "OBLIGATOIRE";
 
 export type CleCategorie = "PRESENCE" | "COMPTEURS" | "FAMILLE" | "FORMATION" | "DIVERS";
 
-/** Nature d'une demande : présence (télétravail, heures sup) ou absence (les 4 catégories). */
+/** Nature d'une demande : présence (télétravail, heures sup, préavis) ou absence (les 4 catégories). */
 export type Nature = "PRESENCE" | "ABSENCE";
 export const LIBELLES_NATURE: Record<Nature, string> = { PRESENCE: "Présence & Activité", ABSENCE: "Absence" };
 
@@ -126,7 +131,7 @@ export const CATEGORIES: {
     libelle: "Présence & Activité",
     couleur: "#ffbd62",
     justificatif: "AUCUN",
-    types: ["TELETRAVAIL", "HEURES_SUP"],
+    types: ["TELETRAVAIL", "HEURES_SUP", "PREAVIS"],
   },
   {
     cle: "COMPTEURS",
@@ -222,6 +227,10 @@ export const JUSTIFICATIF_REQUIS: readonly TypeDemande[] = [
 /** Justificatif requis (liste ci-dessus), sinon facultatif pour les événements familiaux et la formation. */
 export const justificatifPour = (t: TypeDemande): Justificatif =>
   JUSTIFICATIF_REQUIS.includes(t) ? "OBLIGATOIRE" : categorieDe(t).justificatif;
+
+/** Le préavis couvre toute une période : dans une case du planning, une demande posée pendant ce temps passe avant lui. */
+export const preavisEnDernier = <T,>(liste: T[], typeDe: (x: T) => MotifEquipe): T[] =>
+  [...liste].sort((a, b) => Number(typeDe(a) === "PREAVIS") - Number(typeDe(b) === "PREAVIS"));
 
 /* ---------- Compteurs débités par une absence ---------- */
 
