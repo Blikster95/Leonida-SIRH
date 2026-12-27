@@ -38,7 +38,7 @@ async function preparer(parametres: Parametres, format: FormatExport): Promise<{
   try {
     const { filtres, ignores, choix, resultat } = await lireTableauBord(parametres);
     if (ignores.length) return { ok: false, erreur: "Un filtre n'existe plus : rechargez la page." };
-    if (resultat.effectif === 0) return { ok: false, erreur: "Aucun salarié pour ces filtres : rien à exporter." };
+    if (resultat.vide) return { ok: false, erreur: `${resultat.vide} : rien à exporter.` };
     const trace = await journaliserAction({
       action: "EXPORT_DASHBOARD",
       ressource: { type: "tableau_bord", id: filtres.indicateur },

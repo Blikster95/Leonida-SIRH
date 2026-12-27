@@ -7555,3 +7555,41 @@ Ne touche pas aux autres onglets ni aux règles de motif / annulation déjà en 
 **Résumé :**
 `SortieFinContrat.tsx` : aucun salarié listé tant que rien n'est saisi, puis toutes les correspondances par nom, prénom ou matricule, dans une liste défilante.
 Étape de la fiche « Sortie > Fin de contrat » et son miroir `docs/` mis à jour ; règles de sélection, de motif et d'annulation inchangées.
+
+## 302. 2026-12-27 — Vue globale : sorties dans l'import, l'export et le tableau de bord
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Dans le module "Vue globale", ajoute la gestion des sorties sur les 3 écrans existants (Import de masse, Export, Tableau de bord), en réutilisant la logique métier et la table `parcours_sorties` du module "Parcours > Sortie" :
+
+### 1. Import de masse (Vue globale > Import)
+- Ajoute une nouvelle catégorie **`Sortie`** dans le filtre multi-sélection des catégories (à côté des catégories existantes).
+- Ajoute un champ sélectionnable intitulé **`Sortie`** avec :
+  - **Infobulle `i` :** `"Date de sortie en JJ/MM/AAAA"`
+  - **Matrice Excel :** génère la colonne `Sortie` lorsque la case est cochée (en conservant la clé obligatoire `Matricule`, les en-têtes verts et les bordures).
+- **Traitement à l'import en masse :**
+  - Pour chaque ligne où la colonne `Sortie` est renseignée au format `JJ/MM/AAAA`, enregistre automatiquement une sortie avec le **motif forcé à `Licenciement`** (inutile de demander le motif dans le fichier).
+  - Réutilise exactement les mêmes impacts métier que `Parcours > Sortie` : mise à jour de `collaborateurs.date_fin_contrat` et `adp_periodes_contrat`, création dans `parcours_sorties`, génération du motif GTA **« Préavis en cours »** (de la date de saisie à la date de fin), et journalisation.
+  - **Blocage strict :** si une sortie est **déjà enregistrée / effectuée** pour le matricule concerné, bloque et rejette la ligne dans le rapport de contrôle d'import (sans écraser l'existant).
+
+### 2. Export (Vue globale > Export)
+- Ajoute également la catégorie **`Sortie`** et la case sélectionnable correspondante dans l'écran Export (même sélecteur de colonnes que l'Import).
+- Lorsque la catégorie/case `Sortie` est cochée, le fichier Excel exporté doit afficher **2 colonnes** :
+  - **Date de sortie** (format `JJ/MM/AAAA`)
+  - **Motif de sortie** (ex. `Licenciement`, `Rupture conventionnelle`, `Démission`, etc., récupéré depuis `parcours_sorties`).
+
+### 3. Tableau de bord (Vue globale > Tableau de bord)
+- Ajoute un **6e indicateur** dans la liste déroulante de la catégorie *Indicateur* : **`Nombre de sorties`**.
+- **Données affichées :** nombre de sorties réparties par **type de contrat** des salariés sortis (CDI, CDD, Apprentissage, Professionnalisation, Stage, etc.), en tenant compte des filtres URL actifs (service, site, dates `du`/`au`, etc.).
+- **Types de graphiques disponibles :** affichable directement en **Donut**, **Barres** ou **Courbe** (en SVG maison, comme les autres indicateurs du Tableau de bord).
+- Assure-toi que cet indicateur fonctionne aussi avec les **exports PDF (image PNG), Excel (graphique natif dynamique) et CSV**.
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante. À la fin, fais-moi un court résumé des fichiers modifiés.
+`````
+
+**Résumé :**
+Catégorie et champ « Sortie » de `configImportMasse.ts` : à l'import, sortie au motif Licenciement écrite par Parcours (`donnees/enregistrement.ts`, `src/workflows/sortie-masse.ts`), sortie déjà enregistrée rejetée ; à l'export, « Date de sortie » et « Motif de sortie ».
+6e indicateur « Nombre de sorties » du tableau de bord (donut, barres, courbe cumulée ; exports PDF, Excel et CSV) ; fiches, assistant et recherche à jour. Aucune migration.

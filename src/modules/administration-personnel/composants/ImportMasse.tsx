@@ -59,6 +59,9 @@ const telechargerMatrice = (colonnes: readonly ChampImport[]) =>
         "7. Import partiel : les lignes valides sont enregistrées, les lignes en erreur sont rejetées et listées dans le bilan.",
         "    Le bilan permet de télécharger les lignes rejetées (colonne « Erreur_a_corriger ») pour les corriger et les réimporter.",
         "8. Une valeur ne peut pas être effacée par import (cellule vide = pas de changement) : passez par l'écran du salarié.",
+        ...(colonnes.some((c) => c.id === "sortie")
+          ? ["9. La colonne « Sortie » enregistre un départ avec le motif Licenciement, comme « Parcours > Sortie ». Une sortie déjà enregistrée ou effectuée est rejetée."]
+          : []),
         "",
       ],
       colonnes: [
@@ -168,6 +171,7 @@ export function ImportMasse() {
 
   const etape = bilan || (analyse && analyse.modifiees > 0) ? 3 : nomFichier || matrice ? 2 : 1;
   const enregistrable = Boolean(analyse && analyse.modifiees > 0 && !bilan);
+  const sorties = analyse?.lignes.filter((l) => l.etat === "MODIFIEE" && l.changements.some((c) => c.cle === "sortie")).length ?? 0;
   const lignesEnErreur = analyse?.lignes.filter((l) => l.etat === "ERREUR").length ?? 0;
 
   const importer = (f: File | undefined) => {
@@ -313,6 +317,13 @@ export function ImportMasse() {
               ) : (
                 <p className="mt-1 text-texte-2">
                   Seules les lignes vertes sont écrites, et seulement les colonnes qui changent ; les lignes inchangées ne sont pas réécrites.
+                </p>
+              )}
+              {sorties > 0 && (
+                <p className="mt-3 flex items-start gap-2 rounded-xl border border-alerte/40 bg-alerte/10 px-4 py-3 text-alerte">
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  {sorties} sortie{sorties > 1 ? "s" : ""} avec le motif Licenciement : la date de fin du contrat est modifiée et « Préavis en cours » est posé
+                  dans la GTA jusqu&apos;à cette date. L&apos;annulation se fait ensuite salarié par salarié, dans « Parcours &gt; Sortie en cours ».
                 </p>
               )}
               <button type="button" className={`${principal} mt-3`} disabled={!enregistrable || enCours} onClick={enregistrer}>

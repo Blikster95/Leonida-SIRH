@@ -29,6 +29,7 @@ export const CATEGORIES_IMPORT = {
   BANQUE: "Données bancaires / Admin",
   TEMPS_SALAIRE: "Classification, temps de travail & salaire",
   RATTACHEMENTS: "Rattachements",
+  SORTIE: "Sortie",
 } as const;
 export type CategorieImport = keyof typeof CATEGORIES_IMPORT;
 
@@ -78,7 +79,16 @@ type Base = {
 };
 /** Clé de recherche du salarié : toujours cochée, jamais modifiée. */
 type ChampCle = Base & { required: true };
-export type ChampModifiable = Base & { required?: false; sensible?: boolean; destination: Destination; controle: Controle };
+export type ChampModifiable = Base & {
+  required?: false;
+  sensible?: boolean;
+  destination: Destination;
+  controle: Controle;
+  /** Écrit par le module Parcours et non dans `destination`, qui ne sert alors qu'à la lecture (`src/workflows/sortie-masse.ts`). */
+  sortie?: true;
+  /** Colonnes de l'export, si elles diffèrent de celle de l'import. */
+  export?: readonly { label: string; format: "date" | "texte" }[];
+};
 export type ChampImport = ChampCle | ChampModifiable;
 
 const liste = (choix: Record<string, string>) => Object.fromEntries(Object.entries(choix).map(([code, libelle]) => [code, [libelle]]));
@@ -345,6 +355,23 @@ export const CHAMPS_IMPORT: readonly ChampImport[] = [
     defaultSelected: false,
     destination: { table: "periode", colonne: "rrh_referent_id" },
     controle: { type: "personne", serviceRh: true },
+  },
+
+  // Sortie : mêmes effets que « Parcours > Sortie », motif Licenciement à l'import
+  {
+    id: "sortie",
+    label: "Sortie",
+    category: "SORTIE",
+    columnKey: "Sortie",
+    description: "Date de sortie en JJ/MM/AAAA",
+    defaultSelected: false,
+    destination: { table: "salarie", colonne: "date_fin_contrat" },
+    controle: { type: "date" },
+    sortie: true,
+    export: [
+      { label: "Date de sortie", format: "date" },
+      { label: "Motif de sortie", format: "texte" },
+    ],
   },
 ];
 

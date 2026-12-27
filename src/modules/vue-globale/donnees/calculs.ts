@@ -15,11 +15,12 @@ export type Calcul = { type: "somme" } | { type: "part"; de: number } | { type: 
 export type Tableau = { titre: string; colonnes: { libelle: string; format: FormatColonne; calcul?: Calcul }[]; lignes: (string | number | null)[][]; total?: boolean };
 export type Chiffre = { libelle: string; valeur: string; detail?: string };
 /** `source` : tableau et colonne qui portent les mêmes valeurs, dans le même ordre. */
-export type Repartition = { titre: string; unite: string; source: { tableau: number; colonne: number }; donnees: { cle: string; valeur: number }[] };
+export type Repartition = { titre: string; unite: string; source: { tableau: number; colonne: number }; donnees: { cle: string; valeur: number }[]; /** Ce qui est compté, au centre du donut. */ compte?: "salarié" | "sortie" };
 export type Courbe = { titre: string; unite: string; dates: string[]; series: { nom: string; valeurs: (number | null)[] }[]; empile: boolean };
 export type Pyramide = { titre: string; gauche: string; droite: string; lignes: { cle: string; gauche: number; droite: number }[] };
 export type Resultat = {
-  effectif: number;
+  /** Message affiché à la place du graphique, et qui refuse l'export ; null s'il y a des données. */
+  vide: string | null;
   chiffres: Chiffre[];
   /** Graphiques à afficher, selon `filtres.graphique`. */
   repartitions: Repartition[];
@@ -45,6 +46,11 @@ const pluriel = (n: number, mot: string) => `${nombre(n)} ${mot}${Math.abs(n) > 
 export const ageAu = (naissance: string, date: string) =>
   Number(date.slice(0, 4)) - Number(naissance.slice(0, 4)) - (date.slice(5) < naissance.slice(5) ? 1 : 0);
 
+const correspond = (s: Situation, f: Filtres) => {
+  const valeurs = { service: s.service, contrat: s.contrat, categorie: s.categorie, site: s.site ?? SANS_SITE };
+  return AXES.every((a) => f[a] === null || f[a] === valeurs[a]);
+};
+
 /** Salariés sous contrat à une date, filtrés : la situation retenue est la dernière commencée parmi celles en cours. */
 export function presentsAu(salaries: readonly Salarie[], date: string, f: Filtres): Present[] {
   const presents: Present[] = [];
@@ -53,11 +59,25 @@ export function presentsAu(salaries: readonly Salarie[], date: string, f: Filtre
     for (const x of s.situations) {
       if (x.debut <= date && (x.fin === null || x.fin >= date) && (!situation || x.debut >= situation.debut)) situation = x;
     }
-    if (!situation) continue;
-    const valeurs = { service: situation.service, contrat: situation.contrat, categorie: situation.categorie, site: situation.site ?? SANS_SITE };
-    if (AXES.every((a) => f[a] === null || f[a] === valeurs[a])) presents.push({ ...situation, naissance: s.naissance, anciennete: s.anciennete });
+    if (situation && correspond(situation, f)) presents.push({ ...situation, naissance: s.naissance, anciennete: s.anciennete });
   }
   return presents;
+}
+
+/**
+ * Sorties effectives (dernier jour dépassé) de `du` à `au` inclus, filtrées sur le dernier contrat. Un contrat suivi d'un autre dès le
+ * lendemain (avenant, renouvellement, CDD puis CDI) n'est pas une sortie ; un jour d'écart en est une, comme dans `emploiContinu` de l'ADP.
+ */
+export function sortiesEntre(salaries: readonly Salarie[], f: Filtres, aujourdhui: string): { date: string; contrat: string }[] {
+  return salaries.flatMap(({ situations }) =>
+    situations.flatMap((s, i) => {
+      const { fin } = s;
+      if (fin === null || fin < f.du || fin > f.au || fin >= aujourdhui || !correspond(s, f)) return [];
+      // À fins égales, seule la dernière situation compte.
+      const suivie = situations.some((x, k) => k !== i && jours(fin, x.debut) <= 1 && (x.fin === null || x.fin > fin || (x.fin === fin && k > i)));
+      return suivie ? [] : [{ date: fin, contrat: s.contrat }];
+    }),
+  );
 }
 
 /** Dates des courbes, de `du` à `au` : tous les mois jusqu'à 2 ans, tous les trimestres jusqu'à 6 ans, puis tous les ans. */
@@ -77,13 +97,13 @@ const ancienneteMoyenne = (presents: Present[], date: string) => {
 const tauxPrecaires = (presents: Present[]) => (presents.length ? pct(presents.filter((p) => PRECAIRES.includes(p.contrat)).length, presents.length) : null);
 const ordreContrat = (c: string) => (CONTRATS.includes(c) ? CONTRATS.indexOf(c) : CONTRATS.length);
 
-export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixFiltres): Resultat {
+export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixFiltres, aujourdhui: string): Resultat {
   const presents = presentsAu(salaries, f.au, f);
   const avant = presentsAu(salaries, f.du, f);
   const total = presents.length;
   const depuis = `depuis le ${formaterDate(f.du)}`;
   const libelle = (axe: "service" | "categorie", v: string | null) => (v === null ? NON_RENSEIGNE : (choix[axe].find((c) => c.valeur === v)?.libelle ?? v));
-  const r: Resultat = { effectif: total, chiffres: [], repartitions: [], courbe: null, pyramide: null, tableaux: [], notes: [] };
+  const r: Resultat = { vide: total ? null : "Aucun salarié pour ces filtres", chiffres: [], repartitions: [], courbe: null, pyramide: null, tableaux: [], notes: [] };
   const enCourbe = f.graphique === "courbe";
   const evolution = () => datesCourbe(f.du, f.au).map((date) => ({ date, presents: presentsAu(salaries, date, f) }));
   const tuileEffectif: Chiffre = { libelle: "Effectif", valeur: nombre(total), detail: `${signe(total - avant.length)} ${depuis}` };
@@ -236,12 +256,43 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
       ];
     }
   }
+
+  if (f.indicateur === "sorties") {
+    const sorties = sortiesEntre(salaries, f, aujourdhui);
+    const n = sorties.length;
+    const contrats = [...new Set(sorties.map((s) => s.contrat))].sort((a, b) => ordreContrat(a) - ordreContrat(b));
+    const compter = (c: string, date = f.au) => sorties.filter((s) => s.contrat === c && s.date <= date).length;
+    const cdi = compter("CDI");
+    r.vide = n ? null : "Aucune sortie pour ces filtres sur cette période";
+    r.chiffres = [
+      { libelle: "Nombre de sorties", valeur: nombre(n), detail: `du ${formaterDate(f.du)} au ${formaterDate(f.au)}` },
+      { libelle: "Sorties de CDI", valeur: nombre(cdi), detail: `${nombre(pct(cdi, n), 1)} % des sorties` },
+      { libelle: "Autres contrats", valeur: nombre(n - cdi), detail: `${nombre(pct(n - cdi, n), 1)} % des sorties` },
+      tuileEffectif,
+    ];
+    r.notes.push("Sorties effectives, fins de CDD, d'alternance et de stage comprises. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie. Les dossiers supprimés 3 ans après le départ ne sont plus comptés.");
+    if (enCourbe) {
+      const dates = datesCourbe(f.du, f.au);
+      r.courbe = { titre: "Sorties cumulées par type de contrat", unite: "", empile: true, dates, series: contrats.map((c) => ({ nom: c, valeurs: dates.map((d) => compter(c, d)) })) };
+      r.tableaux = [
+        {
+          titre: r.courbe.titre,
+          colonnes: [{ libelle: "Date", format: "texte" }, ...contrats.map((c) => ({ libelle: c, format: "entier" as const })), { libelle: "Total des sorties", format: "entier", calcul: { type: "somme" } }],
+          lignes: dates.map((d) => [formaterDate(d), ...contrats.map((c) => compter(c, d)), sorties.filter((s) => s.date <= d).length]),
+        },
+      ];
+    } else {
+      const titre = "Sorties par type de contrat";
+      r.repartitions = [{ titre, unite: "", source: { tableau: 0, colonne: 1 }, donnees: contrats.map((c) => ({ cle: c, valeur: compter(c) })), compte: "sortie" }];
+      r.tableaux = [tableauEffectif(titre, "Type de contrat", r.repartitions[0].donnees, n, "Sorties")];
+    }
+  }
   return r;
 }
 
-const tableauEffectif = (titre: string, entete: string, donnees: { cle: string; valeur: number }[], total: number): Tableau => ({
+const tableauEffectif = (titre: string, entete: string, donnees: { cle: string; valeur: number }[], total: number, compte = "Effectif"): Tableau => ({
   titre,
-  colonnes: [{ libelle: entete, format: "texte" }, { libelle: "Effectif", format: "entier" }, { libelle: "Part (%)", format: "pourcent", calcul: { type: "part", de: 1 } }],
+  colonnes: [{ libelle: entete, format: "texte" }, { libelle: compte, format: "entier" }, { libelle: "Part (%)", format: "pourcent", calcul: { type: "part", de: 1 } }],
   total: true,
   lignes: [...donnees.map((d) => [d.cle, d.valeur, pct(d.valeur, total)]), ["Total", total, total ? 100 : 0]],
 });

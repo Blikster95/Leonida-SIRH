@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { journaliserAction } from "@/core/auth/session";
 import { enTransaction } from "@/core/db";
-import { aujourdhuiParis, idPositif } from "@/core/outils";
-import { annulerFinContrat, enregistrerFinContrat, poserPreavis, RefusSortie, retirerPreavis } from "@/workflows/sortie";
+import { idPositif } from "@/core/outils";
+import { annulerFinContrat, RefusSortie, retirerPreavis } from "@/workflows/sortie";
 import { exigerParcours } from "./embauches";
-import { estMotifSortie, motifPossible, ouvrePreavis } from "./reglesSortie";
-import { sortiesEnCours, sortiesMigrees } from "./sorties";
+import { enregistrerSortieDans } from "./enregistrement";
+import { estMotifSortie } from "./reglesSortie";
+import { sortiesMigrees } from "./sorties";
 
 export type ResultatSortie = { ok: true; message: string; fin?: string } | { ok: false; erreur: string };
 
@@ -31,10 +32,7 @@ async function tenter(travail: () => Promise<ResultatSortie>): Promise<ResultatS
   return r;
 }
 
-/**
- * « Effectuer une fin de contrat » : date de fin du contrat et de la fiche, suivi de la sortie, « Préavis en cours » dans la GTA et trace,
- * ensemble ou pas du tout. La trace ne nomme personne et ne donne pas le motif : elle survit à la fiche et ne peut pas être effacée.
- */
+/** « Effectuer une fin de contrat » : tout est écrit par `enregistrerSortieDans`, dans une seule transaction. */
 export async function enregistrerSortie(saisie: { salarie: number; motif: string; fin: string }): Promise<ResultatSortie> {
   const u = await exigerParcours();
   const id = idPositif(saisie?.salarie);
@@ -45,25 +43,11 @@ export async function enregistrerSortie(saisie: { salarie: number; motif: string
   if (!(await sortiesMigrees())) return refus(NON_MIGRE);
   return tenter(() =>
     enTransaction(async (c) => {
-      if ((await sortiesEnCours(c, id)).has(id)) throw new RefusSortie("Une sortie est déjà en cours pour ce salarié : annulez-la d'abord dans « Sortie en cours ».");
-      const jour = aujourdhuiParis();
-      const { periode, contrat, ancienne, nom } = await enregistrerFinContrat(c, id, fin);
-      // Date prévue relue sous verrou ; le refus annule aussi l'écriture qui précède.
-      if (!motifPossible(motif, ancienne)) throw new RefusSortie("« Rupture anticipée » est réservée aux contrats qui ont déjà une date de fin prévue (CDD, apprentissage, professionnalisation).");
-      const preavis = ouvrePreavis(motif) ? await poserPreavis(c, id, jour, fin, u.id) : null;
-      const { rows } = await c.query<{ id: number }>(
-        `insert into public.parcours_sorties (id_collaborateur, id_periode, motif, date_saisie, saisie_par, date_fin_saisie, ancienne_date_fin, id_preavis)
-         values ($1, $2, $3, $4::date, $5, $6::date, $7::date, $8) returning id::int`,
-        [id, periode, motif, jour, u.id, fin, ancienne, preavis],
-      );
-      await journaliserAction(
-        { action: "EMPLOYEE_EXIT_RECORDED", ressource: { type: "salarie", id }, metadata: { sortie: rows[0].id, contrat, date_fin: fin, ancienne_date_fin: ancienne } },
-        c,
-      );
+      const { nom, jour, preavis } = await enregistrerSortieDans(c, u.id, { salarie: id, motif, fin });
       return {
         ok: true,
         fin,
-        message: `Sortie de ${nom} enregistrée au ${fr(fin)}.${preavis === null ? "" : ` « Préavis en cours » est posé dans la GTA du ${fr(jour)} au ${fr(fin)}.`}`,
+        message: `Sortie de ${nom} enregistrée au ${fr(fin)}.${!preavis ? "" : ` « Préavis en cours » est posé dans la GTA du ${fr(jour)} au ${fr(fin)}.`}`,
       };
     }),
   );

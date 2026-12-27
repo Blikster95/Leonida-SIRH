@@ -71,11 +71,12 @@ l'acquittement des notifications (`SuiviDocuments`) ; le détail d'un ticket, qu
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
 `SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`
-apparaît d'elle-même dans le filtre d'affichage. Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
+apparaît d'elle-même dans le filtre d'affichage. Colonne « Sortie » (`sortie: true`) : écrite et lue par Parcours (`enregistrerSortieDans`, motif `LICENCIEMENT`, par
+`src/workflows/sortie-masse.ts`, toujours en `import()`) ; contrôle à blanc `controlerFinsContrat` ; 2 colonnes à l'export (`export`). Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
 
 Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) : tous les filtres vivent dans l'adresse (`indicateur`, `graphique`, `service`,
 `contrat`, `categorie`, `site`, `du`, `au`), validés par `resoudreFiltres` (`donnees/filtres.ts`) ; écran et exports passent par `lireTableauBord`. Nouvel indicateur :
-`INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`). Accès : `accesTableauBord` (RH, ou `MANAGER` du service Direction) ; aucun salaire n'y est lu.
+`INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`, `vide` : message sans données). Sorties : `sortiesEntre`, d'après les dates de contrat, sans motif. Accès : `accesTableauBord` (RH, ou `MANAGER` du service Direction) ; aucun salaire n'y est lu.
 Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton Excel d'une autre brique : `BoutonClasseur` (`briques-adp.ts`).
 PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
 Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix

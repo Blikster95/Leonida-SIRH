@@ -71,6 +71,23 @@ function controlerFin(s: Ligne, date: string) {
   }
 }
 
+/** Contrôle à blanc, pour l'import en masse : motif du refus d'`enregistrerFinContrat` pour une date, ou null si elle serait acceptée. */
+export async function controlerFinsContrat(client: Pick<PoolClient, "query">, ids: number[]): Promise<(id: number, date: string) => string | null> {
+  const { rows } = await client.query<Ligne>(`${SELECT_SORTANTS} and c.id_collaborateur = any($2::int[])`, [TERME_CONNU, ids]);
+  const parId = new Map(rows.map((r) => [r.id, r]));
+  return (id, date) => {
+    const s = parId.get(id);
+    if (!s) return "Ce salarié n'est pas encore arrivé, ou n'a pas de contrat enregistré (freelance) : aucune sortie à enregistrer.";
+    try {
+      controlerFin(s, date);
+      return null;
+    } catch (e) {
+      if (e instanceof RefusSortie) return e.message;
+      throw e;
+    }
+  };
+}
+
 /** Écrit la date de fin sur la dernière période et dans la fiche centrale. Renvoie l'ancienne date, à rétablir en cas d'annulation. */
 export async function enregistrerFinContrat(
   client: PoolClient,

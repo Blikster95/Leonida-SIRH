@@ -13,6 +13,7 @@ export const INDICATEURS = {
   services: { libelle: "Répartition par service", graphiques: ["barres", "donut"] },
   anciennete: { libelle: "Ancienneté moyenne par service et classification", graphiques: ["barres", "courbe"] },
   precaires: { libelle: "Taux de précaires (CDD, stage, alternance)", graphiques: ["donut", "barres", "courbe"] },
+  sorties: { libelle: "Nombre de sorties", graphiques: ["donut", "barres", "courbe"] },
 } as const satisfies Record<string, { libelle: string; graphiques: readonly Graphique[] }>;
 export type Indicateur = keyof typeof INDICATEURS;
 export const graphiquesDe = (i: Indicateur): readonly Graphique[] => INDICATEURS[i].graphiques;
@@ -79,7 +80,8 @@ export const versParametres = (f: Filtres): Record<string, string> =>
 
 /** Filtres actifs en clair, communs à l'écran et aux trois exports. */
 export const filtresEnClair = (f: Filtres, choix: ChoixFiltres): [string, string][] => [
-  ["Situation au", formaterDate(f.au)],
-  ["Évolution depuis le", formaterDate(f.du)],
+  ...(f.indicateur === "sorties"
+    ? ([["Sorties du", formaterDate(f.du)], ["Au", formaterDate(f.au)]] as [string, string][])
+    : ([["Situation au", formaterDate(f.au)], ["Évolution depuis le", formaterDate(f.du)]] as [string, string][])),
   ...AXES.map((a): [string, string] => [LIBELLES_AXES[a], f[a] === null ? "Tous" : (choix[a].find((c) => c.valeur === f[a])?.libelle ?? f[a])]),
 ];

@@ -73,5 +73,5 @@ export async function lireTableauBord(p: Parametres): Promise<TableauDeBord> {
   const salaries = await lireSalaries();
   const choix = await lireChoix(salaries);
   const { filtres, ignores } = resoudreFiltres(p, choix, aujourdhui);
-  return { filtres, ignores, choix, resultat: calculer(salaries, filtres, choix), aujourdhui };
+  return { filtres, ignores, choix, resultat: calculer(salaries, filtres, choix, aujourdhui), aujourdhui };
 }

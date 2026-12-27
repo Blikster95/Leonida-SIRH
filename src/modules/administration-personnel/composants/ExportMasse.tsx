@@ -8,7 +8,8 @@ import { exporterSalaries } from "../donnees/actionsExportMasse";
 import { CHAMPS_IMPORT } from "../donnees/configImportMasse";
 import type { SalarieExport } from "../donnees/contrats";
 import { normaliser } from "../donnees/formats";
-import { formatDe, telechargerClasseur } from "./classeurExcel";
+import { colonnesMatrice } from "../donnees/reglesImportMasse";
+import { colonnesExport, telechargerClasseur } from "./classeurExcel";
 import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./SelecteurColonnes";
 
 const MAX_RESULTATS = 8;
@@ -36,13 +37,13 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
       try {
         const r = await exporterSalaries([...coches], [...retenus]);
         if (!r.ok) return setErreur(r.erreur);
-        const champs = r.colonnes.map((id) => CHAMPS_IMPORT.find((c) => c.id === id)!);
+        const colonnes = r.colonnes.flatMap((id) => colonnesExport(CHAMPS_IMPORT.find((c) => c.id === id)!));
         await telechargerClasseur(`export_salaries_${aujourdhuiParis()}.xlsx`, [
           {
             nom: "Donnees",
-            colonnes: champs.map((c, i) => ({
+            colonnes: colonnes.map((c, i) => ({
               entete: c.label,
-              format: formatDe(c),
+              format: c.format,
               largeur: Math.min(50, Math.max(14, c.label.length + 4, ...r.lignes.map((l) => String(l[i] ?? "").length + 2))),
             })),
             lignes: r.lignes,
@@ -63,6 +64,7 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
         tour="vue-globale-export-colonnes"
         aide="Cochez les informations à inclure dans le fichier Excel."
         coches={coches}
+        total={colonnesMatrice(coches).flatMap(colonnesExport).length}
         changer={(c) => {
           setCoches(c);
           setFait(null);

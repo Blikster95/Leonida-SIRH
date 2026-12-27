@@ -101,7 +101,7 @@ export function Donut({ r }: { r: Repartition }) {
             );
           })}
           <text x="100" y="102" textAnchor="middle" fontSize="30" fontWeight="600" fill="var(--texte)">{decimal(total)}</text>
-          <text x="100" y="120" textAnchor="middle" fontSize="12" fill="var(--texte-2)">{total > 1 ? "salariés" : "salarié"}</text>
+          <text x="100" y="120" textAnchor="middle" fontSize="12" fill="var(--texte-2)">{`${r.compte ?? "salarié"}${total > 1 ? "s" : ""}`}</text>
         </svg>
         <ul data-legende="colonne" className="min-w-56 flex-1 space-y-2 text-sm">
           {parts.map((d, i) => (

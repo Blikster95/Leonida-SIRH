@@ -23,10 +23,10 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
           Valeur inconnue dans l&apos;adresse, ignorée : {ignores.map((k) => NOMS[k as Axe] ?? k).join(", ")}.
         </p>
       )}
-      {r.effectif === 0 ? (
+      {r.vide ? (
         <div className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-14 text-center">
           <ChartColumn size={28} className="mx-auto mb-3 text-texte-2" aria-hidden="true" />
-          <p className="font-medium">Aucun salarié pour ces filtres</p>
+          <p className="font-medium">{r.vide}</p>
           <p className="mt-1 text-sm text-texte-2">Élargissez les filtres ou changez la date.</p>
         </div>
       ) : (

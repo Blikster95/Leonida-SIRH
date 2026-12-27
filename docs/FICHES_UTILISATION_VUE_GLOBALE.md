@@ -54,6 +54,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - L'import met à jour des salariés existants : il n'en crée pas.
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
 - Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
+- « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
 - La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
@@ -65,7 +66,7 @@ Toute modification se fait d'abord dans ce fichier source.
 3. **Importer et contrôler** : Le fichier rempli est d'abord contrôlé, sans rien écrire : chaque ligne est classée valide, inchangée ou en erreur.
 4. **Enregistrer les lignes valides** : Seules les lignes valides sont écrites. Les lignes en erreur se téléchargent ensuite dans un fichier à corriger, puis à réimporter.
 
-**Mots-clés :** import, import en masse, Excel, xlsx, matrice, masse, fiches salariés, mise à jour collective, lignes en erreur
+**Mots-clés :** import, import en masse, Excel, xlsx, matrice, masse, fiches salariés, mise à jour collective, lignes en erreur, sorties en masse
 
 ## Export de données
 
@@ -88,7 +89,8 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - Un salarié déjà parti se retrouve par la recherche, avec la mention « Non présent ». « Ajouter tous les salariés présents dans l'entreprise » ne l'ajoute pas.
-- Les colonnes proposées sont les mêmes que dans « Import en masse ».
+- Les colonnes proposées sont les mêmes que dans « Import en masse ». « Sortie » en donne deux : « Date de sortie » et « Motif de sortie ».
+- « Motif de sortie » reste vide pour un départ saisi directement dans le contrat. Le terme à venir d'un CDD, d'une alternance ou d'un stage n'est pas une sortie : il figure dans « Date de fin ».
 
 ### Visite guidée
 
@@ -96,14 +98,14 @@ Toute modification se fait d'abord dans ce fichier source.
 2. **Les salariés à exporter** : Recherchez un salarié par matricule, nom ou prénom, ou ajoutez d'un clic tous les salariés présents.
 3. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information et un salarié sont choisis.
 
-**Mots-clés :** export, export de données, extraction, Excel, xlsx, fiches salariés, liste des salariés
+**Mots-clés :** export, export de données, extraction, Excel, xlsx, fiches salariés, liste des salariés, motif de sortie
 
 ## Tableau de bord
 
 - **Identifiant :** `vue-globale-tableau`
 - **Accès :** RH / Admin, service RH, directeurs (managers du service Direction)
 
-**Objectif :** Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.
+**Objectif :** Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.
 
 ### Actions principales
 
@@ -119,11 +121,12 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Règles clés
 
-- Les 5 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne et taux de précaires.
+- Les 6 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires et nombre de sorties.
 - Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
 - Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
+- « Nombre de sorties » compte les départs effectifs de la période, de « Du » à « Au », selon le type du dernier contrat. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie.
 - La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.
 - Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.
 - Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
@@ -131,10 +134,10 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Visite guidée
 
-1. **Choisir l'indicateur** : Effectif, pyramide des âges, répartition par service, ancienneté ou taux de précaires. Les types de graphique proposés dépendent de l'indicateur.
+1. **Choisir l'indicateur** : Effectif, pyramide des âges, répartition par service, ancienneté, taux de précaires ou nombre de sorties. Les types de graphique proposés dépendent de l'indicateur.
 2. **Filtrer** : Limitez la vue à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
 3. **Les chiffres clés** : Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.
 4. **Exporter la vue** : Excel, CSV ou PDF : le fichier reprend l'indicateur et les filtres affichés. Chaque export est inscrit au journal d'audit.
 5. **Lire le graphique** : Survolez le graphique pour lire chaque valeur. Les mêmes données sont détaillées dans le tableau, en dessous.
 
-**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
+**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV

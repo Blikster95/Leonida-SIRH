@@ -2,7 +2,7 @@
 
 import { journaliserAction } from "@/core/auth/session";
 import { db } from "@/core/db";
-import { idPositif } from "@/core/outils";
+import { aujourdhuiParis, idPositif } from "@/core/outils";
 import { chiffrementConfigure } from "@/core/securite";
 import type { ChampModifiable } from "./configImportMasse";
 import { exigerAccesContrats } from "./contrats";
@@ -13,6 +13,7 @@ import { colonnesMatrice } from "./reglesImportMasse";
 
 const SALARIES_MAX = 5000;
 
+/** `colonnes` : champs exportés ; un champ peut remplir plusieurs cellules (`export` de la configuration). */
 export type ResultatExport = { ok: true; colonnes: string[]; lignes: Valeur[][] } | { ok: false; erreur: string };
 
 /** Valeur telle qu'elle est écrite dans le fichier : relisible par l'import en masse (libellé de service, e-mail du manager…). */
@@ -24,6 +25,23 @@ function valeurExportee(c: ChampModifiable, s: Salarie, services: Parameters<typ
   if (k.type === "referentiel" && k.source === "services") return libelleDe(services, String(v));
   if (k.type === "personne") return emails.get(Number(v)) ?? v;
   return v;
+}
+
+/**
+ * Date et motif de sortie. La date est celle du contrat ; le motif vient de la sortie enregistrée dans Parcours, vide pour un départ
+ * saisi ailleurs. Le terme à venir d'un CDD, d'une alternance ou d'un stage n'est pas une sortie : il reste dans « Date de fin ».
+ */
+async function lireCellulesSortie(salaries: Salarie[]): Promise<(s: Salarie) => Valeur[]> {
+  const { lireMotifsSortie } = await import("@/workflows/sortie-masse");
+  const sorties = await lireMotifsSortie(db(), salaries.map((s) => s.id));
+  const jour = aujourdhuiParis();
+  return (s) => {
+    const enregistree = sorties.get(s.id);
+    if (enregistree) return [enregistree.fin, enregistree.motif];
+    const fin = (s.actuelles.get("sortie") ?? null) as string | null;
+    const terme = fin !== null && fin >= jour && ["CDD", "Alternance", "Stage"].includes(s.type_contrat ?? "");
+    return [terme ? null : fin, null];
+  };
 }
 
 /**
@@ -56,6 +74,7 @@ export async function exporterSalaries(champsDemandes: string[], matricules: num
       for (const r of rows) emails.set(r.id, r.email);
     }
     const { services } = await lireReferentiels();
+    const cellulesSortie = champs.some((c) => c.sortie) ? await lireCellulesSortie(salaries) : null;
 
     if (sensibles.length) {
       const trace = await journaliserAction({
@@ -68,7 +87,7 @@ export async function exporterSalaries(champsDemandes: string[], matricules: num
     return {
       ok: true,
       colonnes: colonnes.map((c) => c.id),
-      lignes: salaries.map((s) => colonnes.map((c) => (c.required ? s.id : valeurExportee(c, s, services, emails)))),
+      lignes: salaries.map((s) => colonnes.flatMap((c) => (c.required ? s.id : c.sortie && cellulesSortie ? cellulesSortie(s) : valeurExportee(c, s, services, emails)))),
     };
   } catch (e) {
     console.error("exporterSalaries", (e as { code?: string })?.code ?? (e as Error)?.name);

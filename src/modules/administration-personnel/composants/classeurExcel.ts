@@ -37,6 +37,10 @@ export function formatDe(c: ChampImport): ColonneClasseur["format"] {
   return type === "dossier" ? "texte" : type === "date" || type === "nombre" || type === "montant" ? type : undefined;
 }
 
+/** Colonnes d'un champ dans le fichier exporté : la sienne, ou celles de sa propriété `export`. */
+export const colonnesExport = (c: ChampImport): { label: string; format: ColonneClasseur["format"] }[] =>
+  !c.required && c.export ? [...c.export] : [{ label: c.label, format: formatDe(c) }];
+
 /** Construit le classeur et le fait télécharger. */
 export async function telechargerClasseur(nomFichier: string, feuilles: Feuille[]) {
   const ExcelJS = (await import("exceljs")).default;

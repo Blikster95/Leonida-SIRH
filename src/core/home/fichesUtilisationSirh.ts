@@ -420,7 +420,7 @@ const FICHES_MODULES: FicheSirh[] = [
     rubriques: [
       { nom: "Import en masse", description: "Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Export de données", description: "Choisir les informations et les salariés, puis télécharger le fichier .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Tableau de bord", description: "Suivre 5 indicateurs RH en graphiques, les filtrer et les exporter.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Tableau de bord", description: "Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.",
@@ -432,6 +432,7 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Les lignes en erreur n'empêchent pas l'import des lignes valides.",
       "Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.",
+      "« Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.",
       "L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.",
       "Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.",
       "L'icône « i » à côté de chaque information affiche sa description et le format attendu.",
@@ -447,9 +448,9 @@ const FICHES_MODULES: FicheSirh[] = [
     route: "/vue-globale?onglet=tableau",
     rolesAutorises: ADMIN,
     services: RH_ET_DIRECTION,
-    objectif: "Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.",
+    objectif: "Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.",
     rubriques: [
-      { nom: "Indicateur", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne ou taux de précaires.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Indicateur", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
       { nom: "Filtres", description: "Service, type de contrat, classification, site et période.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
       { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de la vue affichée.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
     ],
@@ -465,12 +466,13 @@ const FICHES_MODULES: FicheSirh[] = [
       "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
       "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
       "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
+      "« Nombre de sorties » compte les départs effectifs de la période, de « Du » à « Au », selon le type du dernier contrat. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie.",
       "La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.",
       "Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.",
       "Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.",
       "Chaque export est inscrit au journal d'audit.",
     ],
-    motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "graphique", "statistiques", "PDF", "CSV"],
+    motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "nombre de sorties", "graphique", "statistiques", "PDF", "CSV"],
     visite: [],
   },
   {

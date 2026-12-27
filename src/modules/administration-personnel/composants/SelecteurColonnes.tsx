@@ -27,6 +27,7 @@ export function SelecteurColonnes({
   coches,
   changer,
   tour,
+  total = colonnesMatrice(coches).length,
   children,
 }: {
   titre: string;
@@ -35,6 +36,8 @@ export function SelecteurColonnes({
   changer: (coches: ReadonlySet<CleImport>) => void;
   /** Repère de la visite guidée (`data-tour`). */
   tour: string;
+  /** Nombre de colonnes du fichier, s'il diffère de la matrice d'import. */
+  total?: number;
   /** Pied du bloc (bouton d'action). */
   children?: React.ReactNode;
 }) {
@@ -48,7 +51,6 @@ export function SelecteurColonnes({
     if (!suite.delete(id)) suite.add(id);
     changer(suite);
   };
-  const total = colonnesMatrice(coches).length;
   return (
     <section data-tour={tour} className="rounded-2xl border border-bord bg-surface p-5" aria-labelledby="titre-colonnes">
       <div className="flex flex-wrap items-start justify-between gap-3">

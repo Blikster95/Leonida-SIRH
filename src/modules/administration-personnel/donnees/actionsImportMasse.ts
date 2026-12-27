@@ -12,6 +12,7 @@ import { formaterDateCourte, formaterEuros, normaliser } from "./formats";
 import { lireSalaries, type Requeteur, type Salarie, type Valeur } from "./lectureChamps";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
 import { finEssaiPrevue, lireSalaire, type Categorie } from "./reglesContrat";
+import { controlerFinsContrat } from "./sortie";
 import { CHAMPS_DOSSIER, MASQUE_SENSIBLE, erreursDossier, normaliserDossier, type ValeursDossier } from "./reglesDossier";
 import { libelleDe } from "./reglesReferentiels";
 import {
@@ -38,6 +39,7 @@ import {
  *    sont écrites, et seulement leurs colonnes renseignées ET différentes de la base ; les lignes en erreur sont
  *    rejetées et listées dans le bilan, les lignes inchangées ne sont pas réécrites.
  * Les valeurs contractuelles portent sur la période en vigueur, recopiée ensuite dans la table centrale (synchroniserSalarie).
+ * Colonne « Sortie » : écrite par le module Parcours (`enregistrerSortieDans`), motif Licenciement ; jamais une sortie déjà enregistrée.
  * NIR et IBAN : chiffrés à l'écriture ; ni leur valeur en base ni celle du fichier ne figurent dans les résultats.
  */
 
@@ -52,6 +54,8 @@ type Ecriture = {
   dossier: Colonnes;
   /** Date d'embauche corrigée : le premier contrat, qui commençait ce jour-là, suit (s'il n'est pas celui en vigueur). */
   premiere: { id: number; debut: string; essai: string | null } | null;
+  /** Date de sortie à enregistrer. */
+  sortie: string | null;
 };
 
 /** Comparaison des libellés d'énumérations : sans casse, accents, espaces, tirets ni soulignés. */
@@ -270,6 +274,25 @@ function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): E
   return premiere;
 }
 
+/** Colonnes du contrat qui changeraient la situation contrôlée pour la sortie : à importer à part. */
+const INCOMPATIBLES_SORTIE: readonly CleImport[] = ["type_contrat", "date_embauche", "date_fin"];
+
+/** Règles d'une sortie, relues en base : motif du refus, ou null. Une sortie déjà enregistrée ou effective n'est jamais écrasée. */
+async function lireControleSortie(q: Requeteur, ids: number[]): Promise<(s: Salarie, date: string, aujourdhui: string) => string | null> {
+  const { sortiesEnCours, sortiesMigrees } = await import("@/workflows/sortie-masse");
+  if (!(await sortiesMigrees())) return () => "La base de données n'est pas encore à jour : les sorties ne peuvent pas être importées.";
+  const enCours = await sortiesEnCours(q);
+  const controler = await controlerFinsContrat(q, ids);
+  return (s, date, aujourdhui) => {
+    const fin = s.actuelles.get("sortie") as string | null;
+    const le = fin ? ` (${formaterDateCourte(fin)})` : "";
+    if (fin && fin < aujourdhui) return `Sortie déjà effectuée${le} : ce salarié a quitté l'entreprise.`;
+    // Terme d'un CDD ou d'une alternance : connu dès l'embauche, ce n'est pas une sortie enregistrée.
+    if (enCours.has(s.id) || (fin && s.type_contrat !== "CDD" && s.type_contrat !== "Alternance")) return `Une sortie est déjà enregistrée pour ce salarié${le} : elle n'est pas modifiée.`;
+    return controler(s.id, date);
+  };
+}
+
 /** Analyse complète, sans écriture. Renvoie aussi, côté serveur uniquement, les mises à jour à appliquer. */
 async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse: Analyse; ecritures: Ecriture[] }> {
   const t = (l: LigneFichier, id: CleImport) => String(l.cellules[id] ?? "").trim();
@@ -282,6 +305,7 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
     if (id !== null) occurrences.set(id, [...(occurrences.get(id) ?? []), l.numero]);
   }
   const salaries = await lireSalaries(q, [...occurrences.keys()], presents);
+  const refusSortie = presents.some((c) => c.sortie) ? await lireControleSortie(q, [...occurrences.keys()]) : null;
 
   // Rattachements cités dans le fichier et rattachements actuels (libellés « Avant »).
   const idsCites = new Set<number>();
@@ -353,10 +377,13 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
 
     // 3. Cohérence avec la situation du salarié, puis comparaison avec la base.
     const changements: Changement[] = [];
-    const e: Ecriture = { idc: idc ?? 0, idPeriode: salarie?.id_periode ?? null, periode: {}, salarie: {}, dossier: {}, premiere: null };
+    const e: Ecriture = { idc: idc ?? 0, idPeriode: salarie?.id_periode ?? null, periode: {}, salarie: {}, dossier: {}, premiere: null, sortie: null };
     if (salarie && !enErreur(CLE_MATRICULE)) {
       controlerPoste(salarie, nouvelles, enErreur, (id) => !estVide(l.cellules[id]), erreur, ctx);
       const premiere = controlerDates(salarie, nouvelles, erreur);
+      const dateSortie = nouvelles.get("sortie") as string | undefined;
+      const refus = dateSortie && refusSortie ? refusSortie(salarie, dateSortie, ctx.aujourdhui) : null;
+      if (refus) erreur("sortie", refus);
       if (nouvelles.has("iban")) {
         // Coordonnées bancaires réservées au paiement par RIB (contrainte de la base).
         const methode = salarie.methode_remuneration;
@@ -368,6 +395,12 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
         if (enErreur(c.id) || !nouvelles.has(c.id)) continue;
         const apres = nouvelles.get(c.id)!;
         const enBase = salarie.actuelles.get(c.id) ?? null;
+        if (c.sortie) {
+          e.sortie = String(apres);
+          changements.push({ cle: c.id, libelle: c.label, avant: afficher(c, enBase, ctx), apres: `${afficher(c, apres, ctx)} (Licenciement)` });
+          cellules[c.id] = { valeur: montrer(c.id), modifiee: true };
+          continue;
+        }
         // Un écart avec la copie de la fiche centrale est aussi une modification. La date de fin n'y est tenue que par le dernier contrat.
         const copie = c.id === "date_fin" && salarie.suivante ? undefined : c.destination.copie;
         const avant = enBase ?? (copie ? salarie.copies.get(c.id) ?? null : null);
@@ -387,6 +420,10 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
           apres: c.sensible ? "Nouvelle valeur (masquée)" : afficher(c, apres, ctx),
         });
         cellules[c.id] = { valeur: montrer(c.id), modifiee: true };
+      }
+      if (e.sortie) {
+        const contrat = changements.filter((x) => INCOMPATIBLES_SORTIE.includes(x.cle)).map((x) => x.libelle);
+        if (contrat.length) erreur("sortie", `À importer séparément de : ${contrat.join(", ")}. Ces données changent le contrat auquel la sortie met fin.`);
       }
       // Dates lues comme numéros de série Excel : affichées en clair.
       for (const c of renseignees) if (c.controle.type === "date" && nouvelles.has(c.id)) cellules[c.id] = { ...cellules[c.id]!, valeur: afficher(c, nouvelles.get(c.id)!, ctx) };
@@ -440,6 +477,11 @@ async function ecrire(client: PoolClient, e: Ecriture, idAuteur: number) {
   }
   // Poste, service, type de contrat, manager, ancienneté… de la fiche centrale : recopiés de la période en vigueur ; date de fin, de la dernière.
   if (Object.keys(e.periode).length || "date_embauche" in e.salarie) await synchroniserSalarie(client, e.idc, sortieHorsContrat);
+  // En dernier : la sortie clôt le contrat tel que cette ligne l'a laissé.
+  if (e.sortie) {
+    const { enregistrerSortieDans } = await import("@/workflows/sortie-masse");
+    await enregistrerSortieDans(client, idAuteur, { salarie: e.idc, motif: "LICENCIEMENT", fin: e.sortie });
+  }
 }
 
 /** Étape 2 : contrôle à blanc. Aucune écriture en base. */
@@ -461,19 +503,23 @@ export async function enregistrerImport(brut: unknown): Promise<ResultatEnregist
 
   // Aucune écriture si aucune ligne valide : la transaction est alors validée à vide.
   const r = await enTransaction(async (client) => {
+    // Sorties : fiches tenues avant l'analyse, pour qu'un double envoi trouve la première sortie et rejette sa ligne.
+    const sortants = lignes.filter((l) => !estVide(l.cellules.sortie)).flatMap((l) => matriculeValide(String(l.cellules[CLE_MATRICULE] ?? "").trim()) ?? []);
+    if (sortants.length) await client.query("select 1 from public.collaborateurs where id_collaborateur = any($1::int[]) order by id_collaborateur for update", [sortants]);
     const { analyse, ecritures } = await analyser(client, lignes);
     if (ecritures.length === 0) {
       return { ok: false as const, erreur: "Aucune ligne valide à enregistrer : corrigez les lignes en erreur ou les données sont déjà à jour.", analyse };
     }
     for (const e of ecritures) await ecrire(client, e, u.id);
-    return { ok: true as const, analyse, misAJour: ecritures.length };
+    return { ok: true as const, analyse, misAJour: ecritures.length, sorties: ecritures.filter((e) => e.sortie).length };
   }).catch((e: unknown) => {
     // Le code seul : le détail d'une erreur SQL peut contenir la ligne refusée.
     console.error("enregistrerImport", (e as { code?: string })?.code ?? (e as Error)?.name);
     return { ok: false as const, erreur: "Enregistrement impossible : erreur technique, aucune ligne n'a été modifiée." };
   });
   if (!r.ok) return r;
-  revalidatePath("/administration", "layout");
+  // Une sortie change aussi les effectifs, les accès et les plannings des autres modules.
+  revalidatePath(r.sorties ? "/" : "/administration", "layout");
   const { analyse, misAJour } = r;
   const rejetees = analyse.lignes.filter((l) => l.etat === "ERREUR");
   return {

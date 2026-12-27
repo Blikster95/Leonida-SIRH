@@ -57,6 +57,7 @@ const CAS = [
   ["RH / Admin hors équipes", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Directeur", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Directeur", "pyramide des âges", "Vue globale > Tableau de bord"],
+  ["Directeur", "nombre de sorties", "Vue globale > Tableau de bord"],
   ["Directeur", "Comment exporter des données salariés ?", null],
   ["Collaborateur de la Direction", "pyramide des âges", null],
   ["Manager", "pyramide des âges", null],

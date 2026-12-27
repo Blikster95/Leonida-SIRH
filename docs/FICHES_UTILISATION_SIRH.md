@@ -366,7 +366,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
-| Tableau de bord | Suivre 5 indicateurs RH en graphiques, les filtrer et les exporter. | RH / Admin, service RH |
+| Tableau de bord | Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter. | RH / Admin, service RH |
 
 ### Actions principales
 
@@ -380,6 +380,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
 - Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
+- « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
@@ -393,13 +394,13 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/vue-globale?onglet=tableau`
 - **Accès :** RH / Admin, service RH, Direction
 
-**Objectif :** Suivre les effectifs de l'entreprise avec 5 indicateurs, des filtres et des exports.
+**Objectif :** Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Indicateur | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne ou taux de précaires. | RH / Admin, service RH, Direction |
+| Indicateur | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | RH / Admin, service RH, Direction |
 | Filtres | Service, type de contrat, classification, site et période. | RH / Admin, service RH, Direction |
 | Exporter | Fichier Excel, CSV ou PDF de la vue affichée. | RH / Admin, service RH, Direction |
 
@@ -417,12 +418,13 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
 - Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
+- « Nombre de sorties » compte les départs effectifs de la période, de « Du » à « Au », selon le type du dernier contrat. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie.
 - La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.
 - Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.
 - Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
 - Chaque export est inscrit au journal d'audit.
 
-**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, graphique, statistiques, PDF, CSV
+**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV
 
 ## Parcours
 
