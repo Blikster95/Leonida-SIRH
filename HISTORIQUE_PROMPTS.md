@@ -7326,3 +7326,67 @@ Crée une petite branche depuis `main` à jour (`0c61e41`), vérifie dans le nav
 **Résumé :**
 `SelecteurMotif.tsx` et `NouvelleDemande.tsx` (GTA) : la liste des motifs s'arrête au-dessus des boutons du bas de la modale ; « Mes favoris » garde sa position quand une étoile change ; champ de recherche plus jamais rogné à l'ouverture.
 Correctif visuel, sans changement de la fiche GTA, de règle métier, de base ni de migration.
+
+## 293. 2026-12-27 — Commit, push et PR du placement de la liste des motifs
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, c'est validé :
+1. Commite ce lot en local sur `fix/gta-selecteur-motif-placement` (avec les entrées 290, 291 et 292 de `HISTORIQUE_PROMPTS.md`).
+2. Pousse la branche et ouvre la PR vers `main` avec un résumé clair en français (liste des motifs bornée au-dessus des boutons du bas à 384 px max, défilement stable de « Mes favoris » sans saut, correction du champ de recherche rogné).
+3. Ne fusionne pas encore la PR et n'active pas Auto-fix ni la fusion automatique.
+`````
+
+**Résumé :**
+Lot commité (`a327065`) avec les entrées 290 à 292, poussé sur `fix/gta-selecteur-motif-placement` ; PR 18 ouverte vers `main`, sans fusion, Auto-fix ni fusion automatique.
+Aucun changement de l'application depuis la validation, aucune migration.
+
+## 294. 2026-12-27 — Fusion de la PR 18 dans `main`
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Fusionne la PR #18 dans `main` (sans activer Auto-fix ni la fusion automatique), mets à jour mon `main` local (`git checkout main && git pull`) et confirme-moi quand le déploiement Vercel de `main` est terminé.
+`````
+
+**Résumé :**
+PR 18 fusionnée dans `main` (`63d1be1`) après contrôles Vercel au vert, `main` local à jour, déploiement Vercel de `main` terminé.
+Aucun fichier applicatif modifié, aucune migration.
+
+## 295. 2026-12-27 — « Nouvelle demande » ouverte sur place dans Communication, diagnostic des lenteurs
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+### 1. Bug : « + Nouvelle demande » dans Communication redirige vers « Mes échanges »
+Aujourd'hui, depuis **Communication** (`/communication`), qu'on soit sur l'onglet **`Suivi ticket`** ou **`Suivi document`**, cliquer sur **« + Nouvelle demande »** bascule la page vers **`Mes échanges > Mes tickets`** (`/mes-echanges/tickets?nouveau=demande`) avant d'ouvrir la modale **« Nouveau ticket »**. Quand on clique sur **« Annuler »**, on reste bloqué sur « Mes échanges » et on perd son onglet d'origine.
+
+**Comportement attendu :**
+- Au clic sur **« + Nouvelle demande »** depuis `/communication` (`Suivi ticket` **et** `Suivi document`), la modale **« Nouveau ticket »** doit s'ouvrir **directement sur place dans Communication**, sans aucune navigation vers `/mes-echanges`.
+- L'URL reste sur `/communication` et l'onglet actif (`Suivi ticket` ou `Suivi document`) reste intact à l'ouverture, à l'annulation (`Annuler`, `Échap`, croix) et après création.
+- Après envoi réussi d'une demande : ferme la modale, affiche une confirmation claire et rafraîchis la liste courante dans Communication si applicable.
+- **Réutilisation sans duplication :** réutilise le composant de formulaire et la logique serveur déjà existants pour la création de ticket (`src/modules/administration-personnel/` ou l'emplacement réel). Ne casse pas le fonctionnement de `/mes-echanges/tickets` de son côté.
+- Respecte la charte « Aurore Numérique » (modes clair et sombre, un seul bouton principal mis en avant par écran, accessibilité `Échap` / focus).
+- Mets à jour si nécessaire la visite guidée de Communication (100 % lecture seule), `fichesUtilisation.ts`, `docs/FICHES_UTILISATION_COMMUNICATION.md` et `fichesUtilisationSirh.ts` s'ils mentionnaient la redirection vers « Mes échanges ».
+
+### 2. Diagnostic rapide des lenteurs de navigation (lecture seule)
+Lors de la navigation entre les pages du menu (ex. `Communication` ↔ `Mes échanges`), les squelettes de chargement restent visibles ~1 seconde.
+- Vérifie en **lecture seule** ce qui ralentit le chargement lors des transitions (`Communication`, `Mes échanges`, layout commun, requêtes Supabase répétées, prefetching désactivé ou absent, appels séquentiels dans les Server Components).
+- Donne-moi un **bilan court et clair** : est-ce lié à l'environnement local (`npm run dev`), à la latence Supabase ou à des requêtes redondantes dans le code ? Liste les 2 ou 3 optimisations les plus rentables **sans les appliquer pour l'instant**.
+
+### 3. Vérifications & journal
+- Pour le point 1, lance `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`.
+- Teste dans le navigateur depuis `/communication` (sur `Suivi ticket` et `Suivi document` : ouverture de la modale, vérification que l'URL ne bascule plus vers `/mes-echanges`, annulation, modes clair/sombre).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md` et arrête-toi sans faire de `git commit` ni de `git push`.
+`````
+
+**Résumé :**
+Formulaire de ticket extrait dans `ModaleNouveauTicket.tsx` (ADP) et ouvert sur place par `BoutonNouvelleDemande.tsx` depuis `Communication.tsx`, avec croix, focus rendu au bouton et confirmation ; fiches de Communication et `CLAUDE.md` à jour.
+Lenteurs mesurées sans rien modifier (reconnexion à Supabase après 10 s, requêtes en série et répétées) ; aucune migration, ni commit ni push.

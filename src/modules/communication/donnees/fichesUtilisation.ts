@@ -109,7 +109,7 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
     actionsDisponibles: [
       { libelle: "Suivi ticket", effet: "Ouvre les tickets des salariés suivis." },
       { libelle: "Suivi document", effet: "Ouvre les demandes de documents et les justificatifs déposés." },
-      { libelle: "Nouvelle demande", effet: "Ouvre le formulaire de ticket de « Mes échanges > Mes tickets », pour votre propre demande au service RH." },
+      { libelle: "Nouvelle demande", effet: "Ouvre le formulaire de ticket sur place, sans quitter l'onglet, pour votre propre demande au service RH." },
       { libelle: "Visite guidée", effet: "Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu." },
     ],
     questionsFrequentes: [
@@ -132,7 +132,7 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
       {
         cible: "communication-nouvelle-demande",
         titre: "Nouvelle demande",
-        texte: "Pour poser votre propre question au service RH. Le formulaire s'ouvre dans « Mes échanges », où vous suivez ensuite la réponse.",
+        texte: "Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».",
       },
     ],
   },

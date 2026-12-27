@@ -21,7 +21,7 @@ export { revelerDonneeSensible } from "./donnees/revelation";
 export { default as MesTicketsPage, metadata as metadataMesTickets } from "./pages/TicketsPage";
 export { default as MonTicketPage, generateMetadata as generateMetadataTicket } from "./pages/TicketPage";
 // Briques transverses : sections affichées par Communication et Vue globale (via src/workflows/).
-export { SuiviTickets } from "./pages/TicketsPage";
+export { NouvelleDemande, SuiviTickets } from "./pages/TicketsPage";
 export { TicketSuivi } from "./pages/TicketPage";
 export { SuiviDocuments } from "./pages/DocumentsSalariesPage";
 export { ExportMasseSection, ImportMasseSection } from "./pages/ImportExportPage";

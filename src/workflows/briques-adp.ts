@@ -7,6 +7,7 @@ export {
   BoutonClasseur,
   ExportMasseSection,
   ImportMasseSection,
+  NouvelleDemande,
   SuiviDocuments,
   SuiviTickets,
   TicketSuivi,

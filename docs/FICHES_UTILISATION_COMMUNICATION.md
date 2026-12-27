@@ -43,7 +43,7 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 
 - **Suivi ticket** : Ouvre les tickets des salariés suivis.
 - **Suivi document** : Ouvre les demandes de documents et les justificatifs déposés.
-- **Nouvelle demande** : Ouvre le formulaire de ticket de « Mes échanges > Mes tickets », pour votre propre demande au service RH.
+- **Nouvelle demande** : Ouvre le formulaire de ticket sur place, sans quitter l'onglet, pour votre propre demande au service RH.
 - **Visite guidée** : Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu.
 
 ### Questions fréquentes
@@ -72,7 +72,7 @@ Vous n'êtes pas son RH référent ni son RRH référent. Vérifiez son contrat 
 ### Visite guidée
 
 1. **Les deux onglets** : « Suivi ticket » pour les questions des salariés, « Suivi document » pour leurs pièces. Une pastille orange compte vos notifications non lues.
-2. **Nouvelle demande** : Pour poser votre propre question au service RH. Le formulaire s'ouvre dans « Mes échanges », où vous suivez ensuite la réponse.
+2. **Nouvelle demande** : Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».
 
 **Mots-clés :** communication, ticket, document, RH référent, RRH référent, pastille orange, notification, nouvelle demande
 

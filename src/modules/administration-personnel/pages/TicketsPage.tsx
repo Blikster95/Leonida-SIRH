@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { EnteteMesEchanges } from "@/core/alertes/EnteteMesEchanges";
 import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 import { ListeTickets } from "../composants/aLaDemande";
+import { BoutonNouvelleDemande } from "../composants/BoutonNouvelleDemande";
 import { accesContrats, exigerAccesContrats } from "../donnees/contrats";
 import { lireReferentiels } from "../donnees/referentiels";
 import { TICKETS_PERSO, TICKETS_RH, type EspaceTickets } from "../donnees/reglesTickets";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Mes tickets" };
 
 /**
  * `nouveau` : formulaire déjà ouvert. `question` (lien de l'assistant, `src/core/assistant/moteur.ts`) : catégorie des questions libres ;
- * `demande` (bouton « Nouvelle demande » de Communication) : formulaire vierge.
+ * `demande` : formulaire vierge.
  */
 type Params = { onglet?: string; page?: string; espace?: string; perimetre?: string; nouveau?: string };
 type Props = { searchParams: Promise<Params> };
@@ -55,6 +56,16 @@ export default async function MesTicketsPage({ searchParams }: Props) {
 export async function SuiviTickets({ searchParams }: Props) {
   const u = await exigerAccesContrats();
   return <SectionTickets u={u} espace="RH" p={await searchParams} />;
+}
+
+/**
+ * « Nouvelle demande » de la brique Communication : ticket au nom du compte connecté, créé sans quitter l'écran affiché.
+ * Les référentiels, lus une fois par requête, sont ceux que la section affichée lit déjà.
+ */
+export async function NouvelleDemande({ principal, repere, children }: { principal: boolean; repere: string; children?: React.ReactNode }) {
+  await exigerAccesContrats();
+  const { tickets } = await lireReferentiels();
+  return <BoutonNouvelleDemande categories={tickets} principal={principal} repere={repere}>{children}</BoutonNouvelleDemande>;
 }
 
 /** Ancienne adresse « /administration/tickets » : service RH vers Communication, sinon (ou `?espace=perso`) Mes échanges. */
