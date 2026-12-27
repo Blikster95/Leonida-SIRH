@@ -96,7 +96,7 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
       },
       {
         titre: "Faire une demande pour vous-même",
-        etapes: ["Cliquez sur « Nouvelle demande », en haut à droite.", "Choisissez la catégorie, puis saisissez l'objet et le message.", "Cliquez sur « Ouvrir le ticket »."],
+        etapes: ["Ouvrez « Suivi ticket », puis cliquez sur « Nouvelle demande », en haut à droite.", "Choisissez la catégorie, puis saisissez l'objet et le message.", "Cliquez sur « Ouvrir le ticket »."],
       },
     ],
     reglesEtBlocages: [
@@ -104,12 +104,12 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
       "La pastille orange compte vos notifications non lues, pas tous les éléments à traiter.",
       "Un salarié sans référent ne déclenche aucune notification : un RH / Admin le retrouve avec « Tous ».",
       "Un message de collègue n'arrive pas ici, mais dans « Mes échanges ».",
-      "« Nouvelle demande » ouvre un ticket en votre nom, jamais à la place d'un salarié.",
+      "« Nouvelle demande » se trouve dans « Suivi ticket » seulement. Elle ouvre un ticket en votre nom, jamais à la place d'un salarié.",
     ],
     actionsDisponibles: [
       { libelle: "Suivi ticket", effet: "Ouvre les tickets des salariés suivis." },
       { libelle: "Suivi document", effet: "Ouvre les demandes de documents et les justificatifs déposés." },
-      { libelle: "Nouvelle demande", effet: "Ouvre le formulaire de ticket sur place, sans quitter l'onglet, pour votre propre demande au service RH." },
+      { libelle: "Nouvelle demande", effet: "Dans « Suivi ticket » : ouvre le formulaire de ticket sur place, pour votre propre demande au service RH." },
       { libelle: "Visite guidée", effet: "Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu." },
     ],
     questionsFrequentes: [
@@ -128,11 +128,6 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
         cible: "communication-onglets",
         titre: "Les deux onglets",
         texte: "« Suivi ticket » pour les questions des salariés, « Suivi document » pour leurs pièces. Une pastille orange compte vos notifications non lues.",
-      },
-      {
-        cible: "communication-nouvelle-demande",
-        titre: "Nouvelle demande",
-        texte: "Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».",
       },
     ],
   },
@@ -171,6 +166,11 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
     droitsAcces: DROITS_TICKETS,
     motsCles: ["ticket", "question", "en cours", "ouvert", "en attente de réponse", "statut", "non lu", "catégorie"],
     visite: [
+      {
+        cible: "communication-nouvelle-demande",
+        titre: "Nouvelle demande",
+        texte: "Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».",
+      },
       { cible: "communication-tickets-statuts", titre: "En cours ou clôturés", texte: "Les tickets à suivre sont dans « En cours ». Un ticket clôturé change de liste." },
       { cible: "communication-tickets-perimetre", titre: "Mes salariés ou tous", texte: "« Mes salariés » montre ceux dont vous êtes référent. « Tous » élargit à l'entreprise.", roles: ADMIN },
       {

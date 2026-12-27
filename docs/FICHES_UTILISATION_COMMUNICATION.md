@@ -27,7 +27,7 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 
 **Faire une demande pour vous-même**
 
-1. Cliquez sur « Nouvelle demande », en haut à droite.
+1. Ouvrez « Suivi ticket », puis cliquez sur « Nouvelle demande », en haut à droite.
 2. Choisissez la catégorie, puis saisissez l'objet et le message.
 3. Cliquez sur « Ouvrir le ticket ».
 
@@ -37,13 +37,13 @@ connaissances du futur assistant. Toute modification se fait d'abord dans ce fic
 - La pastille orange compte vos notifications non lues, pas tous les éléments à traiter.
 - Un salarié sans référent ne déclenche aucune notification : un RH / Admin le retrouve avec « Tous ».
 - Un message de collègue n'arrive pas ici, mais dans « Mes échanges ».
-- « Nouvelle demande » ouvre un ticket en votre nom, jamais à la place d'un salarié.
+- « Nouvelle demande » se trouve dans « Suivi ticket » seulement. Elle ouvre un ticket en votre nom, jamais à la place d'un salarié.
 
 ### Actions disponibles
 
 - **Suivi ticket** : Ouvre les tickets des salariés suivis.
 - **Suivi document** : Ouvre les demandes de documents et les justificatifs déposés.
-- **Nouvelle demande** : Ouvre le formulaire de ticket sur place, sans quitter l'onglet, pour votre propre demande au service RH.
+- **Nouvelle demande** : Dans « Suivi ticket » : ouvre le formulaire de ticket sur place, pour votre propre demande au service RH.
 - **Visite guidée** : Présente les écrans ouverts à votre compte, sans rien enregistrer ni marquer comme lu.
 
 ### Questions fréquentes
@@ -72,7 +72,6 @@ Vous n'êtes pas son RH référent ni son RRH référent. Vérifiez son contrat 
 ### Visite guidée
 
 1. **Les deux onglets** : « Suivi ticket » pour les questions des salariés, « Suivi document » pour leurs pièces. Une pastille orange compte vos notifications non lues.
-2. **Nouvelle demande** : Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».
 
 **Mots-clés :** communication, ticket, document, RH référent, RRH référent, pastille orange, notification, nouvelle demande
 
@@ -142,9 +141,10 @@ Oui, un RH / Admin la crée dans « Paramétrage ».
 
 ### Visite guidée
 
-1. **En cours ou clôturés** : Les tickets à suivre sont dans « En cours ». Un ticket clôturé change de liste.
-2. **Mes salariés ou tous** (RH / Admin) : « Mes salariés » montre ceux dont vous êtes référent. « Tous » élargit à l'entreprise.
-3. **Les tickets à suivre** : Un fond orange signale un message non lu. Cliquer sur une ligne ouvre l'échange et le marque comme lu : la visite ne l'ouvre donc pas.
+1. **Nouvelle demande** : Pour poser votre propre question au service RH. Le formulaire s'ouvre ici même ; vous suivez ensuite la réponse dans « Mes échanges ».
+2. **En cours ou clôturés** : Les tickets à suivre sont dans « En cours ». Un ticket clôturé change de liste.
+3. **Mes salariés ou tous** (RH / Admin) : « Mes salariés » montre ceux dont vous êtes référent. « Tous » élargit à l'entreprise.
+4. **Les tickets à suivre** : Un fond orange signale un message non lu. Cliquer sur une ligne ouvre l'échange et le marque comme lu : la visite ne l'ouvre donc pas.
 
 **Mots-clés :** ticket, question, en cours, ouvert, en attente de réponse, statut, non lu, catégorie
 

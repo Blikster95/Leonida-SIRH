@@ -36,8 +36,9 @@ async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: Ecra
   const u = await exigerAccesCommunication();
   // Pastilles orange : mêmes compteurs que l'entrée « Communication » du menu (tickets et documents à traiter).
   const pastilles = await lirePastillesMenu(u.id);
-  // Un seul bouton principal par écran : « Demander un document » et « Envoyer » le restent sur les leurs.
+  // Un seul bouton principal par écran : « Envoyer » le reste sur le détail d'un ticket.
   const principal = ecran === "tickets" || ecran === "tickets-clotures";
+  const visite = <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />;
   const onglets = ONGLETS.map((o) => ({ ...o, pastille: totalPastilles(pastilles, o.href) }));
   return (
     <div className="max-w-7xl">
@@ -46,9 +47,14 @@ async function Cadre({ actif, ecran, children }: { actif: CleOnglet; ecran: Ecra
           <h1 className="mb-1 font-titre text-2xl font-semibold">{TITRE}</h1>
           <p className="text-sm text-texte-2">{SOUS_TITRE}</p>
         </div>
-        <NouvelleDemande principal={principal} repere="communication-nouvelle-demande">
-          <VisiteGuidee etapes={construireVisite(u.role, u.code_service, ecran)} page={ecran} />
-        </NouvelleDemande>
+        {/* « Nouvelle demande » (son propre ticket) : « Suivi ticket » seulement, pour ne pas la confondre avec « Demander un document ». */}
+        {actif === "tickets" ? (
+          <NouvelleDemande principal={principal} repere="communication-nouvelle-demande">
+            {visite}
+          </NouvelleDemande>
+        ) : (
+          visite
+        )}
       </header>
       <div data-tour="communication-onglets">
         <OngletsHorizontaux onglets={onglets} actif={actif} libelle="Rubriques de la communication" />

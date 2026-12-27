@@ -7390,3 +7390,60 @@ Lors de la navigation entre les pages du menu (ex. `Communication` ↔ `Mes éch
 **Résumé :**
 Formulaire de ticket extrait dans `ModaleNouveauTicket.tsx` (ADP) et ouvert sur place par `BoutonNouvelleDemande.tsx` depuis `Communication.tsx`, avec croix, focus rendu au bouton et confirmation ; fiches de Communication et `CLAUDE.md` à jour.
 Lenteurs mesurées sans rien modifier (reconnexion à Supabase après 10 s, requêtes en série et répétées) ; aucune migration, ni commit ni push.
+
+## 296. 2026-12-27 — Commit et push de « Nouvelle demande » sur place
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite et pousse ce lot directement sur `origin/main` :
+
+1. Vérifie avec `git status` qu'aucun fichier temporaire ni secret n'est inclus.
+2. Commite les modifications (avec l'entrée 295 d'`HISTORIQUE_PROMPTS.md`) avec le message :
+   `fix(communication): ouvrir la modale Nouvelle demande sur place sans rediriger vers Mes echanges`
+3. Pousse directement sur `origin/main` et donne-moi le hash du commit poussé.
+`````
+
+**Résumé :**
+Lot commité (`2a2bd61`) avec les entrées 294 et 295, et poussé directement sur `origin/main`, après contrôle des 11 fichiers (aucun fichier temporaire ni secret).
+Aucun changement de l'application depuis la validation, aucune migration.
+
+## 297. 2026-12-27 — « Nouvelle demande » masquée sur « Suivi document »
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Dans le module Communication (`/communication`), masque le bouton « + Nouvelle demande » dans l'en-tête lorsque l'onglet actif est « Suivi document ».
+
+Comportement attendu :
+- Sur l'onglet « Suivi ticket » : garde les boutons « Visite guidée » et « + Nouvelle demande » tels quels.
+- Sur l'onglet « Suivi document » : affiche uniquement « Visite guidée » dans l'en-tête (le bouton principal reste « Demander un document » dans la section « Demandes de documents »).
+- Vérifie que le texte de la visite guidée de Communication et les fiches d'utilisation (`fichesUtilisation.ts` / `docs/FICHES_UTILISATION_COMMUNICATION.md`) ne disent pas que « + Nouvelle demande » est accessible depuis « Suivi document ».
+- Ne touche à aucune migration SQL, règle métier, ni au comportement de `ModaleNouveauTicket.tsx` / `/mes-echanges/tickets`.
+
+Vérifications :
+- Lance `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant`.
+- Ajoute l'entrée correspondante dans `HISTORIQUE_PROMPTS.md` (à la suite de l'entrée 296 restée en local) sans faire de `git commit` ni de `git push`.
+`````
+
+**Résumé :**
+`Communication.tsx` : « Nouvelle demande » n'est affichée que sur « Suivi ticket » ; son étape de visite guidée est rattachée à cet onglet, fiches Communication et SIRH, miroirs `docs/` et `CLAUDE.md` alignés.
+Aucune migration, règle métier ni modification du formulaire de ticket ; ni commit ni push.
+
+## 298. 2026-12-27 — Vérification de la visite depuis un ticket, commit et push
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Avant de commiter, vérifie rapidement la visite guidée lancée depuis le détail d'un ticket (et éventuellement en mode clair) ainsi que le git status. Si tout est bon, commite et pousse sur origin/main.
+`````
+
+**Résumé :**
+Visite guidée parcourue en entier depuis un ticket ouvert (5 étapes, mode clair) et un ticket clôturé (4 étapes, mode sombre), sans anomalie ; lot commité avec les entrées 296 à 298 et poussé sur `origin/main`.
+Aucun changement de l'application depuis l'entrée 297, aucune migration.

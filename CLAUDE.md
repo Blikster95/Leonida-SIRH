@@ -48,7 +48,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
 les tables et Server Actions restent dans l'ADP (`adp_tickets`, `adp_documents`), via `src/workflows/briques-adp.ts`.
 Le salarié ouvre et suit ses tickets dans « Mes échanges > Mes tickets » (`/mes-echanges/tickets`, page servie par l'ADP ; `?nouveau=demande` : formulaire ouvert),
-« Nouvelle demande » de Communication ouvre le même formulaire sur place (`ModaleNouveauTicket`, par `NouvelleDemande` de `briques-adp.ts`),
+« Nouvelle demande » de Communication (« Suivi ticket » seulement) ouvre le même formulaire sur place (`ModaleNouveauTicket`, par `NouvelleDemande` de `briques-adp.ts`),
 et « Mon dossier » a 2 sous-onglets : Informations et Mes documents (`?onglet=documents`, en 3 vues `&vue=` : Synthèse par défaut, `demandes`, `depots`). Barre de sous-onglets
 horizontale partagée : `OngletsHorizontaux` (`@/core/navigation/OngletsHorizontaux`). Les anciennes adresses
 `/administration/tickets`, `/documents-salaries` et `/import-export` redirigent (notifications déjà envoyées).
