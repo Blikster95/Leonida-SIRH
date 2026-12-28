@@ -366,7 +366,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
 | Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF. | RH / Admin, service RH |
-| Tableau de bord | Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter. | RH / Admin, service RH |
+| Tableau de bord | Suivre les chiffres clés par thème et analyser les effectifs en graphiques. | RH / Admin, service RH |
 
 ### Actions principales
 
@@ -396,19 +396,21 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/vue-globale?onglet=tableau`
 - **Accès :** RH / Admin, service RH, Direction
 
-**Objectif :** Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.
+**Objectif :** Suivre les chiffres clés de l'entreprise par thème, puis analyser les effectifs en graphiques.
 
 ### Rubriques
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Indicateur | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | RH / Admin, service RH, Direction |
+| Choisir les indicateurs | Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens. | RH / Admin, service RH, Direction |
+| Analyse des effectifs | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | RH / Admin, service RH, Direction |
 | Filtres | Service, type de contrat, classification, site et période. | RH / Admin, service RH, Direction |
-| Exporter | Fichier Excel, CSV ou PDF de la vue affichée. | RH / Admin, service RH, Direction |
+| Exporter | Fichier Excel, CSV ou PDF de l'analyse des effectifs. | RH / Admin, service RH, Direction |
 
 ### Actions principales
 
-- Choisir l'indicateur dans la liste, puis le type de graphique.
+- Cocher les indicateurs à afficher dans « Choisir les indicateurs », et ouvrir le module d'origine avec le lien de chaque thème.
+- Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
 - Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
@@ -418,6 +420,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 - Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
+- Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
 - Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
 - « Nombre de sorties » compte les départs effectifs de la période, de « Du » à « Au », selon le type du dernier contrat. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie.
@@ -426,7 +429,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
 - Chaque export est inscrit au journal d'audit.
 
-**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV
+**Mots-clés :** tableau de bord, indicateurs, KPI, thèmes, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV
 
 ## Parcours
 

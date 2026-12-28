@@ -1,5 +1,6 @@
 /** Calcul des indicateurs RH, sans accès base. Aucune donnée nominative ni salariale n'en sort : effectifs et moyennes seulement. */
-import { AXES, formaterDate, reculer, SANS_SITE, type ChoixFiltres, type Filtres } from "./filtres";
+import { AXES, formaterDate, graphiquesDe, reculer, SANS_SITE, type ChoixFiltres, type Filtres, type Indicateur } from "./filtres";
+import { THEMES } from "./themes";
 
 /** Situation contractuelle sur un intervalle (bornes « AAAA-MM-JJ » incluses ; `fin` null : sans terme). */
 export type Situation = { debut: string; fin: string | null; contrat: string; service: string; categorie: string | null; cadre: boolean | null; site: string | null };
@@ -38,9 +39,9 @@ const jours = (de: string, a: string) => (Date.parse(`${a}T00:00:00Z`) - Date.pa
 const arrondir = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 const moyenne = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 const pct = (n: number, total: number) => (total ? arrondir((n / total) * 100) : 0);
-const nombre = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const nombre = (n: number, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 const signe = (n: number, d = 0) => `${n > 0 ? "+" : ""}${nombre(n, d)}`;
-const pluriel = (n: number, mot: string) => `${nombre(n)} ${mot}${Math.abs(n) > 1 ? "s" : ""}`;
+export const pluriel = (n: number, mot: string, plusieurs = `${mot}s`) => `${nombre(n)} ${Math.abs(n) > 1 ? plusieurs : mot}`;
 
 /** Âge révolu à une date. */
 export const ageAu = (naissance: string, date: string) =>
@@ -288,6 +289,16 @@ export function calculer(salaries: readonly Salarie[], f: Filtres, choix: ChoixF
     }
   }
   return r;
+}
+
+/** Chiffre de chaque indicateur d'effectif coché, pour les thèmes : le même que dans l'analyse, avec les mêmes filtres. */
+export function chiffresEffectifs(salaries: readonly Salarie[], f: Filtres, choix: ChoixFiltres, aujourdhui: string, coches: readonly string[]): Chiffre[] {
+  return (Object.entries(THEMES.effectifs.kpis) as [Indicateur, string][])
+    .filter(([cle]) => coches.includes(cle))
+    .map(([indicateur, libelle]) => {
+      const { chiffres } = calculer(salaries, { ...f, indicateur, graphique: graphiquesDe(indicateur)[0] }, choix, aujourdhui);
+      return chiffres.find((c) => c.libelle === libelle) ?? { libelle, valeur: "—" };
+    });
 }
 
 const tableauEffectif = (titre: string, entete: string, donnees: { cle: string; valeur: number }[], total: number, compte = "Effectif"): Tableau => ({

@@ -157,7 +157,7 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés sorties en masse", roles: ADMIN, services: ["RH"] },
     { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés motif de sortie", roles: ADMIN, services: ["RH"] },
     { libelle: "Récapitulatif mensuel", href: "/vue-globale?onglet=recapitulatif", icone: TableProperties, motsCles: "variables de paie export excel csv pdf salaire heures supplémentaires hs majoration absences du mois entreprise", roles: ADMIN, services: ["RH"] },
-    { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique nombre de sorties départs" },
+    { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique nombre de sorties départs kpi thèmes absences télétravail recrutement postes ouverts budget formation entretiens campagnes" },
   ],
   parcours: [
     { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding reporter annuler embauches à venir candidat retenu recrutement finalisé préparer l'embauche lien d'activation compte accès mot de passe rattacher candidature ancien salarié" },

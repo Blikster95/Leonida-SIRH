@@ -33,10 +33,10 @@ export const ChargementVueGlobale = () => <ChargementModule titre={TITRE} onglet
 
 /**
  * Brique « Vue globale ». Service RH et RH_ADMIN : « Import en masse » par défaut, `?onglet=export` (tous deux servis par le module
- * ADP, avec la même configuration de colonnes), `?onglet=recapitulatif` (variables du mois, calculées par la GTA) et `?onglet=tableau` (tableau de bord RH, filtres dans l'adresse).
+ * ADP, avec la même configuration de colonnes), `?onglet=recapitulatif` (variables du mois, calculées par la GTA) et `?onglet=tableau` (tableau de bord RH, filtres et indicateurs cochés dans l'adresse).
  * Directeurs : le tableau de bord seul, quel que soit l'onglet demandé.
  */
-export default async function VueGlobale({ searchParams }: { searchParams: Promise<Parametres & ParametresRecapitulatif & { onglet?: string }> }) {
+export default async function VueGlobale({ searchParams }: { searchParams: Promise<Parametres & ParametresRecapitulatif & { onglet?: string; kpi?: string | string[] }> }) {
   const u = await exigerAccesVueGlobale();
   const { onglet: demande, ...parametres } = await searchParams;
   const complet = accesImportExport(u);
@@ -60,7 +60,7 @@ export default async function VueGlobale({ searchParams }: { searchParams: Promi
           {onglet === "import" && <ImportMasseSection />}
           {onglet === "export" && <ExportMasseSection />}
           {onglet === ONGLET_RECAPITULATIF && <Recapitulatif parametres={parametres} />}
-          {onglet === "tableau" && <TableauBord parametres={parametres} />}
+          {onglet === "tableau" && <TableauBord parametres={parametres} complet={complet} />}
         </Suspense>
       </div>
     </div>

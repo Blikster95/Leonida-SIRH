@@ -80,6 +80,10 @@ Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton
 PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
 Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
 du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `calcul` (colonne déduite) de `calculs.ts`.
+Indicateurs par thème : catalogue `THEMES` (`donnees/themes.ts`), cases dans l'adresse (`kpi` ; absent = tout, `aucun` = rien), absents des exports. Les thèmes autres que
+« Effectifs » viennent de `src/workflows/indicateurs-globaux.ts` : une fonction `lireIndicateurs*` par module, exportée par son `index.ts`, qui commence par `verifierAccesIndicateursRh`
+(`@/core/auth/indicateurs`, règle unique d'accès au tableau de bord) et ne renvoie que des totaux de toute l'entreprise : ni nom, ni filtre par service (un arrêt maladie désignerait une
+personne), ni donnée de la 9-box. Module en erreur : son thème s'affiche « indisponible », sans bloquer la page. Nouvel indicateur : `THEMES`, puis `FORMATS` (`donnees/kpis.ts`).
 
 Récapitulatif mensuel (`/vue-globale?onglet=recapitulatif`, service RH et `RH_ADMIN`) : calcul et tables dans la GTA (`lireRecapitulatifMensuel`, seule source, aussi pour
 l'Espace Manager), par `src/workflows/variables-mensuelles.ts` ; la Vue globale ne lit aucune table `gta_*`. Mois et cases dans l'adresse (`mois`, `services`, `colonnes` ; liste absente = tout,

@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
-import { calculer, CONTRATS, type Resultat, type Salarie, type Situation } from "./calculs";
+import { calculer, chiffresEffectifs, CONTRATS, type Chiffre, type Resultat, type Salarie, type Situation } from "./calculs";
 import { utilisateurTableauBord } from "./droits";
 import { resoudreFiltres, SANS_SITE, type ChoixFiltres, type Filtres, type Parametres } from "./filtres";
 
@@ -69,7 +69,8 @@ async function lireChoix(salaries: Salarie[]): Promise<ChoixFiltres> {
   };
 }
 
-export type TableauDeBord = { filtres: Filtres; ignores: string[]; choix: ChoixFiltres; resultat: Resultat; aujourdhui: string };
+/** `effectifs(coches)` : chiffres du thème « Effectifs », calculés à la demande (l'écran seul les affiche). */
+export type TableauDeBord = { filtres: Filtres; ignores: string[]; choix: ChoixFiltres; resultat: Resultat; aujourdhui: string; effectifs: (coches: readonly string[]) => Chiffre[] };
 
 /** Tableau de bord des filtres de l'adresse : même lecture pour l'écran et les exports. Réservé aux RH et aux directeurs. */
 export async function lireTableauBord(p: Parametres): Promise<TableauDeBord> {
@@ -78,5 +79,12 @@ export async function lireTableauBord(p: Parametres): Promise<TableauDeBord> {
   const salaries = await lireSalaries();
   const choix = await lireChoix(salaries);
   const { filtres, ignores } = resoudreFiltres(p, choix, aujourdhui);
-  return { filtres, ignores, choix, resultat: calculer(salaries, filtres, choix, aujourdhui), aujourdhui };
+  return {
+    filtres,
+    ignores,
+    choix,
+    resultat: calculer(salaries, filtres, choix, aujourdhui),
+    aujourdhui,
+    effectifs: (coches) => chiffresEffectifs(salaries, filtres, choix, aujourdhui, coches),
+  };
 }

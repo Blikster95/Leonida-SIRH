@@ -239,11 +239,10 @@ export function joursOuvresDuMois(mois: string, f: Fermetures = AUCUNE): number[
 }
 
 /**
- * Jours ouvrés d'une demande comptés dans le mois : la période est coupée aux bornes du mois,
- * et une demi-journée ne compte que si son jour tombe dans le mois.
+ * Jours ouvrés d'une demande comptés de `debut` à `fin` inclus : la période est coupée à ces bornes,
+ * et une demi-journée ne compte que si son jour tombe entre elles.
  */
-export function joursOuvresDansMois(p: Omit<Periode, "type">, mois: string, f: Fermetures = AUCUNE): number {
-  const { debut, fin } = bornesMois(mois);
+export function joursOuvresEntre(p: Omit<Periode, "type">, debut: string, fin: string, f: Fermetures = AUCUNE): number {
   if (p.dateFin < debut || p.dateDebut > fin) return 0;
   const coupeDebut = p.dateDebut < debut;
   const coupeFin = p.dateFin > fin;

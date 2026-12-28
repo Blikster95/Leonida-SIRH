@@ -22,7 +22,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Visite guidée
 
-1. **Les 4 onglets de la vue globale** : « Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel, « Récapitulatif mensuel » prépare les variables du mois et « Tableau de bord » suit les effectifs. Les directeurs ne voient que le dernier.
+1. **Les 4 onglets de la vue globale** : « Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel, « Récapitulatif mensuel » prépare les variables du mois et « Tableau de bord » suit les chiffres clés par thème. Les directeurs ne voient que le dernier.
 
 **Mots-clés :** vue globale, import, export, récapitulatif mensuel, tableau de bord, visite guidée
 
@@ -143,23 +143,32 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `vue-globale-tableau`
 - **Accès :** RH / Admin, service RH, directeurs (managers du service Direction)
 
-**Objectif :** Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.
+**Objectif :** Suivre les chiffres clés de l'entreprise par thème (effectifs, temps et absences, recrutement, formation, entretiens), puis analyser les effectifs en graphiques.
 
 ### Actions principales
 
-- Choisir l'indicateur dans la liste, puis le type de graphique.
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Revenir à la vue complète avec « Effacer les filtres ».
+- Cocher les indicateurs à afficher dans « Choisir les indicateurs ».
+- Ouvrir le module d'origine d'un thème avec le lien placé à droite de son titre.
+- Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.
 - Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
 - Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
 
 ### Étapes
 
+- Pour choisir les indicateurs du tableau de bord : ouvrez « Choisir les indicateurs », puis cochez ceux à afficher dans chaque thème.
 - Pour exporter le tableau de bord : choisissez l'indicateur, le graphique et les filtres, puis cliquez sur « Excel », « CSV » ou « PDF ».
 
 ### Règles clés
 
-- Les 6 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires et nombre de sorties.
+- 5 thèmes : effectifs, temps et absences, recrutement, formation et entretiens. Les indicateurs cochés restent dans l'adresse de la page.
+- Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise, quels que soient le service, le contrat, la classification et le site choisis.
+- Les absences et le recrutement suivent les dates « Du » et « Au ». La formation porte sur l'année civile de la date « Au ». Les postes ouverts et les entretiens donnent la situation du jour.
+- Les absences sont les demandes validées, en jours ouvrés, hors freelances. Le télétravail est compté à part.
+- Le délai moyen de recrutement va de la demande au recrutement finalisé. Le budget de formation consommé comprend les formations planifiées, en cours et terminées.
+- Les entretiens se limitent à l'avancement des campagnes ouvertes : aucune note ni évaluation n'apparaît.
+- « Analyse des effectifs » propose 6 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires et nombre de sorties.
 - Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
@@ -168,14 +177,17 @@ Toute modification se fait d'abord dans ce fichier source.
 - La pyramide des âges oppose cadres et non-cadres, par tranches de 5 ans.
 - Dans le fichier Excel, le graphique est lié au tableau : modifier une valeur le met à jour.
 - Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.
+- Les exports reprennent l'analyse des effectifs, pas les chiffres des autres thèmes.
 - Chaque export est inscrit au journal d'audit.
 
 ### Visite guidée
 
-1. **Choisir l'indicateur** : Effectif, pyramide des âges, répartition par service, ancienneté, taux de précaires ou nombre de sorties. Les types de graphique proposés dépendent de l'indicateur.
-2. **Filtrer** : Limitez la vue à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
-3. **Les chiffres clés** : Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.
-4. **Exporter la vue** : Excel, CSV ou PDF : le fichier reprend l'indicateur et les filtres affichés. Chaque export est inscrit au journal d'audit.
-5. **Lire le graphique** : Survolez le graphique pour lire chaque valeur. Les mêmes données sont détaillées dans le tableau, en dessous.
+1. **Filtrer** : Limitez les effectifs à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
+2. **Choisir les indicateurs** : Ouvrez cette liste pour cocher les indicateurs à afficher, thème par thème. Votre choix reste dans l'adresse de la page.
+3. **Lire les thèmes** : Effectifs, temps et absences, recrutement, formation et entretiens. La mention à côté du titre dit ce que couvrent les chiffres ; le lien à droite ouvre le module d'origine.
+4. **Analyser les effectifs** : Effectif, pyramide des âges, répartition par service, ancienneté, taux de précaires ou nombre de sorties. Les types de graphique proposés dépendent de l'indicateur.
+5. **Les chiffres de l'analyse** : Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.
+6. **Exporter la vue** : Excel, CSV ou PDF : le fichier reprend l'analyse des effectifs et les filtres affichés. Chaque export est inscrit au journal d'audit.
+7. **Lire le graphique** : Survolez le graphique pour lire chaque valeur. Les mêmes données sont détaillées dans le tableau, en dessous.
 
-**Mots-clés :** tableau de bord, indicateurs, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV
+**Mots-clés :** tableau de bord, indicateurs, KPI, thèmes, jours d'absence, postes ouverts, délai de recrutement, taux de réalisation, avancement des campagnes, effectif, pyramide des âges, ancienneté, précaires, nombre de sorties, graphique, statistiques, PDF, CSV

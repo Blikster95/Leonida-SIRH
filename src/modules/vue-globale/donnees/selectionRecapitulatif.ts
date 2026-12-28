@@ -45,7 +45,8 @@ export function lireListe(v: string | string[] | undefined, connus: readonly str
   return { valeurs: connus.filter((c) => demandees.includes(c)), ignore: demandees.some((d) => !connus.includes(d)) };
 }
 
-const ecrireListe = (valeurs: readonly string[], toutes: readonly string[]) =>
+/** Inverse de `lireListe` : vide si tout est coché, donc paramètre omis. */
+export const ecrireListe = (valeurs: readonly string[], toutes: readonly string[]) =>
   toutes.every((t) => valeurs.includes(t)) ? "" : valeurs.length ? valeurs.join(",") : AUCUN;
 
 /** Paramètres d'une sélection ; une liste entièrement cochée est omise. */

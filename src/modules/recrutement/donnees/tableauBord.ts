@@ -23,13 +23,14 @@ export const lireFiltresTableau = (p: { du?: string; au?: string; service?: stri
   statut: (STATUTS_OFFRE as readonly string[]).includes(p.statut ?? "") ? (p.statut as StatutOffre) : null,
 });
 
-export async function lireIndicateursPilotage(f: FiltresTableau): Promise<Indicateurs> {
-  const v = [f.du, f.au, f.service, f.charge, f.statut];
-  const PERIODE = (col: string) => `($1::date is null or ${col} >= $1::date) and ($2::date is null or ${col} < $2::date + 1)`;
-  const OFFRE = `($3::text is null or o.code_service = $3) and ($4::int is null or o.id_charge_recrutement = $4) and ($5::text is null or o.statut = $5)`;
-  // Les candidatures spontanées ne comptent que sans filtre d'offre.
-  const CANDIDATURE = `k.fusionnee_dans is null and ${PERIODE("k.created_at")} and (case when o.id is null then $3::text is null and $4::int is null and $5::text is null else ${OFFRE} end)`;
+const parametres = (f: FiltresTableau) => [f.du, f.au, f.service, f.charge, f.statut];
+const PERIODE = (col: string) => `($1::date is null or ${col} >= $1::date) and ($2::date is null or ${col} < $2::date + 1)`;
+const OFFRE = `($3::text is null or o.code_service = $3) and ($4::int is null or o.id_charge_recrutement = $4) and ($5::text is null or o.statut = $5)`;
+// Les candidatures spontanées ne comptent que sans filtre d'offre.
+const CANDIDATURE = `k.fusionnee_dans is null and ${PERIODE("k.created_at")} and (case when o.id is null then $3::text is null and $4::int is null and $5::text is null else ${OFFRE} end)`;
 
+/** Compteurs et délai moyen. Sans contrôle des droits, comme toutes les lectures de ce fichier : l'appelant les vérifie. */
+export async function lireChiffresPilotage(f: FiltresTableau) {
   const { rows } = await db().query<{
     demandes: number;
     attente: number;
@@ -58,14 +59,26 @@ export async function lireIndicateursPilotage(f: FiltresTableau): Promise<Indica
           from public.recrutement_candidatures k join public.recrutement_offres o on o.id = k.id_offre
           left join public.recrutement_demandes d on d.id = o.id_demande
          where k.statut = 'FINALISEE' and ${CANDIDATURE}) as delai`,
-    v,
+    parametres(f),
   );
-  const [sources, etapes, services, contrats] = await Promise.all([
-    db().query<{ source: SourceCandidature; n: number; finalises: number }>(
-      `select k.source, count(*)::int as n, count(*) filter (where k.statut = 'FINALISEE')::int as finalises
-         from public.recrutement_candidatures k left join public.recrutement_offres o on o.id = k.id_offre where ${CANDIDATURE} group by k.source`,
-      v,
-    ),
+  return rows[0];
+}
+
+/** Candidatures reçues et finalisées, par source. */
+export async function lireSourcesPilotage(f: FiltresTableau): Promise<{ source: SourceCandidature; n: number; finalises: number }[]> {
+  const { rows } = await db().query<{ source: SourceCandidature; n: number; finalises: number }>(
+    `select k.source, count(*)::int as n, count(*) filter (where k.statut = 'FINALISEE')::int as finalises
+       from public.recrutement_candidatures k left join public.recrutement_offres o on o.id = k.id_offre where ${CANDIDATURE} group by k.source`,
+    parametres(f),
+  );
+  return rows;
+}
+
+export async function lireIndicateursPilotage(f: FiltresTableau): Promise<Indicateurs> {
+  const v = parametres(f);
+  const [r, sources, etapes, services, contrats] = await Promise.all([
+    lireChiffresPilotage(f),
+    lireSourcesPilotage(f),
     db().query<{ statut: StatutCandidature; n: number }>(
       `select k.statut, count(*)::int as n from public.recrutement_candidatures k left join public.recrutement_offres o on o.id = k.id_offre
         where ${CANDIDATURE} group by k.statut`,
@@ -87,9 +100,8 @@ export async function lireIndicateursPilotage(f: FiltresTableau): Promise<Indica
       v,
     ),
   ]);
-  const r = rows[0];
   const parSource = Object.fromEntries(SOURCES_CANDIDATURE.map((s) => [s, 0])) as Record<SourceCandidature, number>;
-  for (const s of sources.rows) parSource[s.source] = s.n;
+  for (const s of sources) parSource[s.source] = s.n;
   const parEtape = Object.fromEntries(STATUTS_CANDIDATURE.map((s) => [s, 0])) as Record<StatutCandidature, number>;
   for (const e of etapes.rows) parEtape[e.statut] = e.n;
   return {
@@ -102,7 +114,7 @@ export async function lireIndicateursPilotage(f: FiltresTableau): Promise<Indica
     finalises: parEtape.FINALISEE,
     abandonnes: r.abandonnes,
     cooptations: r.cooptations,
-    recrutementsCooptation: sources.rows.find((s) => s.source === "COOPTATION")?.finalises ?? 0,
+    recrutementsCooptation: sources.find((s) => s.source === "COOPTATION")?.finalises ?? 0,
     delaiMoyenJours: r.delai,
     parService: services.rows,
     parContrat: TYPES_CONTRAT.map((c) => contrats.rows.find((x) => x.contrat === c) ?? { contrat: c, offres: 0, candidatures: 0 }),

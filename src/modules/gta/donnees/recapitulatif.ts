@@ -1,10 +1,12 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { nomPropre } from "@/core/auth/identite";
+import { verifierAccesIndicateursRh } from "@/core/auth/indicateurs";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { salarieConserve } from "@/core/securite";
-import { bornesMois, estMois, joursOuvresDansMois, versFermetures } from "./calendrier";
+import { bornesMois, estMois, joursOuvresEntre, versFermetures } from "./calendrier";
+import { lireAcces } from "./droits";
 import { estFreelance } from "./eligibilite";
 import { lireTranches, ventiler, type Majoration } from "./majorations";
 import { lireFermetures, lireReglesMajoration } from "./parametrage";
@@ -12,7 +14,7 @@ import type { DemandeEquipe, TypeDemande } from "./types";
 
 /*
  * Récapitulatif mensuel des variables : seule source de calcul, partagée par l'Espace Manager (équipe directe) et par la Vue globale
- * (toute l'entreprise, via `src/workflows/variables-mensuelles.ts`).
+ * (toute l'entreprise, via `src/workflows/variables-mensuelles.ts`). Les totaux du tableau de bord (`lireIndicateursAbsences`) en viennent aussi.
  */
 
 export type LigneRecapitulatif = {
@@ -20,7 +22,7 @@ export type LigneRecapitulatif = {
   nom: string;
   prenom: string;
   service: string;
-  /** Dernier jour du contrat, s'il tombe dans le mois et n'est suivi d'aucun autre contrat (« AAAA-MM-JJ »). */
+  /** Dernier jour du contrat, s'il tombe dans la période et n'est suivi d'aucun autre contrat (« AAAA-MM-JJ »). */
   finContrat: string | null;
   cp: number;
   rtt: number;
@@ -28,7 +30,7 @@ export type LigneRecapitulatif = {
   anr: number;
   /** Autres motifs d'absence (événements familiaux, formation, CET…). */
   autres: number;
-  /** Total des jours d'absence du mois, tous motifs, hors télétravail. */
+  /** Total des jours d'absence, tous motifs, hors télétravail. */
   totalAbsences: number;
   teletravail: number;
   heuresSup: number;
@@ -62,10 +64,10 @@ function lundiDe(iso: string): string {
 type Salarie = { id: number; prenom: string; nom: string; service: string; typeContrat: string | null; fin: string | null; suivi: boolean };
 
 /**
- * Salariés sous contrat au moins un jour du mois, partis depuis compris : périodes de contrat, sinon dates de la fiche centrale. Une
+ * Salariés sous contrat au moins un jour de la période, partis depuis compris : périodes de contrat, sinon dates de la fiche centrale. Une
  * période sans terme s'arrête à la date de sortie de la fiche. `fin` : dernier jour de contrat connu, null sans terme.
  */
-async function lireSalariesDuMois(debut: string, fin: string, equipe: number | null, service: string | null): Promise<Salarie[]> {
+async function lireSalariesDePeriode(debut: string, fin: string, equipe: number | null, service: string | null): Promise<Salarie[]> {
   const { rows } = await db().query<Salarie>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as service, c.type_contrat as "typeContrat",
             nullif(e.fin, 'infinity'::date)::text as fin,
@@ -92,7 +94,7 @@ async function lireSalariesDuMois(debut: string, fin: string, equipe: number | n
   return rows.filter((s) => !estFreelance({ typeContrat: s.typeContrat ?? "" }));
 }
 
-/** Demandes validées des salariés qui touchent le mois ; le préavis est une présence, sans effet sur les variables. */
+/** Demandes validées des salariés qui touchent la période ; le préavis est une présence, sans effet sur les variables. */
 async function lireDemandesValidees(debut: string, fin: string, ids: number[]): Promise<DemandeEquipe[]> {
   const { rows } = await db().query<Omit<DemandeEquipe, "nbHeures"> & { nbHeures: string | null }>(
     `select d.id, d.id_collaborateur as "idCollaborateur", d.type_demande as type, d.statut,
@@ -118,7 +120,42 @@ export async function lireRecapitulatifMensuel(
   if (equipe === null ? u.role !== "RH_ADMIN" && u.code_service !== "RH" : equipe !== u.id) redirect("/accueil");
   if (!estMois(mois)) throw new Error("Mois invalide.");
   const { debut, fin } = bornesMois(mois);
-  const [salaries, regles, jours] = await Promise.all([lireSalariesDuMois(debut, fin, equipe, service), lireReglesMajoration(), lireFermetures()]);
+  return { mois, ...(await calculerVariables(debut, fin, equipe, service)) };
+}
+
+export type IndicateursAbsences = {
+  /** Salariés sous contrat au moins un jour de la période, partis depuis compris, hors freelances. */
+  salaries: number;
+  /** Jours ouvrés d'absence validés, tous motifs, hors télétravail. */
+  absences: number;
+  maladie: number;
+  teletravail: number;
+  heuresSup: number;
+  /** Écran du module ouvert à ce compte. */
+  lien: string;
+};
+
+/**
+ * Totaux de toute l'entreprise du `du` au `au`, pour le tableau de bord de la Vue globale : même calcul que le récapitulatif. Aucun
+ * filtre par service, volontairement : dans un petit service, un total d'arrêts maladie désignerait une personne.
+ */
+export async function lireIndicateursAbsences({ du, au }: { du: string; au: string }): Promise<IndicateursAbsences> {
+  await verifierAccesIndicateursRh();
+  const [acces, { lignes }] = await Promise.all([lireAcces(), calculerVariables(du, au, null, null)]);
+  const somme = (cle: "totalAbsences" | "maladie" | "teletravail" | "heuresSup") => lignes.reduce((n, l) => n + l[cle], 0);
+  return {
+    salaries: lignes.length,
+    absences: somme("totalAbsences"),
+    maladie: somme("maladie"),
+    teletravail: somme("teletravail"),
+    heuresSup: somme("heuresSup"),
+    lien: acces.expert ? "/gta?onglet=expert" : acces.manager ? "/gta?onglet=manager" : "/gta",
+  };
+}
+
+/** Variables de chaque salarié du `debut` au `fin` inclus. Sans contrôle des droits : l'appelant les vérifie d'abord. */
+async function calculerVariables(debut: string, fin: string, equipe: number | null, service: string | null): Promise<Omit<RecapitulatifMensuel, "mois">> {
+  const [salaries, regles, jours] = await Promise.all([lireSalariesDePeriode(debut, fin, equipe, service), lireReglesMajoration(), lireFermetures()]);
   const demandes = await lireDemandesValidees(debut, fin, salaries.map((s) => s.id));
   const { colonnes: majorations, plages, alerte } = lireTranches(regles);
   const fermetures = versFermetures(jours);
@@ -153,7 +190,7 @@ export async function lireRecapitulatifMensuel(
     // Demande validée avant l'enregistrement d'une sortie : rien ne compte après le dernier jour de contrat.
     if (depart !== null && d.dateDebut > depart) continue;
     if (d.type === "HEURES_SUP") {
-      // Rattachées au mois de leur date de début.
+      // Rattachées à la période de leur date de début.
       if (d.dateDebut < debut) continue;
       const heures = d.nbHeures ?? 0;
       l.heuresSup += heures;
@@ -162,10 +199,10 @@ export async function lireRecapitulatifMensuel(
       continue;
     }
     const periode = depart !== null && d.dateFin > depart ? { ...d, dateFin: depart, demiJourneeFin: "JOURNEE" as const } : d;
-    l[COLONNE_DU_TYPE[d.type] ?? "autres"] += joursOuvresDansMois(periode, mois, fermetures);
+    l[COLONNE_DU_TYPE[d.type] ?? "autres"] += joursOuvresEntre(periode, debut, fin, fermetures);
   }
   for (const { ligne, heures } of parSemaine.values())
     for (const [cle, part] of Object.entries(ventiler(heures, plages))) ligne.majorees[cle] += part;
   for (const l of lignes.values()) l.totalAbsences = l.cp + l.rtt + l.maladie + l.anr + l.autres;
-  return { mois, lignes: [...lignes.values()], majorations, alerte };
+  return { lignes: [...lignes.values()], majorations, alerte };
 }

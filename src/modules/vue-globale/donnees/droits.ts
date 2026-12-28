@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
+import { accesIndicateursRh } from "@/core/auth/indicateurs";
 import { exigerUtilisateur, utilisateurCourant, type Utilisateur } from "@/core/auth/session";
-import { SERVICES_DIRECTION } from "@/core/navigation/menu";
 
 type Profil = Pick<Utilisateur, "role" | "code_service">;
 
 /** Service RH et RH_ADMIN : tous les onglets, dont l'import, l'export (salaires, IBAN, NIR) et le récapitulatif mensuel des variables. */
 export const accesImportExport = (u: Profil) => u.role === "RH_ADMIN" || u.code_service === "RH";
 
-/** Tableau de bord : les RH et les directeurs, c'est-à-dire les encadrants du service Direction. Un autre manager n'y a pas accès. */
-export const accesTableauBord = (u: Profil) => accesImportExport(u) || (u.role === "MANAGER" && SERVICES_DIRECTION.includes(u.code_service));
+/** Tableau de bord : les RH et les directeurs. Règle du socle, que les modules lus par le tableau de bord revérifient aussi. */
+export const accesTableauBord = accesIndicateursRh;
 
 /** Entrée dans la brique ; tout profil sans aucun onglet est renvoyé vers l'accueil. */
 export async function exigerAccesVueGlobale(): Promise<Utilisateur> {

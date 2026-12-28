@@ -1,23 +1,38 @@
+import { Suspense } from "react";
 import { ChartColumn } from "lucide-react";
+import { ChargementContenu } from "@/core/navigation/Chargement";
 import { BoutonClasseur } from "@/workflows/briques-adp";
 import { preparerCsv, preparerExcel, preparerPdf } from "../donnees/actionsExports";
 import { afficherCellule, type Tableau } from "../donnees/calculs";
 import { filtresEnClair, LIBELLES_AXES, versParametres, type Axe, type Parametres } from "../donnees/filtres";
 import { lireTableauBord } from "../donnees/tableauBord";
+import { lireKpis } from "../donnees/themes";
 import { BoutonsExport } from "./BoutonsExport";
 import { BOUTON_EXPORT, ZONE_GRAPHIQUES } from "./styles";
+import { ChoixKpis } from "./ChoixKpis";
 import { Commandes } from "./Commandes";
 import { Barres, Donut, GraphiqueCourbe, GraphiquePyramide } from "./Graphiques";
+import { Chiffres, Themes } from "./Themes";
 
-const NOMS: Record<string, string> = { ...LIBELLES_AXES, indicateur: "Indicateur", graphique: "Type de graphique", du: "Du", au: "Au" };
+const NOMS: Record<string, string> = { ...LIBELLES_AXES, indicateur: "Indicateur", graphique: "Type de graphique", du: "Du", au: "Au", kpi: "Indicateurs cochés" };
 
-/** Onglet « Tableau de bord » : tout vient de l'adresse, relue et contrôlée par le serveur (RH et directeurs). */
-export async function TableauBord({ parametres }: { parametres: Parametres }) {
-  const { filtres: f, ignores, choix, resultat: r, aujourdhui } = await lireTableauBord(parametres);
+/**
+ * Onglet « Tableau de bord » : tout vient de l'adresse, relue et contrôlée par le serveur (RH et directeurs). Filtres, indicateurs par
+ * thème, puis analyse détaillée des effectifs, seule reprise dans les exports. `complet` : compte RH, qui a aussi accès à l'ADP.
+ */
+export async function TableauBord({ parametres, complet }: { parametres: Parametres & { kpi?: string | string[] }; complet: boolean }) {
+  const { filtres: f, ignores: filtresIgnores, choix, resultat: r, aujourdhui, effectifs } = await lireTableauBord(parametres);
+  const { valeurs: kpis, ignore } = lireKpis(parametres.kpi);
+  const ignores = ignore ? [...filtresIgnores, "kpi"] : filtresIgnores;
   const exports = versParametres(f);
   return (
     <div className="space-y-4">
-      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui} />
+      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui}>
+        <ChoixKpis kpis={kpis} />
+        <Suspense fallback={<ChargementContenu />}>
+          <Themes kpis={kpis} effectifs={effectifs(kpis)} periode={{ du: f.du, au: f.au }} lienEffectifs={complet ? "/administration" : null} />
+        </Suspense>
+      </Commandes>
       {ignores.length > 0 && (
         <p role="status" className="text-sm text-alerte">
           Valeur inconnue dans l&apos;adresse, ignorée : {ignores.map((k) => NOMS[k as Axe] ?? k).join(", ")}.
@@ -31,15 +46,7 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
         </div>
       ) : (
         <>
-          <dl data-tour="vue-globale-tableau-chiffres" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {r.chiffres.map((c) => (
-              <div key={c.libelle} className="rounded-2xl border border-bord bg-surface p-4">
-                <dt className="text-xs text-texte-2">{c.libelle}</dt>
-                <dd className="mt-1 font-titre text-2xl font-semibold">{c.valeur}</dd>
-                {c.detail && <dd className="mt-1 text-xs text-texte-2">{c.detail}</dd>}
-              </div>
-            ))}
-          </dl>
+          <Chiffres chiffres={r.chiffres} repere="vue-globale-tableau-chiffres" />
           <section aria-label="Graphique et données" className="rounded-2xl border border-bord bg-surface p-5">
             <div data-tour="vue-globale-tableau-exports" className="mb-5 flex flex-wrap items-center gap-2">
               <p className="min-w-60 flex-1 text-xs text-texte-2">

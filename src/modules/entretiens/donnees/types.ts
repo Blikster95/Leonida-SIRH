@@ -94,7 +94,10 @@ export const formaterDate = (iso: string) => iso.split("-").reverse().join("/");
 export const pluriel = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
 
 /** Part des dossiers signés, arrondie à l'inférieur : 100 % seulement quand tout est signé. */
-export const avancement = (c: Pick<Campagne, "nombres" | "total">) => (c.total ? Math.floor((c.nombres.SIGNE * 100) / c.total) : 0);
+export const avancement = ({ signes, total }: { signes: number; total: number }) => (total ? Math.floor((signes * 100) / total) : 0);
+
+/** Campagne encore ouverte après sa date de clôture, avec des entretiens à signer. */
+export const estEnRetard = (c: Campagne, aujourdhui: string) => c.statut === "OUVERTE" && c.cloture < aujourdhui && c.nombres.SIGNE < c.total;
 
 /* ---------- Dossier d'entretien (Lot 2) ---------- */
 

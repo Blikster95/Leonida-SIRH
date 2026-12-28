@@ -5,6 +5,7 @@ import { aujourdhuiParis } from "@/core/outils";
 import { lireCampagnes, lireChoixPopulation, lireDossiers, lireEvaluateurs } from "../donnees/lecture";
 import {
   avancement,
+  estEnRetard,
   formaterDate,
   ORDRE_STATUTS,
   pluriel,
@@ -27,7 +28,7 @@ const population = (c: Campagne) =>
       ? `Service ${service(c.populationValeur ?? "").libelle}`
       : `Contrats ${c.populationValeur}`;
 
-const estEnRetard = (c: Campagne, aujourdhui: string) => c.statut === "OUVERTE" && c.cloture < aujourdhui && c.nombres.SIGNE < c.total;
+const partSignee = (c: Campagne) => avancement({ signes: c.nombres.SIGNE, total: c.total });
 
 /** Dossier à confier à un nouvel évaluateur : aucun, ou pas en poste (parti, ou pas encore arrivé), et l'entretien n'est ni finalisé ni signé. */
 const estOrphelin = (d: DossierSuivi) => d.statut !== "SIGNE" && !d.finalise && !d.evaluateurPresent;
@@ -65,7 +66,7 @@ export async function Campagnes({ choisie }: { choisie: number | null }) {
 }
 
 function Barre({ campagne }: { campagne: Campagne }) {
-  const pct = avancement(campagne);
+  const pct = partSignee(campagne);
   return (
     <div
       role="progressbar"
@@ -106,7 +107,7 @@ function CarteCampagne({ campagne: c, active, retard }: { campagne: Campagne; ac
           <span className="text-texte-2">
             {c.nombres.SIGNE} / {pluriel(c.total, "dossier signé", "dossiers signés")}
           </span>
-          <span className="font-semibold tabular-nums">{avancement(c)} %</span>
+          <span className="font-semibold tabular-nums">{partSignee(c)} %</span>
         </span>
         <Barre campagne={c} />
       </span>
@@ -153,7 +154,7 @@ function Suivi({
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <div className={`${CARTE} col-span-2 p-4 lg:col-span-1`}>
             <dt className="text-xs text-texte-2">Complété</dt>
-            <dd className="mt-1 mb-2 font-titre text-2xl font-semibold tabular-nums">{avancement(c)} %</dd>
+            <dd className="mt-1 mb-2 font-titre text-2xl font-semibold tabular-nums">{partSignee(c)} %</dd>
             <dd>
               <Barre campagne={c} />
             </dd>

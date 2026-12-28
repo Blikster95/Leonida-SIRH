@@ -420,7 +420,7 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "Import en masse", description: "Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Export de données", description: "Choisir les informations et les salariés, puis télécharger le fichier .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Récapitulatif mensuel", description: "Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Tableau de bord", description: "Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Tableau de bord", description: "Suivre les chiffres clés par thème et analyser les effectifs en graphiques.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.",
@@ -450,14 +450,16 @@ const FICHES_MODULES: FicheSirh[] = [
     route: "/vue-globale?onglet=tableau",
     rolesAutorises: ADMIN,
     services: RH_ET_DIRECTION,
-    objectif: "Suivre les effectifs et les sorties de l'entreprise avec 6 indicateurs, des filtres et des exports.",
+    objectif: "Suivre les chiffres clés de l'entreprise par thème, puis analyser les effectifs en graphiques.",
     rubriques: [
-      { nom: "Indicateur", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Choisir les indicateurs", description: "Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Analyse des effectifs", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
       { nom: "Filtres", description: "Service, type de contrat, classification, site et période.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
-      { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de la vue affichée.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de l'analyse des effectifs.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
     ],
     actionsPrincipales: [
-      "Choisir l'indicateur dans la liste, puis le type de graphique.",
+      "Cocher les indicateurs à afficher dans « Choisir les indicateurs », et ouvrir le module d'origine avec le lien de chaque thème.",
+      "Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.",
       "Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.",
       "Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.",
       "Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.",
@@ -466,6 +468,7 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.",
       "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
+      "Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise.",
       "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
       "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
       "« Nombre de sorties » compte les départs effectifs de la période, de « Du » à « Au », selon le type du dernier contrat. Un contrat suivi d'un autre dès le lendemain n'est pas une sortie.",
@@ -474,7 +477,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Le PDF contient l'image du graphique affiché ; le CSV ne contient que les données.",
       "Chaque export est inscrit au journal d'audit.",
     ],
-    motsCles: ["tableau de bord", "indicateurs", "effectif", "pyramide des âges", "ancienneté", "précaires", "nombre de sorties", "graphique", "statistiques", "PDF", "CSV"],
+    motsCles: ["tableau de bord", "indicateurs", "KPI", "thèmes", "effectif", "pyramide des âges", "ancienneté", "précaires", "nombre de sorties", "graphique", "statistiques", "PDF", "CSV"],
     visite: [],
   },
   {

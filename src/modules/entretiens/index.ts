@@ -5,3 +5,5 @@ export { default as DossierEntretien, metadata as metadataDossierEntretien } fro
 /** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
 export { FICHES_ENTRETIENS } from "./donnees/fichesUtilisation";
 export { droitsFiches as droitsFichesEntretiens } from "./donnees/droits";
+/** Tableau de bord de la Vue globale (`src/workflows/indicateurs-globaux.ts`) : avancement des campagnes, en totaux. */
+export { lireIndicateursEntretiens, type IndicateursEntretiens } from "./donnees/indicateursGlobaux";

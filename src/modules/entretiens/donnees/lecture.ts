@@ -35,6 +35,11 @@ const evalue = (k: string) => `(${k}.type_campagne <> 'PARCOURS_PRO')`;
 /** Campagnes et leur avancement : les ouvertes d'abord, puis de la plus récente à la plus ancienne. RH_ADMIN. */
 export async function lireCampagnes(): Promise<Campagne[]> {
   await exigerCampagnes();
+  return requeteCampagnes();
+}
+
+/** Même lecture, sans contrôle des droits : l'appelant les vérifie d'abord (`lireCampagnes`, `lireIndicateursEntretiens`). */
+export async function requeteCampagnes(): Promise<Campagne[]> {
   const { rows } = await db().query<Omit<Campagne, "nombres" | "total"> & Record<StatutDossier, number>>(
     `select k.id, k.nom, k.type_campagne as type, k.date_debut::text as debut, k.date_cloture::text as cloture,
             k.population_type as population, k.population_valeur as "populationValeur", k.statut,

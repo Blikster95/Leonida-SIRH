@@ -7,6 +7,8 @@ leur `index.ts`.
   affichées par les modules Communication et Vue globale ; les données et les contrôles restent dans l'ADP.
 - `variables-mensuelles.ts` : récapitulatif mensuel des variables, calculé par la GTA (tables et droits compris), affiché et exporté par la
   Vue globale.
+- `indicateurs-globaux.ts` : totaux de toute l'entreprise, sans nom, fournis par la GTA, le Recrutement, la Formation et les Entretiens au
+  tableau de bord de la Vue globale ; chaque module garde ses calculs et revérifie le droit au tableau de bord.
 - `droits-recherche.ts` : droits que la Formation et le Recrutement calculent en base, lus par la recherche globale (Ctrl + K)
   à son ouverture (`GET /api/recherche/droits`).
 - `assistant.ts` : réponses de l'assistant (`POST /api/assistant`), avec les droits du compte effectif relus en base par chaque module.

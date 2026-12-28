@@ -7780,3 +7780,63 @@ Ensuite, arrête-toi après le commit : je vais soit lancer le **Lot 2** (KPI pa
 **Résumé :**
 Lot 1 commité en local sur `feat/vue-globale-recap-mensuel`, sans push ; aucune migration appliquée.
 Ordre du déploiement : migration `0065` seule, puis le code, puis la migration `0064` seule (irréversible) ; jamais `npm run db:migrate`, qui les rejouerait toutes.
+
+## 308. 2026-12-28 — Lot 2 : indicateurs par thème au tableau de bord de la Vue globale
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Reprise du projet Leonida SIRH dans un nouveau contexte.
+
+### État actuel du dépôt (à vérifier en lecture seule avant d'agir)
+- Branche active : `feat/vue-globale-recap-mensuel` (commit local `15e43db`, arbre propre).
+- Historique des branches locales non poussées :
+  1. `chore/suppression-module-paie` (`71dcb30`) — retrait complet du module Paie/DSN et des hypothèses de simulation IDCC 1513.
+  2. `feat/gta-espace-manager` (`19b15fc`) — séparation `Espace Manager` (équipe directe) / `Espace Expert` (Backup RH) et validation en 1 clic.
+  3. `feat/vue-globale-recap-mensuel` (`15e43db`) — nouvel onglet `Récapitulatif mensuel` dans `Vue globale` (calcul via `src/workflows/variables-mensuelles.ts`, salariés partis inclus, audit, exports Excel/CSV/PDF).
+- Aucun `git push` n'a été effectué. `.env.local` est inchangé.
+- Migrations écrites mais **NON appliquées** en base (ne rien exécuter, ne jamais lancer `npm run db:migrate`) :
+  - Ordre prévu le jour du déploiement : (1) `node scripts/migrate.mjs 0065_audit_recapitulatif_mensuel.sql`, (2) déploiement du code, (3) `node scripts/migrate.mjs 0064_retrait_paie.sql` (irréversible).
+- Derniers contrôles au vert : `tsc`, `lint`, `build`, `test:migrations` (143 contrôles), `test:assistant` (14 821 contrôles).
+
+### Tâche : Lot 2 — KPI par thème dans `Vue globale > Tableau de bord`
+Crée une nouvelle branche dédiée (`feat/vue-globale-kpi-themes`, depuis `feat/vue-globale-recap-mensuel`), sans `git push`.
+
+1. **Objectif** : regrouper les indicateurs du tableau de bord de `Vue globale` par thèmes avec **cases à cocher** pour choisir les KPI affichés (choix conservés dans l'URL) et un lien vers le module d'origine :
+   - **Effectifs** (indicateurs existants)
+   - **Temps et absences**
+   - **Recrutement** (3 ou 4 KPI : postes ouverts, délai moyen, sources, etc.)
+   - **Formation** (3 ou 4 KPI : budget, taux de réalisation, heures, etc.)
+   - **Entretiens** (avancement des campagnes uniquement — la 9-box reste dans `Entretiens` pour `RH_ADMIN`)
+2. **Cloisonnement & sécurité (`CLAUDE.md`)** :
+   - Crée `src/workflows/indicateurs-globaux.ts` pour réunir des chiffres **agrégés sans nom de salarié** fournis par chaque module via son `index.ts`.
+   - Conserve les droits d'accès actuels du tableau de bord, revérifiés côté serveur.
+3. **Documentation & vérifications** :
+   - Mets à jour les fiches d'utilisation concernées, leurs miroirs `docs/`, et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+   - Lance `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:migrations` et `npm run test:assistant` (sans ouvrir de navigateur et sans `git push`).
+   - Affiche `git status` et `git diff --stat`, et attends ma validation avant de commiter.
+`````
+
+**Résumé :**
+Tableau de bord : 21 indicateurs en 5 thèmes (effectifs, temps et absences, recrutement, formation, entretiens), cases à cocher dans l'adresse (`kpi`) et lien vers le module d'origine ; totaux sans nom fournis par chaque module, par `src/workflows/indicateurs-globaux.ts`, droit revérifié partout (`src/core/auth/indicateurs.ts`).
+Filtres placés en tête, graphiques et exports regroupés dans « Analyse des effectifs », inchangés. Fiches (Vue globale, SIRH) et miroirs, visite guidée, recherche, test de l'assistant, `README.md` des workflows et `CLAUDE.md` à jour ; aucune migration.
+
+## 309. 2026-12-28 — Validation et commit local du lot 2 (indicateurs par thème)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, je valide les 3 points (y compris l'absence de filtre par service hors Effectifs pour la confidentialité, et l'accès agrégé sans nom au budget formation / avancement des campagnes).
+
+Commite ce lot 2 en local sur `feat/vue-globale-kpi-themes` (sans `git push`) avec un message clair (ex. `feat(vue-globale): KPI par thèmes au tableau de bord et workflow indicateurs-globaux`).
+
+Rappelle-moi simplement en fin de message les 3 écrans à tester en priorité dans le navigateur (tableau de bord Vue globale, récapitulatif mensuel GTA, indicateurs Recrutement) et l'ordre exact des migrations pour le jour du déploiement.
+`````
+
+**Résumé :**
+Lot 2 commité en local sur `feat/vue-globale-kpi-themes`, sans push ; aucune migration appliquée.
+Validés : accès agrégé sans nom au budget formation et à l'avancement des campagnes, pas de filtre par service hors effectifs, exports limités à l'analyse des effectifs.

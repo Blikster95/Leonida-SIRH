@@ -13,3 +13,5 @@ export { droitsRecherche as droitsRechercheFormation } from "./donnees/droits";
 /** Assistant (`src/workflows/assistant*.ts`) : fiches d'utilisation et droits du compte connecté. */
 export { FICHES_FORMATION } from "./donnees/fichesUtilisation";
 export { droitsFiches as droitsFichesFormation } from "./donnees/droits";
+/** Tableau de bord de la Vue globale (`src/workflows/indicateurs-globaux.ts`) : budget, réalisation et heures, en totaux. */
+export { lireIndicateursFormation, type IndicateursFormation } from "./donnees/indicateursGlobaux";

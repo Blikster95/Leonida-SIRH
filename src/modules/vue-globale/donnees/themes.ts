@@ -1,0 +1,49 @@
+/** Indicateurs du tableau de bord regroupés par thème, et leur choix porté par l'adresse (`kpi`). Règles pures, partagées serveur / navigateur. */
+import { INDICATEURS } from "./filtres";
+import { ecrireListe, lireListe, type Option } from "./selectionRecapitulatif";
+
+/** `portee` : ce que couvrent les chiffres du thème. Seuls les effectifs suivent tous les filtres. */
+export const THEMES = {
+  effectifs: {
+    titre: "Effectifs",
+    module: "Administration du personnel",
+    portee: "Suit tous les filtres",
+    kpis: { effectif: "Effectif total", ages: "Âge moyen", services: "Service le plus important", anciennete: "Ancienneté moyenne", precaires: "Taux de précaires", sorties: "Nombre de sorties" } satisfies Record<keyof typeof INDICATEURS, string>,
+  },
+  temps: {
+    titre: "Temps et absences",
+    module: "GTA",
+    portee: "Toute l'entreprise, sur la période",
+    kpis: { absences: "Jours d'absence", maladie: "Jours d'arrêt maladie", teletravail: "Jours de télétravail", heuresSup: "Heures supplémentaires" },
+  },
+  recrutement: {
+    titre: "Recrutement",
+    module: "Recrutement",
+    portee: "Toute l'entreprise, sur la période ; postes ouverts à ce jour",
+    kpis: { postes: "Postes ouverts", delai: "Délai moyen de recrutement", sources: "Première source de candidatures", finalises: "Recrutements finalisés" },
+  },
+  formation: {
+    titre: "Formation",
+    module: "Formation",
+    portee: "Toute l'entreprise, sur l'année civile",
+    kpis: { budget: "Budget consommé", realisation: "Taux de réalisation", heures: "Heures de formation", planifiees: "Formations planifiées ou en cours" },
+  },
+  entretiens: {
+    titre: "Entretiens",
+    module: "Entretiens & Performance",
+    portee: "Toute l'entreprise, campagnes ouvertes à ce jour",
+    kpis: { campagnes: "Campagnes ouvertes", avancement: "Avancement des campagnes", restants: "Entretiens à signer" },
+  },
+} as const;
+export type Theme = keyof typeof THEMES;
+export type KpiDe<T extends Theme> = keyof (typeof THEMES)[T]["kpis"] & string;
+export const ORDRE_THEMES = Object.keys(THEMES) as Theme[];
+
+export const kpisDe = (t: Theme): Option[] => Object.entries(THEMES[t].kpis).map(([valeur, libelle]) => ({ valeur, libelle }));
+/** Clés de tous les indicateurs, dans l'ordre d'affichage ; chacune est unique, tous thèmes confondus. */
+export const TOUS_KPIS = ORDRE_THEMES.flatMap((t) => kpisDe(t).map((k) => k.valeur));
+
+/** Paramètre `kpi` : absent, tous les indicateurs ; `aucun`, aucun ; sinon leurs clés, séparées par des virgules. */
+export const lireKpis = (v: string | string[] | undefined) => lireListe(v, TOUS_KPIS);
+/** Valeur du paramètre ; vide si tout est coché. */
+export const ecrireKpis = (kpis: readonly string[]) => ecrireListe(kpis, TOUS_KPIS);
