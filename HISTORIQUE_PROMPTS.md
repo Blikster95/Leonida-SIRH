@@ -7840,3 +7840,91 @@ Rappelle-moi simplement en fin de message les 3 écrans à tester en priorité d
 **Résumé :**
 Lot 2 commité en local sur `feat/vue-globale-kpi-themes`, sans push ; aucune migration appliquée.
 Validés : accès agrégé sans nom au budget formation et à l'avancement des campagnes, pas de filtre par service hors effectifs, exports limités à l'analyse des effectifs.
+
+## 310. 2026-12-28 — Journal de prompts L3 (Excel) : retrait de la Paie / DSN et audit des commentaires
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+@"C:\Users\maxim\Downloads\Journal_de_Prompts_Leonida_L3-v12.xlsx"
+
+Maintenant que les lots code (suppression Paie/DSN, Espace Manager GTA, Récapitulatif mensuel et KPI par thèmes dans Vue globale) sont commités en local, occupe-toi du **Journal de Prompts** (`Journal_de_Prompts_Leonida_L3-v12.xlsx`) et vérifie sa cohérence avec `HISTORIQUE_PROMPTS.md`.
+
+### 1. Nettoyage du module Paie / DSN dans l'Excel (sauvegarde dans `v13`)
+- Ne modifie pas `Journal_de_Prompts_Leonida_L3-v12.xlsx` en place : crée une copie **`Journal_de_Prompts_Leonida_L3-v13.xlsx`**.
+- Dans l'onglet **`Journal des Prompts`** :
+  - **Supprime intégralement** les 8 entrées 100 % Paie / DSN : `JP-117`, `JP-118`, `JP-119`, `JP-120`, `JP-121`, `JP-122`, `JP-134`, `JP-140`.
+  - **Nettoie les 2 entrées mixtes** en retirant uniquement ce qui concerne la Paie / DSN : `JP-123` (garde le défilement fluide et le retour au point de départ sur les visites guidées) et `JP-144` (garde l'audit Parcours, la visite guidée Parcours et les correctifs Embauche).
+  - **Scanne toutes les autres lignes** (`1. Objectif`, `2. Prompt initial`, `3. Résultat brut`, `4. Problèmes`, `5. Prompt affiné`, `6. Résultat final`, `Statut & Ce qu'on retient`) pour repérer toute mention résiduelle de *paie*, *DSN*, *bulletin*, *masse salariale* ou *cotisations* et liste-moi celles qui méritent un ajustement.
+- Recalcule / vérifie les formules, compteurs et textes statiques de l'onglet **`Synthèse & Conformité`** (notamment le total général, le nombre par membre, le sous-titre `148 SESSIONS DOCUMENTÉES` / `148/148`, et la répartition par phase/module) pour qu'aucun total ne reste faux après suppression.
+- Vérifie la concordance avec **`HISTORIQUE_PROMPTS.md`** (et signale si les nouvelles entrées 303 à 309 — retrait Paie, dissociation Manager/Expert GTA, Récapitulatif mensuel et KPI Vue globale — doivent être ajoutées à l'Excel).
+
+### 2. Audit « authenticité & pertinence » de toutes les entrées restantes
+Passe en revue **chaque entrée conservée** dans l'onglet `Journal des Prompts` et vérifie deux critères :
+1. **Ton personnel et authentique** : la colonne **`Statut & Ce qu'on retient`** (et les retours d'expérience) reflète-t-elle bien un vrai ressenti de l'équipe (Maxime, Naoufel, Antoine), concret et naturel, plutôt qu'une phrase générique ou trop « IA / corporate » ?
+2. **Lien direct avec ce qu'on voulait faire** : le commentaire retenu répond-il vraiment à **`1. Objectif de la session`** et au résultat effectivement obtenu (`6. Résultat final retenu`), sans hors-sujet ni formulation contradictoire ?
+
+### 3. Restitution attendue
+- Génère d'abord `Journal_de_Prompts_Leonida_L3-v13.xlsx` proprement (sans Paie/DSN, compteurs à jour).
+- Rends-moi un **rapport d'audit clair** listant :
+  1. Le bilan exact des suppressions / modifications effectuées (et si tu conseilles de renuméroter les ID `JP-XX` ou de conserver les ID d'origine).
+  2. Les entrées résiduelles où une mention Paie/DSN a été trouvée.
+  3. Un tableau des entrées dont le commentaire (`Statut & Ce qu'on retient`) paraît **trop générique, impersonnel ou décalé par rapport à l'objectif**, avec une **proposition de réécriture courte et personnelle** pour chacune.
+- **Attends ma validation** avant d'appliquer les réécritures de commentaires ou une éventuelle renumérotation des ID.
+`````
+
+**Résumé :**
+`Journal_de_Prompts_Leonida_L3-v13.xlsx` créé hors dépôt : 8 entrées Paie / DSN retirées, JP-123 et JP-144 nettoyées, 140 entrées, compteurs et périodes de la Synthèse à jour ; v12 inchangée.
+Commentaires des 140 entrées audités ; réécritures, ID et ajout des entrées récentes proposés, non appliqués (en attente de validation). Aucun code modifié, ni commit, ni push.
+
+## 311. 2026-12-28 — Journal de prompts L3 (Excel) : corrections, réécritures et ajout des entrées JP-149 à JP-155
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, j'approuve. Applique tout dans `Journal_de_Prompts_Leonida_L3-v13.xlsx` (en gardant les ID d'origine et sans toucher à la `v12`) :
+
+1. **Corrections de la partie 1** :
+   - Remplis « Résultat final retenu » de `JP-54` avec ta proposition.
+   - Corrige `L4123-1` en `L6315-1` dans `JP-132` et `C27`.
+   - Mets à jour `B33` (« sauf passages retirés, signalés par […] »).
+   - Ajoute une courte note en `A2` expliquant les 8 numéros manquants (retrait du module Paie / DSN, hors périmètre).
+   - Remets dans l'ordre chronologique `JP-57` / `JP-56` et `JP-98` / `JP-97` si ça ne casse aucune formule.
+
+2. **Mentions Paie / DSN résiduelles** :
+   - Nettoie toutes les entrées marquées **« À nettoyer »** (`JP-138`, `JP-129`, `JP-142`, `JP-143`, `JP-130`, `JP-131`, `JP-145`).
+   - Pour `JP-94` et `JP-95`, ajoute la note « retiré le 28/12 ».
+   - Laisse les mentions « À garder » et « Facultatif » telles quelles.
+
+3. **30 réécritures de commentaires (`Statut & Ce qu'on retient`)** :
+   - Applique les 30 propositions avec le préfixe `OK — Ce qu'on retient :` (pense aussi à uniformiser `JP-56` qui avait « OK — & Poussé en production — »).
+
+4. **Ajout des dernières entrées depuis `HISTORIQUE_PROMPTS.md`** :
+   - Ajoute les 6 entrées proposées (`295–298`, `299–301`, `302`, `304–305`, `306–307`, `308–309`) **ainsi que l'entrée `303`** (retrait volontaire du module Paie simulé / externalisation) en suivant la même numérotation (`JP-149` à `JP-155`).
+
+Recalcule ensuite l'onglet **`Synthèse & Conformité`** dans Excel (totaux, compteurs par membre, phases, périodes, plages de formules, titre et filtre), vérifie qu'il n'y a aucune erreur de formule, puis fais un court bilan final.
+`````
+
+**Résumé :**
+`Journal_de_Prompts_Leonida_L3-v13.xlsx` (hors dépôt) : corrections de JP-54, JP-132 et de la Synthèse, mentions Paie / DSN nettoyées dans 7 entrées, 30 commentaires réécrits, lignes remises dans l'ordre des dates.
+Entrées 295 à 309 ajoutées (JP-149 à JP-155) : 147 entrées, formules recalculées dans Excel sans erreur ; v12 inchangée, aucun code modifié, ni commit, ni push.
+
+## 312. 2026-12-28 — Recette des 3 écrans prioritaires avant envoi de la branche
+
+**Auteur :** Maxime
+
+`````text
+J'aimerais éviter de faire la recette manuellement en local. Peux-tu vérifier pour moi les 3 écrans prioritaires en lançant le serveur local (ou via un script de test headless / lecture seule sur la base) :
+1. `/vue-globale?onglet=tableau` (cocher/décocher un KPI, vérifier la persistance URL, vérifier qu'un compte directeur n'a pas de lien Effectifs)
+2. `/vue-globale?onglet=recapitulatif` et `/gta?onglet=manager&vue=variables` (vérifier qu'il n'y a ni erreur 500 ni erreur console et que les totaux sont cohérents)
+3. `/recrutement?vue=production&onglet=tableau` (vérifier la cohérence des indicateurs avec le tableau de bord)
+
+Rends-moi juste un court compte-rendu OK / KO sur chaque écran avant qu'on pousse la branche.
+`````
+
+**Résumé :** Recette dans un navigateur du tableau de bord, du récapitulatif mensuel, de l'Espace Manager et des indicateurs Recrutement, sur une base jetable en mémoire à données fictives : tout est conforme.
+Aucun code modifié, base commune non touchée ; écart attendu relevé sur « Postes ouverts » (à ce jour dans la Vue globale, filtré par période dans le Recrutement).
