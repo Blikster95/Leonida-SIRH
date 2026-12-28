@@ -100,7 +100,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Un poste proche de celui de l'offre est suggéré, jamais choisi à votre place. Un lieu est repris d'après la ville du site, s'il n'y a qu'un seul site actif dans cette ville : vérifiez-le.
 - Hors CDI, une date de fin vide correspond à un contrat sans terme précis : un avertissement s'affiche, sans bloquer.
 - Date d'ancienneté : égale à la date d'arrivée par défaut, modifiable pour une reprise d'ancienneté. Elle est écrite dans la date d'ancienneté manuelle du contrat, et ne peut pas suivre l'arrivée.
-- Période d'essai calculée : en CDI, 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre) ; en CDD, 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois ; en alternance, 45 jours ; aucune pour un stage.
+- Période d'essai calculée : en CDI, 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre) ; en CDD, 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois ; en alternance, 45 jours ; aucune pour un stage. Une fin qui tombe un week-end, un jour férié ou une fermeture est reportée au jour ouvré suivant.
 - En cas d'erreur, rien n'est enregistré. La mutuelle et la prévoyance sont proposées en Standard, et modifiables avant la création ; les ayants droit s'ajoutent ensuite dans l'Administration du personnel.
 - Le matricule est attribué automatiquement, à la suite du plus élevé, et n'est jamais réutilisé.
 - L'e-mail professionnel est proposé sous la forme prenom.nom, avec un numéro en cas d'homonyme. Il reste modifiable avant la création.
@@ -233,7 +233,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - La liste affiche 10 salariés par page, la fin d'essai la plus proche en premier.
 - Le renouvellement n'existe que pour un CDI, une seule fois, pendant l'essai et sans départ enregistré : 4, 6 ou 8 mois au total selon la catégorie. Tout autre contrat est refusé.
-- Le renouvellement écrit la nouvelle fin d'essai dans le contrat et programme un 3e entretien.
+- Le renouvellement écrit la nouvelle fin d'essai dans le contrat, reportée au jour ouvré suivant si besoin, et programme un 3e entretien.
 - Le renouvellement suppose qu'il est prévu par la convention collective et le contrat, et que le salarié l'a accepté par écrit : vérifiez-le avant d'enregistrer.
 - Les entretiens sont programmés dès la création de l'embauche. Pour les autres salariés, ou après un changement dans le contrat, le bandeau propose de le faire.
 

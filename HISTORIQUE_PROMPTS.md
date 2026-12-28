@@ -8188,3 +8188,57 @@ Pour limiter les conflits Git avec le travail de Maxime sur "Embauche", crée de
 **Résumé :**
 Parcours : liste et fiche d'intégration (checklist, journée, entretiens validés par le manager, renouvellement d'un CDI), protection sociale et ancienneté dans Embauche, essai calculé selon le contrat (ADP).
 « Mon dossier > Mon espace », rendez-vous dans « Mon planning » (GTA), alertes, export RGPD, fiches et docs ; migration 0064_parcours_integration.sql, appliquée le 2026-12-28 après accord.
+
+## 321. 2026-12-28 — Embauche : Mutuelle et Prévoyance sur 2 lignes, recette d'Intégration
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais l'ajustement suivant puis exécute une recette complète des points non encore vérifiés :
+
+### 1. Ajustement dans « Parcours > Embauche »
+- Dans la section **Protection sociale** du formulaire d'embauche, sépare **Mutuelle** et **Prévoyance** sur **2 lignes distinctes** (au lieu d'une seule ligne commune).
+- Assure-toi que l'enregistrement, la validation et l'affichage restent identiques et propres.
+
+### 2. Recette complète (vérification code + tests / base)
+Exécute et vérifie de façon concrète (lecture du code, requêtes/contrôles en base, tests unitaires ou d'intégration / simulation des actions si possible) chacun des points suivants, puis fais-moi un rapport clair ✅ / ❌ avec le détail des preuves ou des bugs trouvés :
+
+1. **Embauche — Calcul automatique de la période d'essai** : vérifie qu'elle est calculée automatiquement à la création de l'embauche selon le type de contrat et la catégorie professionnelle.
+2. **Parcours > Intégration (RH)** :
+   - Liste paginée affichant uniquement les salariés dont la période d'essai est en cours (avec date de fin de période d'essai).
+   - Recherche instantanée par Nom, Prénom, Matricule.
+   - Bouton « Renouveler la période d'essai » accessible et accepté côté serveur **uniquement pour les CDI** (bloqué/masqué pour CDD, apprentissage, pro, stage).
+   - Mise à jour automatique de la nouvelle date de fin côté Contrat (ADP) lors du renouvellement.
+3. **Checklist d'arrivée & Journée d'intégration** :
+   - Présence des 6 éléments par défaut (`Badge`, `PC`, `Accès`, `Souris`, `Casque`, `EPI`) avec Statut, option « À commander » et date « Remis le ».
+   - Journée d'intégration : la saisie de la date l'attribue automatiquement au planning visible du salarié et déclenche une **alerte verte**.
+4. **Salarié — « Mon dossier > Mon espace »** :
+   - Sous-onglet présent dans `Mon dossier` et synchronisé en temps réel avec le RH (`Parcours > Intégration`).
+   - Cocher un élément côté salarié met immédiatement à jour la vue RH.
+   - Tableau d'historique en bas de page répertoriant les éléments cochés/validés.
+
+### 3. Rapport attendu
+Présente le résultat sous forme de tableau synthétique :
+`Point testé | Statut (OK / KO / À corriger) | Détail / Fichier vérifié`
+Et si tu repères un bug ou un oubli sur un point **KO**, signale-le clairement sans modifier d'autres modules sans mon accord.
+`````
+
+**Résumé :**
+`NouvelleEmbauche.tsx` : Mutuelle et Prévoyance sur deux lignes distinctes ; recette d'Embauche, Intégration, planning et « Mon espace » dans une transaction annulée.
+Corrigé pendant la recette (Parcours) : la liste d'Intégration se relit aussi toute seule (`Integration.tsx`), noms des valideurs sans majuscules (`integration.ts`).
+
+## 322. 2026-12-28 — Fin de période d'essai reportée au jour ouvré suivant
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Non il doit finir le jour ouvré suivant
+`````
+
+**Résumé :**
+Fin d'essai calculée (embauche, contrat, import, renouvellement) reportée au jour ouvré suivant si elle tombe un week-end, un jour férié ou une fermeture : `reglesContrat.ts` et `finEssai.ts` (ADP).
+Calendrier de la GTA lu par `src/workflows/jours-ouvres.ts` ; fiches d'utilisation, documentation et `CLAUDE.md` à jour.

@@ -348,7 +348,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     "Le motif de la sortie ne s'enregistre pas ici : passez par le module « Parcours », onglet « Sortie », qui remplit aussi cette date. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.",
     "L'ETP va de 0,01 à 1,00, avec deux décimales au plus.",
     "Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.",
-    "Période d'essai prévue en CDI : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée. En CDD : 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois. En alternance : 45 jours. Aucune pour un stage.",
+    "Période d'essai prévue en CDI : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée. En CDD : 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois. En alternance : 45 jours. Aucune pour un stage. Une fin qui tombe un week-end, un jour férié ou une fermeture est reportée au jour ouvré suivant.",
     "Une embauche en CDI, un renouvellement ou un avenant reprend la fin d'essai d'origine, sans la recalculer.",
     "La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.",
     "« Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.",
@@ -405,7 +405,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     {
       cible: "adp-contrat-essai",
       titre: "Période d'essai",
-      texte: "La fin est calculée d'après le contrat et la catégorie : 2, 3 ou 4 mois en CDI, moins en CDD et en alternance. Vous pouvez saisir une date manuelle ou, pour un CDI, prévoir le renouvellement.",
+      texte: "La fin est calculée d'après le contrat et la catégorie : 2, 3 ou 4 mois en CDI, moins en CDD et en alternance, puis reportée au jour ouvré suivant si besoin. Vous pouvez saisir une date manuelle ou, pour un CDI, prévoir le renouvellement.",
     },
     {
       cible: "adp-contrat-historique",

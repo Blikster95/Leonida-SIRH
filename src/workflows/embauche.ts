@@ -6,7 +6,7 @@ export {
   RefusEmbauche,
   creerFicheSalarie,
   deplacerArrivee,
-  finEssaiPrevue,
+  calculerFinEssai,
   libelleEssai,
   lireListesEmbauche,
   proposerEmail,

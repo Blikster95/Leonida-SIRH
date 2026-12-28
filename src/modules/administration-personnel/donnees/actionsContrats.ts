@@ -5,6 +5,7 @@ import type { PoolClient } from "pg";
 import { db } from "@/core/db";
 import { exigerAccesContrats, lirePeriodes, lireSortieHorsContrat, salarieModifiable, synchroniserSalarie } from "./contrats";
 import { COLONNES, insererPeriode, lieuAutorise, posteAutorise, validerPeriode, type Actuelle } from "./ecriturePeriode";
+import { calculerFinEssai } from "./finEssai";
 import { lireReferentiels } from "./referentiels";
 import { codeAutorise } from "./reglesReferentiels";
 import {
@@ -56,6 +57,12 @@ async function transaction(
   } finally {
     client.release();
   }
+}
+
+/** Fins d'essai affichées pendant la saisie : même calcul qu'à l'enregistrement. Ne lit que le calendrier. */
+export async function simulerFinEssai(v: Parameters<typeof calculerFinEssai>[0]) {
+  await exigerAccesContrats();
+  return calculerFinEssai(v);
 }
 
 /**

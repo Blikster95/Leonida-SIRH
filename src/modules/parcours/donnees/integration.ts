@@ -56,7 +56,12 @@ type LigneEntretien = {
 };
 type LigneRenouvellement = { salarie: number; debut: string; ancienne: string; nouvelle: string; le: string; par: string | null };
 
-const NOM = (alias: string) => `case when ${alias}.id_collaborateur is not null then ${alias}.prenom || ' ' || ${alias}.nom end`;
+/** « prénom|nom », mis en forme par `auteur` : les noms sont en majuscules en base. */
+const NOM = (alias: string) => `case when ${alias}.id_collaborateur is not null then ${alias}.prenom || '|' || ${alias}.nom end`;
+const auteur = (v: string | null) => {
+  const [prenom, nom] = v?.split("|") ?? [];
+  return nom === undefined ? null : `${prenom} ${nomPropre(nom)}`;
+};
 const LE = (colonne: string) => `to_char(${colonne} at time zone 'Europe/Paris', 'YYYY-MM-DD')`;
 
 const lireEntretiens = async (ids: number[], q: Requeteur = db()): Promise<LigneEntretien[]> =>
@@ -68,7 +73,7 @@ const lireEntretiens = async (ids: number[], q: Requeteur = db()): Promise<Ligne
         where e.id_collaborateur = any($1::int[]) order by e.date_prevue, e.id`,
       [ids],
     )
-  ).rows;
+  ).rows.map((r) => ({ ...r, validePar: auteur(r.validePar) }));
 
 const lireRenouvellements = async (ids: number[], q: Requeteur = db()): Promise<LigneRenouvellement[]> =>
   (
@@ -79,7 +84,7 @@ const lireRenouvellements = async (ids: number[], q: Requeteur = db()): Promise<
         where r.id_collaborateur = any($1::int[])`,
       [ids],
     )
-  ).rows;
+  ).rows.map((r) => ({ ...r, par: auteur(r.par) }));
 
 /** Entretiens à créer ou à recalculer : à venir, et absents ou calculés sur d'autres dates. Un entretien validé et déjà passé ne bouge plus. */
 function aProgrammer(e: Essai, renouvellement: LigneRenouvellement | null, existants: LigneEntretien[], ouvre: (iso: string) => boolean): EntretienAttendu[] {
@@ -205,7 +210,7 @@ export type Journee = { date: string; creneau: CreneauJournee; valideLe: string 
 
 /** Checklist complète : les éléments jamais modifiés sont « En attente ». L'appelant garantit le droit de lire ce salarié. */
 async function lireChecklist(id: number): Promise<{ elements: Element[]; journee: Journee | null }> {
-  const [{ rows }, { rows: journees }] = await Promise.all([
+  const [lus, { rows: journees }] = await Promise.all([
     db().query<Element>(
       `select x.code, x.libelle, x.statut, x.date_remise::text as "dateRemise", ${LE("x.valide_le")} as "valideLe", ${NOM("v")} as "validePar", x.valide_par_salarie as "parSalarie"
          from public.parcours_integration_elements x left join public.collaborateurs v on v.id_collaborateur = x.valide_par where x.id_collaborateur = $1 order by x.id`,
@@ -217,11 +222,12 @@ async function lireChecklist(id: number): Promise<{ elements: Element[]; journee
       [id],
     ),
   ]);
+  const rows = lus.rows.map((r) => ({ ...r, validePar: auteur(r.validePar) }));
   return {
     elements: ELEMENTS.map(
       ({ code, libelle }) => rows.find((r) => r.code === code) ?? { code, libelle, statut: "EN_ATTENTE", dateRemise: null, valideLe: null, validePar: null, parSalarie: false },
     ),
-    journee: journees[0] ?? null,
+    journee: journees[0] ? { ...journees[0], validePar: auteur(journees[0].validePar) } : null,
   };
 }
 

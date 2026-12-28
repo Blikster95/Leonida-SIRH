@@ -313,7 +313,7 @@ Il dépasse 10 Mo, est vide, ou n'est pas un PDF, un JPG ou un PNG.
 - Le motif de la sortie ne s'enregistre pas ici : passez par le module « Parcours », onglet « Sortie », qui remplit aussi cette date. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.
 - L'ETP va de 0,01 à 1,00, avec deux décimales au plus.
 - Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.
-- Période d'essai prévue en CDI : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée. En CDD : 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois. En alternance : 45 jours. Aucune pour un stage.
+- Période d'essai prévue en CDI : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée. En CDD : 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois. En alternance : 45 jours. Aucune pour un stage. Une fin qui tombe un week-end, un jour férié ou une fermeture est reportée au jour ouvré suivant.
 - Une embauche en CDI, un renouvellement ou un avenant reprend la fin d'essai d'origine, sans la recalculer.
 - La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.
 - « Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.
@@ -380,7 +380,7 @@ Oui : la période précédente retrouve sa date de fin d'origine.
 2. **Agir sur les contrats** : Créez une période, effectuez un avenant ou copiez un contrat vers un autre salarié. La suppression est définitive et demande toujours confirmation.
 3. **Dates et type de contrat** : Pour un CDI, saisissez ici la date de sortie du salarié ; pour les autres contrats, la date de fin. Son accès est coupé le lendemain. Pour un CDD enregistré, « Renouvelable » et « Embauche CDI » créent la période suivante.
 4. **Poste et temps de travail** : Service, poste, catégorie, cycle, ETP, salaire, manager et référents RH. Les postes proposés dépendent du service choisi.
-5. **Période d'essai** : La fin est calculée d'après le contrat et la catégorie : 2, 3 ou 4 mois en CDI, moins en CDD et en alternance. Vous pouvez saisir une date manuelle ou, pour un CDI, prévoir le renouvellement.
+5. **Période d'essai** : La fin est calculée d'après le contrat et la catégorie : 2, 3 ou 4 mois en CDI, moins en CDD et en alternance, puis reportée au jour ouvré suivant si besoin. Vous pouvez saisir une date manuelle ou, pour un CDI, prévoir le renouvellement.
 6. **Historique des périodes** : Toutes les périodes, dans l'ordre. Cliquez sur une ligne pour l'afficher dans le formulaire.
 
 **Mots-clés :** contrat, CDI, CDD, stage, alternance, période, renouvellement, embauche CDI, période d'essai, date de fin, fin de contrat, date de sortie, retour d'un ancien salarié, réembauche, démission, licenciement, rupture conventionnelle, retraite, ancienneté, ETP, salaire brut, manager, RH référent, cycle de travail

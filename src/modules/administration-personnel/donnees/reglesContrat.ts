@@ -189,9 +189,9 @@ export const JOURS_ESSAI_ALTERNANCE = 45;
  * - CDI : début + 2 (Employé), 3 (TAM) ou 4 mois (Cadre) ;
  * - CDD : un jour par semaine de contrat, au plus 2 semaines jusqu'à 6 mois et 1 mois au-delà ; inconnue sans date de fin ;
  * - alternance : 45 jours ; stage : aucune.
- * Une date conservée d'une embauche initiale (passage en CDI) n'est jamais recalculée.
+ * Avant report au jour ouvré suivant (`finEssaiPrevue`).
  */
-export function finEssaiPrevue(v: Pick<ValeursPeriode, "type_contrat" | "date_debut" | "date_fin" | "categorie" | "essai_conserve" | "essai_fin_prevue">): string | null {
+function finEssaiCalendaire(v: ValeursEssai): string | null {
   if (v.essai_conserve) return v.essai_fin_prevue || null;
   if (!estDate(v.date_debut) || v.type_contrat === "Stage") return null;
   if (v.type_contrat === "Alternance") return ajouterJours(v.date_debut, JOURS_ESSAI_ALTERNANCE);
@@ -205,16 +205,34 @@ export function finEssaiPrevue(v: Pick<ValeursPeriode, "type_contrat" | "date_de
   return ajouterMois(v.date_debut, MOIS_ESSAI[v.categorie]);
 }
 
-/** Règle appliquée par `finEssaiPrevue`, en clair. */
-export const libelleEssai = (contrat: TypeContrat, categorie: Categorie) =>
-  contrat === "CDI" ? `${MOIS_ESSAI[categorie]} mois`
-    : contrat === "CDD" ? "1 jour par semaine de contrat, au plus 2 semaines (1 mois si le contrat dépasse 6 mois)"
-      : contrat === "Alternance" ? `${JOURS_ESSAI_ALTERNANCE} jours` : "aucune pour un stage";
+type ValeursEssai = Pick<ValeursPeriode, "type_contrat" | "date_debut" | "date_fin" | "categorie" | "essai_conserve" | "essai_fin_prevue">;
+/** Premier jour ouvré à partir d'une date, elle comprise : lu dans le calendrier de la GTA par `lireReport` (`finEssai.ts`, serveur). */
+export type Report = (iso: string) => string;
 
-/** Fin de période d'essai renouvelée : durée initiale doublée (4, 6 ou 8 mois au total). CDI seulement. */
-export function finEssaiRenouvelee(v: Parameters<typeof finEssaiPrevue>[0]): string | null {
-  const prevue = v.type_contrat === "CDI" ? finEssaiPrevue(v) : null;
-  return prevue ? ajouterMois(prevue, MOIS_ESSAI[v.categorie]) : null;
+/**
+ * Fin de période d'essai enregistrée : `finEssaiCalendaire`, reportée au jour ouvré suivant si elle tombe un week-end, un jour férié ou une
+ * fermeture, sans dépasser la fin du contrat. Une date conservée d'une embauche initiale (passage en CDI) n'est jamais recalculée.
+ */
+export function finEssaiPrevue(v: ValeursEssai, reporter: Report): string | null {
+  const fin = finEssaiCalendaire(v);
+  if (!fin || v.essai_conserve) return fin;
+  const reportee = reporter(fin);
+  return v.type_contrat !== "CDI" && estDate(v.date_fin) && reportee > v.date_fin ? fin : reportee;
+}
+
+/** Règle appliquée par `finEssaiPrevue`, en clair. */
+export const libelleEssai = (contrat: TypeContrat, categorie: Categorie) => {
+  if (contrat === "Stage") return "aucune pour un stage";
+  const duree = contrat === "CDI" ? `${MOIS_ESSAI[categorie]} mois`
+    : contrat === "CDD" ? "1 jour par semaine de contrat, au plus 2 semaines (1 mois si le contrat dépasse 6 mois)"
+      : `${JOURS_ESSAI_ALTERNANCE} jours`;
+  return `${duree}, fin reportée au jour ouvré suivant si besoin`;
+};
+
+/** Fin de période d'essai renouvelée : durée initiale doublée (4, 6 ou 8 mois au total), puis même report. CDI seulement. */
+export function finEssaiRenouvelee(v: ValeursEssai, reporter: Report): string | null {
+  const initiale = v.type_contrat === "CDI" ? finEssaiCalendaire(v) : null;
+  return initiale ? reporter(ajouterMois(initiale, MOIS_ESSAI[v.categorie])) : null;
 }
 
 /** Date du jour (AAAA-MM-JJ) à Paris, calculée côté serveur pour un rendu identique serveur / navigateur. */

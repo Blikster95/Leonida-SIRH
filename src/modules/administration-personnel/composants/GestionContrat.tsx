@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
 import { libelleOption, proposes, type Choix } from "../donnees/reglesReferentiels";
-import { effectuerAvenant, embaucherCdi, enregistrerPeriode, renouvelerCdd, supprimerPeriode } from "../donnees/actionsContrats";
+import { effectuerAvenant, embaucherCdi, enregistrerPeriode, renouvelerCdd, simulerFinEssai, supprimerPeriode } from "../donnees/actionsContrats";
 import { CONTRATS } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
 import type { Equipe } from "../donnees/reglesEquipe";
@@ -32,10 +32,8 @@ import {
   MOTIFS_AVENANT,
   STATUTS,
   TYPES_CONTRAT,
-  finEssaiPrevue,
   libelleEssai,
   ancienneteDecimale,
-  finEssaiRenouvelee,
   horaireHebdo,
   valeursVierges,
   versValeurs,
@@ -62,6 +60,25 @@ type Salarie = {
   lieu_travail: string | null;
   id_manager: number | null;
 };
+
+/** Fins d'essai de la période affichée, calculées par le serveur : le report au jour ouvré suivant dépend du calendrier de la GTA. */
+function useFinEssai(v: ValeursPeriode | null) {
+  const [fins, setFins] = useState<Awaited<ReturnType<typeof simulerFinEssai>> & { calcule: boolean }>({ prevue: null, renouvelee: null, calcule: false });
+  const saisie = v && JSON.stringify({
+    type_contrat: v.type_contrat, date_debut: v.date_debut, date_fin: v.date_fin, categorie: v.categorie, essai_conserve: v.essai_conserve, essai_fin_prevue: v.essai_fin_prevue,
+  });
+  useEffect(() => {
+    if (!saisie) return;
+    let actuel = true;
+    simulerFinEssai(JSON.parse(saisie))
+      .then((r) => actuel && setFins({ ...r, calcule: true }))
+      .catch(() => actuel && setFins({ prevue: null, renouvelee: null, calcule: true }));
+    return () => {
+      actuel = false;
+    };
+  }, [saisie]);
+  return fins;
+}
 
 /** Période affichée : enregistrée (id) ou nouvelle, pas encore en base. */
 type Selection = number | "nouvelle" | null;
@@ -301,15 +318,18 @@ export function GestionContrat({
   const optionsRh = autres(rattachables.rh);
   const optionsRrh = autres(rattachables.rrh);
 
-  const prevue = valeurs ? finEssaiPrevue(valeurs) : null;
-  const renouvelee = valeurs ? finEssaiRenouvelee(valeurs) : null;
+  const actionSurEnregistree = enregistree !== null && !modifie;
+  const fins = useFinEssai(valeurs);
+  const { renouvelee } = fins;
+  // Contrat non modifié : la date enregistrée, qui fait foi. Dès une modification : celle que l'enregistrement écrira.
+  const prevue = actionSurEnregistree ? enregistree.essai_fin_prevue : fins.prevue;
+  const attente = fins.calcule ? "Non calculable : vérifiez les dates" : "Calcul en cours";
   // Date manuelle du formulaire (ou de la dernière période enregistrée), sinon date d'embauche.
   const ancienneteFaitFoi = (valeurs ? valeurs.anciennete_manuelle : periodes.at(-1)?.anciennete_manuelle) || salarie.date_embauche;
   // CDI : la date est celle de la sortie du salarié, sur la dernière période seulement ; les précédentes sont closes par un avenant.
   const cdi = valeurs?.type_contrat === "CDI";
   const cdiClos = cdi && enregistree !== null && enregistree.id !== periodes.at(-1)?.id;
   const sortieChangee = cdi && !cdiClos && valeurs.date_fin !== (reference?.date_fin ?? "") ? valeurs.date_fin : null;
-  const actionSurEnregistree = enregistree !== null && !modifie;
 
   return (
     <div data-gestion-contrat data-saisie-en-cours={modifie || undefined} className="max-w-6xl space-y-5">
@@ -589,7 +609,7 @@ export function GestionContrat({
 
           <Bloc titre="Période d'essai" tour="adp-contrat-essai">
             <Champ libelle={`Fin prévisionnelle (automatique : ${libelleEssai(valeurs.type_contrat, valeurs.categorie)})`}>
-              <Lecture valeur={prevue} vide={valeurs.type_contrat === "Stage" ? "Aucune" : `Saisissez la date de ${valeurs.date_debut ? "fin" : "début"}`} />
+              <Lecture valeur={prevue} vide={valeurs.type_contrat === "Stage" ? "Aucune" : !valeurs.date_debut ? "Saisissez la date de début" : valeurs.type_contrat === "CDD" && !valeurs.date_fin ? "Saisissez la date de fin" : actionSurEnregistree ? "Non renseignée" : attente} />
               {valeurs.essai_conserve && <span className="mt-1 block text-xs text-texte-2">Conservée de l&apos;embauche initiale, sans recalcul.</span>}
             </Champ>
             <Champ libelle="Fin manuelle (validation ou rupture anticipée)">
@@ -618,7 +638,7 @@ export function GestionContrat({
               </label>
               {valeurs.essai_renouvelable && valeurs.type_contrat === "CDI" && (
                 <>
-                  <Lecture valeur={renouvelee} vide="Saisissez la date de début" />
+                  <Lecture valeur={renouvelee} vide={valeurs.date_debut ? attente : "Saisissez la date de début"} />
                   <span className="mt-1 block text-xs text-texte-2">
                     Renouvellement de {MOIS_ESSAI[valeurs.categorie]} mois : {MOIS_ESSAI[valeurs.categorie] * 2} mois au total au maximum
                     ({CATEGORIES_COURTES[valeurs.categorie]}).

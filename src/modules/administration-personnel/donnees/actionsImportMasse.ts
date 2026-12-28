@@ -11,7 +11,8 @@ import { exigerAccesContrats, lireSortieHorsContrat, synchroniserSalarie } from 
 import { formaterDateCourte, formaterEuros, normaliser } from "./formats";
 import { lireSalaries, type Requeteur, type Salarie, type Valeur } from "./lectureChamps";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
-import { finEssaiPrevue, lireSalaire, type Categorie, type TypeContrat } from "./reglesContrat";
+import { lireReport } from "./finEssai";
+import { finEssaiPrevue, lireSalaire, type Categorie, type Report, type TypeContrat } from "./reglesContrat";
 import { controlerFinsContrat } from "./sortie";
 import { CHAMPS_DOSSIER, MASQUE_SENSIBLE, erreursDossier, normaliserDossier, type ValeursDossier } from "./reglesDossier";
 import { libelleDe } from "./reglesReferentiels";
@@ -104,6 +105,8 @@ type Contexte = {
   cycles: { code: string; actif: boolean }[];
   chiffrement: boolean;
   aujourdhui: string;
+  /** Report d'une fin de période d'essai au jour ouvré suivant. */
+  reporter: Report;
 };
 
 const matriculeValide = (t: string) => (/^[1-9]\d{0,8}$/.test(t) ? Number(t) : null);
@@ -235,7 +238,7 @@ function controlerPoste(s: Salarie, nouvelles: Nouvelles, enErreur: (id: CleImpo
 }
 
 /** Cohérence des dates et du type de contrat. Renvoie le premier contrat à déplacer avec la date d'embauche, s'il y a lieu. */
-function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): Ecriture["premiere"] {
+function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler, ctx: Contexte): Ecriture["premiere"] {
   const type = nouvelles.get("type_contrat") ?? s.type_contrat;
   const finVoulue = nouvelles.get("date_fin") as string | undefined;
   const embauche = nouvelles.get("date_embauche") as string | undefined;
@@ -256,7 +259,7 @@ function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): E
       else if (p.deuxieme && embauche >= p.deuxieme) signaler("date_embauche", `Postérieure au début du deuxième contrat (${date(p.deuxieme)}).`);
       else {
         const categorie = ((p.id === s.id_periode && nouvelles.get("categorie")) || p.categorie) as Categorie;
-        const essai = p.essai && finEssaiPrevue({ type_contrat: ((p.id === s.id_periode && nouvelles.get("type_contrat")) || p.type) as TypeContrat, date_debut: embauche, date_fin: fin ?? "", categorie, essai_conserve: p.conserve, essai_fin_prevue: p.essai });
+        const essai = p.essai && finEssaiPrevue({ type_contrat: ((p.id === s.id_periode && nouvelles.get("type_contrat")) || p.type) as TypeContrat, date_debut: embauche, date_fin: fin ?? "", categorie, essai_conserve: p.conserve, essai_fin_prevue: p.essai }, ctx.reporter);
         premiere = { id: p.id, debut: embauche, essai };
       }
     }
@@ -333,6 +336,7 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
     cycles: (await q.query<Contexte["cycles"][number]>("select code, actif from public.gta_cycles_travail")).rows,
     chiffrement: chiffrementConfigure(),
     aujourdhui: aujourdhuiParis(),
+    reporter: await lireReport(),
   };
 
   const resultat: LigneAnalysee[] = [];
@@ -380,7 +384,7 @@ async function analyser(q: Requeteur, lignes: LigneFichier[]): Promise<{ analyse
     const e: Ecriture = { idc: idc ?? 0, idPeriode: salarie?.id_periode ?? null, periode: {}, salarie: {}, dossier: {}, premiere: null, sortie: null };
     if (salarie && !enErreur(CLE_MATRICULE)) {
       controlerPoste(salarie, nouvelles, enErreur, (id) => !estVide(l.cellules[id]), erreur, ctx);
-      const premiere = controlerDates(salarie, nouvelles, erreur);
+      const premiere = controlerDates(salarie, nouvelles, erreur, ctx);
       const dateSortie = nouvelles.get("sortie") as string | undefined;
       const refus = dateSortie && refusSortie ? refusSortie(salarie, dateSortie, ctx.aujourdhui) : null;
       if (refus) erreur("sortie", refus);

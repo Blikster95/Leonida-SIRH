@@ -10,7 +10,14 @@ import { SECONDAIRE } from "./styles";
 /** « Intégration » : liste des périodes d'essai en cours, ou fiche de suivi d'un salarié (`&salarie=<matricule>`). */
 export async function Integration({ salarie }: { salarie: number | null }) {
   if (!(await integrationMigree())) return <IntegrationIndisponible />;
-  if (salarie === null) return <IntegrationListe suivis={await lireSuivis()} />;
+  if (salarie === null) {
+    return (
+      <>
+        <IntegrationActualisation />
+        <IntegrationListe suivis={await lireSuivis()} />
+      </>
+    );
+  }
   const suivi = await lireSuivi(salarie);
   if (!suivi) {
     return (

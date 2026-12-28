@@ -5,7 +5,8 @@ import { PRESENT } from "@/core/auth/session";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
 import { salarieConserve } from "@/core/securite";
-import { estDate, finEssaiRenouvelee, type Categorie, type TypeContrat } from "./reglesContrat";
+import { lireReport } from "./finEssai";
+import { estDate, finEssaiRenouvelee, type Categorie, type Report, type TypeContrat } from "./reglesContrat";
 
 /*
  * Période d'essai du contrat en vigueur (ou du premier contrat d'un futur salarié) : lecture et renouvellement.
@@ -56,13 +57,13 @@ const SELECT = `
     left join public.collaborateurs m on m.id_collaborateur = c.id_manager
    where ${PRESENT} and ${salarieConserve("c")} and ($1::int[] is null or c.id_collaborateur = any($1::int[]))`;
 
-function finMaximale(l: Ligne): string | null {
+function finMaximale(l: Ligne, reporter: Report): string | null {
   if (l.contrat !== "CDI" || !l.fin) return null;
-  const max = finEssaiRenouvelee({ type_contrat: l.contrat, date_debut: l.debut, date_fin: "", categorie: l.categorie, essai_conserve: l.conserve, essai_fin_prevue: l.prevue ?? "" });
+  const max = finEssaiRenouvelee({ type_contrat: l.contrat, date_debut: l.debut, date_fin: "", categorie: l.categorie, essai_conserve: l.conserve, essai_fin_prevue: l.prevue ?? "" }, reporter);
   return max && max > l.fin ? max : null;
 }
 
-const presenter = (l: Ligne): Essai => ({
+const presenter = (l: Ligne, reporter: Report): Essai => ({
   id: l.id,
   nom: `${l.prenom} ${nomPropre(l.nom)}`,
   poste: l.poste,
@@ -70,7 +71,7 @@ const presenter = (l: Ligne): Essai => ({
   contrat: l.contrat,
   debut: l.debut,
   fin: l.fin,
-  finMax: finMaximale(l),
+  finMax: finMaximale(l, reporter),
   sortie: l.sortie,
   manager: l.id_manager && l.m_nom && l.m_prenom ? { id: l.id_manager, nom: `${l.m_prenom} ${nomPropre(l.m_nom)}` } : null,
   referents: [...new Set([l.rh, l.rrh].filter((x): x is number => x !== null && x !== l.id))],
@@ -79,11 +80,15 @@ const presenter = (l: Ligne): Essai => ({
 /** Périodes d'essai des salariés présents ou à venir, par nom ; un freelance sans contrat n'y figure pas. */
 export async function lireEssais(ids: number[] | null = null, client: Pick<PoolClient, "query"> = db()): Promise<Essai[]> {
   const { rows } = await client.query<Ligne>(`${SELECT} order by c.nom, c.prenom, c.id_collaborateur`, [ids]);
-  return rows.map(presenter);
+  const reporter = await lireReport();
+  return rows.map((l) => presenter(l, reporter));
 }
 
-/** Renouvelle la période d'essai en cours d'un CDI : la nouvelle fin est écrite dans le contrat, et dans ses avenants déjà prévus. */
-export async function renouvelerFinEssai(client: PoolClient, id: number, nouvelle: string): Promise<{ debut: string; ancienne: string; nom: string }> {
+/**
+ * Renouvelle la période d'essai en cours d'un CDI : la nouvelle fin, reportée au jour ouvré suivant si besoin (`fin`), est écrite dans le
+ * contrat et dans ses avenants déjà prévus.
+ */
+export async function renouvelerFinEssai(client: PoolClient, id: number, nouvelle: string): Promise<{ debut: string; ancienne: string; fin: string; nom: string }> {
   await client.query("select 1 from public.collaborateurs where id_collaborateur = $1 for update", [id]);
   const { rows } = await client.query<Ligne>(SELECT, [[id]]);
   const l = rows[0];
@@ -92,18 +97,20 @@ export async function renouvelerFinEssai(client: PoolClient, id: number, nouvell
   if (l.contrat !== "CDI") throw new RefusEssai(`Seul un CDI permet de renouveler la période d'essai (contrat actuel : ${l.contrat}).`);
   if (!l.fin || l.debut > jour || l.fin < jour) throw new RefusEssai("Aucune période d'essai n'est en cours pour ce salarié.");
   if (l.sortie) throw new RefusEssai("Une date de sortie est déjà enregistrée pour ce salarié : la période d'essai ne peut plus être renouvelée.");
-  const max = finMaximale(l);
+  const reporter = await lireReport(client);
+  const max = finMaximale(l, reporter);
   if (!max) throw new RefusEssai("La période d'essai a déjà atteint sa durée maximale : elle ne peut être renouvelée qu'une fois.");
   if (!estDate(nouvelle) || nouvelle <= l.fin || nouvelle > max) {
     const fr = (d: string) => d.split("-").reverse().join("/");
     throw new RefusEssai(`La nouvelle fin doit suivre le ${fr(l.fin)} et ne pas dépasser le ${fr(max)}.`);
   }
+  const fin = reporter(nouvelle);
   await client.query(
     `update public.adp_periodes_contrat p set essai_fin_manuelle = $3::date, essai_renouvelable = true, modifie_le = now()
       where p.id_collaborateur = $1
         and (p.id = $2 or (p.avenant_motif is not null and p.type_contrat = 'CDI'
                            and p.date_debut >= (select x.date_debut from public.adp_periodes_contrat x where x.id = $2)))`,
-    [id, l.periode, nouvelle],
+    [id, l.periode, fin],
   );
-  return { debut: l.debut, ancienne: l.fin, nom: presenter(l).nom };
+  return { debut: l.debut, ancienne: l.fin, fin, nom: presenter(l, reporter).nom };
 }

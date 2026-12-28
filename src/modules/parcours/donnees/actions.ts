@@ -11,7 +11,7 @@ import {
   RefusEmbauche,
   creerFicheSalarie,
   deplacerArrivee,
-  finEssaiPrevue,
+  calculerFinEssai,
   libelleEssai,
   proposerEmail,
   verrouillerCandidatRetenu,
@@ -54,7 +54,8 @@ export type EssaiSimule = { fin: string | null; regle: string };
 export async function simulerEssai(s: Pick<SaisieEmbauche, "type_contrat" | "date_debut" | "date_fin" | "categorie">): Promise<EssaiSimule | null> {
   await exigerParcours();
   if (!s || (s.date_debut && !DATE_ISO.test(s.date_debut)) || (s.date_fin && !DATE_ISO.test(s.date_fin))) return null;
-  return { fin: finEssaiPrevue({ ...s, essai_conserve: false, essai_fin_prevue: "" }), regle: libelleEssai(s.type_contrat, s.categorie) };
+  const { prevue } = await calculerFinEssai({ ...s, essai_conserve: false, essai_fin_prevue: "" });
+  return { fin: prevue, regle: libelleEssai(s.type_contrat, s.categorie) };
 }
 
 /**

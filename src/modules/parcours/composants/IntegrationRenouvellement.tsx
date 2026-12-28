@@ -36,7 +36,7 @@ export function IntegrationRenouvellement({ salarie: s, fermer, reussi }: {
           <span className="mb-1 block text-xs text-texte-2">Nouvelle date de fin *</span>
           <input type="date" required min={ajouterJours(s.fin, 1)} max={s.finMax} className={CHAMP} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <p className="text-texte-2">La date est écrite dans le contrat, et un 3e entretien est programmé 21 jours avant la nouvelle fin.</p>
+        <p className="text-texte-2">La date est écrite dans le contrat, reportée au jour ouvré suivant si besoin, et un 3e entretien est programmé 21 jours avant la nouvelle fin.</p>
         <p className="rounded-xl border border-alerte/50 bg-alerte/10 p-3">Avant d&apos;enregistrer : vérifiez que votre convention collective et le contrat prévoient ce renouvellement, et que le salarié l&apos;a accepté par écrit.</p>
         {erreur && <p role="alert" className="rounded-xl border border-erreur/50 bg-erreur/10 p-3">{erreur}</p>}
         <div className="flex flex-wrap justify-end gap-3">

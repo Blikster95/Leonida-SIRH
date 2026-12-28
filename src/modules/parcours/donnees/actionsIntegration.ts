@@ -164,17 +164,17 @@ export async function renouvelerEssai(salarie: number, date: string): Promise<Re
   return executer(async () => {
     const id = idPositif(salarie);
     if (id === null || !dateValide(date)) throw new Refus("Salarié ou date invalide.");
-    const { nom, programmes } = await enTransaction(async (c) => {
+    const { nom, fin, programmes } = await enTransaction(async (c) => {
       const r = await renouvelerFinEssai(c, id, date);
       await c.query(
         "insert into public.parcours_renouvellements_essai (id_collaborateur, debut_contrat, ancienne_fin, nouvelle_fin, renouvele_par) values ($1, $2, $3, $4, $5)",
-        [id, r.debut, r.ancienne, date, u.id],
+        [id, r.debut, r.ancienne, r.fin, u.id],
       );
-      return { nom: r.nom, programmes: await programmerDans(c, id) };
+      return { nom: r.nom, fin: r.fin, programmes: await programmerDans(c, id) };
     });
     const prevenus = await prevenirManagers(programmes);
     const suite = programmes.length ? `3e entretien programmé. ${signales(programmes.length, prevenus)}` : "Aucun 3e entretien : sa date serait déjà passée.";
-    return `Période d'essai de ${nom} renouvelée jusqu'au ${fr(date)}, dans son contrat. ${suite}`;
+    return `Période d'essai de ${nom} renouvelée jusqu'au ${fr(fin)}${fin === date ? "" : " (jour ouvré suivant)"}, dans son contrat. ${suite}`;
   });
 }
 

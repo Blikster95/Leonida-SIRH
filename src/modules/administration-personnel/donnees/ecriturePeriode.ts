@@ -1,5 +1,6 @@
 import "server-only";
 import type { PoolClient } from "pg";
+import { lireReport } from "./finEssai";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
 import { codeAutorise } from "./reglesReferentiels";
 import { CATEGORIES, STATUTS, TYPES_CONTRAT, estDate, finEssaiPrevue, type ValeursPeriode } from "./reglesContrat";
@@ -100,7 +101,7 @@ export async function validerPeriode(client: PoolClient, idc: number, v: Valeurs
       etp,
       salaire === null ? null : Math.round(salaire * 100) / 100,
       // Recalculée côté serveur, sauf date conservée d'une embauche initiale.
-      finEssaiPrevue({ ...v, essai_conserve: conserve }),
+      finEssaiPrevue({ ...v, essai_conserve: conserve }, await lireReport(client)),
       conserve,
       essaiManuelle || null,
       Boolean(v.essai_renouvelable),

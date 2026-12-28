@@ -5,6 +5,7 @@ leur `index.ts`.
 
 - `briques-adp.ts` : sections de l'Administration du personnel (suivi des tickets et des documents, import en masse)
   affichées par les modules Communication et Vue globale ; les données et les contrôles restent dans l'ADP.
+- `jours-ouvres.ts` : calendrier de la GTA, pour reporter une fin de période d'essai au jour ouvré suivant (ADP).
 - `integration.ts` : période d'essai (ADP) et jours ouvrés (GTA) lus par le suivi d'intégration du module Parcours.
 - `mon-espace.ts` : checklist d'intégration du salarié connecté (Parcours), affichée dans « Mon dossier » (ADP).
 - `rendez-vous-planning.ts` : entretiens de période d'essai et journée d'intégration (Parcours), affichés dans « Mon planning » (GTA).

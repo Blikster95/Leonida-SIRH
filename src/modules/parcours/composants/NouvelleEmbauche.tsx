@@ -308,33 +308,37 @@ export function NouvelleEmbauche({
       </Bloc>
 
       <Bloc titre="Protection sociale" tour="parcours-protection">
-        <Champ libelle="Mutuelle *">
-          <Liste valeur={p.mutuelle} choix={adhesions} onChange={(mutuelle) => majProtection({ mutuelle })} />
-        </Champ>
-        {p.mutuelle === "ADHERENT" ? (
-          <>
-            <Champ libelle="Contrat mutuelle *">
-              <Liste requis vide="Choisir un contrat" valeur={p.contrat_mutuelle} choix={codes(refs.mutuelle)} onChange={(contrat_mutuelle) => majProtection({ contrat_mutuelle, option_mutuelle: "" })} />
-            </Champ>
-            {refs.mutuelle.find((m) => m.code === p.contrat_mutuelle)?.avec_option && (
-              <Champ libelle="Option *">
-                <Liste requis vide="Choisir une option" valeur={p.option_mutuelle} choix={Object.entries(refs.options)} onChange={(option_mutuelle) => majProtection({ option_mutuelle })} />
+        <Ligne>
+          <Champ libelle="Mutuelle *">
+            <Liste valeur={p.mutuelle} choix={adhesions} onChange={(mutuelle) => majProtection({ mutuelle })} />
+          </Champ>
+          {p.mutuelle === "ADHERENT" ? (
+            <>
+              <Champ libelle="Contrat mutuelle *">
+                <Liste requis vide="Choisir un contrat" valeur={p.contrat_mutuelle} choix={codes(refs.mutuelle)} onChange={(contrat_mutuelle) => majProtection({ contrat_mutuelle, option_mutuelle: "" })} />
               </Champ>
-            )}
-          </>
-        ) : (
-          <Champ libelle="Motif de non-adhésion *">
-            <Liste requis vide="Choisir un motif" valeur={p.motif_dispense} choix={codes(refs.motifsDispense)} onChange={(motif_dispense) => majProtection({ motif_dispense })} />
+              {refs.mutuelle.find((m) => m.code === p.contrat_mutuelle)?.avec_option && (
+                <Champ libelle="Option *">
+                  <Liste requis vide="Choisir une option" valeur={p.option_mutuelle} choix={Object.entries(refs.options)} onChange={(option_mutuelle) => majProtection({ option_mutuelle })} />
+                </Champ>
+              )}
+            </>
+          ) : (
+            <Champ libelle="Motif de non-adhésion *">
+              <Liste requis vide="Choisir un motif" valeur={p.motif_dispense} choix={codes(refs.motifsDispense)} onChange={(motif_dispense) => majProtection({ motif_dispense })} />
+            </Champ>
+          )}
+        </Ligne>
+        <Ligne>
+          <Champ libelle="Prévoyance *">
+            <Liste valeur={p.prevoyance} choix={adhesions} onChange={(prevoyance) => majProtection({ prevoyance })} />
           </Champ>
-        )}
-        <Champ libelle="Prévoyance *">
-          <Liste valeur={p.prevoyance} choix={adhesions} onChange={(prevoyance) => majProtection({ prevoyance })} />
-        </Champ>
-        {p.prevoyance === "ADHERENT" && (
-          <Champ libelle="Formule de prévoyance *">
-            <Liste requis vide="Choisir une formule" valeur={p.formule_prevoyance} choix={codes(refs.prevoyance)} onChange={(formule_prevoyance) => majProtection({ formule_prevoyance })} />
-          </Champ>
-        )}
+          {p.prevoyance === "ADHERENT" && (
+            <Champ libelle="Formule de prévoyance *">
+              <Liste requis vide="Choisir une formule" valeur={p.formule_prevoyance} choix={codes(refs.prevoyance)} onChange={(formule_prevoyance) => majProtection({ formule_prevoyance })} />
+            </Champ>
+          )}
+        </Ligne>
         <p className="text-xs text-texte-2 sm:col-span-2 lg:col-span-3">Couverture à partir de la date d&apos;arrivée. Les ayants droit s&apos;ajoutent ensuite dans « Protection sociale », une fois le dossier personnel complété.</p>
       </Bloc>
 
@@ -406,6 +410,11 @@ function Bloc({ titre, tour, children }: { titre: string; tour: string; children
       {children}
     </fieldset>
   );
+}
+
+/** Champs d'un même sujet, sur leur propre ligne du bloc. */
+function Ligne({ children }: { children: React.ReactNode }) {
+  return <div className="grid gap-x-5 gap-y-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-3">{children}</div>;
 }
 
 function Champ({ libelle, aide, alerte, large, children }: { libelle: string; aide?: string; /** Aide à lire avant d'enregistrer. */ alerte?: boolean; large?: boolean; children: React.ReactNode }) {

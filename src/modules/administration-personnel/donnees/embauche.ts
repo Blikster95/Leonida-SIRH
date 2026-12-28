@@ -7,6 +7,7 @@ import { DATE_ISO, aujourdhuiParis } from "@/core/outils";
 import { salarieConserve } from "@/core/securite";
 import { lireCyclesContrat, lireLieux, lirePostes, lireRattachables, synchroniserSalarie } from "./contrats";
 import { insererPeriode, validerPeriode } from "./ecriturePeriode";
+import { lireReport } from "./finEssai";
 import { lireReferentiels } from "./referentiels";
 import { TELEPHONE } from "./reglesDossier";
 import { ADHESIONS, OPTIONS_MUTUELLE, erreursProtection, normaliserProtection, parDefaut, type ParametresProtection } from "./reglesProtection";
@@ -334,7 +335,7 @@ export async function deplacerArrivee(client: PoolClient, id: number, date: stri
       p.id,
       date,
       nouvelleFin,
-      finEssaiPrevue({ type_contrat: p.type_contrat, date_debut: date, date_fin: nouvelleFin ?? "", categorie: p.categorie, essai_conserve: p.essai_conserve, essai_fin_prevue: p.essai ?? "" }),
+      finEssaiPrevue({ type_contrat: p.type_contrat, date_debut: date, date_fin: nouvelleFin ?? "", categorie: p.categorie, essai_conserve: p.essai_conserve, essai_fin_prevue: p.essai ?? "" }, await lireReport(client)),
       // Une ancienneté égale à l'arrivée la suit ; une ancienneté reprise, plus ancienne, ne bouge pas.
       p.anciennete === ancienne || (p.anciennete !== null && p.anciennete > date) ? date : p.anciennete,
     ],
