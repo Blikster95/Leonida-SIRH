@@ -1,5 +1,5 @@
 /** Indicateurs du tableau de bord regroupés par thème, et leur choix porté par l'adresse (`kpi`). Règles pures, partagées serveur / navigateur. */
-import { INDICATEURS } from "./filtres";
+import { indicateursDe, type INDICATEURS } from "./filtres";
 import { ecrireListe, lireListe, type Option } from "./selectionRecapitulatif";
 
 /** `portee` : ce que couvrent les chiffres du thème. Seuls les effectifs suivent tous les filtres. */
@@ -37,13 +37,24 @@ export const THEMES = {
 } as const;
 export type Theme = keyof typeof THEMES;
 export type KpiDe<T extends Theme> = keyof (typeof THEMES)[T]["kpis"] & string;
-export const ORDRE_THEMES = Object.keys(THEMES) as Theme[];
 
-export const kpisDe = (t: Theme): Option[] => Object.entries(THEMES[t].kpis).map(([valeur, libelle]) => ({ valeur, libelle }));
-/** Clés de tous les indicateurs, dans l'ordre d'affichage ; chacune est unique, tous thèmes confondus. */
-export const TOUS_KPIS = ORDRE_THEMES.flatMap((t) => kpisDe(t).map((k) => k.valeur));
+/**
+ * Thèmes ouverts au compte. `equipe` : manager limité à son équipe directe, donc aux seuls chiffres qui s'y restreignent ; le recrutement,
+ * la formation et les entretiens sont des totaux de toute l'entreprise (leurs modules les refusent aussi, `verifierAccesIndicateursRh`).
+ */
+export const themesDe = (equipe: boolean): Theme[] => (equipe ? ["effectifs", "temps"] : (Object.keys(THEMES) as Theme[]));
+export const porteeDe = (t: Theme, equipe: boolean): string =>
+  !equipe ? THEMES[t].portee : t === "effectifs" ? "Votre équipe directe, suit tous les filtres" : "Votre équipe directe, sur la période";
+export const kpisDe = (t: Theme, equipe: boolean): Option[] => {
+  const ouverts: readonly string[] = indicateursDe(equipe);
+  return Object.entries(THEMES[t].kpis)
+    .map(([valeur, libelle]) => ({ valeur, libelle }))
+    .filter((k) => t !== "effectifs" || ouverts.includes(k.valeur));
+};
+/** Clés de tous les indicateurs du compte, dans l'ordre d'affichage ; chacune est unique, tous thèmes confondus. */
+export const tousKpis = (equipe: boolean) => themesDe(equipe).flatMap((t) => kpisDe(t, equipe).map((k) => k.valeur));
 
 /** Paramètre `kpi` : absent, tous les indicateurs ; `aucun`, aucun ; sinon leurs clés, séparées par des virgules. */
-export const lireKpis = (v: string | string[] | undefined) => lireListe(v, TOUS_KPIS);
+export const lireKpis = (v: string | string[] | undefined, equipe: boolean) => lireListe(v, tousKpis(equipe));
 /** Valeur du paramètre ; vide si tout est coché. */
-export const ecrireKpis = (kpis: readonly string[]) => ecrireListe(kpis, TOUS_KPIS);
+export const ecrireKpis = (kpis: readonly string[], equipe: boolean) => ecrireListe(kpis, tousKpis(equipe));

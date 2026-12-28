@@ -1,6 +1,6 @@
 /** Classes de la charte sombre, communes au module (mêmes rendus que les autres modules). */
 export const BOUTON = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-bord-champ px-3 text-sm hover:bg-surface-2 disabled:opacity-60";
-export const BOUTON_PRINCIPAL = "degrade-action inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium text-white disabled:opacity-60";
+export const BOUTON_PRINCIPAL = "degrade-action inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50";
 export const BOUTON_DANGER = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-erreur/60 px-3 text-sm text-erreur hover:bg-erreur/10 disabled:opacity-60";
 export const CHAMP = "min-h-10 w-full rounded-xl border border-bord-champ bg-fond px-3 text-sm";
 export const ZONE = "w-full rounded-xl border border-bord-champ bg-fond px-3 py-2 text-sm";

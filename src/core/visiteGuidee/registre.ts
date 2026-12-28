@@ -16,6 +16,8 @@ export type VisiteModule = {
   services?: string[];
   /** Services dont les managers y accèdent aussi (Direction : les directeurs). */
   servicesManagers?: string[];
+  /** Ouvert aussi à un manager d'équipe (`estManagerEquipe`, `@/core/auth/equipe`), comme dans `menu.ts`. */
+  equipe?: true;
 };
 
 const TOUS: Role[] = ["COLLABORATEUR", "MANAGER", "RH_ADMIN"];
@@ -25,7 +27,7 @@ const VISITES_MODULES: VisiteModule[] = [
   { id: "annuaire", label: "Annuaire", href: "/administration/annuaire", roles: ["MANAGER", "RH_ADMIN"] },
   { id: "administration-personnel", label: "Administration du personnel", href: "/administration", roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "communication", label: "Communication", href: "/communication", roles: ["RH_ADMIN"], services: ["RH"] },
-  { id: "vue-globale", label: "Vue globale", href: "/vue-globale", roles: ["RH_ADMIN"], services: ["RH"], servicesManagers: ["DIRE", "DIR"] },
+  { id: "vue-globale", label: "Vue globale", href: "/vue-globale", roles: ["RH_ADMIN"], services: ["RH"], servicesManagers: ["DIRE", "DIR"], equipe: true },
   { id: "parcours", label: "Parcours", href: "/parcours", roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "recrutement", label: "Recrutement", href: "/recrutement", roles: TOUS },
   { id: "gta", label: "GTA", href: "/gta", roles: TOUS },
@@ -34,9 +36,10 @@ const VISITES_MODULES: VisiteModule[] = [
   { id: "parametrage", label: "Paramétrage", href: "/parametrage", roles: ["RH_ADMIN"] },
 ];
 
-export const visitesPour = (role: Role, service?: string): VisiteModule[] =>
+export const visitesPour = (role: Role, service?: string, equipe = false): VisiteModule[] =>
   VISITES_MODULES.filter(
     (v) =>
       v.roles.includes(role) ||
+      (equipe && v.equipe === true) ||
       (service !== undefined && ((v.services ?? []).includes(service) || (role === "MANAGER" && (v.servicesManagers ?? []).includes(service)))),
   );

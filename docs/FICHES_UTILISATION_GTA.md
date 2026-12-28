@@ -107,7 +107,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `gta-espace-manager`
 - **Accès :** Manager, RH / Admin
 
-**Objectif :** Traiter les demandes de son équipe directe, suivre ses absences et préparer les variables du mois.
+**Objectif :** Traiter les demandes de son équipe directe, suivre ses absences et tenir ses soldes à jour.
 
 ### Actions principales
 
@@ -116,9 +116,8 @@ Toute modification se fait d'abord dans ce fichier source.
 - Valider ou refuser les demandes une à une dans la liste complète de « Validations ».
 - Accepter ou refuser les demandes d'annulation, signalées par le badge « Demande d'annulation » et par une case cerclée d'orange.
 - Consulter le planning de l'équipe, par mois et par service.
-- Contrôler les variables et les soldes du mois par collaborateur.
-- Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif.
-- Exporter les données en CSV ou en PDF.
+- Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif, et consulter les dernières régularisations dans « Soldes & régularisations ».
+- Ouvrir les variables du mois de l'équipe et leurs exports avec « Récapitulatif mensuel ».
 
 ### Étapes
 
@@ -128,7 +127,7 @@ Toute modification se fait d'abord dans ce fichier source.
 4. Pour une demande d'annulation : « Accepter l'annulation » annule l'absence et recrédite le compteur ; « Refuser l'annulation » laisse la demande validée. Une annulation partielle indique les jours concernés : seuls ces jours sont retirés et recrédités.
 5. Contrôlez les absences simultanées dans le planning de l'équipe.
 6. Traitez les demandes restantes dans la liste de « Validations ».
-7. En fin de mois, vérifiez les variables, corrigez un solde par une régularisation si nécessaire, puis exportez le récapitulatif.
+7. En fin de mois, corrigez un solde si nécessaire dans « Soldes & régularisations ».
 
 ### Règles clés
 
@@ -140,7 +139,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
 - « Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.
 - Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.
-- Les variables du mois portent sur les salariés de l'équipe sous contrat pendant le mois, y compris ceux partis depuis. Les heures supplémentaires sont réparties selon les tranches de majoration réglées par les RH.
+- Les variables du mois et leurs exports Excel, CSV et PDF sont dans « Vue globale », onglet « Récapitulatif mensuel », limités à votre équipe directe ; un bouton y mène depuis « Soldes & régularisations ».
 - Loi > CCN : les congés acquis pendant un arrêt maladie s'ajoutent par une régularisation du solde.
 
 ### Visite guidée
@@ -148,9 +147,9 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Espace Manager : la semaine de l'équipe** : Les absences et le télétravail de votre équipe directe. Cliquez sur une demande hachurée, ou sur « Traiter », pour la valider ou la refuser sur place.
 2. **Espace Manager : la file de validation** : Toutes les demandes de votre équipe à traiter. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.
 3. **Espace Manager : le planning d'équipe** : Les absences et le télétravail du mois, par salarié. Cliquez sur une case hachurée pour traiter la demande, après avoir repéré les absences simultanées.
-4. **Espace Manager : les exports** : Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.
+4. **Espace Manager : les soldes** : Corrigez un solde avec un motif et retrouvez les dernières régularisations. Les variables du mois et leurs exports s'ouvrent avec « Récapitulatif mensuel », plus haut.
 
-**Mots-clés :** validation, valider, refus, motif, équipe, manager, planning d'équipe, absents de la semaine, variables, régularisation, demande d'annulation, export, CSV, PDF, paie
+**Mots-clés :** validation, valider, refus, motif, équipe, manager, planning d'équipe, absents de la semaine, soldes, régularisation, demande d'annulation
 
 ## Espace Expert
 
@@ -178,7 +177,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Espace réservé aux RH / Admin : un manager qui ouvre cette adresse arrive sur son Espace Manager.
 - « Hors mon équipe » comprend les salariés sans manager. Un message rappelle les demandes en attente de votre équipe directe.
 - La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.
-- Les variables du mois de toute l'entreprise et leurs exports sont dans « Vue globale », onglet « Récapitulatif mensuel » ; un lien y mène depuis « Soldes & régularisations ».
+- Les variables du mois de toute l'entreprise et leurs exports sont dans « Vue globale », onglet « Récapitulatif mensuel » ; un bouton y mène depuis « Soldes & régularisations ».
 - Les validations, le planning et les règles de décision sont les mêmes que dans l'Espace Manager.
 
 ### Visite guidée
@@ -186,7 +185,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Espace Expert : le périmètre** : Par défaut, le reste de l'entreprise, sans votre équipe directe. « Toute l'entreprise » réunit tout le monde.
 2. **Espace Expert : la semaine** : Les absents du périmètre choisi. Les demandes à traiter se cliquent ici aussi, pour remplacer un manager absent.
 3. **Espace Expert : la file de validation** : Les demandes des autres équipes et des salariés sans manager, les plus anciennes d'abord.
-4. **Espace Expert : le récapitulatif mensuel** : Les soldes se régularisent ici. Les variables du mois de toute l'entreprise s'exportent depuis la Vue globale, avec ce lien.
+4. **Espace Expert : le récapitulatif mensuel** : Les soldes se régularisent ici. Les variables du mois de toute l'entreprise s'exportent depuis la Vue globale, avec ce bouton.
 
 **Mots-clés :** backup RH, renfort, hors mon équipe, toute l'entreprise, périmètre, sans manager, remplacer un manager, régularisation, soldes
 

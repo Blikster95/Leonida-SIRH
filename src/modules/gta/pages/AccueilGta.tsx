@@ -70,7 +70,7 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
         {/* Clé : changer d'onglet affiche le squelette ; changer de mois ou de rubrique garde l'écran en place. */}
         <Suspense key={onglet} fallback={<ChargementOnglet onglet={onglet} />}>
           {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
-          {(onglet === "manager" || onglet === "expert") && <EspaceEncadrant espace={onglet} params={params} idManager={acces.utilisateur.id} />}
+          {(onglet === "manager" || onglet === "expert") && <EspaceEncadrant espace={onglet} params={params} idManager={acces.utilisateur.id} recapitulatif={acces.recapitulatif} />}
           {onglet === "infos" && <InfosUtiles horaire={rappelHoraire(horaire)} />}
         </Suspense>
       </div>

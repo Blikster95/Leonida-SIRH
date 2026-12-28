@@ -41,7 +41,7 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
-| Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord seul) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=recapitulatif`, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction ; visite guidée (`donnees/fichesUtilisation.ts`) sur les 4 onglets, réduite au tableau de bord pour un directeur ; les repères `data-tour` de l'import et de l'export sont dans les composants de l'ADP ; droit de l'assistant : `vue-globale:tableau` (`droitsFiches`) |
+| Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord ; managers d'une équipe : récapitulatif et tableau de bord de leur équipe directe) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=recapitulatif`, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction + `equipe` (manager d'une équipe) ; visite guidée (`donnees/fichesUtilisation.ts`) sur les onglets du compte ; les repères `data-tour` de l'import et de l'export sont dans les composants de l'ADP ; droits de l'assistant : `vue-globale:tableau`, `tableau-equipe`, `recapitulatif-equipe` (`droitsFiches`) |
 | Parcours (service RH et `RH_ADMIN`) | `src/modules/parcours/` | `/parcours` (Embauche, `?onglet=sortie`, `?onglet=integration`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` ; « Embauche » (`?vue=nouvelle` : création) écrit la fiche par `src/workflows/embauche.ts` ; « Sortie » : `composants/Sortie*.tsx` (`&sous=en-cours` ou `sortis`, `&annee=`, `&mois=`) ; « Intégration » est en attente ; visite guidée (`donnees/fichesUtilisation.ts`) sur les écrans d'Embauche et de Sortie, qui n'écrivent rien à l'ouverture ; dans une fiche ouverte à d'autres profils, le nommer « module « Parcours » » (mot courant ailleurs, `acces.ts`) |
 
 Communication (Suivi ticket, Suivi document) et Vue globale (Import en masse, Export) affichent des sections dont
@@ -75,7 +75,11 @@ apparaît d'elle-même dans le filtre d'affichage. Colonne « Sortie » (`sortie
 
 Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) : tous les filtres vivent dans l'adresse (`indicateur`, `graphique`, `service`,
 `contrat`, `categorie`, `site`, `du`, `au`), validés par `resoudreFiltres` (`donnees/filtres.ts`) ; écran et exports passent par `lireTableauBord`. Nouvel indicateur :
-`INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`, `vide` : message sans données). Sorties : `sortiesEntre`, d'après les dates de contrat, sans motif. Accès : `accesTableauBord` (RH, ou `MANAGER` du service Direction) ; aucun salaire n'y est lu.
+`INDICATEURS` (`filtres.ts`) et `calculer` (`calculs.ts`, `vide` : message sans données). Sorties : `sortiesEntre`, d'après les dates de contrat, sans motif. Aucun salaire n'y est lu.
+Accès aux onglets : `lireAccesVueGlobale` (`donnees/droits.ts`), seule règle, relue par chaque lecture et export ; elle donne le périmètre (`equipe` null : toute l'entreprise ; sinon les
+subordonnés directs du compte connecté, jamais un identifiant venu du navigateur). Manager d'une équipe : `estManagerEquipe` (`@/core/auth/equipe`, profil `MANAGER` et au moins un subordonné direct
+en poste), aussi pour le menu, la recherche (`equipe: true`) et le registre des visites. Import et Export : RH seulement. Tableau d'un manager : thèmes `themesDe` et indicateurs `indicateursDe` restreints (ni âge,
+ni recrutement, formation, entretiens) ; un nouvel indicateur n'y entre que s'il se limite à l'équipe.
 Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton Excel d'une autre brique : `BoutonClasseur` (`briques-adp.ts`).
 PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
 Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
@@ -83,10 +87,10 @@ du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `ca
 Indicateurs par thème : catalogue `THEMES` (`donnees/themes.ts`), cases dans l'adresse (`kpi` ; absent = tout, `aucun` = rien), absents des exports. Les thèmes autres que
 « Effectifs » viennent de `src/workflows/indicateurs-globaux.ts` : une fonction `lireIndicateurs*` par module, exportée par son `index.ts`, qui commence par `verifierAccesIndicateursRh`
 (`@/core/auth/indicateurs`, règle unique d'accès au tableau de bord) et ne renvoie que des totaux de toute l'entreprise : ni nom, ni filtre par service (un arrêt maladie désignerait une
-personne), ni donnée de la 9-box. Module en erreur : son thème s'affiche « indisponible », sans bloquer la page. Nouvel indicateur : `THEMES`, puis `FORMATS` (`donnees/kpis.ts`).
+personne), ni donnée de la 9-box. Seule la GTA accepte un `equipe` (absences de l'équipe directe du manager connecté). Module en erreur : son thème s'affiche « indisponible », sans bloquer la page. Nouvel indicateur : `THEMES`, puis `FORMATS` (`donnees/kpis.ts`).
 
-Récapitulatif mensuel (`/vue-globale?onglet=recapitulatif`, service RH et `RH_ADMIN`) : calcul et tables dans la GTA (`lireRecapitulatifMensuel`, seule source, aussi pour
-l'Espace Manager), par `src/workflows/variables-mensuelles.ts` ; la Vue globale ne lit aucune table `gta_*`. Mois et cases dans l'adresse (`mois`, `services`, `colonnes` ; liste absente = tout,
+Récapitulatif mensuel (`/vue-globale?onglet=recapitulatif`, service RH et `RH_ADMIN` ; manager : équipe directe) : calcul et tables dans la GTA (`lireRecapitulatifMensuel(mois, equipe)`, seule source ;
+la GTA n'affiche plus ce tableau, elle y mène par un bouton), par `src/workflows/variables-mensuelles.ts` ; la Vue globale ne lit aucune table `gta_*`. Mois et cases dans l'adresse (`mois`, `services`, `colonnes` ; liste absente = tout,
 `aucun` = rien) : `donnees/selectionRecapitulatif.ts`. Nouvelle colonne : `COLONNES`. Seuils des heures sup lus dans l'intitulé des tranches du Paramétrage (`majorations.ts` de la GTA), jamais
 en dur. Exports tracés `EXPORT_MONTHLY_VARIABLES` (migration 0065), refusés sans trace.
 
@@ -245,7 +249,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   `RH_ADMIN` → + Espace Manager et Espace Expert. Onglet interdit dans l'URL → redirection vers `/gta` ; un manager sur `?onglet=expert`
   (anciens liens) → `?onglet=manager`.
 - Espace Manager (`?onglet=manager`) : subordonnés directs (`id_manager`) seulement, `RH_ADMIN` compris. Espace Expert (`?onglet=expert`, « Backup RH ») :
-  hors équipe directe par défaut, ou toute l'entreprise (`&perimetre=entreprise`) ; `vue=variables` y est « Soldes & régularisations ». Même composant `EspaceEncadrant`, lectures bornées par `Perimetre` (`donnees/expert.ts`).
+  hors équipe directe par défaut, ou toute l'entreprise (`&perimetre=entreprise`) ; `vue=variables` est « Soldes & régularisations » dans les deux espaces. Même composant `EspaceEncadrant`, lectures bornées par `Perimetre` (`donnees/expert.ts`).
 - Demande de la file cliquable dans la semaine et le planning : `BoutonTraiter`, dans `DemandesATraiter` ; mêmes Server Actions que la file.
   Chaque Server Action revérifie le rôle et le périmètre côté serveur.
 

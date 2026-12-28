@@ -147,7 +147,7 @@ export function ChangerEtat({ id, statut, voirCouts }: { id: number; statut: Sta
                 <option value="0">Non</option>
               </select>
             </label>
-            <button type="submit" disabled={enCours} className={BOUTON}>
+            <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
               Enregistrer
             </button>
           </>
@@ -166,7 +166,7 @@ export function TerminerModule({ id }: { id: number }) {
           <input type="hidden" name="realisation" value={id} />
           <input type="hidden" name="etat" value="TERMINE" />
           <input type="hidden" name="presence" value="PRESENT" />
-          <button type="submit" disabled={enCours} className={BOUTON}>
+          <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
             <CheckCircle2 size={16} aria-hidden="true" />
             J’ai terminé ce module
           </button>

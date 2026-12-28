@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { db } from "@/core/db";
-import { exigerUtilisateur, EN_POSTE, type Utilisateur } from "@/core/auth/session";
+import { aUneEquipe, estManagerEquipe } from "@/core/auth/equipe";
+import { exigerUtilisateur, type Utilisateur } from "@/core/auth/session";
 
 /*
  * Contrôle d'accès par rôle du module GTA, relu en base à chaque requête (jamais fourni par le navigateur) :
@@ -22,19 +22,17 @@ export type AccesGta = {
   expert: boolean;
   /** Au moins un subordonné direct en poste. */
   equipe: boolean;
+  /** Récapitulatif mensuel de la Vue globale ouvert : toute l'entreprise pour les RH, équipe directe pour un manager. */
+  recapitulatif: boolean;
   /** Portée des actions (valider, refuser, régulariser…) : subordonnés directs de ce manager, `null` = toute l'entreprise (RH / Admin). */
   idManager: number | null;
 };
 
 export const lireAcces = cache(async (): Promise<AccesGta> => {
   const u = await exigerUtilisateur();
-  const { rowCount } = await db().query(
-    `select 1 from public.collaborateurs c where c.id_manager = $1 and ${EN_POSTE} limit 1`,
-    [u.id],
-  );
-  const equipe = (rowCount ?? 0) > 0;
+  const equipe = await aUneEquipe(u.id);
   const expert = u.role === "RH_ADMIN";
-  return { utilisateur: u, manager: expert || equipe || u.role === "MANAGER", expert, equipe, idManager: expert ? null : u.id };
+  return { utilisateur: u, manager: expert || equipe || u.role === "MANAGER", expert, equipe, recapitulatif: expert || u.code_service === "RH" || (await estManagerEquipe(u)), idManager: expert ? null : u.id };
 });
 
 /** Droits qui ouvrent des fiches d'utilisation à l'assistant, préfixés par le module. */

@@ -72,7 +72,7 @@ export function Referentiel({
                     <input name={nom} type="number" min={2} max={10} defaultValue={v} className={`${CHAMP} w-28 tabular-nums`} aria-describedby={e.paliers ? "err-paliers" : undefined} />
                   </label>
                 ))}
-                <button type="submit" disabled={enCours} className={BOUTON}>
+                <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
                   <Save size={16} aria-hidden="true" />
                   Enregistrer l’échelle
                 </button>

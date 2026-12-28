@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/core/db";
 import { aujourdhuiParis } from "@/core/outils";
 import { calculer, chiffresEffectifs, CONTRATS, type Chiffre, type Resultat, type Salarie, type Situation } from "./calculs";
-import { utilisateurTableauBord } from "./droits";
-import { resoudreFiltres, SANS_SITE, type ChoixFiltres, type Filtres, type Parametres } from "./filtres";
+import { lireAccesVueGlobale } from "./droits";
+import { indicateursDe, resoudreFiltres, SANS_SITE, type ChoixFiltres, type Filtres, type Parametres } from "./filtres";
 
 const CATEGORIES = [
   { valeur: "EMPLOYE", libelle: "Employé" },
@@ -24,9 +24,9 @@ type Ligne = {
 /**
  * Situations de tous les salariés, partis compris (historique) : périodes de contrat de l'ADP, sinon fiche centrale (freelances).
  * Comme dans l'ADP, la date de sortie de la fiche centrale termine une période sans terme pendant laquelle elle tombe.
- * Le salaire n'est pas lu : il reste réservé aux RH et n'entre dans aucun indicateur.
+ * Le salaire n'est pas lu : il reste réservé aux RH et n'entre dans aucun indicateur. `equipe` : subordonnés directs de ce manager.
  */
-async function lireSalaries(): Promise<Salarie[]> {
+async function lireSalaries(equipe: number | null): Promise<Salarie[]> {
   const { rows } = await db().query<Ligne>(
     `select c.id_collaborateur as id, c.date_naissance::text as naissance, coalesce(c.date_anciennete, c.date_embauche)::text as anciennete,
             c.date_fin_contrat::text as sortie,
@@ -36,7 +36,9 @@ async function lireSalaries(): Promise<Salarie[]> {
             (select json_agg(json_build_object('debut', p.date_debut, 'fin', p.date_fin, 'contrat', p.type_contrat, 'service', p.code_service,
                       'categorie', p.categorie, 'cadre', p.statut_cadre = 'CADRE', 'site', p.lieu_travail) order by p.date_debut, p.id)
                from public.adp_periodes_contrat p where p.id_collaborateur = c.id_collaborateur) as periodes
-       from public.collaborateurs c`,
+       from public.collaborateurs c
+      where $1::int is null or c.id_manager = $1::int`,
+    [equipe],
   );
   return rows.map((l) => {
     const situations = (l.periodes ?? [l.central]).map((p, i, toutes) => {
@@ -70,16 +72,19 @@ async function lireChoix(salaries: Salarie[]): Promise<ChoixFiltres> {
 }
 
 /** `effectifs(coches)` : chiffres du thème « Effectifs », calculés à la demande (l'écran seul les affiche). */
-export type TableauDeBord = { filtres: Filtres; ignores: string[]; choix: ChoixFiltres; resultat: Resultat; aujourdhui: string; effectifs: (coches: readonly string[]) => Chiffre[] };
+export type TableauDeBord = { /** Subordonnés directs de ce manager ; null : toute l'entreprise. */ equipe: number | null; filtres: Filtres; ignores: string[]; choix: ChoixFiltres; resultat: Resultat; aujourdhui: string; effectifs: (coches: readonly string[]) => Chiffre[] };
 
-/** Tableau de bord des filtres de l'adresse : même lecture pour l'écran et les exports. Réservé aux RH et aux directeurs. */
+/** Tableau de bord des filtres de l'adresse : même lecture pour l'écran et les exports. RH et directeurs : toute l'entreprise ; manager : son équipe directe. */
 export async function lireTableauBord(p: Parametres): Promise<TableauDeBord> {
-  if (!(await utilisateurTableauBord())) redirect("/accueil");
+  const perimetre = (await lireAccesVueGlobale())?.tableau;
+  if (!perimetre) redirect("/accueil");
+  const { equipe } = perimetre;
   const aujourdhui = aujourdhuiParis();
-  const salaries = await lireSalaries();
+  const salaries = await lireSalaries(equipe);
   const choix = await lireChoix(salaries);
-  const { filtres, ignores } = resoudreFiltres(p, choix, aujourdhui);
+  const { filtres, ignores } = resoudreFiltres(p, choix, aujourdhui, indicateursDe(equipe !== null));
   return {
+    equipe,
     filtres,
     ignores,
     choix,

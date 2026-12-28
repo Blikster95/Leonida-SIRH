@@ -85,7 +85,7 @@ export type Commande = {
 };
 
 /** `espace` : remplace le nom du module affiché à droite. */
-type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[]; /** Services qui y accèdent aussi, quel que soit le rôle (avec `roles`). */ services?: string[]; /** Au moins un de ces droits. */ droits?: DroitModule[] };
+type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string; espace?: string; roles?: Role[]; /** Services qui y accèdent aussi, quel que soit le rôle (avec `roles`). */ services?: string[]; /** Ouverte aussi à un manager d'équipe (avec `roles`). */ equipe?: true; /** Au moins un de ces droits. */ droits?: DroitModule[] };
 
 const ENCADRANTS: Role[] = ["MANAGER", "RH_ADMIN"];
 const ADMIN: Role[] = ["RH_ADMIN"];
@@ -108,7 +108,7 @@ const PRINCIPALES: Record<Role, string[]> = {
     "/gta?onglet=infos",
     "/recrutement?onglet=offres",
   ],
-  MANAGER: ["/accueil", "/gta", "/gta?onglet=manager", "/gta?onglet=manager&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges"],
+  MANAGER: ["/accueil", "/gta", "/gta?onglet=manager", "/gta?onglet=manager&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges", "/vue-globale?onglet=recapitulatif"],
   RH_ADMIN: [
     "/gta",
     "/gta?onglet=expert",
@@ -156,7 +156,7 @@ const VUES: Record<string, Vue[]> = {
   "vue-globale": [
     { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés sorties en masse", roles: ADMIN, services: ["RH"] },
     { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés motif de sortie", roles: ADMIN, services: ["RH"] },
-    { libelle: "Récapitulatif mensuel", href: "/vue-globale?onglet=recapitulatif", icone: TableProperties, motsCles: "variables de paie export excel csv pdf salaire heures supplémentaires hs majoration absences du mois entreprise", roles: ADMIN, services: ["RH"] },
+    { libelle: "Récapitulatif mensuel", href: "/vue-globale?onglet=recapitulatif", icone: TableProperties, motsCles: "variables export excel csv pdf heures supplémentaires hs majoration absences du mois mon équipe entreprise", roles: ADMIN, services: ["RH"], equipe: true },
     { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique nombre de sorties départs kpi thèmes absences télétravail recrutement postes ouverts budget formation entretiens campagnes" },
   ],
   parcours: [
@@ -177,11 +177,11 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Validations", espace: MANAGER, href: "/gta?onglet=manager", icone: ClipboardCheck, motsCles: "valider refuser demandes absence congé mon équipe manager", roles: ENCADRANTS },
     { libelle: "Planning d'équipe", espace: MANAGER, href: "/gta?onglet=manager&vue=planning", icone: CalendarRange, motsCles: "planning de mon équipe calendrier absence présence manager", roles: ENCADRANTS },
     {
-      libelle: "Variables & soldes",
+      libelle: "Soldes & régularisations",
       espace: MANAGER,
       href: "/gta?onglet=manager&vue=variables",
       icone: TableProperties,
-      motsCles: "mon équipe export variables heures supplémentaires hs compteurs régularisation",
+      motsCles: "mon équipe régulariser solde compteurs cp rtt récupération historique",
       roles: ENCADRANTS,
     },
     { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "backup rh valider refuser demandes absence congé entreprise hors mon équipe sans manager", roles: ADMIN },
@@ -265,9 +265,9 @@ const VUES: Record<string, Vue[]> = {
   ],
 };
 
-/** Commandes du profil connecté. `droits` : ceux des modules qui les calculent ; `visite` : la page affichée propose une visite guidée. */
-export function commandesPour(role: Role, service: string, droits: DroitModule[], { theme, visite }: { theme: Theme; visite: boolean }): Commande[] {
-  const ouverte = (v: Vue) => (!v.roles || v.roles.includes(role) || (v.services ?? []).includes(service)) && (!v.droits || v.droits.some((d) => droits.includes(d)));
+/** Commandes du profil connecté. `droits` : ceux des modules qui les calculent ; `equipe` : manager d'une équipe ; `visite` : la page affichée propose une visite guidée. */
+export function commandesPour(role: Role, service: string, droits: DroitModule[], { theme, visite, equipe }: { theme: Theme; visite: boolean; equipe: boolean }): Commande[] {
+  const ouverte = (v: Vue) => (!v.roles || v.roles.includes(role) || (v.services ?? []).includes(service) || (equipe && v.equipe === true)) && (!v.droits || v.droits.some((d) => droits.includes(d)));
   const actions: Commande[] = [
     {
       id: "nouvelle-demande",
@@ -323,7 +323,7 @@ export function commandesPour(role: Role, service: string, droits: DroitModule[]
     principale: principales.includes(href),
     action: { href },
   });
-  const modules = modulesPour(role, service).flatMap((m) => {
+  const modules = modulesPour(role, service, equipe).flatMap((m) => {
     const vues = (VUES[m.id] ?? []).filter(ouverte);
     const entrees: Vue[] = !vues.length && !m.onglets.length ? [{ libelle: m.libelle, href: m.href, icone: m.icone, motsCles: m.description }] : [];
     const onglets: Vue[] = m.onglets.map(({ libelle, href, icone }) => ({ libelle, href, icone, motsCles: MOTS_ONGLETS[href] ?? "" }));

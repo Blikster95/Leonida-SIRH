@@ -13,6 +13,7 @@ const PROFILS = {
   "Collaborateur du service RH": { role: "COLLABORATEUR", service: "RH", droits: ["vue-globale:tableau"] },
   "Collaborateur, équipe formation": { role: "COLLABORATEUR", service: "PROD", droits: ["formation:gestion", "formation:parametrage", "formation:budget"] },
   "Manager": { role: "MANAGER", service: "VENTES", droits: [...ENCADRANT, "recrutement:managerSeul"] },
+  "Manager d'équipe": { role: "MANAGER", service: "VENTES", droits: [...ENCADRANT, "recrutement:managerSeul", "vue-globale:tableau-equipe", "vue-globale:recapitulatif-equipe"] },
   "Directeur": { role: "MANAGER", service: "DIRE", droits: [...ENCADRANT, "recrutement:managerSeul", "vue-globale:tableau"] },
   "Collaborateur de la Direction": { role: "COLLABORATEUR", service: "DIRE", droits: [] },
   "RH / Admin hors équipes": { role: "RH_ADMIN", service: "RH", droits: ["gta:manager", "gta:expert", "entretiens:manager", "vue-globale:tableau"] },
@@ -30,6 +31,8 @@ const INTERDITS = {
   "Collaborateur du service RH": [...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Préparation & Variables/, /9-box/],
   "Collaborateur, équipe formation": [...RESERVE_RH, ...RESERVE_RECRUTEMENT, /masse salariale/i, /\bDSN\b/, /9-box/, /Espace (Manager|Expert)/],
   "Manager": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
+  // Un manager d'équipe a le récapitulatif et le tableau de bord de son équipe directe : ni import, ni export en masse, ni âge.
+  "Manager d'équipe": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /la matrice/i, /pyramide des âges/i],
   // Un directeur a le tableau de bord de la Vue globale, sans l'import ni l'export (ses exports sont inscrits au journal d'audit) ; un collaborateur du même service n'a rien.
   "Directeur": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /Récapitulatif mensuel/i, /la matrice/i],
   "Collaborateur de la Direction": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
@@ -60,6 +63,11 @@ const CAS = [
   ["Directeur", "Comment choisir les indicateurs du tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Collaborateur du service RH", "Comment choisir les indicateurs du tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Manager", "Comment choisir les indicateurs du tableau de bord ?", null],
+  ["Manager d'équipe", "Comment choisir les indicateurs de votre équipe ?", "Vue globale > Tableau de bord"],
+  ["Manager d'équipe", "Comment exporter les variables du mois de mon équipe ?", "Vue globale > Récapitulatif mensuel"],
+  ["Manager d'équipe", "Comment régulariser un solde ?", "GTA > Espace Manager"],
+  ["Manager d'équipe", "pyramide des âges", null],
+  ["Manager d'équipe", "Comment exporter des données salariés ?", null],
   ["Directeur", "nombre de sorties", "Vue globale > Tableau de bord"],
   ["Directeur", "Comment exporter des données salariés ?", null],
   ["Collaborateur de la Direction", "pyramide des âges", null],

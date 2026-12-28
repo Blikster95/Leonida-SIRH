@@ -32,7 +32,7 @@ async function lireDroits(): Promise<DroitModule[]> {
 type Contexte = { theme: Theme; visite: boolean };
 
 /** Pilule de la barre supérieure et palette de commandes, ouverte aussi par Ctrl + K (⌘ + K sur Mac). */
-export function PaletteCommandes({ role, service }: { role: Role; service: string }) {
+export function PaletteCommandes({ role, service, equipe }: { role: Role; service: string; /** Manager d'une équipe. */ equipe: boolean }) {
   const dialogue = useRef<HTMLDialogElement>(null);
   /** Appui commencé sur le voile : une sélection de texte relâchée au-dehors ne ferme pas la palette. */
   const appuiDehors = useRef(false);
@@ -115,7 +115,7 @@ export function PaletteCommandes({ role, service }: { role: Role; service: strin
         onClick={(e) => appuiDehors.current && e.target === e.currentTarget && fermer()}
         className="mx-auto mt-4 mb-auto max-h-[calc(var(--hauteur-visible,100dvh)-2rem)] w-[min(40rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-bord-champ bg-surface/90 p-0 text-left text-texte shadow-[0_24px_64px_rgb(5_8_22/0.5)] backdrop-blur-xl transition-opacity duration-150 backdrop:bg-[rgb(5_8_22/0.6)] open:flex sm:mt-[12dvh] sm:max-h-[calc(var(--hauteur-visible,100dvh)-12dvh-1rem)] starting:open:opacity-0"
       >
-        {contexte && <Contenu commandes={commandesPour(role, service, droits, contexte)} role={role} fermer={fermer} surEntree={() => (entreeTenue.current = true)} />}
+        {contexte && <Contenu commandes={commandesPour(role, service, droits, { ...contexte, equipe })} role={role} fermer={fermer} surEntree={() => (entreeTenue.current = true)} />}
       </dialog>
     </>
   );

@@ -13,8 +13,8 @@ import { lireFermetures, lireReglesMajoration } from "./parametrage";
 import type { DemandeEquipe, TypeDemande } from "./types";
 
 /*
- * Récapitulatif mensuel des variables : seule source de calcul, partagée par l'Espace Manager (équipe directe) et par la Vue globale
- * (toute l'entreprise, via `src/workflows/variables-mensuelles.ts`). Les totaux du tableau de bord (`lireIndicateursAbsences`) en viennent aussi.
+ * Récapitulatif mensuel des variables : seule source de calcul, affichée et exportée par la Vue globale (toute l'entreprise pour les RH,
+ * équipe directe pour un manager, via `src/workflows/variables-mensuelles.ts`). Les totaux du tableau de bord (`lireIndicateursAbsences`) en viennent aussi.
  */
 
 export type LigneRecapitulatif = {
@@ -67,7 +67,7 @@ type Salarie = { id: number; prenom: string; nom: string; service: string; typeC
  * Salariés sous contrat au moins un jour de la période, partis depuis compris : périodes de contrat, sinon dates de la fiche centrale. Une
  * période sans terme s'arrête à la date de sortie de la fiche. `fin` : dernier jour de contrat connu, null sans terme.
  */
-async function lireSalariesDePeriode(debut: string, fin: string, equipe: number | null, service: string | null): Promise<Salarie[]> {
+async function lireSalariesDePeriode(debut: string, fin: string, equipe: number | null): Promise<Salarie[]> {
   const { rows } = await db().query<Salarie>(
     `select c.id_collaborateur as id, c.prenom, c.nom, c.code_service as service, c.type_contrat as "typeContrat",
             nullif(e.fin, 'infinity'::date)::text as fin,
@@ -86,9 +86,9 @@ async function lireSalariesDePeriode(debut: string, fin: string, equipe: number 
          where x.debut <= $2::date and x.fin >= $1::date
       ) e
       where e.fin is not null and ${salarieConserve("c")}
-        and ($3::int is null or c.id_manager = $3::int) and ($4::text is null or c.code_service = $4)
+        and ($3::int is null or c.id_manager = $3::int)
       order by c.nom, c.prenom, c.id_collaborateur`,
-    [debut, fin, equipe, service],
+    [debut, fin, equipe],
   );
   // Freelances (indépendants) : hors salariat, donc hors variables de paie.
   return rows.filter((s) => !estFreelance({ typeContrat: s.typeContrat ?? "" }));
@@ -109,18 +109,15 @@ async function lireDemandesValidees(debut: string, fin: string, ids: number[]): 
 }
 
 /**
- * Récapitulatif du mois (« AAAA-MM »). `equipe` : les subordonnés directs de ce manager, qui doit être le compte connecté ; sans
- * `equipe`, toute l'entreprise, réservée au service RH et aux RH / Admin. Tout autre appel est renvoyé vers l'accueil.
+ * Récapitulatif du mois (« AAAA-MM »). `equipe` : les subordonnés directs de ce manager, qui doit être le compte connecté ;
+ * null : toute l'entreprise, réservée au service RH et aux RH / Admin. Tout autre appel est renvoyé vers l'accueil.
  */
-export async function lireRecapitulatifMensuel(
-  mois: string,
-  { equipe = null, service = null }: { equipe?: number | null; service?: string | null } = {},
-): Promise<RecapitulatifMensuel> {
+export async function lireRecapitulatifMensuel(mois: string, equipe: number | null): Promise<RecapitulatifMensuel> {
   const u = await exigerUtilisateur();
   if (equipe === null ? u.role !== "RH_ADMIN" && u.code_service !== "RH" : equipe !== u.id) redirect("/accueil");
   if (!estMois(mois)) throw new Error("Mois invalide.");
   const { debut, fin } = bornesMois(mois);
-  return { mois, ...(await calculerVariables(debut, fin, equipe, service)) };
+  return { mois, ...(await calculerVariables(debut, fin, equipe)) };
 }
 
 export type IndicateursAbsences = {
@@ -136,12 +133,15 @@ export type IndicateursAbsences = {
 };
 
 /**
- * Totaux de toute l'entreprise du `du` au `au`, pour le tableau de bord de la Vue globale : même calcul que le récapitulatif. Aucun
- * filtre par service, volontairement : dans un petit service, un total d'arrêts maladie désignerait une personne.
+ * Totaux du `du` au `au`, pour le tableau de bord de la Vue globale : même calcul que le récapitulatif. `equipe` : les subordonnés directs
+ * de ce manager, qui doit être le compte connecté (il voit déjà leurs absences une à une) ; null : toute l'entreprise. Aucun filtre par
+ * service, volontairement : dans un petit service, un total d'arrêts maladie désignerait une personne.
  */
-export async function lireIndicateursAbsences({ du, au }: { du: string; au: string }): Promise<IndicateursAbsences> {
-  await verifierAccesIndicateursRh();
-  const [acces, { lignes }] = await Promise.all([lireAcces(), calculerVariables(du, au, null, null)]);
+export async function lireIndicateursAbsences({ du, au }: { du: string; au: string }, equipe: number | null): Promise<IndicateursAbsences> {
+  const acces = await lireAcces();
+  if (equipe === null) await verifierAccesIndicateursRh();
+  else if (!acces.manager || equipe !== acces.utilisateur.id) throw new Error("Indicateurs limités à l'équipe directe du compte.");
+  const { lignes } = await calculerVariables(du, au, equipe);
   const somme = (cle: "totalAbsences" | "maladie" | "teletravail" | "heuresSup") => lignes.reduce((n, l) => n + l[cle], 0);
   return {
     salaries: lignes.length,
@@ -154,8 +154,8 @@ export async function lireIndicateursAbsences({ du, au }: { du: string; au: stri
 }
 
 /** Variables de chaque salarié du `debut` au `fin` inclus. Sans contrôle des droits : l'appelant les vérifie d'abord. */
-async function calculerVariables(debut: string, fin: string, equipe: number | null, service: string | null): Promise<Omit<RecapitulatifMensuel, "mois">> {
-  const [salaries, regles, jours] = await Promise.all([lireSalariesDePeriode(debut, fin, equipe, service), lireReglesMajoration(), lireFermetures()]);
+async function calculerVariables(debut: string, fin: string, equipe: number | null): Promise<Omit<RecapitulatifMensuel, "mois">> {
+  const [salaries, regles, jours] = await Promise.all([lireSalariesDePeriode(debut, fin, equipe), lireReglesMajoration(), lireFermetures()]);
   const demandes = await lireDemandesValidees(debut, fin, salaries.map((s) => s.id));
   const { colonnes: majorations, plages, alerte } = lireTranches(regles);
   const fermetures = versFermetures(jours);

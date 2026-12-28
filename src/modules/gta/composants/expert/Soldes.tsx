@@ -11,31 +11,33 @@ import { Regularisation } from "./Regularisation";
 const LIBELLES_SERVICES = Object.fromEntries(Object.entries(SERVICES).map(([k, v]) => [k, v.libelle]));
 const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-/** « Soldes & régularisations » de l'Espace Expert. Le récapitulatif mensuel de l'entreprise se trouve dans la Vue globale. */
-export function Soldes({ filtres, services, perimetre }: { filtres: TFiltres; services: string[]; perimetre: Perimetre }) {
+/** « Soldes & régularisations » des espaces Manager et Expert. `recapitulatif` : la Vue globale, où se trouve le récapitulatif mensuel, est ouverte au compte. */
+export function Soldes({ filtres, services, perimetre, recapitulatif }: { filtres: TFiltres; services: string[]; perimetre: Perimetre; recapitulatif: boolean }) {
   return (
     <div className="space-y-6">
-      <CarteVerre className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
-        <p className="min-w-0 flex-1 basis-72 text-texte-2">
-          Les variables du mois de toute l’entreprise et leurs exports Excel, CSV et PDF sont dans la Vue globale.
-        </p>
-        <Link
-          data-tour="expert-recapitulatif"
-          href={`/vue-globale?onglet=recapitulatif&mois=${filtres.mois}`}
-          className="inline-flex h-10 scroll-mt-6 items-center gap-2 rounded-xl border border-bord-champ px-4 font-medium hover:border-accent"
-        >
-          Récapitulatif mensuel
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </CarteVerre>
+      {recapitulatif && (
+        <CarteVerre className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
+          <p className="min-w-0 flex-1 basis-72 text-texte-2">Les variables du mois et leurs exports Excel, CSV et PDF sont dans la Vue globale.</p>
+          <Link
+            data-tour="soldes-recapitulatif"
+            href={`/vue-globale?onglet=recapitulatif&mois=${filtres.mois}`}
+            className="degrade-action inline-flex h-10 scroll-mt-6 items-center gap-2 rounded-xl px-5 font-medium text-white"
+          >
+            Récapitulatif mensuel
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </CarteVerre>
+      )}
       <Filtres vue="variables" filtres={filtres} services={services} libelles={LIBELLES_SERVICES} sansMois />
-      <ListeSoldes service={filtres.service} perimetre={perimetre} />
+      <div data-tour="soldes-regularisations" className="scroll-mt-6">
+        <ListeSoldes service={filtres.service} perimetre={perimetre} />
+      </div>
     </div>
   );
 }
 
 /** Régularisation manuelle d'un solde, journalisée, et dernières régularisations du périmètre. */
-export async function ListeSoldes({ service, perimetre }: { service: string | null; perimetre: Perimetre }) {
+async function ListeSoldes({ service, perimetre }: { service: string | null; perimetre: Perimetre }) {
   const [equipe, regularisations] = await Promise.all([lireEquipe(service, perimetre), lireRegularisations(perimetre)]);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">

@@ -13,13 +13,14 @@ import { MenuProfil } from "./MenuProfil";
 import { Navigation } from "./Navigation";
 import { PaletteCommandes } from "./PaletteCommandes";
 import { CHEMIN_PASTILLE_TICKETS, lirePastillesMenu, totalPastilles } from "./pastilles";
+import { estManagerEquipe } from "@/core/auth/equipe";
 import { resteS } from "@/core/auth/jeton";
 import { ACCUEIL, exigerUtilisateur, sessionCourante } from "@/core/auth/session";
 
 export default async function CoquilleApplication({ children }: { children: React.ReactNode }) {
   const u = await exigerUtilisateur();
   // Lectures mémorisées pour la requête : lancées ensemble ici, `lireNonLus` est reprise par BarreAlertes et EchangesLateral.
-  const [session, pastilles] = await Promise.all([sessionCourante(), lirePastillesMenu(u.id), lireNonLus(u.id)]);
+  const [session, pastilles, equipe] = await Promise.all([sessionCourante(), lirePastillesMenu(u.id), estManagerEquipe(u), lireNonLus(u.id)]);
   const simulation = session?.simulation ?? false;
   return (
     <>
@@ -29,7 +30,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
       {/* Barre supérieure globale : recherche et annuaire à gauche, alertes au centre, assistant et mode clair/sombre à droite. */}
       <div className={`sticky ${simulation ? "top-11" : "top-0"} z-30 flex items-center justify-between gap-1 border-b border-bord bg-fond px-2 py-2 sm:gap-2 sm:px-4 md:justify-center lg:border-b-0`}>
         <div className="flex items-center gap-1 sm:gap-2 md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
-          <PaletteCommandes key={u.id} role={u.role} service={u.code_service} />
+          <PaletteCommandes key={u.id} role={u.role} service={u.code_service} equipe={equipe} />
           {ROLES_ANNUAIRE.includes(u.role) && (
             <Link
               href={ANNUAIRE}
@@ -60,7 +61,7 @@ export default async function CoquilleApplication({ children }: { children: Reac
         </div>
         {/* Seul le menu défile : le profil et « Déconnexion » restent entiers, même avec le bandeau du mode proxy. */}
         <div className="lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2">
-          <Navigation role={u.role} service={u.code_service} pastilles={pastilles} />
+          <Navigation role={u.role} service={u.code_service} equipe={equipe} pastilles={pastilles} />
         </div>
         {/* « Mes échanges » tout en bas, juste au-dessus du trait qui précède l'utilisateur connecté. */}
         <div className="mt-4">

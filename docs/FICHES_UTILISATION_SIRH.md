@@ -355,9 +355,9 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 - **Identifiant :** `vue-globale`
 - **Adresse :** `/vue-globale`
-- **Accès :** RH / Admin, service RH
+- **Accès :** Manager, RH / Admin, service RH
 
-**Objectif :** Mettre à jour ou exporter les données des salariés en masse, et préparer les variables du mois.
+**Objectif :** Réunir les statistiques et les exports : variables du mois, indicateurs, et données des salariés en masse pour les RH.
 
 ### Rubriques
 
@@ -365,8 +365,8 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
-| Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF. | RH / Admin, service RH |
-| Tableau de bord | Suivre les chiffres clés par thème et analyser les effectifs en graphiques. | RH / Admin, service RH |
+| Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables en Excel, CSV ou PDF : toute l'entreprise pour les RH, équipe directe pour un manager. | Manager, RH / Admin, service RH |
+| Tableau de bord | Suivre les chiffres clés par thème et analyser les effectifs en graphiques. | Manager, RH / Admin, service RH |
 
 ### Actions principales
 
@@ -379,6 +379,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 ### Règles clés
 
+- Un manager qui a au moins un subordonné direct n'ouvre que « Récapitulatif mensuel » et « Tableau de bord », limités à son équipe directe ; l'import et l'export en masse lui sont fermés.
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
 - Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
 - « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
@@ -394,7 +395,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 - **Identifiant :** `tableau-bord-rh`
 - **Adresse :** `/vue-globale?onglet=tableau`
-- **Accès :** RH / Admin, service RH, Direction
+- **Accès :** Manager, RH / Admin, service RH, Direction
 
 **Objectif :** Suivre les chiffres clés de l'entreprise par thème, puis analyser les effectifs en graphiques.
 
@@ -402,10 +403,10 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Choisir les indicateurs | Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens. | RH / Admin, service RH, Direction |
-| Analyse des effectifs | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | RH / Admin, service RH, Direction |
-| Filtres | Service, type de contrat, classification, site et période. | RH / Admin, service RH, Direction |
-| Exporter | Fichier Excel, CSV ou PDF de l'analyse des effectifs. | RH / Admin, service RH, Direction |
+| Choisir les indicateurs | Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens. | Manager, RH / Admin, service RH, Direction |
+| Analyse des effectifs | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | Manager, RH / Admin, service RH, Direction |
+| Filtres | Service, type de contrat, classification, site et période. | Manager, RH / Admin, service RH, Direction |
+| Exporter | Fichier Excel, CSV ou PDF de l'analyse des effectifs. | Manager, RH / Admin, service RH, Direction |
 
 ### Actions principales
 
@@ -418,7 +419,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 ### Règles clés
 
-- Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.
+- Accès : les RH et les directeurs voient toute l'entreprise. Un manager d'un autre service n'y voit que son équipe directe, sans la pyramide des âges ni les thèmes recrutement, formation et entretiens.
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
 - Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
@@ -510,7 +511,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Espace Utilisateur | Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes. | Collaborateur, Manager, RH / Admin |
-| Espace Manager | Équipe directe : validation des demandes en un clic, planning d'équipe et variables du mois. | Manager, RH / Admin |
+| Espace Manager | Équipe directe : validation des demandes en un clic, planning d'équipe et régularisation des soldes. | Manager, RH / Admin |
 | Espace Expert | Backup RH : validations, planning et régularisation des soldes pour le reste de l'entreprise, ou toute l'entreprise. | RH / Admin |
 | Infos utiles | Règles du temps de travail, des repos et des absences. | Collaborateur, Manager, RH / Admin |
 
@@ -518,16 +519,17 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 - Cliquer sur un jour libre du planning pour poser une demande.
 - Suivre ses soldes et le statut de ses demandes.
-- Manager et RH : cliquer sur une demande de l'équipe pour la valider ou la refuser, puis contrôler les variables du mois.
+- Manager et RH : cliquer sur une demande de l'équipe pour la valider ou la refuser, puis tenir les soldes à jour.
 - Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
 - L'Espace Manager ne montre que les subordonnés directs, y compris pour un RH / Admin ; le reste de l'entreprise est dans l'Espace Expert.
+- Les variables du mois et leurs exports sont dans « Vue globale », onglet « Récapitulatif mensuel ».
 - Les compteurs affichés dépendent du contrat et du cycle de travail.
 - Le solde n'est débité qu'à la validation de la demande.
 
-**Mots-clés :** GTA, congés, CP, RTT, JDR, récupération, CET, télétravail, planning, validation, variables
+**Mots-clés :** GTA, congés, CP, RTT, JDR, récupération, CET, télétravail, planning, validation, soldes
 
 ## Entretiens & Performance
 

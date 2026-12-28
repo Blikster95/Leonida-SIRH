@@ -3,18 +3,19 @@ import { LienSurvol } from "@/core/navigation/LienSurvol";
 import { lireIndicateursGlobaux, type ThemeGlobal } from "@/workflows/indicateurs-globaux";
 import type { Chiffre } from "../donnees/calculs";
 import { chiffresDuTheme } from "../donnees/kpis";
-import { kpisDe, ORDRE_THEMES, THEMES, type Theme } from "../donnees/themes";
+import { kpisDe, porteeDe, THEMES, themesDe, type Theme } from "../donnees/themes";
 
 type Bloc = { theme: Theme; /** null : module illisible. */ chiffres: Chiffre[] | null; lien: string | null };
 
 /**
  * Indicateurs cochés, regroupés par thème. Les effectifs viennent du tableau de bord ; les autres thèmes, de leur module, lu seulement si
- * un de ses indicateurs est coché. `lienEffectifs` : null pour un directeur, qui n'a pas accès à l'Administration du personnel.
+ * un de ses indicateurs est coché. `lienEffectifs` : null pour un directeur ou un manager, qui n'ont pas accès à l'Administration du
+ * personnel. `equipe` : subordonnés directs de ce manager ; null, toute l'entreprise.
  */
-export async function Themes({ kpis, effectifs, periode, lienEffectifs }: { kpis: string[]; effectifs: Chiffre[]; periode: { du: string; au: string }; lienEffectifs: string | null }) {
-  const themes = ORDRE_THEMES.filter((t) => kpisDe(t).some((k) => kpis.includes(k.valeur)));
+export async function Themes({ kpis, effectifs, periode, lienEffectifs, equipe }: { kpis: string[]; effectifs: Chiffre[]; periode: { du: string; au: string }; lienEffectifs: string | null; equipe: number | null }) {
+  const themes = themesDe(equipe !== null).filter((t) => kpisDe(t, equipe !== null).some((k) => kpis.includes(k.valeur)));
   const externes = themes.filter((t): t is ThemeGlobal => t !== "effectifs");
-  const lus = await lireIndicateursGlobaux(externes, periode);
+  const lus = await lireIndicateursGlobaux(externes, periode, equipe);
   const externe = <T extends ThemeGlobal>(theme: T): Bloc => {
     const i = lus[theme];
     return { theme, chiffres: i ? chiffresDuTheme(theme, i, kpis) : null, lien: i?.lien ?? null };
@@ -28,7 +29,7 @@ export async function Themes({ kpis, effectifs, periode, lienEffectifs }: { kpis
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <h2 id={`theme-${theme}`} className="font-titre text-lg font-semibold">{THEMES[theme].titre}</h2>
-              <p className="text-xs text-texte-2">{THEMES[theme].portee}</p>
+              <p className="text-xs text-texte-2">{porteeDe(theme, equipe !== null)}</p>
             </div>
             {lien && (
               <LienSurvol href={lien} className="inline-flex items-center gap-1 text-sm text-accent hover:underline">

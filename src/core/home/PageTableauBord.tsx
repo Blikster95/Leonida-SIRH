@@ -11,6 +11,7 @@ import {
   UsersRound,
   Wallet,
 } from "lucide-react";
+import { estManagerEquipe } from "@/core/auth/equipe";
 import { exigerUtilisateur, type Role, type Utilisateur } from "@/core/auth/session";
 import { nomPropre, service } from "@/core/auth/identite";
 import { BandeauRaccourcis } from "./BandeauRaccourcis";
@@ -64,7 +65,7 @@ export default async function PageTableauBord() {
         <p className="text-sm text-texte-2 first-letter:uppercase">{jour}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-4">
           <h1 className="min-w-0 flex-1 font-titre text-2xl font-semibold">Bonjour {nomPropre(u.prenom)}</h1>
-          <VisiteGuideeAccueil idCollaborateur={u.id} etapes={construireVisite(u.role, u.code_service)} />
+          <VisiteGuideeAccueil idCollaborateur={u.id} etapes={construireVisite(u.role, u.code_service, await estManagerEquipe(u))} />
           <div className="mt-3 flex basis-full flex-wrap items-center gap-2 text-xs">
             <span className="degrade-action rounded-full px-3 py-1 font-medium text-white">{ROLES[u.role]}</span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-bord bg-surface-2/70 px-3 py-1 text-texte-2">

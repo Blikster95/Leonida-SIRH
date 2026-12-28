@@ -10,14 +10,14 @@ import { Pastille } from "./Pastille";
 const total = (pastilles: Record<string, number>, href: string) =>
   Object.entries(pastilles).reduce((n, [h, v]) => (h === href || h.startsWith(`${href}/`) ? n + v : n), 0);
 
-/** `pastilles` : nombre d'actions attendues par `href` d'entrée de menu (notifications « pastille » non lues, `@/core/navigation/pastilles`). */
-export function Navigation({ role, service, pastilles = {} }: { role: Role; service: string; pastilles?: Record<string, number> }) {
+/** `equipe` : manager d'une équipe. `pastilles` : nombre d'actions attendues par `href` d'entrée de menu (notifications « pastille » non lues, `@/core/navigation/pastilles`). */
+export function Navigation({ role, service, equipe, pastilles = {} }: { role: Role; service: string; equipe: boolean; pastilles?: Record<string, number> }) {
   const chemin = usePathname();
 
   return (
     <nav aria-label="Navigation principale">
       <ul className="space-y-1">
-        {modulesPour(role, service).map(({ id, libelle, icone: Icone, onglets, href, bientot }) => {
+        {modulesPour(role, service, equipe).map(({ id, libelle, icone: Icone, onglets, href, bientot }) => {
           // Module à onglets déclarés dans le menu (ADP) : seules les pages de ses onglets comptent (état actif, pastilles), car
           // « Mon dossier » et l'Annuaire partagent son préfixe d'adresse sans en faire partie.
           const actif = chemin === href || (onglets.length ? onglets.map((o) => o.href) : [href]).some((h) => chemin === h || chemin.startsWith(`${h}/`));

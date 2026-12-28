@@ -12,8 +12,7 @@ import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
 import { SyntheseEquipe } from "./SyntheseEquipe";
 import { Soldes } from "./Soldes";
-import { Variables } from "./Variables";
-import { LIBELLES_PERIMETRE, libelleVue, lienEspace, VUES, type Espace, type Filtres, type Vue } from "./liens";
+import { LIBELLES_PERIMETRE, lienEspace, VUES, type Espace, type Filtres, type Vue } from "./liens";
 
 export type ParamsEncadrant = { vue?: string; mois?: string; service?: string; perimetre?: string };
 
@@ -21,13 +20,13 @@ const ICONES = { validation: ClipboardCheck, planning: CalendarRange, variables:
 const LIEN = "text-accent underline-offset-2 hover:underline";
 
 /**
- * Espace Manager et Espace Expert : file de validation, planning et soldes sur des périmètres distincts ; les variables du mois
- * sont celles de l'équipe directe (Espace Manager), celles de l'entreprise se trouvent dans la Vue globale.
+ * Espace Manager et Espace Expert : file de validation, planning et soldes, sur des périmètres distincts. Le récapitulatif des
+ * variables du mois et ses exports se trouvent dans la Vue globale (`recapitulatif` : ouverte à ce compte).
  *   - Manager : subordonnés directs du compte connecté, y compris pour un RH / Admin ;
  *   - Expert (« Backup RH », RH / Admin seulement) : le reste de l'entreprise, ou toute l'entreprise (`perimetre=entreprise`).
  * L'accès à l'espace est contrôlé par la page (`AccueilGta`) ; `idManager` est l'identifiant du compte connecté.
  */
-export async function EspaceEncadrant({ espace, params, idManager }: { espace: Espace; params: ParamsEncadrant; idManager: number }) {
+export async function EspaceEncadrant({ espace, params, idManager, recapitulatif }: { espace: Espace; params: ParamsEncadrant; idManager: number; recapitulatif: boolean }) {
   const vue: Vue = VUES.some((v) => v.cle === params.vue) ? (params.vue as Vue) : "validation";
   const mode = espace === "manager" ? "EQUIPE" : params.perimetre === "entreprise" ? "ENTREPRISE" : "HORS_EQUIPE";
   const perimetre: Perimetre = { mode, idManager };
@@ -115,7 +114,7 @@ export async function EspaceEncadrant({ espace, params, idManager }: { espace: E
                     }`}
                   >
                     <Icone size={16} aria-hidden="true" />
-                    {libelleVue(v, espace)}
+                    {v.libelle}
                     {cle === "validation" && file.length > 0 && (
                       <span className={`rounded-full px-1.5 text-xs font-semibold ${actif ? "bg-white/25" : "bg-[#ffbd62] text-[#0c1127]"}`}>
                         {file.length}
@@ -135,8 +134,7 @@ export async function EspaceEncadrant({ espace, params, idManager }: { espace: E
           </div>
         )}
         {vue === "planning" && <Planning filtres={filtres} services={services} perimetre={perimetre} aTraiter={aTraiter} />}
-        {vue === "variables" &&
-          (espace === "manager" ? <Variables filtres={filtres} services={services} perimetre={perimetre} /> : <Soldes filtres={filtres} services={services} perimetre={perimetre} />)}
+        {vue === "variables" && <Soldes filtres={filtres} services={services} perimetre={perimetre} recapitulatif={recapitulatif} />}
       </div>
     </DemandesATraiter>
   );
