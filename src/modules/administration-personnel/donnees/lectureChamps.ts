@@ -2,7 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { decryptSensitive, salarieConserve } from "@/core/securite";
 import type { ChampModifiable } from "./configImportMasse";
-import type { Categorie } from "./reglesContrat";
+import type { Categorie, TypeContrat } from "./reglesContrat";
 import type { CleImport } from "./reglesImportMasse";
 
 /** Lecture en base des champs de `configImportMasse.ts`, commune à l'import (comparaison) et à l'export en masse. */
@@ -27,7 +27,7 @@ export type Salarie = {
   /** Début de la période qui suit celle en vigueur. */
   suivante: string | null;
   /** Première période du salarié (celle de l'embauche), et début de la deuxième. */
-  premiere: { id: number; debut: string; fin: string | null; categorie: Categorie; conserve: boolean; essai: string | null; deuxieme: string | null } | null;
+  premiere: { id: number; type: TypeContrat; debut: string; fin: string | null; categorie: Categorie; conserve: boolean; essai: string | null; deuxieme: string | null } | null;
   /** Valeur en base de chaque champ de la configuration (sensible : déchiffrée, jamais renvoyée au navigateur). */
   actuelles: Map<CleImport, Valeur>;
   /** Valeur de sa copie dans la fiche centrale (`destination.copie`). */
@@ -63,7 +63,7 @@ export async function lireSalaries(q: Requeteur, ids: number[], champs: ChampMod
             (select min(s.date_debut)::text from public.adp_periodes_contrat s
               where s.id_collaborateur = c.id_collaborateur and s.date_debut > p.date_debut) as suivante,
             (select json_build_object('id', f.id, 'debut', f.date_debut, 'fin', f.date_fin, 'categorie', f.categorie,
-                                      'conserve', f.essai_conserve, 'essai', f.essai_fin_prevue,
+                                      'type', f.type_contrat, 'conserve', f.essai_conserve, 'essai', f.essai_fin_prevue,
                                       'deuxieme', lead(f.date_debut) over (order by f.date_debut, f.id))
                from public.adp_periodes_contrat f where f.id_collaborateur = c.id_collaborateur
               order by f.date_debut, f.id limit 1) as premiere

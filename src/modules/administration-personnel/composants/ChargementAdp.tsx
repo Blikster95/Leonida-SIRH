@@ -1,4 +1,4 @@
-import { FolderOpen, UserRound } from "lucide-react";
+import { FolderOpen, UserRound, Sprout } from "lucide-react";
 import { ChargementModule } from "@/core/navigation/ChargementModule";
 import { modulesPour } from "@/core/navigation/menu";
 
@@ -24,6 +24,7 @@ export const ChargementMonDossier = () => (
     onglets={[
       { cle: "informations", libelle: "Informations", icone: icone(UserRound) },
       { cle: "documents", libelle: "Mes documents", icone: icone(FolderOpen) },
+      { cle: "espace", libelle: "Mon espace", icone: icone(Sprout) },
     ]}
   />
 );

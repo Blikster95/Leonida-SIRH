@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, LoaderCircle, UserPlus, UserX } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { Homonyme, ListesEmbauche, SaisieEmbauche } from "@/workflows/embauche";
-import { creerEmbauche, suggererEmail } from "../donnees/actions";
+import { creerEmbauche, simulerEssai, suggererEmail, type EssaiSimule } from "../donnees/actions";
 import type { Preremplissage } from "../donnees/preremplissage";
 import { LienActivation } from "./LienActivation";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
@@ -51,6 +51,8 @@ export function NouvelleEmbauche({
     rh_referent_id: "",
     rrh_referent_id: "",
     solde_cp: "0",
+    anciennete_manuelle: "",
+    protection: listes.protection.parDefaut,
     ...prefill?.valeurs,
   });
   /** L'adresse a été saisie à la main : la proposition ne l'écrase plus. */
@@ -63,12 +65,26 @@ export function NouvelleEmbauche({
   const [lien, setLien] = useState<{ jusquAu: string; expire: boolean } | null>(null);
   const [enCours, demarrer] = useTransition();
   const demande = useRef(0);
+  /** Fin de la période d'essai, calculée par le serveur avec la règle du contrat (ADP). */
+  const [essai, setEssai] = useState<EssaiSimule | null>(null);
+  const { type_contrat, date_debut, date_fin, categorie } = v;
+  useEffect(() => {
+    let actuel = true;
+    simulerEssai({ type_contrat, date_debut, date_fin, categorie })
+      .then((r) => actuel && setEssai(r))
+      .catch(() => actuel && setEssai(null));
+    return () => {
+      actuel = false;
+    };
+  }, [type_contrat, date_debut, date_fin, categorie]);
 
   const maj = (champs: Partial<SaisieEmbauche>) => {
     setErreur(null);
     setHomonymes(null);
     setV((s) => ({ ...s, ...champs }));
   };
+
+  const majProtection = (champs: Partial<SaisieEmbauche["protection"]>) => maj({ protection: { ...v.protection, ...champs } });
 
   const proposer = async () => {
     const n = ++demande.current;
@@ -100,7 +116,7 @@ export function NouvelleEmbauche({
         </h2>
         <p className="mt-2 text-sm text-texte-2">
           {nomPropre(v.prenom)} {nomPropre(v.nom)} arrive le {dateFr(v.date_debut)}. E-mail professionnel : <strong className="font-medium text-texte">{cree.email}</strong>.
-          La fiche, le contrat et la protection sociale (mutuelle et prévoyance Standard) sont créés.
+          La fiche, le contrat et la protection sociale sont créés.
         </p>
         <p className="mb-3 mt-2 text-sm text-texte-2">
           Il reste à lui remettre un lien d&apos;activation, avec lequel choisir son mot de passe. Vous pourrez aussi le créer plus tard, depuis la liste des embauches.
@@ -129,6 +145,10 @@ export function NouvelleEmbauche({
   const postes = listes.postes[v.code_service] ?? [];
   const duService = listes.managers.filter((m) => m.code_service === v.code_service);
   const autres = listes.managers.filter((m) => m.code_service !== v.code_service);
+  const { protection: refs } = listes;
+  const p = v.protection;
+  const adhesions = Object.entries(refs.adhesions);
+  const codes = (liste: { code: string; libelle: string }[]) => liste.map((x): [string, string] => [x.code, x.libelle]);
   const libelleService = (code: string) => listes.services.find((s) => s.code === code)?.libelle ?? code;
 
   return (
@@ -207,6 +227,15 @@ export function NouvelleEmbauche({
         <Champ libelle="Date d'arrivée *" aide={v.date_debut && v.date_debut <= aujourdhui ? "Arrivée déjà atteinte : l'embauche ne pourra être ni reportée ni annulée." : undefined}>
           <input type="date" required className={CHAMP} value={v.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
         </Champ>
+        <Champ libelle="Date d'ancienneté" aide={v.anciennete_manuelle ? "Reprise d'ancienneté. Videz le champ pour revenir à la date d'arrivée." : "Égale à la date d'arrivée, modifiable."}>
+          <input
+            type="date"
+            max={v.date_debut || undefined}
+            className={CHAMP}
+            value={v.anciennete_manuelle || v.date_debut}
+            onChange={(e) => maj({ anciennete_manuelle: e.target.value === v.date_debut ? "" : e.target.value })}
+          />
+        </Champ>
         {v.type_contrat !== "CDI" && (
           <Champ
             libelle="Date de fin de contrat"
@@ -237,7 +266,7 @@ export function NouvelleEmbauche({
         <Champ libelle="Poste *">
           <Liste requis vide={v.code_service ? "Choisir un poste" : "Choisissez d'abord un service"} valeur={v.intitule_poste} choix={postes.map((p) => [p, p])} onChange={(intitule_poste) => maj({ intitule_poste })} />
         </Champ>
-        <Champ libelle="Catégorie professionnelle *" aide={`Période d'essai de ${listes.moisEssai[v.categorie]} mois, calculée depuis l'arrivée.`}>
+        <Champ libelle="Catégorie professionnelle *" aide={essai ? `Période d'essai : ${essai.fin ? `jusqu'au ${dateFr(essai.fin)}, ` : ""}${essai.regle}.` : undefined}>
           <Liste
             valeur={v.categorie}
             choix={Object.entries(listes.categories)}
@@ -276,6 +305,37 @@ export function NouvelleEmbauche({
             onChange={(p) => maj({ profil_acces: p as SaisieEmbauche["profil_acces"] })}
           />
         </Champ>
+      </Bloc>
+
+      <Bloc titre="Protection sociale" tour="parcours-protection">
+        <Champ libelle="Mutuelle *">
+          <Liste valeur={p.mutuelle} choix={adhesions} onChange={(mutuelle) => majProtection({ mutuelle })} />
+        </Champ>
+        {p.mutuelle === "ADHERENT" ? (
+          <>
+            <Champ libelle="Contrat mutuelle *">
+              <Liste requis vide="Choisir un contrat" valeur={p.contrat_mutuelle} choix={codes(refs.mutuelle)} onChange={(contrat_mutuelle) => majProtection({ contrat_mutuelle, option_mutuelle: "" })} />
+            </Champ>
+            {refs.mutuelle.find((m) => m.code === p.contrat_mutuelle)?.avec_option && (
+              <Champ libelle="Option *">
+                <Liste requis vide="Choisir une option" valeur={p.option_mutuelle} choix={Object.entries(refs.options)} onChange={(option_mutuelle) => majProtection({ option_mutuelle })} />
+              </Champ>
+            )}
+          </>
+        ) : (
+          <Champ libelle="Motif de non-adhésion *">
+            <Liste requis vide="Choisir un motif" valeur={p.motif_dispense} choix={codes(refs.motifsDispense)} onChange={(motif_dispense) => majProtection({ motif_dispense })} />
+          </Champ>
+        )}
+        <Champ libelle="Prévoyance *">
+          <Liste valeur={p.prevoyance} choix={adhesions} onChange={(prevoyance) => majProtection({ prevoyance })} />
+        </Champ>
+        {p.prevoyance === "ADHERENT" && (
+          <Champ libelle="Formule de prévoyance *">
+            <Liste requis vide="Choisir une formule" valeur={p.formule_prevoyance} choix={codes(refs.prevoyance)} onChange={(formule_prevoyance) => majProtection({ formule_prevoyance })} />
+          </Champ>
+        )}
+        <p className="text-xs text-texte-2 sm:col-span-2 lg:col-span-3">Couverture à partir de la date d&apos;arrivée. Les ayants droit s&apos;ajoutent ensuite dans « Protection sociale », une fois le dossier personnel complété.</p>
       </Bloc>
 
       {/* Toujours à l'écran : création, message de refus et homonymes à confirmer. */}

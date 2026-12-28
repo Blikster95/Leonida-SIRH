@@ -45,6 +45,10 @@ export {
   type ListesEmbauche,
   type SaisieEmbauche,
 } from "./donnees/embauche";
+/** Règle d'essai d'un contrat, pour l'écran d'embauche (Parcours). */
+export { finEssaiPrevue, libelleEssai } from "./donnees/reglesContrat";
+/** Intégration (module Parcours, `src/workflows/integration.ts`) : période d'essai lue et renouvelée dans le contrat. */
+export { RefusEssai, lireEssais, renouvelerFinEssai, type Essai } from "./donnees/essai";
 /** Sortie (module Parcours, `src/workflows/sortie.ts`) : date de fin du contrat et de la fiche, dans la transaction de l'appelant. */
 export {
   RefusSortie,

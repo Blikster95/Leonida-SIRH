@@ -8107,3 +8107,84 @@ Fais les 2 ajustements suivants sur l'écran "Export" du module "Vue globale" :
 **Résumé :**
 Export de la Vue globale : une date de fin antérieure au début ramène le début à la même date (`ExportMasse.tsx`).
 Clé obligatoire « Identité » (matricule, nom, prénom), à l'export seulement (`SelecteurColonnes.tsx`, `reglesImportMasse.ts`, `actionsExportMasse.ts`) ; import inchangé, fiches à jour.
+
+## 320. 2026-12-28 — Parcours : Intégration, ajustements d'Embauche et « Mon espace »
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Implémente le sous-onglet "Intégration" dans le module "Parcours" (src/modules/parcours/), les ajustements demandés sur "Embauche", et le sous-onglet "Mon espace" côté salarié.
+Pour limiter les conflits Git avec le travail de Maxime sur "Embauche", crée des fichiers dédiés pour l'Intégration (composants/Integration*.tsx, donnees/integration.ts, donnees/actionsIntegration.ts) et ne modifie "Embauche" que sur les champs explicitement demandés.
+
+### 1. Base de données & Migration (numéro réservé : 0064)
+- Utilise exclusivement le numéro de migration `0064`.
+- Crée les tables nécessaires au suivi d'intégration :
+  - Checklist d'arrivée & matériel par salarié (libellé, statut, date de remise, coché par RH ou salarié, horodatage de validation).
+  - Entretiens de période d'essai (type : mi-parcours / fin -14j / renouvellement -21j, date prévue, créneau matin/après-midi, statut de validation manager, date validée).
+  - Journée d'intégration (date, créneau, attribuée au planning).
+- Si tu ajoutes de nouvelles actions dans le journal d'audit, déclare-les proprement sans casser les anciennes migrations.
+
+### 2. Ajustements sur « Parcours > Embauche »
+- **Section Protection sociale :** ajoute le bloc / les champs de protection sociale dans le formulaire d'embauche (en plus d'Identité et Contrat).
+- **Date d'ancienneté :**
+  - En plus de **`Date d'arrivée`**, ajoute le champ **`Date d'ancienneté`**.
+  - Par défaut, `Date d'ancienneté` est automatiquement égale à `Date d'arrivée`.
+  - Elle reste **modifiable manuellement** et alimentera la date d'ancienneté manuelle de la partie **Contrat (ADP)**.
+- **Calcul automatique de la période d'essai :**
+  - Vérifie si le calcul automatique existe déjà ; s'il n'existe pas ou est incomplet, implémente-le lors de la création de l'embauche selon le type de contrat et la catégorie (Ouvrier/Employé, TAM, Cadre, etc.).
+
+### 3. Onglet « Parcours > Intégration » (Vue principale RH)
+- Affiche la **liste paginée des salariés dont la période d'essai est en cours** (tableau avec Identité, Matricule, Type de contrat, Service / Manager, **Date de fin de période d'essai**).
+- Ajoute une **recherche instantanée** par *Nom*, *Prénom* ou *Matricule*.
+- Ajoute un bouton **« Renouveler la période d'essai »** :
+  - **Règle légale stricte :** disponible et accepté (côté interface ET côté Server Action) **uniquement pour les CDI**. Bloquer/masquer pour tout contrat non-CDI (CDD, apprentissage, professionnalisation, stage).
+  - **Impact automatique :** met à jour la nouvelle date de fin de période d'essai directement côté **Contrat (ADP)** et déclenche la programmation automatique du **3e entretien** (voir point 5).
+- Au clic sur un salarié dans la liste, ouvre sa **fiche de suivi d'intégration**.
+
+### 4. Fiche d'intégration : Checklist d'arrivée & Journée d'intégration
+- **Liste d'éléments par défaut** pour chaque nouvel arrivant :
+  - `Badge`
+  - `PC`
+  - `Accès`
+  - `Souris`
+  - `Casque`
+  - `EPI`
+- Pour chaque élément :
+  - **Statut** (ex. *En attente*, *À commander*, *Prêt*, *Remis*).
+  - **Checkbox / statut « À commander »**.
+  - **Champ « Remis le »** (date de remise).
+- **Journée d'intégration :**
+  - Intègre une ligne dédiée **« Journée d'intégration »** dans la checklist avec un sélecteur de date (en affichant la visibilité sur le planning du salarié).
+  - Une fois la date saisie, elle est **attribuée automatiquement** au planning du salarié et déclenche une **alerte verte**.
+
+### 5. Entretiens de période d'essai & Automatisation Planning / Alertes
+- **Exclusion stricte :** pour les contrats **CDD**, **aucun** entretien de période d'essai n'est programmé.
+- **Dates calculées automatiquement (hors CDD) :**
+  1. **1er entretien (mi-parcours) :** à la **moitié de la période d'essai**. Si cette date tombe un samedi ou un dimanche, décale automatiquement au **1er jour ouvré suivant (lundi)**.
+  2. **2e entretien :** **14 jours avant la fin** de la période d'essai.
+  3. **3e entretien (en cas de renouvellement CDI uniquement) :** **21 jours avant la nouvelle fin** de la période d'essai.
+- **Planning (demi-journée) :**
+  - Chaque rendez-vous est positionné sur une **demi-journée** (*Matin* ou *Après-midi*) sur le planning du **manager** et du **salarié**.
+- **Circuit de validation & Alertes :**
+  1. À la création : envoi d'une **alerte orange** au **manager** pour qu'il valide ou modifie la date/le créneau de l'entretien.
+  2. Une fois **validé par le manager** :
+     - Le rendez-vous est **attribué automatiquement** sur le planning du **salarié**.
+     - Envoi d'une **alerte verte** côté **RH** (confirmation de la validation manager) et confirmation de la journée d'intégration si saisie.
+
+### 6. Côté Salarié : « Mon dossier > Mon espace »
+- Ajoute un sous-onglet **`Mon espace`** dans **`Mon dossier`** (menu Profil).
+- Affiche la **checklist d'intégration** du salarié (synchronisée en temps réel avec celle du RH dans `Parcours > Intégration`).
+- Le salarié peut **cocher / valider** les éléments qu'il a bien reçus ou réalisés : la mise à jour se reflète immédiatement côté RH et côté salarié.
+- **Tableau récapitulatif en bas de page :** une fois qu'un élément est coché/validé, il vient se répertorier dans un **tableau d'historique en bas de page** (élément, statut, date de remise / validation, validé par).
+
+### 7. Droits & Compte-rendu
+- Respecte strictement les droits existants (RH sur `Parcours > Intégration`, Manager uniquement sur ses collaborateurs directs pour la validation des entretiens, Salarié uniquement sur son propre `Mon espace`).
+- Ne touche pas à l'onglet `Sortie`.
+- À la fin, fais-moi un court résumé des fichiers créés/modifiés et de ce que contient la migration `0064` (sans l'appliquer sur la base partagée sans mon accord).
+`````
+
+**Résumé :**
+Parcours : liste et fiche d'intégration (checklist, journée, entretiens validés par le manager, renouvellement d'un CDI), protection sociale et ancienneté dans Embauche, essai calculé selon le contrat (ADP).
+« Mon dossier > Mon espace », rendez-vous dans « Mon planning » (GTA), alertes, export RGPD, fiches et docs ; migration 0064_parcours_integration.sql, appliquée le 2026-12-28 après accord.

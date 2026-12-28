@@ -1,5 +1,5 @@
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { CalendarDays, ChevronLeft, ChevronRight, Crown, MousePointerClick, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
+import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Crown, MousePointerClick, ShieldCheck, Star, UserRound, UsersRound } from "lucide-react";
 import {
   aujourdhui,
   bornesMois,
@@ -18,6 +18,7 @@ import {
 import { lireFermetures } from "../donnees/parametrage";
 import { lireMonPlanning, lirePlanningEquipe, type CasePlanning, type MembreEquipe } from "../donnees/planning";
 import { LIBELLES_COURTS, couleurMotifEquipe, libelleMotifEquipe, preavisEnDernier, type MotifEquipe } from "../donnees/types";
+import type { RendezVous } from "@/workflows/rendez-vous-planning";
 import { CarteVerre } from "./CarteVerre";
 import { CaseDemande, CaseLibre } from "./DemandesInteractives";
 
@@ -89,10 +90,13 @@ function joursDuMois(mois: string): number[] {
 export async function PlanningUtilisateur({ idCollaborateur, params }: { idCollaborateur: number; params: ParamsPlanning }) {
   const mode: Mode = params.planning === "equipe" ? "equipe" : "moi";
   const mois = estMois(params.mois) ? params.mois : moisCourant();
-  const [joursFermes, perso, equipe] = await Promise.all([
+  const { debut, fin } = bornesMois(mois);
+  const [joursFermes, perso, equipe, rendezVous] = await Promise.all([
     lireFermetures(),
     mode === "moi" ? lireMonPlanning(idCollaborateur, mois) : null,
     mode === "equipe" ? lirePlanningEquipe(idCollaborateur, mois) : null,
+    // Entretiens de période d'essai et journée d'intégration : jamais montrés aux collègues. Chargé à la demande, Parcours dépend de la GTA.
+    mode === "moi" ? import("@/workflows/rendez-vous-planning").then((w) => w.lireRendezVous(idCollaborateur, debut, fin)) : [],
   ]);
   const fermetures = versFermetures(joursFermes);
   const jours = joursDuMois(mois);
@@ -166,7 +170,7 @@ export async function PlanningUtilisateur({ idCollaborateur, params }: { idColla
             {libelleMois(mois)}
           </span>
         </div>
-        <Legende motifs={motifs} equipe={mode === "equipe"} />
+        <Legende motifs={motifs} equipe={mode === "equipe"} rendezVous={rendezVous.length > 0} />
       </div>
 
       {mode === "moi" ? (
@@ -177,7 +181,7 @@ export async function PlanningUtilisateur({ idCollaborateur, params }: { idColla
             validée pour demander son annulation, totale ou de certains jours. Sur « Annulation en attente », le clic permet de retirer
             cette demande d’annulation.
           </p>
-          <CalendrierPerso idCollaborateur={idCollaborateur} mois={mois} jours={jours} cases={cases} fermetures={fermetures} />
+          <CalendrierPerso idCollaborateur={idCollaborateur} mois={mois} jours={jours} cases={cases} fermetures={fermetures} rendezVous={rendezVous} />
         </>
       ) : (
         <GrilleEquipe membres={equipe!.membres} jours={jours} cases={cases} fermetures={fermetures} mois={mois} sansManager={equipe!.sansManager} />
@@ -211,7 +215,7 @@ function BadgeFerie({ nom, compact = false }: { nom: string; compact?: boolean }
 }
 
 /** Légende compacte : motifs du mois, en attente (hachuré), férié, repos. */
-function Legende({ motifs, equipe }: { motifs: MotifEquipe[]; equipe: boolean }) {
+function Legende({ motifs, equipe, rendezVous }: { motifs: MotifEquipe[]; equipe: boolean; rendezVous: boolean }) {
   return (
     <ul aria-label="Légende" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-texte-2">
       {motifs.map((m) => (
@@ -238,6 +242,12 @@ function Legende({ motifs, equipe }: { motifs: MotifEquipe[]; equipe: boolean })
           Travaillé
         </li>
       )}
+      {rendezVous && (
+        <li className="flex items-center gap-1.5">
+          <CalendarClock size={12} aria-hidden="true" className="text-accent" />
+          Rendez-vous (pointillés : à valider)
+        </li>
+      )}
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="size-3 rounded-sm bg-fond/80 ring-1 ring-bord" />
         Week-end
@@ -256,12 +266,14 @@ function CalendrierPerso({
   jours,
   cases,
   fermetures,
+  rendezVous,
 }: {
   idCollaborateur: number;
   mois: string;
   jours: number[];
   cases: CasePlanning[];
   fermetures: Fermetures;
+  rendezVous: RendezVous[];
 }) {
   const occupant = indexer(cases);
   const auj = aujourdhui();
@@ -292,7 +304,7 @@ function CalendrierPerso({
                 n === null ? (
                   <td key={`v${j}`} aria-hidden="true" />
                 ) : (
-                  <CaseJour key={n} n={n} auj={auj} matin={occupant(idCollaborateur, n * 2)} apresMidi={occupant(idCollaborateur, n * 2 + 1)} ferie={nomJourFerme(n, fermetures)} />
+                  <CaseJour key={n} n={n} auj={auj} matin={occupant(idCollaborateur, n * 2)} apresMidi={occupant(idCollaborateur, n * 2 + 1)} ferie={nomJourFerme(n, fermetures)} rendezVous={rendezVous.filter((r) => r.date === versIso(n))} />
                 ),
               )}
             </tr>
@@ -303,7 +315,7 @@ function CalendrierPerso({
   );
 }
 
-function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?: CasePlanning; apresMidi?: CasePlanning; ferie?: string }) {
+function CaseJour({ n, auj, ferie, rendezVous, ...occupe }: { n: number; auj: number; matin?: CasePlanning; apresMidi?: CasePlanning; ferie?: string; rendezVous: RendezVous[] }) {
   const weekEnd = estWeekEnd(n);
   const travaille = !weekEnd && !ferie;
   // Une demande ne compte que sur les jours ouvrés : rien n'est posé un week-end ou un jour férié.
@@ -329,7 +341,7 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
       }`}
     >
       <span className="sr-only">{`${JOUR_LONG.format(date(n))} : ${libelles.join(", ")}`}</span>
-      <div aria-hidden="true" className="flex h-full flex-col gap-1">
+      <div aria-hidden="true" className={`flex flex-col gap-1 ${rendezVous.length ? "" : "h-full"}`}>
         <div className="flex items-center justify-between gap-1">
           <span className={`text-xs font-medium ${weekEnd ? "text-texte-2/60" : "text-texte"} ${n === auj ? "rounded-md bg-accent px-1.5 text-white" : ""}`}>
             {date(n).getUTCDate()}
@@ -346,6 +358,12 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
           </>
         )}
       </div>
+      {rendezVous.length > 0 && (
+        // Au-dessus de la zone cliquable de la case, qui crée une demande.
+        <ul className="relative z-10 mt-1 space-y-1">
+          {rendezVous.map((r) => <li key={r.cle}><PastilleRendezVous r={r} /></li>)}
+        </ul>
+      )}
       {travaille && demandes.length === 0 && <CaseLibre jour={versIso(n)} />}
       {demandes.map((c, i) => (
         <CaseDemande
@@ -357,6 +375,26 @@ function CaseJour({ n, auj, ferie, ...occupe }: { n: number; auj: number; matin?
         />
       ))}
     </td>
+  );
+}
+
+const CRENEAUX_RENDEZ_VOUS = { MATIN: ["AM", "Matin"], APRES_MIDI: ["PM", "Après-midi"], JOURNEE: ["", "Journée"] } as const;
+
+/** Entretien de période d'essai ou journée d'intégration : une présence, sans effet sur les compteurs. En pointillés : à valider par le manager. */
+function PastilleRendezVous({ r }: { r: RendezVous }) {
+  const [court, long] = CRENEAUX_RENDEZ_VOUS[r.creneau];
+  const texte = `${long} : ${r.titre}${r.enAttente ? " (à valider)" : ""}`;
+  return (
+    <Link
+      href={r.lien}
+      title={texte}
+      aria-label={texte}
+      className={`flex min-w-0 items-center gap-1 rounded-md border border-accent/60 bg-surface px-1.5 py-0.5 text-[11px] leading-4 font-medium text-texte hover:bg-accent/15 ${r.enAttente ? "border-dashed" : ""}`}
+    >
+      <CalendarClock size={11} aria-hidden="true" className="shrink-0 text-accent" />
+      {court && <span className="shrink-0 opacity-80">{court}</span>}
+      <span className="truncate">{r.titre}</span>
+    </Link>
   );
 }
 

@@ -36,6 +36,9 @@ export const estMail = (a: Pick<Alerte, "module">) => a.module === null;
 export const aUnLienCible = (lien: string) => /^\/([^/\\]|$)/.test(lien) && !/^\/mes-echanges\/?(?:[?#]|$)/.test(lien);
 
 export function libelleAction(lien: string): string {
+  if (/^\/administration\/mon-dossier\?onglet=espace/.test(lien)) return "Voir mon espace";
+  if (/^\/parcours\/entretiens(?:[/?#]|$)/.test(lien)) return "Voir l'entretien";
+  if (/^\/parcours\?onglet=integration/.test(lien)) return "Voir l'intégration";
   if (/^\/(?:administration\/tickets|communication\/tickets|mes-echanges\/tickets)(?:[/?#]|$)/.test(lien)) return "Voir le ticket";
   if (/^\/(?:administration\/(?:documents-salaries|mon-dossier)|communication\/documents)(?:[/?#]|$)/.test(lien)) return "Voir le document";
   return "Accéder à la demande";

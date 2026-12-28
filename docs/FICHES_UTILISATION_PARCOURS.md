@@ -8,7 +8,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `parcours-module`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Préparer l'arrivée des nouveaux salariés et enregistrer leur sortie ; suivre bientôt leur intégration.
+**Objectif :** Préparer l'arrivée des nouveaux salariés, suivre leur intégration et enregistrer leur sortie.
 
 ### Actions principales
 
@@ -18,12 +18,12 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Règles clés
 
 - Accès : le service RH et les RH / Admin.
-- « Intégration » n'est pas encore disponible : son contenu sera ajouté plus tard.
+- « Intégration » suit la checklist d'arrivée, la journée d'intégration et les entretiens de période d'essai.
 - L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.
 
 ### Visite guidée
 
-1. **Les 3 rubriques du parcours** : « Embauche » prépare les arrivées, « Sortie » enregistre les départs. « Intégration » viendra plus tard : d'ici là, le lien d'activation se remet depuis « Embauche ».
+1. **Les 3 rubriques du parcours** : « Embauche » prépare les arrivées, « Sortie » enregistre les départs, « Intégration » suit la période d'essai et le matériel remis.
 
 **Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, visite guidée
 
@@ -56,7 +56,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - La liste reprend les candidats au statut « Recrutement finalisé » qui n'ont pas encore de fiche salarié.
 - Une candidature ne donne qu'une seule fiche salarié, même issue d'une cooptation ou d'une fusion. Si l'embauche est annulée, le candidat revient dans la liste.
 - Candidature refusée ou rouverte après la création de la fiche : une alerte s'affiche ; la fiche n'est jamais supprimée automatiquement.
-- Le report change ensemble la fiche, le contrat, la fin de la période d'essai et la protection sociale.
+- Le report change ensemble la fiche, le contrat, la fin de la période d'essai, la protection sociale et les entretiens. Une date d'ancienneté égale à l'arrivée la suit.
 - Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.
 - Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien. Personne d'autre ne le connaît.
 - Aucun lien n'est envoyé automatiquement. Il n'est affiché qu'une fois et fonctionne une seule fois, à partir du premier jour.
@@ -83,7 +83,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Actions principales
 
-- Remplir l'identité, le contrat et le poste.
+- Remplir l'identité, le contrat, le poste et la protection sociale.
 - Enregistrer avec « Créer l'embauche ».
 
 ### Étapes
@@ -99,7 +99,9 @@ Toute modification se fait d'abord dans ce fichier source.
 - Le formulaire reprend le nom, l'e-mail personnel, le téléphone, la date de prise de poste, le poste, le service, le lieu, le contrat et le manager. Ce qui n'existe pas dans le Paramétrage est signalé et reste à choisir.
 - Un poste proche de celui de l'offre est suggéré, jamais choisi à votre place. Un lieu est repris d'après la ville du site, s'il n'y a qu'un seul site actif dans cette ville : vérifiez-le.
 - Hors CDI, une date de fin vide correspond à un contrat sans terme précis : un avertissement s'affiche, sans bloquer.
-- En cas d'erreur, rien n'est enregistré. La protection sociale est créée en mutuelle et prévoyance Standard.
+- Date d'ancienneté : égale à la date d'arrivée par défaut, modifiable pour une reprise d'ancienneté. Elle est écrite dans la date d'ancienneté manuelle du contrat, et ne peut pas suivre l'arrivée.
+- Période d'essai calculée : en CDI, 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre) ; en CDD, 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois ; en alternance, 45 jours ; aucune pour un stage.
+- En cas d'erreur, rien n'est enregistré. La mutuelle et la prévoyance sont proposées en Standard, et modifiables avant la création ; les ayants droit s'ajoutent ensuite dans l'Administration du personnel.
 - Le matricule est attribué automatiquement, à la suite du plus élevé, et n'est jamais réutilisé.
 - L'e-mail professionnel est proposé sous la forme prenom.nom, avec un numéro en cas d'homonyme. Il reste modifiable avant la création.
 - Même nom et même date de naissance qu'une fiche existante : une alerte demande de confirmer, ou d'ajouter une période sur l'ancienne fiche.
@@ -108,9 +110,10 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Visite guidée
 
 1. **L'identité** : L'e-mail professionnel, qui sert d'identifiant, est proposé d'après le nom. L'e-mail et le téléphone personnels rejoignent le dossier personnel.
-2. **L'arrivée et le contrat** : La date d'arrivée ouvre l'accès au SIRH. Hors CDI, saisissez la date de fin. Le cycle et le temps de travail sont proposés par défaut : vérifiez-les.
+2. **L'arrivée et le contrat** : La date d'arrivée ouvre l'accès au SIRH ; la date d'ancienneté la reprend, sauf si vous la changez. Hors CDI, saisissez la date de fin. Le cycle et le temps de travail sont proposés par défaut : vérifiez-les.
 3. **Le poste et le rattachement** : Le service, le poste et le lieu viennent des listes du Paramétrage. Un intitulé d'offre absent de ces listes est signalé en haut du formulaire.
-4. **Créer l'embauche** : La fiche, le premier contrat et la protection sociale sont créés ensemble, ou pas du tout. Vous pourrez ensuite créer le lien d'activation.
+4. **La protection sociale** : La mutuelle et la prévoyance, à partir de l'arrivée. Le régime Standard est proposé ; une non-adhésion demande un motif.
+5. **Créer l'embauche** : La fiche, le premier contrat et la protection sociale sont créés ensemble, ou pas du tout. Vous pourrez ensuite créer le lien d'activation.
 
 **Mots-clés :** nouvelle embauche, nouveau salarié, créer un salarié, préparer l'embauche, matricule, e-mail professionnel, homonyme
 
@@ -212,14 +215,67 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `parcours-integration`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Suivre l'accueil d'un nouveau salarié. Rubrique pas encore disponible.
+**Objectif :** Suivre les salariés en période d'essai, renouveler celle d'un CDI et ouvrir la fiche d'intégration de chacun.
 
 ### Actions principales
 
-- Revenir aux embauches avec « Voir les embauches ».
+- Chercher un salarié par nom, prénom ou matricule.
+- Ouvrir la fiche d'intégration d'un salarié en cliquant sur sa ligne.
+- Prolonger l'essai d'un CDI avec « Renouveler la période d'essai ».
+- Préparer les prochaines arrivées avec « Arrivées à venir ».
+
+### Étapes
+
+- Pour renouveler une période d'essai : cliquez sur « Renouveler la période d'essai », vérifiez la nouvelle date de fin, puis cliquez sur « Renouveler ».
+- Pour programmer les entretiens manquants : cliquez sur « Programmer les entretiens », dans le bandeau en haut de la liste ou dans la fiche du salarié.
 
 ### Règles clés
 
-- D'ici là, le lien d'activation du nouveau salarié se remet depuis « Embauche ».
+- La liste affiche 10 salariés par page, la fin d'essai la plus proche en premier.
+- Le renouvellement n'existe que pour un CDI, une seule fois, pendant l'essai et sans départ enregistré : 4, 6 ou 8 mois au total selon la catégorie. Tout autre contrat est refusé.
+- Le renouvellement écrit la nouvelle fin d'essai dans le contrat et programme un 3e entretien.
+- Le renouvellement suppose qu'il est prévu par la convention collective et le contrat, et que le salarié l'a accepté par écrit : vérifiez-le avant d'enregistrer.
+- Les entretiens sont programmés dès la création de l'embauche. Pour les autres salariés, ou après un changement dans le contrat, le bandeau propose de le faire.
 
-**Mots-clés :** accueil d'un salarié, onboarding
+### Visite guidée
+
+1. **Trouver un salarié** : La liste se filtre pendant la saisie d'un nom, d'un prénom ou d'un matricule. À droite, « Arrivées à venir » permet de préparer le matériel à l'avance.
+2. **Les périodes d'essai en cours** : La date de fin d'essai, la checklist et les entretiens de chacun. Cliquez sur une ligne pour ouvrir sa fiche ; le renouvellement n'est proposé que pour un CDI.
+
+**Mots-clés :** accueil d'un salarié, onboarding, période d'essai, renouveler la période d'essai, fin de période d'essai, nouvel arrivant
+
+## Intégration > Fiche d'intégration
+
+- **Identifiant :** `parcours-integration-suivi`
+- **Accès :** RH / Admin, service RH
+
+**Objectif :** Suivre le matériel remis à un salarié, planifier sa journée d'intégration et voir où en sont ses entretiens de période d'essai.
+
+### Actions principales
+
+- Suivre chaque élément remis : Badge, PC, Accès, Souris, Casque, EPI.
+- Planifier la journée d'intégration.
+- Prévenir à nouveau le manager avec « Relancer le manager ».
+
+### Étapes
+
+- Pour suivre le matériel d'un nouvel arrivant : cochez « À commander », puis changez le statut en « Prêt ». Saisissez la date dans « Remis le » : l'élément passe à « Remis ».
+- Pour planifier la journée d'intégration : choisissez la date et le créneau, puis cliquez sur « Planifier ».
+- Pour relancer un manager : cliquez sur « Relancer le manager », sur la fiche du salarié.
+
+### Règles clés
+
+- Le salarié voit la même checklist dans « Mon dossier > Mon espace » et peut y valider ce qu'il a reçu. L'écran se met à jour tout seul.
+- La journée d'intégration est placée dans le planning du salarié, qui reçoit une alerte verte. Elle doit tomber un jour ouvré, à partir de son arrivée.
+- 1er entretien : à la moitié de la période d'essai ; un week-end ou un jour férié le reporte au premier jour ouvré suivant.
+- 2e entretien : 14 jours avant la fin de l'essai. 3e entretien, après un renouvellement : 21 jours avant la nouvelle fin. Un jour non ouvré les avance au jour ouvré précédent.
+- Aucun entretien pour un CDD, ni pour un stage.
+- Chaque entretien occupe une demi-journée. Le manager reçoit une alerte orange pour valider ou changer la date ; ensuite, il entre dans le planning du salarié et les RH référents reçoivent une alerte verte.
+- Sans manager rattaché, personne n'est prévenu : choisissez-le dans le contrat, puis relancez-le.
+
+### Visite guidée
+
+1. **La checklist d'arrivée** : Le statut et la date de remise de chaque élément, puis la journée d'intégration. Le salarié voit la même liste et peut valider ce qu'il a reçu.
+2. **Les entretiens de période d'essai** : Leurs dates sont calculées. Le manager les valide ou les déplace ; ils entrent ensuite dans le planning du salarié.
+
+**Mots-clés :** checklist, matériel, badge, PC, casque, EPI, à commander, remis le, journée d'intégration, entretien de période d'essai, mi-parcours, relancer le manager

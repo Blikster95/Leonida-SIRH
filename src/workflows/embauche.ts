@@ -6,6 +6,8 @@ export {
   RefusEmbauche,
   creerFicheSalarie,
   deplacerArrivee,
+  finEssaiPrevue,
+  libelleEssai,
   lireListesEmbauche,
   proposerEmail,
   type Homonyme,

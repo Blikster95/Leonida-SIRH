@@ -5,18 +5,21 @@ import type { PoolClient } from "pg";
 import { annulerLien, creerLien, recalerLien, RefusActivation } from "@/core/auth/activation";
 import { debutEmploi, journaliserAction, type Role } from "@/core/auth/session";
 import { db, enTransaction } from "@/core/db";
-import { idPositif } from "@/core/outils";
+import { DATE_ISO, idPositif } from "@/core/outils";
 import { salarieConserve } from "@/core/securite";
 import {
   RefusEmbauche,
   creerFicheSalarie,
   deplacerArrivee,
+  finEssaiPrevue,
+  libelleEssai,
   proposerEmail,
   verrouillerCandidatRetenu,
   type Homonyme,
   type SaisieEmbauche,
 } from "@/workflows/embauche";
 import { embauchesMigrees, exigerParcours } from "./embauches";
+import { decalerIntegration, prevenirManagers, programmerDans } from "./integration";
 import { proposerFiches, type FicheProposee } from "./rattachement";
 
 type Refus = { ok: false; erreur: string };
@@ -46,6 +49,14 @@ export async function suggererEmail(prenom: string, nom: string): Promise<string
   return proposerEmail(db(), String(prenom ?? "").slice(0, 80), String(nom ?? "").slice(0, 80));
 }
 
+export type EssaiSimule = { fin: string | null; regle: string };
+/** Fin d'essai affichée pendant la saisie : même règle qu'à l'enregistrement du contrat. */
+export async function simulerEssai(s: Pick<SaisieEmbauche, "type_contrat" | "date_debut" | "date_fin" | "categorie">): Promise<EssaiSimule | null> {
+  await exigerParcours();
+  if (!s || (s.date_debut && !DATE_ISO.test(s.date_debut)) || (s.date_fin && !DATE_ISO.test(s.date_fin))) return null;
+  return { fin: finEssaiPrevue({ ...s, essai_conserve: false, essai_fin_prevue: "" }), regle: libelleEssai(s.type_contrat, s.categorie) };
+}
+
 /**
  * Candidature à transformer en fiche : encore « Recrutement finalisé », et jamais transformée, ni elle ni une candidature qu'elle a reprise
  * par fusion. Verrouillée jusqu'à la fin de la transaction : un double envoi attend, puis trouve la fiche. L'unicité est aussi en base.
@@ -64,6 +75,7 @@ export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean, c
   const idCandidature = candidature === null ? null : idPositif(candidature);
   if (candidature !== null && idCandidature === null) return refus("Candidature invalide.");
   if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  let programmes: number[] = [];
   const r = await tenter<ResultatCreation>(() =>
     enTransaction(async (c) => {
       if (idCandidature !== null) await reserverCandidature(c, idCandidature);
@@ -84,10 +96,15 @@ export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean, c
         },
         c,
       );
+      // Entretiens de période d'essai (« Intégration ») ; sans effet si la migration 0064 n'est pas appliquée.
+      programmes = await programmerDans(c, fiche.id);
       return { ok: true as const, ...fiche };
     }),
   );
-  if (r.ok) rafraichir();
+  if (r.ok) {
+    await prevenirManagers(programmes);
+    rafraichir();
+  }
   return r;
 }
 
@@ -97,16 +114,23 @@ export async function reporterArrivee(salarie: number, date: string, fin: string
   const id = idPositif(salarie);
   if (id === null) return refus("Embauche introuvable.");
   if (!(await embauchesMigrees())) return refus(NON_MIGRE);
+  let programmes: number[] = [];
   const r = await tenter<ResultatEmbauche>(() =>
     enTransaction(async (c) => {
       const { rowCount } = await c.query("update public.parcours_embauches set reporte_par = $2, reporte_le = now() where id_collaborateur = $1", [id, u.id]);
       if (!rowCount) throw new RefusEmbauche("Embauche introuvable : rechargez la page.");
       const { ancienne } = await deplacerArrivee(c, id, String(date ?? ""), String(fin ?? ""));
       await recalerLien(c, id);
-      return { ok: true as const, message: ancienne === date ? "Fin de contrat modifiée." : `Arrivée déplacée du ${fr(ancienne)} au ${fr(date)}.` };
+      const integration = await decalerIntegration(c, id, date);
+      programmes = integration.programmes;
+      const message = ancienne === date ? "Fin de contrat modifiée." : `Arrivée déplacée du ${fr(ancienne)} au ${fr(date)}.`;
+      return { ok: true as const, message: integration.journeeRetiree ? `${message} La journée d'intégration, prévue avant cette date, est à replanifier.` : message };
     }),
   );
-  if (r.ok) rafraichir();
+  if (r.ok) {
+    await prevenirManagers(programmes);
+    rafraichir();
+  }
   return r;
 }
 

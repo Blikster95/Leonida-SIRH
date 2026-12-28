@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { FolderOpen, UserRound } from "lucide-react";
+import { FolderOpen, Sprout, UserRound } from "lucide-react";
 import { exigerUtilisateur } from "@/core/auth/session";
 import { ChargementContenu } from "@/core/navigation/Chargement";
 import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
@@ -13,7 +13,7 @@ import { DocumentsAdministratifs, MesDemandesDocuments } from "../composants/aLa
 import { DossierVue } from "../composants/DossierVue";
 import { SyntheseDocuments } from "../composants/SyntheseDocuments";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
-import { MES_DEMANDES, MES_DEPOTS, MES_DOCUMENTS, MON_DOSSIER } from "../donnees/chemins";
+import { MES_DEMANDES, MES_DEPOTS, MES_DOCUMENTS, MON_DOSSIER, MON_ESPACE } from "../donnees/chemins";
 import { construireVisite } from "../donnees/fichesUtilisation";
 import { synthetiserDocuments } from "../donnees/syntheseDocuments";
 import { Pastille } from "@/core/navigation/Pastille";
@@ -35,6 +35,7 @@ const onglets = (aRepondre: number) =>
   [
     { cle: "informations", libelle: "Informations", href: MON_DOSSIER, icone: UserRound },
     { cle: "documents", libelle: "Mes documents", href: MES_DOCUMENTS, icone: FolderOpen, pastille: aRepondre },
+    { cle: "espace", libelle: "Mon espace", href: MON_ESPACE, icone: Sprout },
   ] as const;
 
 /** Vue de « Mes documents » : celle demandée, sinon celle de l'élément visé par une notification, sinon la Synthèse. */
@@ -44,13 +45,14 @@ const vueDocuments = (p: Params) =>
 type Params = { onglet?: string; vue?: string; demande?: string; document?: string };
 
 /**
- * « Mon dossier » du salarié connecté, en 2 sous-onglets : `Informations` (fiche, contrat, équipe, protection sociale,
- * par défaut) et `Mes documents` (`?onglet=documents`), lui-même en 3 vues (`&vue=`) : Synthèse par défaut, Demandes, Dépôts.
+ * « Mon dossier » du salarié connecté, en 3 sous-onglets : `Informations` (fiche, contrat, équipe, protection sociale,
+ * par défaut) et `Mes documents` (`?onglet=documents`), lui-même en 3 vues (`&vue=`) : Synthèse par défaut, Demandes, Dépôts ;
+ * `Mon espace` (`?onglet=espace`), la checklist d'intégration, lue et écrite par le module Parcours.
  */
 export default async function MonDossierPage({ searchParams }: { searchParams: Promise<Params> }) {
   const u = await exigerUtilisateur();
   const p = await searchParams;
-  const onglet = p.onglet === "documents" ? "documents" : "informations";
+  const onglet = p.onglet === "documents" || p.onglet === "espace" ? p.onglet : "informations";
   // Lecture limitée au salarié connecté : seules les données de l'onglet affiché sont chargées.
   const [refs, d, aRepondre] = await Promise.all([lireReferentiels(), lireDossier(u.id), lirePastillesMenu(u.id).then((p) => totalPastilles(p, MON_DOSSIER))]);
   if (!d) notFound();
@@ -63,8 +65,8 @@ export default async function MonDossierPage({ searchParams }: { searchParams: P
         </div>
         <VisiteGuidee
           etapes={construireVisite("mon-dossier", u.role, u.code_service)}
-          page={onglet === "documents" ? vueDocuments(p) : "informations"}
-          adresses={{ informations: MON_DOSSIER, synthese: MES_DOCUMENTS, demandes: MES_DEMANDES, depots: MES_DEPOTS }}
+          page={onglet === "documents" ? vueDocuments(p) : onglet}
+          adresses={{ informations: MON_DOSSIER, synthese: MES_DOCUMENTS, demandes: MES_DEMANDES, depots: MES_DEPOTS, espace: MON_ESPACE }}
         />
       </header>
       <div data-tour="mon-dossier-onglets">
@@ -77,11 +79,24 @@ export default async function MonDossierPage({ searchParams }: { searchParams: P
             <OngletInformations id={u.id} d={d} refs={refs} />
           </Suspense>
         </>
+      ) : onglet === "espace" ? (
+        <>
+          <AcquitterLecture action={acquitterNotifications.bind(null, [MON_ESPACE])} />
+          <Suspense key="espace" fallback={<div className="pt-4"><ChargementContenu /></div>}>
+            <OngletEspace />
+          </Suspense>
+        </>
       ) : (
         <OngletDocuments id={u.id} refs={refs} vue={vueDocuments(p)} demande={idPositif(p.demande)} document={idPositif(p.document)} />
       )}
     </div>
   );
+}
+
+/** Chargé à la demande : le module Parcours dépend lui-même de l'ADP. */
+async function OngletEspace() {
+  const { MonEspace } = await import("@/workflows/mon-espace");
+  return <div className="pt-6"><MonEspace /></div>;
 }
 
 async function OngletInformations({

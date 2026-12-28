@@ -11,7 +11,7 @@ import { exigerAccesContrats, lireSortieHorsContrat, synchroniserSalarie } from 
 import { formaterDateCourte, formaterEuros, normaliser } from "./formats";
 import { lireSalaries, type Requeteur, type Salarie, type Valeur } from "./lectureChamps";
 import { lireReferentiels, referentielsMigres } from "./referentiels";
-import { finEssaiPrevue, lireSalaire, type Categorie } from "./reglesContrat";
+import { finEssaiPrevue, lireSalaire, type Categorie, type TypeContrat } from "./reglesContrat";
 import { controlerFinsContrat } from "./sortie";
 import { CHAMPS_DOSSIER, MASQUE_SENSIBLE, erreursDossier, normaliserDossier, type ValeursDossier } from "./reglesDossier";
 import { libelleDe } from "./reglesReferentiels";
@@ -256,7 +256,7 @@ function controlerDates(s: Salarie, nouvelles: Nouvelles, signaler: Signaler): E
       else if (p.deuxieme && embauche >= p.deuxieme) signaler("date_embauche", `Postérieure au début du deuxième contrat (${date(p.deuxieme)}).`);
       else {
         const categorie = ((p.id === s.id_periode && nouvelles.get("categorie")) || p.categorie) as Categorie;
-        const essai = p.essai && finEssaiPrevue({ date_debut: embauche, categorie, essai_conserve: p.conserve, essai_fin_prevue: p.essai });
+        const essai = p.essai && finEssaiPrevue({ type_contrat: ((p.id === s.id_periode && nouvelles.get("type_contrat")) || p.type) as TypeContrat, date_debut: embauche, date_fin: fin ?? "", categorie, essai_conserve: p.conserve, essai_fin_prevue: p.essai });
         premiere = { id: p.id, debut: embauche, essai };
       }
     }

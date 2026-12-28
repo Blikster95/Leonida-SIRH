@@ -80,6 +80,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Une demande ne peut ni dépasser le solde disponible (demandes en attente déduites), ni chevaucher une autre demande, sauf télétravail et heures supplémentaires, ou un « Préavis en cours ».
 - « Préavis en cours » : période posée par le service RH à l'enregistrement d'un départ. C'est une présence : elle ne débite aucun compteur, n'empêche aucune demande, ne s'annule pas ici et n'est pas montrée aux collègues.
 - Une demande, même en brouillon, ne peut pas commencer avant la date d'embauche. Un futur salarié n'apparaît dans les plannings et les équipes qu'à partir de ce jour.
+- Rendez-vous de « Mon planning » : la journée d'intégration, et les entretiens de période d'essai une fois validés par le manager. Ils ne débitent aucun compteur, n'empêchent aucune demande et ne sont pas montrés aux collègues. Un clic ouvre le détail.
 - Les RTT et les JDR non utilisés sont perdus au 31 décembre, sauf transfert vers le CET.
 - JDR d'un forfait jours temps plein : jours calendaires − week-ends − jours fériés ouvrés − 25 congés payés − forfait annuel (ex. 218 j), au prorata en cas d'entrée ou de changement de cycle en cours d'année.
 - Transfert vers le CET : ouvert après 1 an d'ancienneté, 10 jours au plus par an dont 5 jours de congés payés, hors stagiaires et freelances.
@@ -128,6 +129,7 @@ Toute modification se fait d'abord dans ce fichier source.
 5. Contrôlez les absences simultanées dans le planning de l'équipe.
 6. Traitez les demandes restantes dans la liste de « Validations ».
 7. En fin de mois, corrigez un solde si nécessaire dans « Soldes & régularisations ».
+8. Pour valider un entretien de période d'essai : ouvrez l'alerte orange, ou le rendez-vous en pointillés de « Mon planning ». Gardez la date et la demi-journée proposées, ou changez-les, puis cliquez sur « Valider ».
 
 ### Règles clés
 
@@ -137,6 +139,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Les heures supplémentaires n'apparaissent ni dans la semaine ni dans le planning : elles se traitent dans la liste de « Validations ».
 - Une demande d'annulation retirée par le salarié disparaît de la file de validation.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
+- Entretiens de période d'essai : leurs dates sont proposées automatiquement pour vos subordonnés directs. Une fois validés, ils entrent dans le planning du salarié et le service RH est prévenu. Aucun entretien pour un CDD.
 - « Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.
 - Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.
 - Les variables du mois et leurs exports Excel, CSV et PDF sont dans « Vue globale », onglet « Récapitulatif mensuel », limités à votre équipe directe ; un bouton y mène depuis « Soldes & régularisations ».

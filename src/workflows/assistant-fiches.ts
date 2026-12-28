@@ -28,6 +28,7 @@ const PAGES_ADP: Record<string, string> = {
   synthese: `${MON_DOSSIER}?onglet=documents`,
   demandes: `${MON_DOSSIER}?onglet=documents&vue=demandes`,
   depots: `${MON_DOSSIER}?onglet=documents&vue=depots`,
+  espace: `${MON_DOSSIER}?onglet=espace`,
 };
 const ESPACES_ADP = { adp: "Administration du personnel", annuaire: "Annuaire", "mon-dossier": "Mon dossier" };
 const ACCUEILS_ADP = { adp: "/administration", annuaire: "/administration/annuaire", "mon-dossier": MON_DOSSIER };
@@ -50,6 +51,7 @@ const ADRESSES: Record<string, string> = {
   "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
   "parcours-sortie": "/parcours?onglet=sortie",
   "parcours-integration": "/parcours?onglet=integration",
+  "parcours-integration-suivi": "/parcours?onglet=integration",
 };
 
 /** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné, directeur, manager d'une équipe). */

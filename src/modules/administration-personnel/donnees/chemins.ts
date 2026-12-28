@@ -2,7 +2,9 @@
 export const MON_DOSSIER = "/administration/mon-dossier";
 /** Sous-onglet « Mes documents » de Mon dossier (dépôt des justificatifs). */
 export const MES_DOCUMENTS = `${MON_DOSSIER}?onglet=documents`;
-/** Ses vues : Synthèse (par défaut), Demandes du service RH et Dépôts. */
+/** Sous-onglet « Mon espace » : checklist d'intégration, servie par le module Parcours. */
+export const MON_ESPACE = `${MON_DOSSIER}?onglet=espace`;
+/** Vues de « Mes documents » : Synthèse (par défaut), Demandes du service RH et Dépôts. */
 export const MES_DEMANDES = `${MES_DOCUMENTS}&vue=demandes`;
 export const MES_DEPOTS = `${MES_DOCUMENTS}&vue=depots`;
 export const ANNUAIRE = "/administration/annuaire";

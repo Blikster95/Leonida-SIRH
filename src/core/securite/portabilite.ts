@@ -61,6 +61,26 @@ const SECTIONS_SALARIE: Section[] = [
     sql: `select motif, statut, date_saisie, date_fin_saisie, ancienne_date_fin, annulee_le from public.parcours_sorties where id_collaborateur = $1 order by id`,
   },
   {
+    titre: "Intégration : checklist d'arrivée",
+    siTable: "public.parcours_integration_elements",
+    sql: `select libelle, statut, date_remise, valide_par_salarie as valide_par_moi, valide_le from public.parcours_integration_elements where id_collaborateur = $1 order by id`,
+  },
+  {
+    titre: "Intégration : journée d'intégration",
+    siTable: "public.parcours_journees_integration",
+    sql: `select date_journee, creneau, valide_par_salarie as validee_par_moi, valide_le from public.parcours_journees_integration where id_collaborateur = $1`,
+  },
+  {
+    titre: "Entretiens de période d'essai",
+    siTable: "public.parcours_entretiens_essai",
+    sql: `select type, date_prevue, creneau, statut, fin_essai, valide_le from public.parcours_entretiens_essai where id_collaborateur = $1 order by date_prevue`,
+  },
+  {
+    titre: "Renouvellements de période d'essai",
+    siTable: "public.parcours_renouvellements_essai",
+    sql: `select ancienne_fin, nouvelle_fin, renouvele_le from public.parcours_renouvellements_essai where id_collaborateur = $1 order by id`,
+  },
+  {
     titre: "Mutuelle et prévoyance",
     sql: `select date_debut, date_fin, mutuelle, motif_dispense, contrat_mutuelle, option_mutuelle, prevoyance, formule_prevoyance
             from public.adp_protection_periodes where id_collaborateur = $1 order by date_debut`,

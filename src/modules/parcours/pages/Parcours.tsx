@@ -7,10 +7,11 @@ import { OngletsHorizontaux } from "@/core/navigation/OngletsHorizontaux";
 import { aujourdhuiParis, idPositif } from "@/core/outils";
 import { droitsRechercheRecrutement, lienRecrutementProduction, lireListesEmbauche } from "@/workflows/embauche";
 import { CandidatsAEmbaucher } from "../composants/CandidatsAEmbaucher";
+import { Integration } from "../composants/Integration";
 import { ListeEmbauches } from "../composants/ListeEmbauches";
 import { NouvelleEmbauche } from "../composants/NouvelleEmbauche";
 import { Sortie, type ParamsSortie } from "../composants/Sortie";
-import { PRINCIPAL, SECONDAIRE } from "../composants/styles";
+import { PRINCIPAL } from "../composants/styles";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { embauchesMigrees, exigerParcours, lireCandidatsAEmbaucher, lireEmbauches } from "../donnees/embauches";
 import { construireVisite } from "../donnees/fichesUtilisation";
@@ -25,22 +26,14 @@ const ONGLETS = [
   { cle: "integration", libelle: "Intégration", href: `${PARCOURS}?onglet=integration`, icone: Sprout },
 ];
 
-/** Rubriques en attente : où faire ces démarches d'ici là. */
-const EN_ATTENTE: Record<string, { texte: string; lien: { libelle: string; href: string } }> = {
-  integration: {
-    texte: "Cette rubrique n'est pas encore disponible. D'ici là, remettez au nouveau salarié son lien d'activation depuis « Embauche ».",
-    lien: { libelle: "Voir les embauches", href: PARCOURS },
-  },
-};
-
 /**
  * Module « Parcours » (service RH et RH_ADMIN) : `/parcours` ouvre « Embauche » (`?vue=nouvelle` : formulaire, prérempli avec
- * `&candidature=<id>`), `?onglet=sortie` la fin de contrat (voir `composants/Sortie.tsx`), `?onglet=integration` la rubrique en attente. Un onglet inconnu ouvre « Embauche ».
+ * `&candidature=<id>`), `?onglet=sortie` la fin de contrat (voir `composants/Sortie.tsx`), `?onglet=integration` le suivi des arrivées (`&salarie=<matricule>` : fiche, voir `composants/Integration.tsx`). Un onglet inconnu ouvre « Embauche ».
  */
-export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[] } & ParamsSortie> }) {
+export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[]; salarie?: string | string[] } & ParamsSortie> }) {
   const u = await exigerParcours();
-  const { onglet: demande, vue, candidature, ...paramsSortie } = await searchParams;
-  const { cle, libelle, icone } = ONGLETS.find((o) => o.cle === demande) ?? ONGLETS[0];
+  const { onglet: demande, vue, candidature, salarie, ...paramsSortie } = await searchParams;
+  const { cle } = ONGLETS.find((o) => o.cle === demande) ?? ONGLETS[0];
   const nouvelle = cle === "embauche" && vue === "nouvelle";
   return (
     <div className="max-w-6xl">
@@ -62,7 +55,9 @@ export default async function Parcours({ searchParams }: { searchParams: Promise
         ) : cle === "sortie" ? (
           <Sortie params={paramsSortie} />
         ) : (
-          <Vide icone={icone} titre={libelle} {...EN_ATTENTE[cle]} />
+          <Suspense key={`integration-${salarie ?? ""}`} fallback={<ChargementContenu />}>
+            <Integration salarie={idPositif(salarie)} />
+          </Suspense>
         )}
       </div>
     </div>
@@ -105,13 +100,12 @@ async function Embauche({ nouvelle, candidature, estAdmin }: { nouvelle: boolean
   );
 }
 
-function Vide({ icone: Icone, titre, texte, lien }: { icone: typeof LogOut; titre: string; texte: string; lien?: { libelle: string; href: string } }) {
+function Vide({ icone: Icone, titre, texte }: { icone: typeof LogOut; titre: string; texte: string }) {
   return (
     <section aria-labelledby="titre-section" className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-14 text-center">
       <Icone size={28} className="mx-auto mb-3 text-texte-2" aria-hidden="true" />
       <h2 id="titre-section" className="font-medium">{titre}</h2>
       <p className="mt-1 text-sm text-texte-2">{texte}</p>
-      {lien && <LienSurvol href={lien.href} className={`${SECONDAIRE} mt-5`}>{lien.libelle}</LienSurvol>}
     </section>
   );
 }

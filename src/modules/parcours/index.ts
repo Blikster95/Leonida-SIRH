@@ -4,3 +4,8 @@ export { FICHES_PARCOURS } from "./donnees/fichesUtilisation";
 /** Import et export en masse (ADP, `src/workflows/sortie-masse.ts`) : sorties écrites et lues comme ici. L'appelant vérifie les droits. */
 export { enregistrerSortieDans, lireMotifsSortie } from "./donnees/enregistrement";
 export { sortiesEnCours, sortiesMigrees } from "./donnees/sorties";
+/** Entretiens de période d'essai à valider par le manager (`/parcours/entretiens`). */
+export { default as EntretiensEquipePage, metadata as metadataEntretiensEquipe } from "./pages/EntretiensEquipe";
+/** « Mon dossier > Mon espace » (ADP, `src/workflows/mon-espace.ts`) et « Mon planning » (GTA, `src/workflows/rendez-vous-planning.ts`). */
+export { MonEspace } from "./composants/IntegrationMonEspace";
+export { lireRendezVous, type RendezVous } from "./donnees/integration";

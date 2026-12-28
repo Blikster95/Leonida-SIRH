@@ -181,18 +181,39 @@ export function ajouterJours(iso: string, jours: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Alternance : durée d'essai indicative, en jours calendaires (apprentissage : 45 jours de formation pratique en entreprise). */
+export const JOURS_ESSAI_ALTERNANCE = 45;
+
 /**
- * Fin de période d'essai prévisionnelle : date de début + 2 (Employé), 3 (TAM) ou 4 mois (Cadre).
+ * Fin de période d'essai prévisionnelle, selon le contrat (Code du travail) :
+ * - CDI : début + 2 (Employé), 3 (TAM) ou 4 mois (Cadre) ;
+ * - CDD : un jour par semaine de contrat, au plus 2 semaines jusqu'à 6 mois et 1 mois au-delà ; inconnue sans date de fin ;
+ * - alternance : 45 jours ; stage : aucune.
  * Une date conservée d'une embauche initiale (passage en CDI) n'est jamais recalculée.
  */
-export function finEssaiPrevue(v: Pick<ValeursPeriode, "date_debut" | "categorie" | "essai_conserve" | "essai_fin_prevue">): string | null {
+export function finEssaiPrevue(v: Pick<ValeursPeriode, "type_contrat" | "date_debut" | "date_fin" | "categorie" | "essai_conserve" | "essai_fin_prevue">): string | null {
   if (v.essai_conserve) return v.essai_fin_prevue || null;
-  return estDate(v.date_debut) ? ajouterMois(v.date_debut, MOIS_ESSAI[v.categorie]) : null;
+  if (!estDate(v.date_debut) || v.type_contrat === "Stage") return null;
+  if (v.type_contrat === "Alternance") return ajouterJours(v.date_debut, JOURS_ESSAI_ALTERNANCE);
+  if (v.type_contrat === "CDD") {
+    if (!estDate(v.date_fin) || v.date_fin < v.date_debut) return null;
+    const jours = (Date.parse(v.date_fin) - Date.parse(v.date_debut)) / 86_400_000 + 1;
+    const parSemaine = ajouterJours(v.date_debut, Math.ceil(jours / 7));
+    const plafond = v.date_fin < ajouterMois(v.date_debut, 6) ? ajouterJours(v.date_debut, 14) : ajouterMois(v.date_debut, 1);
+    return parSemaine < plafond ? parSemaine : plafond;
+  }
+  return ajouterMois(v.date_debut, MOIS_ESSAI[v.categorie]);
 }
 
-/** Fin de période d'essai renouvelée : durée initiale doublée (4, 6 ou 8 mois au total). */
+/** Règle appliquée par `finEssaiPrevue`, en clair. */
+export const libelleEssai = (contrat: TypeContrat, categorie: Categorie) =>
+  contrat === "CDI" ? `${MOIS_ESSAI[categorie]} mois`
+    : contrat === "CDD" ? "1 jour par semaine de contrat, au plus 2 semaines (1 mois si le contrat dépasse 6 mois)"
+      : contrat === "Alternance" ? `${JOURS_ESSAI_ALTERNANCE} jours` : "aucune pour un stage";
+
+/** Fin de période d'essai renouvelée : durée initiale doublée (4, 6 ou 8 mois au total). CDI seulement. */
 export function finEssaiRenouvelee(v: Parameters<typeof finEssaiPrevue>[0]): string | null {
-  const prevue = finEssaiPrevue(v);
+  const prevue = v.type_contrat === "CDI" ? finEssaiPrevue(v) : null;
   return prevue ? ajouterMois(prevue, MOIS_ESSAI[v.categorie]) : null;
 }
 

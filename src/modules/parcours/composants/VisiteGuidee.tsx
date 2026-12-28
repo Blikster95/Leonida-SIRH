@@ -38,10 +38,10 @@ function abonner(f: () => void) {
 
 const cibler = (e: EtapeParcours, page: Document = document) => page.querySelector(`[data-tour="${e.cible}"]`);
 
-/** Écran affiché ; null pour « Intégration », que la visite n'ouvre pas. Mêmes règles que `pages/Parcours.tsx`. */
+/** Écran affiché ; null pour la fiche d'intégration d'un salarié, que la visite n'ouvre pas. Mêmes règles que `pages/Parcours.tsx`. */
 function ecranAffiche(params: { get(cle: string): string | null }): EcranVisite | null {
   const onglet = params.get("onglet");
-  if (onglet === "integration") return null;
+  if (onglet === "integration") return params.get("salarie") ? null : "integration";
   if (onglet === "sortie") return params.get("sous") === "en-cours" ? "sorties" : params.get("sous") === "sortis" ? "sortis" : "sortie";
   return params.get("vue") === "nouvelle" ? "nouvelle" : "embauche";
 }

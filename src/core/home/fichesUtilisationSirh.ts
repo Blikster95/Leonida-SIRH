@@ -312,11 +312,13 @@ const FICHES_SOCLE: FicheSirh[] = [
     rubriques: [
       { nom: "Informations", description: "Ses coordonnées, son contrat, son équipe et sa protection sociale.", rolesAutorises: TOUS },
       { nom: "Mes documents", description: "Synthèse du statut de chaque document, demandes du service RH et dépôts, en 3 vues.", rolesAutorises: TOUS },
+      { nom: "Mon espace", description: "Checklist d'intégration à valider et historique des validations.", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [
       "Cliquer sur son nom, en bas du menu, puis sur « Mon dossier ».",
       "Vérifier ses informations.",
       "Dans « Mes documents », vérifier la « Synthèse », répondre au service RH dans « Demandes » et déposer un justificatif dans « Dépôts ».",
+      "Dans « Mon espace », cocher le matériel reçu à son arrivée.",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
@@ -491,17 +493,18 @@ const FICHES_MODULES: FicheSirh[] = [
     route: "/parcours",
     rolesAutorises: ADMIN,
     services: SERVICE_RH,
-    objectif: "Préparer l'arrivée des nouveaux salariés et enregistrer leur sortie ; suivre bientôt leur intégration.",
+    objectif: "Préparer l'arrivée des nouveaux salariés, suivre leur intégration et enregistrer leur sortie.",
     rubriques: [
       { nom: "Embauche", description: "Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Sortie", description: "Fin de contrat d'un salarié (motif, date, préavis dans la GTA) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Intégration", description: "Pas encore disponible.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Intégration", description: "Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration et entretiens.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.",
       "Embaucher un candidat retenu avec « Préparer l'embauche », ou créer un futur salarié avec « Nouvelle embauche ».",
       "Remettre au nouveau salarié son lien d'activation, reporter son arrivée ou annuler son embauche.",
       "Enregistrer un départ avec « Effectuer une fin de contrat », puis le suivre ou l'annuler dans « Sortie en cours ».",
+      "Suivre l'arrivée d'un salarié et renouveler la période d'essai d'un CDI dans « Intégration ».",
     ],
     reglesCles: [
       "Accès : le service RH et les RH / Admin.",
@@ -509,7 +512,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.",
       "Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien.",
       "Une sortie écrit la date de fin dans le contrat et la fiche. Elle s'annule jusqu'au dernier jour, jamais après.",
-      "« Intégration » n'est pas encore disponible : son contenu sera ajouté plus tard.",
+      "« Intégration » : une période d'essai ne se renouvelle que pour un CDI, une seule fois ; aucun entretien n'est programmé pour un CDD.",
     ],
     motsCles: ["parcours", "embauche", "sortie", "intégration", "onboarding", "offboarding", "matricule", "nouvelle embauche", "nouveau salarié", "créer un salarié", "reporter l'arrivée", "annuler l'embauche", "candidat retenu", "recrutement finalisé", "préparer l'embauche", "lien d'activation", "activer un compte", "premier accès", "premier mot de passe", "rattacher une candidature", "ancien salarié", "fin de contrat", "départ", "licenciement", "démission", "rupture conventionnelle", "préavis", "annuler la sortie"],
     visite: [],

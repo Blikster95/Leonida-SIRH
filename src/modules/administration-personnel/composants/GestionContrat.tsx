@@ -33,6 +33,7 @@ import {
   STATUTS,
   TYPES_CONTRAT,
   finEssaiPrevue,
+  libelleEssai,
   ancienneteDecimale,
   finEssaiRenouvelee,
   horaireHebdo,
@@ -587,8 +588,8 @@ export function GestionContrat({
           </Bloc>
 
           <Bloc titre="Période d'essai" tour="adp-contrat-essai">
-            <Champ libelle={`Fin prévisionnelle (automatique, + ${MOIS_ESSAI[valeurs.categorie]} mois)`}>
-              <Lecture valeur={prevue} vide="Saisissez la date de début" />
+            <Champ libelle={`Fin prévisionnelle (automatique : ${libelleEssai(valeurs.type_contrat, valeurs.categorie)})`}>
+              <Lecture valeur={prevue} vide={valeurs.type_contrat === "Stage" ? "Aucune" : `Saisissez la date de ${valeurs.date_debut ? "fin" : "début"}`} />
               {valeurs.essai_conserve && <span className="mt-1 block text-xs text-texte-2">Conservée de l&apos;embauche initiale, sans recalcul.</span>}
             </Champ>
             <Champ libelle="Fin manuelle (validation ou rupture anticipée)">
@@ -612,10 +613,10 @@ export function GestionContrat({
             </Champ>
             <Champ libelle="Renouvellement de la période d'essai">
               <label className="mb-1.5 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={valeurs.essai_renouvelable} onChange={(e) => maj("essai_renouvelable", e.target.checked)} />
-                Renouvelable
+                <input type="checkbox" disabled={valeurs.type_contrat !== "CDI"} checked={valeurs.essai_renouvelable && valeurs.type_contrat === "CDI"} onChange={(e) => maj("essai_renouvelable", e.target.checked)} />
+                Renouvelable{valeurs.type_contrat !== "CDI" && " (CDI seulement)"}
               </label>
-              {valeurs.essai_renouvelable && (
+              {valeurs.essai_renouvelable && valeurs.type_contrat === "CDI" && (
                 <>
                   <Lecture valeur={renouvelee} vide="Saisissez la date de début" />
                   <span className="mt-1 block text-xs text-texte-2">

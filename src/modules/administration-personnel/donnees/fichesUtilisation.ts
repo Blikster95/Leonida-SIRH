@@ -25,7 +25,8 @@ export type PageVisite =
   | "informations"
   | "synthese"
   | "demandes"
-  | "depots";
+  | "depots"
+  | "espace";
 
 export type EtapeVisite = {
   /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance. */
@@ -347,7 +348,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     "Le motif de la sortie ne s'enregistre pas ici : passez par le module « Parcours », onglet « Sortie », qui remplit aussi cette date. En import en masse, la date de sortie d'un CDI est refusée : saisissez-la dans cet écran.",
     "L'ETP va de 0,01 à 1,00, avec deux décimales au plus.",
     "Le salarié ne peut pas être son propre manager, RH référent ou RRH référent. Les référents appartiennent au service RH.",
-    "Période d'essai prévue : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée.",
+    "Période d'essai prévue en CDI : 2 mois (employé), 3 mois (TAM) ou 4 mois (cadre), renouvelable une fois pour la même durée. En CDD : 1 jour par semaine de contrat, au plus 2 semaines, ou 1 mois si le contrat dépasse 6 mois. En alternance : 45 jours. Aucune pour un stage.",
     "Une embauche en CDI, un renouvellement ou un avenant reprend la fin d'essai d'origine, sans la recalculer.",
     "La date d'ancienneté manuelle, si elle est renseignée, prime sur la date d'embauche.",
     "« Renouvelable » et « Embauche CDI » restent grisés tant que la période n'est pas enregistrée.",
@@ -404,7 +405,7 @@ export const FICHE_CONTRAT: FicheUtilisation = {
     {
       cible: "adp-contrat-essai",
       titre: "Période d'essai",
-      texte: "La fin est calculée : 2 mois pour un employé, 3 pour un TAM, 4 pour un cadre. Vous pouvez saisir une date manuelle ou prévoir le renouvellement.",
+      texte: "La fin est calculée d'après le contrat et la catégorie : 2, 3 ou 4 mois en CDI, moins en CDD et en alternance. Vous pouvez saisir une date manuelle ou, pour un CDI, prévoir le renouvellement.",
     },
     {
       cible: "adp-contrat-historique",
@@ -660,7 +661,7 @@ export const FICHE_ANNUAIRE: FicheUtilisation = {
   ],
 };
 
-/** « Mon dossier » : présentation commune à ses deux onglets. */
+/** « Mon dossier » : présentation commune à ses trois onglets. */
 export const FICHE_MON_DOSSIER: FicheUtilisation = {
   id: "mon-dossier",
   module: MODULE,
@@ -672,12 +673,13 @@ export const FICHE_MON_DOSSIER: FicheUtilisation = {
   objectif: "Consulter ses informations administratives et échanger ses documents avec le service RH.",
   prerequis: ["Être connecté."],
   etapesProcess: [
-    { titre: "Ouvrir son dossier", etapes: ["Cliquez sur votre nom, puis sur « Mon dossier ».", "Choisissez « Informations » ou « Mes documents »."] },
+    { titre: "Ouvrir son dossier", etapes: ["Cliquez sur votre nom, puis sur « Mon dossier ».", "Choisissez « Informations », « Mes documents » ou « Mon espace »."] },
   ],
   reglesEtBlocages: ["Chacun ne voit que son propre dossier.", "Une pastille orange sur « Mes documents » signale un document demandé ou refusé."],
   actionsDisponibles: [
     { libelle: "Informations", effet: "Affiche votre fiche." },
     { libelle: "Mes documents", effet: "Affiche vos documents en 3 vues. L'ouverture marque comme lues les notifications de documents validés." },
+    { libelle: "Mon espace", effet: "Affiche votre checklist d'intégration et l'historique des validations." },
     { libelle: "Visite guidée", effet: "Présente l'écran en lecture seule : aucune notification n'est marquée comme lue par la visite." },
   ],
   questionsFrequentes: [
@@ -689,8 +691,8 @@ export const FICHE_MON_DOSSIER: FicheUtilisation = {
   visite: [
     {
       cible: "mon-dossier-onglets",
-      titre: "Deux onglets",
-      texte: "« Informations » présente votre fiche. « Mes documents » sert à échanger vos justificatifs avec le service RH ; une pastille orange signale une action attendue.",
+      titre: "Trois onglets",
+      texte: "« Informations » présente votre fiche. « Mes documents » sert à échanger vos justificatifs avec le service RH ; une pastille orange signale une action attendue. « Mon espace » réunit votre checklist d'intégration.",
     },
   ],
 };
@@ -870,6 +872,48 @@ export const FICHE_DEPOTS: FicheUtilisation = {
   ],
 };
 
+export const FICHE_ESPACE: FicheUtilisation = {
+  id: "mon-dossier-espace",
+  module: MODULE,
+  onglet: "Mon espace",
+  chemin: "Mon dossier > Mon espace",
+  espace: "mon-dossier",
+  page: "espace",
+  rolesAutorises: TOUS,
+  objectif: "Suivre sa checklist d'intégration et valider ce que l'on a reçu.",
+  prerequis: ["Être connecté."],
+  etapesProcess: [
+    { titre: "Valider un élément reçu", etapes: ["Ouvrez « Mon dossier », puis « Mon espace ».", "Cochez l'élément que vous avez bien reçu : badge, PC, accès, souris, casque ou EPI.", "Retrouvez-le dans « Historique des validations », en bas de la page."] },
+  ],
+  reglesEtBlocages: [
+    "La liste est partagée avec le service RH : chacun voit les validations de l'autre.",
+    "Vous pouvez décocher un élément que vous avez validé vous-même, pas une remise validée par le service RH.",
+    "La journée d'intégration est fixée par le service RH et inscrite dans votre planning. Elle se valide à partir du jour prévu.",
+  ],
+  actionsDisponibles: [
+    { libelle: "Case à cocher d'un élément", effet: "Enregistre la réception à la date du jour." },
+  ],
+  questionsFrequentes: [
+    { question: "Où voir ma journée d'intégration ?", reponse: "Dans « Mon dossier > Mon espace », et dans « Mon planning » de la GTA à la date prévue." },
+    { question: "J'ai coché un élément par erreur, que faire ?", reponse: "Décochez-le : il repasse en attente. Si la remise a été validée par le service RH, signalez-lui l'erreur." },
+  ],
+  sourceDonnees: ["Checklist : parcours_integration_elements", "Journée d'intégration : parcours_journees_integration"],
+  droitsAcces: ACCES_PERSONNEL,
+  motsCles: ["mon espace", "checklist", "intégration", "badge", "matériel", "PC", "casque", "EPI", "journée d'intégration", "reçu"],
+  visite: [
+    {
+      cible: "mon-dossier-checklist",
+      titre: "Votre checklist d'intégration",
+      texte: "Cochez ce que vous avez bien reçu : le service RH le voit aussitôt. La journée d'intégration est aussi dans votre planning.",
+    },
+    {
+      cible: "integration-historique",
+      titre: "L'historique des validations",
+      texte: "Chaque élément validé est repris ici, avec sa date de remise et la personne qui l'a validé.",
+    },
+  ],
+};
+
 /** Toutes les fiches, dans l'ordre d'affichage et de visite. */
 export const FICHES_ADP: FicheUtilisation[] = [
   FICHE_MODULE,
@@ -885,6 +929,7 @@ export const FICHES_ADP: FicheUtilisation[] = [
   FICHE_SYNTHESE,
   FICHE_DEMANDES,
   FICHE_DEPOTS,
+  FICHE_ESPACE,
 ];
 
 /** Étape telle que jouée par `VisiteGuidee` ; `page` null : bloc présent sur toutes les pages de l'espace. */

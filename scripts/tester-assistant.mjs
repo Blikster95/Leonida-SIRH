@@ -117,6 +117,12 @@ const CAS = [
   ["RH / Admin hors équipes", "Comment annuler la sortie d'un salarié ?", "Parcours > Sortie"],
   ["Collaborateur", "Comment annuler la sortie d'un salarié ?", null],
   ["Manager", "Comment effectuer une fin de contrat ?", null],
+  ["Collaborateur du service RH", "Comment renouveler une période d'essai ?", "Parcours > Intégration"],
+  ["RH / Admin hors équipes", "Comment planifier la journée d'intégration ?", "Parcours > Intégration"],
+  ["Collaborateur", "Comment renouveler une période d'essai ?", null],
+  ["Manager", "Comment renouveler une période d'essai ?", null],
+  ["Manager", "Comment valider un entretien de période d'essai ?", "GTA > Espace Manager"],
+  ["Collaborateur", "Comment valider un élément reçu ?", "Mon dossier > Mon espace"],
   // Absent des fiches.
   ["Collaborateur", "Quelle est la capitale de la France ?", null],
   ["Collaborateur", "Comment connecter Slack à mon agenda Google ?", null],
