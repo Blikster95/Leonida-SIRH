@@ -19,7 +19,7 @@ import {
   type Rejet,
 } from "../donnees/reglesImportMasse";
 import { formatDe, telechargerClasseur } from "./classeurExcel";
-import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./SelecteurColonnes";
+import { AUCUNE_CASE, SelecteurColonnes } from "./SelecteurColonnes";
 
 const bouton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
@@ -158,7 +158,7 @@ export function ImportMasse() {
   const [enCours, demarrer] = useTransition();
   const [matrice, setMatrice] = useState(false);
   /** Champs cochés (hors clé obligatoire, toujours incluse). */
-  const [coches, setCoches] = useState(cochesParDefaut);
+  const [coches, setCoches] = useState(AUCUNE_CASE);
   const telecharger = () => {
     setMatrice(true);
     telechargerMatrice(colonnesMatrice(coches)).catch(() => setErreur("La matrice n'a pas pu être générée. Rechargez la page et réessayez."));
@@ -214,7 +214,7 @@ export function ImportMasse() {
   );
 
   return (
-    <div data-saisie-en-cours={nomFichier !== null || cochesModifiees(coches) || undefined} className="space-y-5 text-sm leading-6">
+    <div data-saisie-en-cours={nomFichier !== null || coches.size > 0 || undefined} className="space-y-5 text-sm leading-6">
       <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label="Étapes">
         {["Télécharger la matrice", "Importer & contrôler", "Enregistrer"].map((t, i) => (
           <Fragment key={t}>

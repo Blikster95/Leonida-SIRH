@@ -64,7 +64,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Visite guidée
 
-1. **Choisir les colonnes** : Cochez les informations à mettre à jour. Le matricule est toujours inclus : il identifie le salarié. L'icône « i » indique le format attendu.
+1. **Choisir les colonnes** : Rien n'est coché au départ, sauf le matricule, toujours inclus : il identifie le salarié. Cochez les informations à mettre à jour. L'icône « i » indique le format attendu.
 2. **Télécharger la matrice** : Ce fichier Excel vierge contient les colonnes cochées et une notice. Remplissez une ligne par salarié, et laissez vide toute cellule à ne pas modifier.
 3. **Importer et contrôler** : Le fichier rempli est d'abord contrôlé, sans rien écrire : chaque ligne est classée valide, inchangée ou en erreur.
 4. **Enregistrer les lignes valides** : Seules les lignes valides sont écrites. Les lignes en erreur se téléchargent ensuite dans un fichier à corriger, puis à réimporter.
@@ -76,30 +76,33 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `vue-globale-export`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Extraire dans un fichier Excel les informations choisies, pour les salariés choisis.
+**Objectif :** Extraire dans un fichier Excel les informations choisies, pour les salariés choisis ou tous les présents d'un mois.
 
 ### Actions principales
 
 - Cocher les informations à inclure dans le fichier.
-- Ajouter des salariés un par un, ou avec « Ajouter tous les salariés présents dans l'entreprise ».
+- Choisir l'année et le mois pour exporter tous les salariés présents ce mois-là, ou ajouter des salariés précis dans le panneau de droite.
 - Télécharger le fichier .xlsx avec « Exporter ».
 
 ### Étapes
 
-- Pour exporter des données salariés : cochez les informations, ajoutez au moins un salarié, puis cliquez sur « Exporter ».
+- Pour exporter des données salariés : cochez les informations, choisissez l'année et le mois (ou ajoutez des salariés précis), puis cliquez sur « Exporter ».
 
 ### Règles clés
 
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - Un salarié déjà parti se retrouve par la recherche, avec la mention « Non présent ». « Ajouter tous les salariés présents dans l'entreprise » ne l'ajoute pas.
+- Sans salarié ajouté, l'export contient tous les salariés sous contrat au moins un jour du mois choisi, sorties du mois comprises. Avec des salariés ajoutés, seuls ceux-là sont exportés, quel que soit le mois.
+- Le mois choisit les salariés, pas la date des informations : le fichier donne toujours les données actuelles.
 - Les colonnes proposées sont les mêmes que dans « Import en masse ». « Sortie » en donne deux : « Date de sortie » et « Motif de sortie ».
 - « Motif de sortie » reste vide pour un départ saisi directement dans le contrat. Le terme à venir d'un CDD, d'une alternance ou d'un stage n'est pas une sortie : il figure dans « Date de fin ».
 
 ### Visite guidée
 
-1. **Les informations à exporter** : Cochez les colonnes du fichier. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.
-2. **Les salariés à exporter** : Recherchez un salarié par matricule, nom ou prénom, ou ajoutez d'un clic tous les salariés présents.
-3. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information et un salarié sont choisis.
+1. **Les informations à exporter** : Cochez les colonnes du fichier : rien n'est coché au départ, sauf le matricule. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.
+2. **L'année et le mois** : Sans salarié choisi, l'export contient tous les salariés présents ce mois-là, y compris ceux qui partent dans le mois.
+3. **Les salariés à exporter** : Facultatif : recherchez un salarié par matricule, nom ou prénom pour n'exporter que lui. Sans choix, le fichier contient tous les présents du mois.
+4. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information est cochée, en plus du matricule.
 
 **Mots-clés :** export, export de données, extraction, Excel, xlsx, fiches salariés, liste des salariés, motif de sortie
 
@@ -192,7 +195,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Revenir à la vue complète avec « Effacer les filtres ».
-- Cocher les indicateurs à afficher dans « Choisir les indicateurs ».
+- Choisir les catégories affichées dans « Choisir les indicateurs », puis cocher leurs indicateurs.
 - Ouvrir le module d'origine d'un thème avec le lien placé à droite de son titre.
 - Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.
 - Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.
@@ -200,12 +203,13 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Étapes
 
-- Pour choisir les indicateurs du tableau de bord : ouvrez « Choisir les indicateurs », puis cochez ceux à afficher dans chaque thème.
+- Pour choisir les indicateurs du tableau de bord : dans « Choisir les indicateurs », choisissez les catégories avec la liste, puis cochez les indicateurs à afficher.
 - Pour exporter le tableau de bord : choisissez l'indicateur, le graphique et les filtres, puis cliquez sur « Excel », « CSV » ou « PDF ».
 
 ### Règles clés
 
-- 5 thèmes : effectifs, temps et absences, recrutement, formation et entretiens. Les indicateurs cochés restent dans l'adresse de la page.
+- 5 thèmes : effectifs, temps et absences, recrutement, formation et entretiens. Les catégories affichées et les indicateurs cochés restent dans l'adresse de la page.
+- Une catégorie retirée de la liste est masquée avec ses chiffres, et ses indicateurs restent cochés. « Analyse des effectifs » et ses exports s'affichent avec la catégorie « Effectifs ».
 - Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise, quels que soient le service, le contrat, la classification et le site choisis.
 - Les absences et le recrutement suivent les dates « Du » et « Au ». La formation porte sur l'année civile de la date « Au ». Les postes ouverts et les entretiens donnent la situation du jour.
 - Les absences sont les demandes validées, en jours ouvrés, hors freelances. Le télétravail est compté à part.
@@ -226,7 +230,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Visite guidée
 
 1. **Filtrer** : Limitez les effectifs à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
-2. **Choisir les indicateurs** : Ouvrez cette liste pour cocher les indicateurs à afficher, thème par thème. Votre choix reste dans l'adresse de la page.
+2. **Choisir les indicateurs** : La liste à droite choisit les catégories affichées ; cochez ensuite leurs indicateurs. Votre choix reste dans l'adresse de la page.
 3. **Lire les thèmes** : Effectifs, temps et absences, recrutement, formation et entretiens. La mention à côté du titre dit ce que couvrent les chiffres ; le lien à droite ouvre le module d'origine.
 4. **Analyser les effectifs** : Effectif, pyramide des âges, répartition par service, ancienneté, taux de précaires ou nombre de sorties. Les types de graphique proposés dépendent de l'indicateur.
 5. **Les chiffres de l'analyse** : Ils résument l'indicateur choisi et suivent les filtres. Aucun salaire ni nom de salarié n'apparaît ici.
@@ -246,19 +250,20 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Revenir à la vue complète avec « Effacer les filtres ».
-- Cocher les indicateurs à afficher dans « Choisir les indicateurs ».
+- Choisir les catégories affichées dans « Choisir les indicateurs », puis cocher leurs indicateurs.
 - Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.
 - Cliquer sur « Excel », « CSV » ou « PDF » pour exporter la vue affichée.
 
 ### Étapes
 
-- Pour choisir les indicateurs de votre équipe : ouvrez « Choisir les indicateurs », puis cochez ceux à afficher dans chaque thème.
+- Pour choisir les indicateurs de votre équipe : dans « Choisir les indicateurs », choisissez les catégories avec la liste, puis cochez les indicateurs à afficher.
 - Pour exporter le tableau de bord de votre équipe : choisissez l'indicateur, le graphique et les filtres, puis cliquez sur « Excel », « CSV » ou « PDF ».
 
 ### Règles clés
 
 - Tous les chiffres et tous les exports se limitent à vos subordonnés directs.
 - 2 thèmes : effectifs, temps et absences. Les effectifs suivent tous les filtres ; les absences suivent seulement les dates « Du » et « Au ».
+- Une catégorie retirée de la liste est masquée avec ses chiffres. « Analyse des effectifs » et ses exports s'affichent avec la catégorie « Effectifs ».
 - Les absences sont les demandes validées, en jours ouvrés, hors freelances. Le télétravail est compté à part.
 - « Analyse des effectifs » propose 5 indicateurs : effectif par type de contrat, répartition par service, ancienneté moyenne, taux de précaires et nombre de sorties.
 - L'âge, le salaire et le nom des salariés n'apparaissent pas dans le tableau de bord.
@@ -267,7 +272,7 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Visite guidée
 
 1. **Filtrer** : Limitez les effectifs de votre équipe à un service, un contrat, une classification ou un site. « Au » fixe la date observée, « Du » le départ des évolutions.
-2. **Choisir les indicateurs** : Ouvrez cette liste pour cocher les indicateurs à afficher. Votre choix reste dans l'adresse de la page.
+2. **Choisir les indicateurs** : La liste à droite choisit les catégories affichées ; cochez ensuite leurs indicateurs. Votre choix reste dans l'adresse de la page.
 3. **Lire les thèmes** : Effectifs, temps et absences de votre équipe directe. Le lien à droite ouvre la GTA.
 4. **Analyser les effectifs** : Effectif, répartition par service, ancienneté, taux de précaires ou nombre de sorties. Les types de graphique proposés dépendent de l'indicateur.
 5. **Exporter la vue** : Excel, CSV ou PDF : le fichier reprend l'analyse de votre équipe et les filtres affichés. Chaque export est inscrit au journal d'audit.

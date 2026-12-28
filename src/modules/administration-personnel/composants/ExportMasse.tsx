@@ -10,21 +10,30 @@ import type { SalarieExport } from "../donnees/contrats";
 import { normaliser } from "../donnees/formats";
 import { colonnesMatrice } from "../donnees/reglesImportMasse";
 import { colonnesExport, telechargerClasseur } from "./classeurExcel";
-import { SelecteurColonnes, cochesModifiees, cochesParDefaut } from "./SelecteurColonnes";
+import { AUCUNE_CASE, SelecteurColonnes } from "./SelecteurColonnes";
 
 const MAX_RESULTATS = 8;
+const MOIS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, i, 1)));
+const CHAMP = "h-full min-h-10 rounded-xl border border-bord-champ bg-surface px-2 text-sm font-medium text-texte";
 const pluriel = (n: number) => (n > 1 ? "s" : "");
 
-/** « Export de données » : colonnes de la configuration partagée avec l'import, et salariés choisis un par un ou tous les présents. */
-export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
-  const [coches, setCoches] = useState(cochesParDefaut);
+/** « Export de données » : colonnes de la configuration partagée avec l'import, et salariés choisis un par un ou, sans choix, tous les présents du mois. `annees` : années proposées. */
+export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; annees: number[] }) {
+  const [coches, setCoches] = useState(AUCUNE_CASE);
   const [retenus, setRetenus] = useState<ReadonlySet<number>>(new Set());
+  const [mois, setMois] = useState(() => aujourdhuiParis().slice(0, 7));
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [fait, setFait] = useState<string | null>(null);
 
   const sensibles = CHAMPS_IMPORT.filter((c) => !c.required && c.sensible && coches.has(c.id));
-  const pret = coches.size > 0 && retenus.size > 0;
+  const pret = coches.size > 0;
+  const [annee, numero] = mois.split("-");
+  const nomMois = `${MOIS[Number(numero) - 1]} ${annee}`;
+  const changerMois = (m: string) => {
+    setMois(m);
+    setFait(null);
+  };
   const changerRetenus = (s: ReadonlySet<number>) => {
     setRetenus(s);
     setFait(null);
@@ -35,10 +44,10 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
     setFait(null);
     demarrer(async () => {
       try {
-        const r = await exporterSalaries([...coches], [...retenus]);
+        const r = await exporterSalaries([...coches], [...retenus], mois);
         if (!r.ok) return setErreur(r.erreur);
         const colonnes = r.colonnes.flatMap((id) => colonnesExport(CHAMPS_IMPORT.find((c) => c.id === id)!));
-        await telechargerClasseur(`export_salaries_${aujourdhuiParis()}.xlsx`, [
+        await telechargerClasseur(retenus.size ? `export_salaries_${aujourdhuiParis()}.xlsx` : `export_salaries_presents_${mois}.xlsx`, [
           {
             nom: "Donnees",
             colonnes: colonnes.map((c, i) => ({
@@ -50,7 +59,7 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
             filtre: true,
           },
         ]);
-        setFait(`${r.lignes.length} salarié${pluriel(r.lignes.length)} exporté${pluriel(r.lignes.length)}.`);
+        setFait(`${r.lignes.length} salarié${pluriel(r.lignes.length)} exporté${pluriel(r.lignes.length)}${retenus.size ? "" : `, présents en ${nomMois}`}.`);
       } catch {
         setErreur("L'export n'a pas pu être généré. Réessayez.");
       }
@@ -58,13 +67,27 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
   };
 
   return (
-    <div data-saisie-en-cours={retenus.size > 0 || cochesModifiees(coches) || undefined} className="grid items-start gap-5 text-sm leading-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div data-saisie-en-cours={retenus.size > 0 || coches.size > 0 || undefined} className="grid items-start gap-5 text-sm leading-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <SelecteurColonnes
         titre="Données à exporter"
         tour="vue-globale-export-colonnes"
         aide="Cochez les informations à inclure dans le fichier Excel."
         coches={coches}
         total={colonnesMatrice(coches).flatMap(colonnesExport).length}
+        filtres={
+          <div data-tour="vue-globale-export-mois" className="flex gap-2">
+            <select aria-label="Année" className={`${CHAMP} shrink-0`} value={annee} onChange={(e) => changerMois(`${e.target.value}-${numero}`)}>
+              {annees.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+            <select aria-label="Mois" className={`${CHAMP} min-w-0 flex-1`} value={numero} onChange={(e) => changerMois(`${annee}-${e.target.value}`)}>
+              {MOIS.map((m, i) => (
+                <option key={m} value={String(i + 1).padStart(2, "0")}>{m[0].toUpperCase() + m.slice(1)}</option>
+              ))}
+            </select>
+          </div>
+        }
         changer={(c) => {
           setCoches(c);
           setFait(null);
@@ -86,7 +109,11 @@ export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
           {enCours ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <FileDown size={18} aria-hidden="true" />}
           {enCours ? "Export en cours…" : "Exporter"}
         </button>
-        {retenus.size === 0 && <p className="text-texte-2">Ajoutez au moins un salarié.</p>}
+        <p className="min-w-0 flex-1 basis-64 text-texte-2">
+          {retenus.size === 0
+            ? `Aucun salarié choisi : le fichier contiendra tous les présents en ${nomMois}, sorties du mois comprises.`
+            : `Seul${pluriel(retenus.size)} ${retenus.size > 1 ? `les ${retenus.size} salariés choisis seront exportés` : "le salarié choisi sera exporté"}, quel que soit le mois.`}
+        </p>
         {erreur && (
           <p role="alert" className="flex w-full items-start gap-2 rounded-xl border border-erreur/40 bg-erreur/10 px-4 py-3 text-erreur">
             <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" /> {erreur}

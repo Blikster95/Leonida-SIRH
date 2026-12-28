@@ -364,7 +364,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
-| Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
+| Export de données | Choisir les informations, puis un mois ou des salariés, et télécharger le fichier .xlsx. | RH / Admin, service RH |
 | Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables en Excel, CSV ou PDF : toute l'entreprise pour les RH, équipe directe pour un manager. | Manager, RH / Admin, service RH |
 | Tableau de bord | Suivre les chiffres clés par thème et analyser les effectifs en graphiques. | Manager, RH / Admin, service RH |
 
@@ -373,7 +373,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
-- Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».
+- Dans « Export de données », cocher les informations, choisir l'année et le mois (ou ajouter des salariés précis), puis cliquer sur « Exporter ».
 - Dans « Récapitulatif mensuel », choisir le mois, cocher les services et les colonnes, puis cliquer sur « Excel », « CSV » ou « PDF ».
 - Lancer la « Visite guidée » en haut de la page.
 
@@ -385,6 +385,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
+- Sans salarié ajouté, l'export contient tous les salariés sous contrat au moins un jour du mois choisi, sorties du mois comprises, avec leurs données actuelles.
 - Le récapitulatif mensuel compte les demandes validées des salariés sous contrat pendant le mois, y compris ceux partis depuis. Chacun de ses exports est inscrit au journal d'audit.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
 - La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
@@ -403,14 +404,14 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
-| Choisir les indicateurs | Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens. | Manager, RH / Admin, service RH, Direction |
+| Choisir les indicateurs | Liste des catégories affichées, puis cases à cocher : effectifs, temps et absences, recrutement, formation, entretiens. | Manager, RH / Admin, service RH, Direction |
 | Analyse des effectifs | Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties. | Manager, RH / Admin, service RH, Direction |
 | Filtres | Service, type de contrat, classification, site et période. | Manager, RH / Admin, service RH, Direction |
 | Exporter | Fichier Excel, CSV ou PDF de l'analyse des effectifs. | Manager, RH / Admin, service RH, Direction |
 
 ### Actions principales
 
-- Cocher les indicateurs à afficher dans « Choisir les indicateurs », et ouvrir le module d'origine avec le lien de chaque thème.
+- Choisir les catégories affichées dans « Choisir les indicateurs », cocher leurs indicateurs, et ouvrir le module d'origine avec le lien de chaque thème.
 - Dans « Analyse des effectifs », choisir l'indicateur dans la liste, puis le type de graphique.
 - Filtrer par service, contrat, classification ou site. « Au » fixe la date observée, « Du » le départ des évolutions.
 - Copier l'adresse de la page pour partager la même vue avec un collègue qui y a accès.

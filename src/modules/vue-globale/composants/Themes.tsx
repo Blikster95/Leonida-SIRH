@@ -21,7 +21,7 @@ export async function Themes({ kpis, effectifs, periode, lienEffectifs, equipe }
     return { theme, chiffres: i ? chiffresDuTheme(theme, i, kpis) : null, lien: i?.lien ?? null };
   };
   const blocs = themes.map((t): Bloc => (t === "effectifs" ? { theme: t, chiffres: effectifs, lien: lienEffectifs } : externe(t)));
-  if (!blocs.length) return <p className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-8 text-center text-sm text-texte-2">Aucun indicateur coché.</p>;
+  if (!blocs.length) return <p className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-8 text-center text-sm text-texte-2">Aucun indicateur à afficher : cochez-en au moins un dans une catégorie affichée.</p>;
   return (
     <div data-tour="vue-globale-tableau-themes" className="space-y-6">
       {blocs.map(({ theme, chiffres, lien }) => (

@@ -84,6 +84,13 @@ export async function listerSalariesExport() {
 }
 export type SalarieExport = Awaited<ReturnType<typeof listerSalariesExport>>[number];
 
+/** Années proposées à l'export, de la plus récente à la première embauche ; l'an prochain couvre les arrivées et les sorties déjà prévues. */
+export async function listerAnneesExport(): Promise<number[]> {
+  const cette = Number(aujourdhuiParis().slice(0, 4));
+  const premiere = (await listerSalariesContrats()).reduce((min, s) => Math.min(min, Number(s.date_embauche.slice(0, 4))), cette);
+  return Array.from({ length: cette + 2 - premiere }, (_, i) => cette + 1 - i);
+}
+
 export type SalarieContrat = {
   id_collaborateur: number;
   nom: string;

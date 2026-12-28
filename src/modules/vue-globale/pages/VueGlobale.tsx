@@ -36,7 +36,7 @@ export const ChargementVueGlobale = () => <ChargementModule titre={TITRE} onglet
  * Directeurs : tableau de bord de l'entreprise, ouvert par défaut. Managers d'une équipe (directeurs compris) : récapitulatif de leur équipe
  * directe, et tableau de bord limité à elle. Un onglet fermé au compte (toujours Import et Export hors RH) ouvre son onglet par défaut.
  */
-export default async function VueGlobale({ searchParams }: { searchParams: Promise<Parametres & ParametresRecapitulatif & { onglet?: string; kpi?: string | string[] }> }) {
+export default async function VueGlobale({ searchParams }: { searchParams: Promise<Parametres & ParametresRecapitulatif & { onglet?: string; themes?: string | string[]; kpi?: string | string[] }> }) {
   const { complet, recapitulatif, tableau } = await exigerAccesVueGlobale();
   const { onglet: demande, ...parametres } = await searchParams;
   const onglets = ONGLETS.filter(({ cle }) => (cle === ONGLET_RECAPITULATIF ? recapitulatif !== null : cle === "tableau" ? tableau !== null : complet));

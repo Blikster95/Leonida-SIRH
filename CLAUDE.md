@@ -70,7 +70,8 @@ l'acquittement des notifications (`SuiviDocuments`) ; le détail d'un ticket, qu
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
 `SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`
-apparaît d'elle-même dans le filtre d'affichage. Colonne « Sortie » (`sortie: true`) : écrite et lue par Parcours (`enregistrerSortieDans`, motif `LICENCIEMENT`, par
+apparaît d'elle-même dans le filtre d'affichage (`FiltreCategories`, `@/core/navigation`, partagé avec le tableau de bord RH). Aucune case cochée à l'ouverture, hors matricule. Export sans salarié choisi :
+tous les présents du mois (`presentsDuMois`, `actionsExportMasse.ts`), données actuelles. Colonne « Sortie » (`sortie: true`) : écrite et lue par Parcours (`enregistrerSortieDans`, motif `LICENCIEMENT`, par
 `src/workflows/sortie-masse.ts`, toujours en `import()`) ; contrôle à blanc `controlerFinsContrat` ; 2 colonnes à l'export (`export`). Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
 
 Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) : tous les filtres vivent dans l'adresse (`indicateur`, `graphique`, `service`,
@@ -84,7 +85,7 @@ Exports tracés `EXPORT_DASHBOARD` (migration 0059), refusés sans trace. Bouton
 PDF : image PNG du graphique affiché, aux couleurs du thème clair (`composants/imageGraphique.ts`) ; un nouveau graphique garde le balisage `figure` / `figcaption` / `data-legende`.
 Excel : graphique natif lié aux cellules (`Feuille.graphique`, `graphiqueExcel.ts` de l'ADP : OOXML ajouté au fichier d'`exceljs`, qui n'en crée pas) ; feuilles, formules et choix
 du graphique dans `donnees/classeur.ts`, d'après `source` (répartition) et `calcul` (colonne déduite) de `calculs.ts`.
-Indicateurs par thème : catalogue `THEMES` (`donnees/themes.ts`), cases dans l'adresse (`kpi` ; absent = tout, `aucun` = rien), absents des exports. Les thèmes autres que
+Indicateurs par thème : catalogue `THEMES` (`donnees/themes.ts`), catégories affichées et cases dans l'adresse (`themes`, `kpi` ; absent = tout, `aucun` = rien ; sans « Effectifs », l'analyse et ses exports sont masqués), absents des exports. Les thèmes autres que
 « Effectifs » viennent de `src/workflows/indicateurs-globaux.ts` : une fonction `lireIndicateurs*` par module, exportée par son `index.ts`, qui commence par `verifierAccesIndicateursRh`
 (`@/core/auth/indicateurs`, règle unique d'accès au tableau de bord) et ne renvoie que des totaux de toute l'entreprise : ni nom, ni filtre par service (un arrêt maladie désignerait une
 personne), ni donnée de la 9-box. Seule la GTA accepte un `equipe` (absences de l'équipe directe du manager connecté). Module en erreur : son thème s'affiche « indisponible », sans bloquer la page. Nouvel indicateur : `THEMES`, puis `FORMATS` (`donnees/kpis.ts`).

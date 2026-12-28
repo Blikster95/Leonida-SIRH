@@ -8017,3 +8017,37 @@ Oui, c'est validé (y compris les choix sur le tableau de bord des managers et d
 
 **Résumé :** Lot 315 validé, choix sur le tableau de bord des managers et des directeurs compris, puis commité sur `fix/ux-vue-globale-manager-boutons`.
 Branche fusionnée dans `main` et poussée sur GitHub ; aucun code modifié en plus, seule cette entrée est ajoutée.
+
+## 317. 2026-12-28 — Vue globale : cases vides à l'ouverture, export du mois, catégories du tableau de bord
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais les 3 ajustements suivants dans le module "Vue globale" (écrans Import, Export et Tableau de bord) :
+
+### 1. Import & Export : aucun critère présélectionné à l'ouverture
+- Sur les pages **Import** et **Export**, au chargement initial de la page, **aucun critère optionnel** (Nom, Prénom, etc.) ne doit être coché par défaut.
+- Conserve uniquement la clé obligatoire **`Matricule`** cochée et verrouillée (comme déjà en place).
+- Toutes les autres cases démarrent décochées (avec les boutons *Tout sélectionner* / *Tout désélectionner* toujours fonctionnels).
+
+### 2. Export : sélection Année / Mois & export sans sélection manuelle de salariés
+- Sur l'écran **Export**, juste **à droite du filtre multi-sélection des catégories**, ajoute deux sélecteurs :
+  - **Année** (ex. année en cours par défaut)
+  - **Mois** (Janvier à Décembre, mois en cours par défaut)
+- **Nouvelle règle d'export :**
+  - Le bouton **« Exporter »** devient **actif et utilisable** dès qu'au moins une catégorie/colonne (en plus de Matricule) est cochée, **même si aucun salarié n'est sélectionné** dans la liste de droite.
+  - **Si aucun salarié n'est sélectionné manuellement :** l'export inclut automatiquement **tous les salariés présents sur le mois et l'année choisis**, y compris ceux qui ont une **sortie au cours de ce mois** (c.-à-d. `date_embauche <= fin du mois` ET (`date_fin` vide OU `date_fin >= début du mois`)).
+  - Si des salariés sont sélectionnés manuellement dans la colonne de droite, conserve le comportement actuel (exporter uniquement ceux-là).
+
+### 3. Tableau de bord : filtre des indicateurs par catégories (même menu déroulant qu'Import/Export)
+- Sur l'écran **Tableau de bord**, réutilise le même **menu déroulant multi-sélection** que sur Import et Export pour regrouper et filtrer les **indicateurs par catégorie**.
+- **Affichage dynamique :** seules les **catégories sélectionnées** dans le menu déroulant s'affichent à l'écran, permettant ensuite de **cocher les indicateurs** souhaités à l'intérieur de ces catégories (en conservant la synchronisation URL, les types de graphiques SVG et les exports PDF / Excel / CSV existants).
+
+Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation existante. À la fin, fais-moi un court résumé des fichiers modifiés.
+`````
+
+**Résumé :**
+Import et export : plus aucune case précochée hors matricule (`configImportMasse.ts`, `SelecteurColonnes.tsx`) ; export : année et mois, et sans salarié choisi tous les présents du mois (`ExportMasse.tsx`, `presentsDuMois`).
+Tableau de bord : liste des catégories (`themes` dans l'adresse, `ChoixKpis.tsx`), avec le même composant qu'à l'import et à l'export (`src/core/navigation/FiltreCategories.tsx`) ; fiches et assistant à jour. Aucune migration.

@@ -10,9 +10,9 @@ const ICONES: Record<Graphique, LucideIcon> = { barres: ChartBar, donut: ChartPi
 
 /**
  * Filtres, puis indicateur et type de graphique de l'analyse des effectifs : chaque choix réécrit l'adresse, d'où la page est recalculée
- * par le serveur. `children` : indicateurs par thème, placés entre les deux. `equipe` : manager limité à son équipe directe.
+ * par le serveur. `children` : indicateurs par thème, placés entre les deux. `analyse` : catégorie « Effectifs » affichée. `equipe` : manager limité à son équipe directe.
  */
-export function Commandes({ filtres: f, choix, aujourdhui, equipe, children }: { filtres: Filtres; choix: ChoixFiltres; aujourdhui: string; equipe: boolean; children: React.ReactNode }) {
+export function Commandes({ filtres: f, choix, aujourdhui, equipe, analyse, children }: { filtres: Filtres; choix: ChoixFiltres; aujourdhui: string; equipe: boolean; analyse: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const chemin = usePathname();
   const adresse = useSearchParams();
@@ -67,7 +67,7 @@ export function Commandes({ filtres: f, choix, aujourdhui, equipe, children }: {
 
       {children}
 
-      <section aria-labelledby="titre-indicateur" data-tour="vue-globale-tableau-indicateur" className="rounded-2xl border border-bord bg-surface p-5">
+      {analyse && <section aria-labelledby="titre-indicateur" data-tour="vue-globale-tableau-indicateur" className="rounded-2xl border border-bord bg-surface p-5">
         <div className="mb-3 flex items-center gap-2">
           <h2 id="titre-indicateur" className="font-titre text-xl font-semibold">Analyse des effectifs</h2>
           {enCours && <LoaderCircle size={18} className="animate-spin text-texte-2" aria-label="Mise à jour" />}
@@ -101,7 +101,7 @@ export function Commandes({ filtres: f, choix, aujourdhui, equipe, children }: {
             </div>
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

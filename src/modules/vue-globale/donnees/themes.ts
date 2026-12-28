@@ -1,4 +1,4 @@
-/** Indicateurs du tableau de bord regroupés par thème, et leur choix porté par l'adresse (`kpi`). Règles pures, partagées serveur / navigateur. */
+/** Indicateurs du tableau de bord regroupés par thème, et leur choix porté par l'adresse (`themes`, `kpi`). Règles pures, partagées serveur / navigateur. */
 import { indicateursDe, type INDICATEURS } from "./filtres";
 import { ecrireListe, lireListe, type Option } from "./selectionRecapitulatif";
 
@@ -56,5 +56,11 @@ export const tousKpis = (equipe: boolean) => themesDe(equipe).flatMap((t) => kpi
 
 /** Paramètre `kpi` : absent, tous les indicateurs ; `aucun`, aucun ; sinon leurs clés, séparées par des virgules. */
 export const lireKpis = (v: string | string[] | undefined, equipe: boolean) => lireListe(v, tousKpis(equipe));
+/** Paramètre `themes` : catégories affichées, mêmes règles que `kpi`. */
+export const lireThemes = (v: string | string[] | undefined, equipe: boolean) => {
+  const { valeurs, ignore } = lireListe(v, themesDe(equipe));
+  return { valeurs: valeurs as Theme[], ignore };
+};
+export const ecrireThemes = (themes: readonly Theme[], equipe: boolean) => ecrireListe(themes, themesDe(equipe));
 /** Valeur du paramètre ; vide si tout est coché. */
 export const ecrireKpis = (kpis: readonly string[], equipe: boolean) => ecrireListe(kpis, tousKpis(equipe));

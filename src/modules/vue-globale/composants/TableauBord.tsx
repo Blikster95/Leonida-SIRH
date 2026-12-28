@@ -6,7 +6,7 @@ import { preparerCsv, preparerExcel, preparerPdf } from "../donnees/actionsExpor
 import { afficherCellule, type Tableau } from "../donnees/calculs";
 import { filtresEnClair, LIBELLES_AXES, versParametres, type Axe, type Parametres } from "../donnees/filtres";
 import { lireTableauBord } from "../donnees/tableauBord";
-import { lireKpis } from "../donnees/themes";
+import { kpisDe, lireKpis, lireThemes } from "../donnees/themes";
 import { BoutonsExport } from "./BoutonsExport";
 import { BOUTON_EXPORT_PRINCIPAL, ZONE_GRAPHIQUES } from "./styles";
 import { ChoixKpis } from "./ChoixKpis";
@@ -14,24 +14,27 @@ import { Commandes } from "./Commandes";
 import { Barres, Donut, GraphiqueCourbe, GraphiquePyramide } from "./Graphiques";
 import { Chiffres, Themes } from "./Themes";
 
-const NOMS: Record<string, string> = { ...LIBELLES_AXES, indicateur: "Indicateur", graphique: "Type de graphique", du: "Du", au: "Au", kpi: "Indicateurs cochés" };
+const NOMS: Record<string, string> = { ...LIBELLES_AXES, indicateur: "Indicateur", graphique: "Type de graphique", du: "Du", au: "Au", themes: "Catégories", kpi: "Indicateurs cochés" };
 
 /**
  * Onglet « Tableau de bord » : tout vient de l'adresse, relue et contrôlée par le serveur (RH et directeurs : toute l'entreprise ; manager :
- * son équipe directe). Filtres, indicateurs par thème, puis analyse détaillée des effectifs, seule reprise dans les exports. `complet` : compte RH, qui a aussi accès à l'ADP.
+ * son équipe directe). Filtres, indicateurs des catégories affichées (`themes`), puis, avec la catégorie « Effectifs », analyse détaillée des effectifs, seule reprise dans les exports. `complet` : compte RH, qui a aussi accès à l'ADP.
  */
-export async function TableauBord({ parametres, complet }: { parametres: Parametres & { kpi?: string | string[] }; complet: boolean }) {
+export async function TableauBord({ parametres, complet }: { parametres: Parametres & { themes?: string | string[]; kpi?: string | string[] }; complet: boolean }) {
   const { equipe, filtres: f, ignores: filtresIgnores, choix, resultat: r, aujourdhui, effectifs } = await lireTableauBord(parametres);
   const { valeurs: kpis, ignore } = lireKpis(parametres.kpi, equipe !== null);
-  const ignores = ignore ? [...filtresIgnores, "kpi"] : filtresIgnores;
+  const { valeurs: themes, ignore: themesIgnores } = lireThemes(parametres.themes, equipe !== null);
+  const ignores = [...filtresIgnores, ...(themesIgnores ? ["themes"] : []), ...(ignore ? ["kpi"] : [])];
+  const affiches = kpis.filter((k) => themes.some((t) => kpisDe(t, equipe !== null).some((o) => o.valeur === k)));
+  const analyse = themes.includes("effectifs");
   const exports = versParametres(f);
   return (
     <div className="space-y-4">
       {equipe !== null && <p className="text-sm text-texte-2">Votre équipe directe uniquement : les salariés dont vous êtes le manager.</p>}
-      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui} equipe={equipe !== null}>
-        <ChoixKpis kpis={kpis} equipe={equipe !== null} />
+      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui} equipe={equipe !== null} analyse={analyse}>
+        <ChoixKpis themes={themes} kpis={kpis} equipe={equipe !== null} />
         <Suspense fallback={<ChargementContenu />}>
-          <Themes kpis={kpis} effectifs={effectifs(kpis)} periode={{ du: f.du, au: f.au }} lienEffectifs={complet ? "/administration" : null} equipe={equipe} />
+          <Themes kpis={affiches} effectifs={effectifs(affiches)} periode={{ du: f.du, au: f.au }} lienEffectifs={complet ? "/administration" : null} equipe={equipe} />
         </Suspense>
       </Commandes>
       {ignores.length > 0 && (
@@ -39,7 +42,7 @@ export async function TableauBord({ parametres, complet }: { parametres: Paramet
           Valeur inconnue dans l&apos;adresse, ignorée : {ignores.map((k) => NOMS[k as Axe] ?? k).join(", ")}.
         </p>
       )}
-      {r.vide ? (
+      {!analyse ? null : r.vide ? (
         <div className="rounded-2xl border border-dashed border-bord bg-surface px-6 py-14 text-center">
           <ChartColumn size={28} className="mx-auto mb-3 text-texte-2" aria-hidden="true" />
           <p className="font-medium">{r.vide}</p>
