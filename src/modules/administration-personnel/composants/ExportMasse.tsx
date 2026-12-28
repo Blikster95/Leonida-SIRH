@@ -1,38 +1,51 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, CheckCircle2, FileDown, LoaderCircle, Plus, Search, UsersRound, X } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { aujourdhuiParis } from "@/core/outils";
 import { exporterSalaries } from "../donnees/actionsExportMasse";
 import { CHAMPS_IMPORT } from "../donnees/configImportMasse";
 import type { SalarieExport } from "../donnees/contrats";
-import { normaliser } from "../donnees/formats";
-import { colonnesMatrice } from "../donnees/reglesImportMasse";
+import { formaterDateCourte, normaliser } from "../donnees/formats";
+import { DATE_MAX, DATE_MIN, estDateExport, moisDe, refusPeriode, type PeriodeExport } from "../donnees/periodeExport";
+import { colonnesDeLExport, IDENTITE_EXPORT } from "../donnees/reglesImportMasse";
 import { colonnesExport, telechargerClasseur } from "./classeurExcel";
 import { AUCUNE_CASE, SelecteurColonnes } from "./SelecteurColonnes";
 
 const MAX_RESULTATS = 8;
-const MOIS = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, i, 1)));
-const CHAMP = "h-full min-h-10 rounded-xl border border-bord-champ bg-surface px-2 text-sm font-medium text-texte";
+const CHAMP = "mt-1 block h-10 w-full min-w-0 rounded-xl border border-bord-champ bg-surface px-2 text-sm font-medium text-texte";
 const pluriel = (n: number) => (n > 1 ? "s" : "");
 
-/** « Export de données » : colonnes de la configuration partagée avec l'import, et salariés choisis un par un ou, sans choix, tous les présents du mois. `annees` : années proposées. */
-export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; annees: number[] }) {
+/** « Export de données » : colonnes de la configuration partagée avec l'import, et salariés choisis un par un ou, sans choix, les présents de la période qui ont toutes les informations cochées. */
+export function ExportMasse({ salaries }: { salaries: SalarieExport[] }) {
   const [coches, setCoches] = useState(AUCUNE_CASE);
   const [retenus, setRetenus] = useState<ReadonlySet<number>>(new Set());
-  const [mois, setMois] = useState(() => aujourdhuiParis().slice(0, 7));
+  const [periode, setPeriode] = useState(() => moisDe(aujourdhuiParis()));
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [fait, setFait] = useState<string | null>(null);
 
   const sensibles = CHAMPS_IMPORT.filter((c) => !c.required && c.sensible && coches.has(c.id));
-  const pret = coches.size > 0;
-  const [annee, numero] = mois.split("-");
-  const nomMois = `${MOIS[Number(numero) - 1]} ${annee}`;
-  const changerMois = (m: string) => {
-    setMois(m);
+  const refus = retenus.size === 0 ? refusPeriode(periode) : null;
+  const pret = coches.size > 0 && refus === null;
+  const enClair = `du ${formaterDateCourte(periode.debut)} au ${formaterDateCourte(periode.fin)}`;
+  const sorties = CHAMPS_IMPORT.some((c) => !c.required && c.sortie && coches.has(c.id));
+  const changerPeriode = (p: PeriodeExport) => {
+    setPeriode(p);
+    setErreur(null);
     setFait(null);
+  };
+  // Début choisi, ou en vigueur à l'entrée dans « Date de fin » : une date de passage pendant la frappe (« 1 » avant « 11 ») ne le recule pas pour de bon.
+  const debutInitial = useRef(periode.debut);
+  const changerDebut = (debut: string) => {
+    debutInitial.current = debut;
+    changerPeriode({ ...periode, debut });
+  };
+  /** Une fin antérieure au début ramène le début à cette date. */
+  const changerFin = (fin: string) => {
+    const debut = debutInitial.current;
+    changerPeriode({ debut: estDateExport(fin) && fin < debut ? fin : debut, fin });
   };
   const changerRetenus = (s: ReadonlySet<number>) => {
     setRetenus(s);
@@ -44,10 +57,10 @@ export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; a
     setFait(null);
     demarrer(async () => {
       try {
-        const r = await exporterSalaries([...coches], [...retenus], mois);
+        const r = await exporterSalaries([...coches], [...retenus], periode);
         if (!r.ok) return setErreur(r.erreur);
         const colonnes = r.colonnes.flatMap((id) => colonnesExport(CHAMPS_IMPORT.find((c) => c.id === id)!));
-        await telechargerClasseur(retenus.size ? `export_salaries_${aujourdhuiParis()}.xlsx` : `export_salaries_presents_${mois}.xlsx`, [
+        await telechargerClasseur(retenus.size ? `export_salaries_${aujourdhuiParis()}.xlsx` : `export_salaries_${periode.debut}_${periode.fin}.xlsx`, [
           {
             nom: "Donnees",
             colonnes: colonnes.map((c, i) => ({
@@ -59,7 +72,7 @@ export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; a
             filtre: true,
           },
         ]);
-        setFait(`${r.lignes.length} salarié${pluriel(r.lignes.length)} exporté${pluriel(r.lignes.length)}${retenus.size ? "" : `, présents en ${nomMois}`}.`);
+        setFait(`${r.lignes.length} salarié${pluriel(r.lignes.length)} exporté${pluriel(r.lignes.length)}${retenus.size ? "" : `, période ${enClair}`}.`);
       } catch {
         setErreur("L'export n'a pas pu être généré. Réessayez.");
       }
@@ -72,20 +85,19 @@ export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; a
         titre="Données à exporter"
         tour="vue-globale-export-colonnes"
         aide="Cochez les informations à inclure dans le fichier Excel."
+        cle={IDENTITE_EXPORT}
         coches={coches}
-        total={colonnesMatrice(coches).flatMap(colonnesExport).length}
+        total={colonnesDeLExport(coches).flatMap(colonnesExport).length}
         filtres={
-          <div data-tour="vue-globale-export-mois" className="flex gap-2">
-            <select aria-label="Année" className={`${CHAMP} shrink-0`} value={annee} onChange={(e) => changerMois(`${e.target.value}-${numero}`)}>
-              {annees.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
-            <select aria-label="Mois" className={`${CHAMP} min-w-0 flex-1`} value={numero} onChange={(e) => changerMois(`${annee}-${e.target.value}`)}>
-              {MOIS.map((m, i) => (
-                <option key={m} value={String(i + 1).padStart(2, "0")}>{m[0].toUpperCase() + m.slice(1)}</option>
-              ))}
-            </select>
+          <div data-tour="vue-globale-export-periode" className="grid grid-cols-2 gap-2 sm:col-span-2">
+            <label className="text-xs font-medium text-texte-2">
+              Date de début
+              <input type="date" className={CHAMP} value={periode.debut} min={DATE_MIN} max={DATE_MAX} onChange={(e) => changerDebut(e.target.value)} />
+            </label>
+            <label className="text-xs font-medium text-texte-2">
+              Date de fin
+              <input type="date" className={CHAMP} value={periode.fin} min={DATE_MIN} max={DATE_MAX} onFocus={() => (debutInitial.current = periode.debut)} onChange={(e) => changerFin(e.target.value)} />
+            </label>
           </div>
         }
         changer={(c) => {
@@ -111,8 +123,8 @@ export function ExportMasse({ salaries, annees }: { salaries: SalarieExport[]; a
         </button>
         <p className="min-w-0 flex-1 basis-64 text-texte-2">
           {retenus.size === 0
-            ? `Aucun salarié choisi : le fichier contiendra tous les présents en ${nomMois}, sorties du mois comprises.`
-            : `Seul${pluriel(retenus.size)} ${retenus.size > 1 ? `les ${retenus.size} salariés choisis seront exportés` : "le salarié choisi sera exporté"}, quel que soit le mois.`}
+            ? (refus ?? `Aucun salarié choisi : le fichier contiendra les salariés ${sorties ? "sortis" : "présents"} ${enClair}${coches.size > (sorties ? 1 : 0) ? ", si toutes les informations cochées sont renseignées" : ""}.`)
+            : `Seul${pluriel(retenus.size)} ${retenus.size > 1 ? `les ${retenus.size} salariés choisis seront exportés` : "le salarié choisi sera exporté"}, quelles que soient les dates.`}
         </p>
         {erreur && (
           <p role="alert" className="flex w-full items-start gap-2 rounded-xl border border-erreur/40 bg-erreur/10 px-4 py-3 text-erreur">

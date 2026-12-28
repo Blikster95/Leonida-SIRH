@@ -9,7 +9,8 @@ import { exigerAccesContrats } from "./contrats";
 import { lireSalaries, type Salarie, type Valeur } from "./lectureChamps";
 import { lireReferentiels } from "./referentiels";
 import { libelleDe } from "./reglesReferentiels";
-import { colonnesMatrice } from "./reglesImportMasse";
+import { colonnesDeLExport, IDENTITE_EXPORT } from "./reglesImportMasse";
+import { refusPeriode, type PeriodeExport } from "./periodeExport";
 
 const SALARIES_MAX = 5000;
 
@@ -45,50 +46,51 @@ async function lireCellulesSortie(salaries: Salarie[]): Promise<(s: Salarie) => 
 }
 
 /**
- * Salariés sous contrat au moins un jour du mois (« AAAA-MM »), sorties du mois comprises. Les périodes de contrat écartent un ancien
+ * Salariés sous contrat au moins un jour de la période, bornes et sorties comprises. Les périodes de contrat écartent un ancien
  * salarié revenu, pendant son absence ; sans période (freelance), les dates de la fiche centrale font foi. Dossiers échus exclus.
  */
-async function presentsDuMois(mois: string): Promise<number[]> {
+async function presentsEntre({ debut, fin }: PeriodeExport): Promise<number[]> {
   const { rows } = await db().query<{ id: number }>(
-    `with m as (select $1::date as debut, ($1::date + interval '1 month - 1 day')::date as fin)
-     select c.id_collaborateur as id from public.collaborateurs c, m
-      where ${salarieConserve("c")} and (c.date_fin_contrat is null or c.date_fin_contrat >= m.debut)
+    `select c.id_collaborateur as id from public.collaborateurs c
+      where ${salarieConserve("c")} and (c.date_fin_contrat is null or c.date_fin_contrat >= $1::date)
         and case when exists (select 1 from public.adp_periodes_contrat p where p.id_collaborateur = c.id_collaborateur)
               then exists (select 1 from public.adp_periodes_contrat p
-                            where p.id_collaborateur = c.id_collaborateur and p.date_debut <= m.fin and (p.date_fin is null or p.date_fin >= m.debut))
-              else c.date_embauche <= m.fin end`,
-    [`${mois}-01`],
+                            where p.id_collaborateur = c.id_collaborateur and p.date_debut <= $2::date and (p.date_fin is null or p.date_fin >= $1::date))
+              else c.date_embauche <= $2::date end`,
+    [debut, fin],
   );
   return rows.map((r) => r.id);
 }
 
 /**
- * Export en masse (service RH et RH_ADMIN) : les champs demandés de `configImportMasse.ts` pour les salariés demandés, triés par nom.
- * Sans matricule : tous les présents de `mois` (« AAAA-MM »), avec leurs données actuelles.
+ * Export en masse (service RH et RH_ADMIN) : l'identité (matricule, nom, prénom) et les champs demandés de `configImportMasse.ts` pour les salariés demandés, triés par nom.
+ * Sans matricule : les présents de `periode` dont toutes les informations cochées sont renseignées (données actuelles) ; pour « Sortie », ceux
+ * dont la date de sortie tombe dans la période. Une colonne ajoutée avec une case (`avec`) peut rester vide. Avec matricules : aucun filtre.
  * Le NIR et l'IBAN y sont en clair : sans trace dans le journal d'audit, rien n'est renvoyé (comme `revelation.ts`).
  */
-export async function exporterSalaries(champsDemandes: string[], matricules: number[], mois: string): Promise<ResultatExport> {
+export async function exporterSalaries(champsDemandes: string[], matricules: number[], periode: PeriodeExport): Promise<ResultatExport> {
   await exigerAccesContrats();
   if (!Array.isArray(champsDemandes) || !Array.isArray(matricules)) return { ok: false, erreur: "Demande invalide." };
   const choisis = [...new Set(matricules.map((m) => (typeof m === "number" ? idPositif(m) : null)).filter((m) => m !== null))];
-  // Des matricules tous invalides ne doivent jamais élargir l'export à tout le mois.
-  const duMois = matricules.length === 0;
-  if (!duMois && choisis.length === 0) return { ok: false, erreur: "Demande invalide." };
-  if (duMois && !(typeof mois === "string" && /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(mois))) return { ok: false, erreur: "Mois invalide : choisissez une année et un mois." };
-  const colonnes = colonnesMatrice(new Set(champsDemandes.map(String)));
+  // Des matricules tous invalides ne doivent jamais élargir l'export à toute la période.
+  const parPeriode = matricules.length === 0;
+  if (!parPeriode && choisis.length === 0) return { ok: false, erreur: "Demande invalide." };
+  const refus = parPeriode ? refusPeriode(periode) : null;
+  if (refus) return { ok: false, erreur: refus };
+  const colonnes = colonnesDeLExport(new Set(champsDemandes.map(String)));
   const champs = colonnes.filter((c): c is ChampModifiable => !c.required);
-  if (champs.length === 0) return { ok: false, erreur: "Cochez au moins une information à exporter." };
+  if (champs.every((c) => IDENTITE_EXPORT.champs.includes(c.id))) return { ok: false, erreur: "Cochez au moins une information à exporter." };
   const sensibles = champs.filter((c) => c.sensible);
   if (sensibles.length && !chiffrementConfigure()) {
     return { ok: false, erreur: `${sensibles.map((c) => c.label).join(" et ")} : lecture impossible, le chiffrement n'est pas configuré sur ce serveur (ENCRYPTION_KEY). Décochez ces colonnes.` };
   }
 
   try {
-    const ids = duMois ? await presentsDuMois(mois) : choisis;
-    if (ids.length === 0) return { ok: false, erreur: "Aucun salarié présent ce mois-là." };
+    const ids = parPeriode ? await presentsEntre(periode) : choisis;
+    if (ids.length === 0) return { ok: false, erreur: "Aucun salarié présent sur cette période." };
     if (ids.length > SALARIES_MAX) return { ok: false, erreur: `${SALARIES_MAX} salariés au plus par export.` };
     const lus = await lireSalaries(db(), ids, champs, true);
-    const salaries = [...lus.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.prenom.localeCompare(b.prenom, "fr") || a.id - b.id);
+    let salaries = [...lus.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.prenom.localeCompare(b.prenom, "fr") || a.id - b.id);
     if (salaries.length === 0) return { ok: false, erreur: "Ces salariés sont introuvables : rechargez la page." };
 
     const cites = champs.filter((c) => c.controle.type === "personne").flatMap((c) => salaries.map((s) => s.actuelles.get(c.id)).filter((v) => typeof v === "number"));
@@ -99,19 +101,34 @@ export async function exporterSalaries(champsDemandes: string[], matricules: num
     }
     const { services } = await lireReferentiels();
     const cellulesSortie = champs.some((c) => c.sortie) ? await lireCellulesSortie(salaries) : null;
+    const cellules = (c: ChampModifiable, s: Salarie) => (c.sortie && cellulesSortie ? cellulesSortie(s) : [valeurExportee(c, s, services, emails)]);
+
+    if (parPeriode) {
+      const renseigne = (c: ChampModifiable, s: Salarie) => {
+        const v = cellules(c, s)[0];
+        return c.sortie ? typeof v === "string" && v >= periode.debut && v <= periode.fin : v !== null && v !== "";
+      };
+      const criteres = champs.filter((c) => !c.avec);
+      const presents = salaries;
+      salaries = presents.filter((s) => criteres.every((c) => renseigne(c, s)));
+      if (salaries.length === 0) {
+        const vides = criteres.filter((c) => !presents.some((s) => renseigne(c, s))).map((c) => (c.sortie ? "Sortie (aucune sur la période)" : c.label));
+        return { ok: false, erreur: `Aucun salarié de la période n'a toutes les informations cochées. ${vides.length ? `Vide pour tous : ${vides.join(", ")}.` : "Décochez-en une ou élargissez la période."}` };
+      }
+    }
 
     if (sensibles.length) {
       const trace = await journaliserAction({
         action: "SENSITIVE_FIELD_REVEAL",
         ressource: { type: "export_masse" },
-        metadata: { champs: sensibles.map((c) => c.id), ...(duMois ? { mois } : {}), nombre: salaries.length, matricules: salaries.map((s) => s.id) },
+        metadata: { champs: sensibles.map((c) => c.id), ...(parPeriode ? { du: periode.debut, au: periode.fin } : {}), nombre: salaries.length, matricules: salaries.map((s) => s.id) },
       });
       if (!trace) return { ok: false, erreur: "Journal d'audit indisponible : l'export de l'IBAN et du NIR est refusé." };
     }
     return {
       ok: true,
       colonnes: colonnes.map((c) => c.id),
-      lignes: salaries.map((s) => colonnes.flatMap((c) => (c.required ? s.id : c.sortie && cellulesSortie ? cellulesSortie(s) : valeurExportee(c, s, services, emails)))),
+      lignes: salaries.map((s) => colonnes.flatMap((c) => (c.required ? s.id : cellules(c, s)))),
     };
   } catch (e) {
     console.error("exporterSalaries", (e as { code?: string })?.code ?? (e as Error)?.name);

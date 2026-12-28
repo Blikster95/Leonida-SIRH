@@ -8,9 +8,9 @@ import { colonnesMatrice, type CleImport } from "../donnees/reglesImportMasse";
 
 /** Champs ayant leur propre case (les autres accompagnent la case de `avec`). */
 const AVEC_CASE = CHAMPS_IMPORT.filter((c) => !c.avec);
-const LIBRES = AVEC_CASE.filter((c) => !c.required);
+const CASES_LIBRES = AVEC_CASE.filter((c) => !c.required);
 /** Catégories proposées au filtre : toutes celles de la configuration qui ont une case, hors clé obligatoire (toujours affichée). */
-const FILTRABLES = (Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).filter((k) => k !== "CLE" && LIBRES.some((c) => c.category === k));
+const FILTRABLES = (Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).filter((k) => k !== "CLE" && CASES_LIBRES.some((c) => c.category === k));
 const OPTIONS = FILTRABLES.map((k) => ({ valeur: k, libelle: CATEGORIES_IMPORT[k] }));
 /** À l'ouverture, rien n'est coché hors la clé obligatoire, toujours incluse. */
 export const AUCUNE_CASE: ReadonlySet<CleImport> = new Set();
@@ -19,7 +19,7 @@ const bouton = "inline-flex h-10 items-center justify-center rounded-xl border b
 
 /**
  * Choix des colonnes, commun à l'import et à l'export en masse : une case par champ de `configImportMasse.ts`, par thème.
- * Le filtre des catégories ne change que l'affichage : un champ coché puis masqué reste dans le fichier. Le matricule reste coché. L'icône « i » ouvre la description et le format attendu du champ.
+ * Le filtre des catégories ne change que l'affichage : un champ coché puis masqué reste dans le fichier. La clé obligatoire reste cochée. L'icône « i » ouvre la description et le format attendu du champ.
  */
 export function SelecteurColonnes({
   titre,
@@ -28,6 +28,7 @@ export function SelecteurColonnes({
   changer,
   tour,
   total = colonnesMatrice(coches).length,
+  cle,
   filtres,
   children,
 }: {
@@ -39,16 +40,19 @@ export function SelecteurColonnes({
   tour: string;
   /** Nombre de colonnes du fichier, s'il diffère de la matrice d'import. */
   total?: number;
+  /** Clé obligatoire regroupant le matricule et ces champs, qui n'ont alors plus de case (export) ; à défaut, le matricule seul (import). */
+  cle?: { label: string; description: string; champs: readonly CleImport[] };
   /** Autres choix, à droite du filtre des catégories. */
   filtres?: React.ReactNode;
   /** Pied du bloc (bouton d'action). */
   children?: React.ReactNode;
 }) {
+  const libres = CASES_LIBRES.filter((c) => !cle?.champs.includes(c.id));
   const [info, setInfo] = useState<CleImport | null>(null);
   // Catégories masquées (et non affichées) : une catégorie ajoutée à la configuration est visible d'office.
   const [masquees, setMasquees] = useState<ReadonlySet<CategorieImport>>(new Set());
-  const visibles = LIBRES.filter((c) => !masquees.has(c.category));
-  const cochesMasques = LIBRES.filter((c) => masquees.has(c.category) && coches.has(c.id)).length;
+  const visibles = libres.filter((c) => !masquees.has(c.category));
+  const cochesMasques = libres.filter((c) => masquees.has(c.category) && coches.has(c.id)).length;
   const basculer = (id: CleImport) => {
     const suite = new Set(coches);
     if (!suite.delete(id)) suite.add(id);
@@ -73,16 +77,16 @@ export function SelecteurColonnes({
 
       <div className="mt-4 space-y-5">
         {(Object.keys(CATEGORIES_IMPORT) as CategorieImport[]).map((categorie) => {
-          const champs = AVEC_CASE.filter((c) => c.category === categorie);
+          const champs = AVEC_CASE.filter((c) => c.category === categorie && !cle?.champs.includes(c.id));
           if (champs.length === 0 || masquees.has(categorie)) return null;
           return (
             <fieldset key={categorie}>
               <legend className="mb-2 text-xs font-medium text-texte-2">{CATEGORIES_IMPORT[categorie]}</legend>
-              <div className={`grid gap-2 ${categorie === "CLE" && filtres ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.15fr)]" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
+              <div className={`grid gap-2 ${categorie === "CLE" && filtres ? "items-end sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] sm:[&>:nth-child(2)]:col-start-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
                 {champs.map((c) => (
                   <Case
                     key={c.id}
-                    champ={c}
+                    champ={c.required && cle ? { ...c, label: cle.label, description: cle.description } : c}
                     coche={Boolean(c.required) || coches.has(c.id)}
                     basculer={() => basculer(c.id)}
                     ouvert={info === c.id}
@@ -104,7 +108,7 @@ export function SelecteurColonnes({
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-bord pt-4">
         {children}
         <p className="text-texte-2" role="status">
-          {coches.size === 0 ? "Cochez au moins une information en plus du matricule." : `${total} colonnes, matricule compris.`}
+          {coches.size === 0 ? `Cochez au moins une information en plus ${cle ? "de l'identité" : "du matricule"}.` : `${total} colonnes, ${cle ? "identité comprise" : "matricule compris"}.`}
           {cochesMasques > 0 && ` Dont ${cochesMasques} case${cochesMasques > 1 ? "s" : ""} cochée${cochesMasques > 1 ? "s" : ""} dans une catégorie masquée.`}
         </p>
       </div>

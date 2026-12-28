@@ -19,6 +19,11 @@ export const estVide = (v: unknown) => v === null || v === undefined || String(v
 /** Colonnes de la matrice pour des cases cochées : clés obligatoires, champs cochés et champs qui les accompagnent. */
 export const colonnesMatrice = (coches: ReadonlySet<CleImport>) => CHAMPS_IMPORT.filter((c) => c.required || coches.has(c.avec ?? c.id));
 
+/** Clé obligatoire de l'export : le matricule et ces champs, sans case propre. À l'import, seul le matricule est obligatoire. */
+export const IDENTITE_EXPORT = { label: "Identité", description: "Toujours incluse : colonnes Matricule, Nom et Prénom.", champs: ["nom", "prenom"] as readonly CleImport[] };
+/** Colonnes de l'export pour des cases cochées. */
+export const colonnesDeLExport = (coches: ReadonlySet<CleImport>) => colonnesMatrice(new Set([...coches, ...IDENTITE_EXPORT.champs]));
+
 const enCle = (s: string) => normaliser(s).trim().replace(/[\s\-’']+/g, "_");
 /** En-tête du fichier → champ : `columnKey`, `label` ou `id`, sans casse, accents ni espaces. */
 export const reconnaitreColonne = (entete: string): CleImport | null =>

@@ -70,8 +70,8 @@ l'acquittement des notifications (`SuiviDocuments`) ; le détail d'un ticket, qu
 Import et export en masse : colonnes déclarées dans `src/modules/administration-personnel/donnees/configImportMasse.ts` (`CHAMPS_IMPORT`). Ajouter une colonne =
 ajouter une entrée ; cases, matrice, contrôle, enregistrement et export en découlent. Donnée sensible : `sensible: true` (export en clair, tracé
 `SENSITIVE_FIELD_REVEAL`, refusé sans trace). Une catégorie ajoutée à `CATEGORIES_IMPORT`
-apparaît d'elle-même dans le filtre d'affichage (`FiltreCategories`, `@/core/navigation`, partagé avec le tableau de bord RH). Aucune case cochée à l'ouverture, hors matricule. Export sans salarié choisi :
-tous les présents du mois (`presentsDuMois`, `actionsExportMasse.ts`), données actuelles. Colonne « Sortie » (`sortie: true`) : écrite et lue par Parcours (`enregistrerSortieDans`, motif `LICENCIEMENT`, par
+apparaît d'elle-même dans le filtre d'affichage (`FiltreCategories`, `@/core/navigation`, partagé avec le tableau de bord RH). Aucune case cochée à l'ouverture, hors clé obligatoire : matricule à l'import, « Identité » à l'export (`IDENTITE_EXPORT` : matricule, nom, prénom, ajoutés aussi par le serveur). Export sans salarié choisi :
+les présents de la période (`presentsEntre`, `actionsExportMasse.ts`) dont chaque case cochée est renseignée (« Sortie » : date dans la période), données actuelles. Colonne « Sortie » (`sortie: true`) : écrite et lue par Parcours (`enregistrerSortieDans`, motif `LICENCIEMENT`, par
 `src/workflows/sortie-masse.ts`, toujours en `import()`) ; contrôle à blanc `controlerFinsContrat` ; 2 colonnes à l'export (`export`). Fichiers Excel mis en forme : `telechargerClasseur` (`composants/classeurExcel.ts`, `exceljs`).
 
 Tableau de bord RH (`/vue-globale?onglet=tableau`, `src/modules/vue-globale/`) : tous les filtres vivent dans l'adresse (`indicateur`, `graphique`, `service`,

@@ -364,7 +364,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
-| Export de données | Choisir les informations, puis un mois ou des salariés, et télécharger le fichier .xlsx. | RH / Admin, service RH |
+| Export de données | Choisir les informations, puis une période ou des salariés, et télécharger le fichier .xlsx. | RH / Admin, service RH |
 | Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables en Excel, CSV ou PDF : toute l'entreprise pour les RH, équipe directe pour un manager. | Manager, RH / Admin, service RH |
 | Tableau de bord | Suivre les chiffres clés par thème et analyser les effectifs en graphiques. | Manager, RH / Admin, service RH |
 
@@ -373,7 +373,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
-- Dans « Export de données », cocher les informations, choisir l'année et le mois (ou ajouter des salariés précis), puis cliquer sur « Exporter ».
+- Dans « Export de données », cocher les informations, choisir les dates de début et de fin (ou ajouter des salariés précis), puis cliquer sur « Exporter ».
 - Dans « Récapitulatif mensuel », choisir le mois, cocher les services et les colonnes, puis cliquer sur « Excel », « CSV » ou « PDF ».
 - Lancer la « Visite guidée » en haut de la page.
 
@@ -385,10 +385,12 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
-- Sans salarié ajouté, l'export contient tous les salariés sous contrat au moins un jour du mois choisi, sorties du mois comprises, avec leurs données actuelles.
+- Dans l'export, « Identité » est obligatoire et ne se décoche pas : le fichier contient toujours les colonnes Matricule, Nom et Prénom.
+- Sans salarié ajouté, l'export contient les salariés sous contrat au moins un jour de la période choisie, si toutes les informations cochées sont renseignées, avec leurs données actuelles.
+- Avec « Sortie » cochée et sans salarié ajouté, seuls les salariés dont la date de sortie tombe dans la période sont exportés.
 - Le récapitulatif mensuel compte les demandes validées des salariés sous contrat pendant le mois, y compris ceux partis depuis. Chacun de ses exports est inscrit au journal d'audit.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
-- La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
+- La liste « Catégories », près de la clé obligatoire, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
 
 **Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés, récapitulatif mensuel, variables
 

@@ -60,7 +60,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
-- La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
+- La liste « Catégories », près de la clé obligatoire, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
 
 ### Visite guidée
 
@@ -76,33 +76,35 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Identifiant :** `vue-globale-export`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Extraire dans un fichier Excel les informations choisies, pour les salariés choisis ou tous les présents d'un mois.
+**Objectif :** Extraire dans un fichier Excel les informations choisies, pour les salariés choisis ou ceux d'une période.
 
 ### Actions principales
 
 - Cocher les informations à inclure dans le fichier.
-- Choisir l'année et le mois pour exporter tous les salariés présents ce mois-là, ou ajouter des salariés précis dans le panneau de droite.
+- Choisir une date de début et une date de fin pour exporter les salariés de cette période, ou ajouter des salariés précis dans le panneau de droite.
 - Télécharger le fichier .xlsx avec « Exporter ».
 
 ### Étapes
 
-- Pour exporter des données salariés : cochez les informations, choisissez l'année et le mois (ou ajoutez des salariés précis), puis cliquez sur « Exporter ».
+- Pour exporter des données salariés : cochez les informations, choisissez les dates de début et de fin (ou ajoutez des salariés précis), puis cliquez sur « Exporter ».
 
 ### Règles clés
 
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - Un salarié déjà parti se retrouve par la recherche, avec la mention « Non présent ». « Ajouter tous les salariés présents dans l'entreprise » ne l'ajoute pas.
-- Sans salarié ajouté, l'export contient tous les salariés sous contrat au moins un jour du mois choisi, sorties du mois comprises. Avec des salariés ajoutés, seuls ceux-là sont exportés, quel que soit le mois.
-- Le mois choisit les salariés, pas la date des informations : le fichier donne toujours les données actuelles.
+- « Identité » est obligatoire et ne se décoche pas : le fichier contient toujours les colonnes Matricule, Nom et Prénom.
+- Sans salarié ajouté, l'export contient les salariés sous contrat au moins un jour entre la date de début et la date de fin, à condition que toutes les informations cochées soient renseignées. Avec des salariés ajoutés, tous ceux-là sont exportés, même si une information est vide, quelles que soient les dates.
+- Avec « Sortie » cochée et sans salarié ajouté, seuls les salariés dont la date de sortie tombe dans la période sont exportés.
+- Une date de fin antérieure à la date de début ramène celle-ci à la même date. Les dates choisissent les salariés, pas la date des informations : le fichier donne toujours les données actuelles.
 - Les colonnes proposées sont les mêmes que dans « Import en masse ». « Sortie » en donne deux : « Date de sortie » et « Motif de sortie ».
 - « Motif de sortie » reste vide pour un départ saisi directement dans le contrat. Le terme à venir d'un CDD, d'une alternance ou d'un stage n'est pas une sortie : il figure dans « Date de fin ».
 
 ### Visite guidée
 
-1. **Les informations à exporter** : Cochez les colonnes du fichier : rien n'est coché au départ, sauf le matricule. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.
-2. **L'année et le mois** : Sans salarié choisi, l'export contient tous les salariés présents ce mois-là, y compris ceux qui partent dans le mois.
-3. **Les salariés à exporter** : Facultatif : recherchez un salarié par matricule, nom ou prénom pour n'exporter que lui. Sans choix, le fichier contient tous les présents du mois.
-4. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information est cochée, en plus du matricule.
+1. **Les informations à exporter** : « Identité » est toujours incluse : elle donne le matricule, le nom et le prénom. Cochez les autres colonnes du fichier. Si vous ajoutez l'IBAN ou le numéro de sécurité sociale, ils y figurent en clair : un avertissement s'affiche, et l'export est inscrit au journal d'audit.
+2. **La période** : Un mois, une année ou toute autre période. Sans salarié choisi, l'export contient les salariés présents entre ces deux dates et dont les informations cochées sont renseignées.
+3. **Les salariés à exporter** : Facultatif : recherchez un salarié par matricule, nom ou prénom pour n'exporter que lui. Sans choix, le fichier suit les dates et les informations cochées.
+4. **Télécharger le fichier** : Le bouton « Exporter » s'active dès qu'une information est cochée, en plus de l'identité.
 
 **Mots-clés :** export, export de données, extraction, Excel, xlsx, fiches salariés, liste des salariés, motif de sortie
 

@@ -8051,3 +8051,59 @@ Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation exi
 **Résumé :**
 Import et export : plus aucune case précochée hors matricule (`configImportMasse.ts`, `SelecteurColonnes.tsx`) ; export : année et mois, et sans salarié choisi tous les présents du mois (`ExportMasse.tsx`, `presentsDuMois`).
 Tableau de bord : liste des catégories (`themes` dans l'adresse, `ChoixKpis.tsx`), avec le même composant qu'à l'import et à l'export (`src/core/navigation/FiltreCategories.tsx`) ; fiches et assistant à jour. Aucune migration.
+
+## 318. 2026-12-28 — Export : dates de début et de fin, salariés ayant les critères cochés
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais les 2 ajustements suivants sur l'écran "Export" du module "Vue globale" :
+
+### 1. Remplacer les sélecteurs Année / Mois par Date de début / Date de fin
+- Juste à droite du menu déroulant multi-sélection des catégories, **retire** les deux sélecteurs `Année` et `Mois`.
+- **Remplace-les** par deux champs de saisie de date :
+  - **Date de début**
+  - **Date de fin**
+- **Comportement par défaut / plage libre :** permet de filtrer aussi bien sur un mois précis que sur toute une année (ou n'importe quelle période personnalisée).
+- **Règle de présence sur la période (quand aucun salarié n'est sélectionné manuellement) :** sélectionne les salariés présents sur l'intervalle `[date_debut, date_fin]` (c.-à-d. `date_embauche <= date_fin` ET (`date_fin_contrat` vide OU `date_fin_contrat >= date_debut`)).
+
+### 2. Export sans salarié sélectionné : ne retourner que les salariés qui possèdent les critères cochés
+- Lorsqu'**aucun salarié n'est sélectionné manuellement** dans la liste de droite, ne renvoie **PAS** aveuglément tous les salariés de la période : filtre pour ne garder **QUE les salariés pour lesquels les critères/colonnes sélectionnés sont renseignés**.
+- **Cas particulier important (`Sortie`) :** si la catégorie/colonne **`Sortie`** est cochée (et qu'aucun salarié n'est sélectionné manuellement), n'exporte **uniquement les salariés qui ont effectivement une sortie** (dont la date de sortie est renseignée / tombe dans la période `[date_debut, date_fin]`), en excluant les salariés non sortis.
+- **Autres critères :** de façon générale, si une colonne optionnelle est cochée sans sélection manuelle de salariés, exclus les lignes où cette donnée est vide pour ne conserver que les salariés concernés par le critère.
+- Si des salariés sont sélectionnés manuellement dans la liste de droite, conserve le comportement actuel (exporter les salariés sélectionnés).
+
+Ne casse aucune règle de droit d'accès, de format Excel ni de journalisation existante. À la fin, fais-moi un court résumé des fichiers modifiés.
+`````
+
+**Résumé :**
+Export de la Vue globale : « Date de début » et « Date de fin » remplacent l'année et le mois (`ExportMasse.tsx`, `periodeExport.ts`), mois en cours par défaut.
+Sans salarié choisi, seuls les présents de la période dont toutes les informations cochées sont renseignées sont exportés ; « Sortie » : date de sortie dans la période (`actionsExportMasse.ts`). Fiches à jour, aucune migration.
+
+## 319. 2026-12-28 — Export : date de début ajustée et clé « Identité »
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Fais les 2 ajustements suivants sur l'écran "Export" du module "Vue globale" :
+
+### 1. Ajustement automatique de la date de début
+- Si l'utilisateur sélectionne une **Date de fin** strictement inférieure à la **Date de début**, mets automatiquement à jour la **Date de début** pour qu'elle devienne égale à la **Date de fin**.
+  - Exemple : Date de début = `01/12/2026`, l'utilisateur choisit Date de fin = `20/08/2026` → Date de début passe automatiquement à `20/08/2026`.
+
+### 2. Clé obligatoire « Identité » (Matricule + Nom + Prénom)
+- Sur l'écran **Export**, retire les cases optionnelles individuelles **`Nom`** et **`Prénom`**.
+- Remplace la clé obligatoire affichée (`Matricule`) par une clé obligatoire unique et verrouillée intitulée **`Identité`** (cochée par défaut et non décochable).
+- Dans le fichier Excel exporté, la clé **`Identité`** inclut systématiquement et automatiquement les 3 colonnes de base : **`Matricule`**, **`Nom`** et **`Prénom`**.
+- Ne modifie pas le comportement de l'écran **Import** (sauf si le sélecteur est partagé, auquel cas conditionne le renommage/regroupement à l'écran **Export** uniquement).
+
+À la fin, fais-moi un court résumé des fichiers modifiés.
+`````
+
+**Résumé :**
+Export de la Vue globale : une date de fin antérieure au début ramène le début à la même date (`ExportMasse.tsx`).
+Clé obligatoire « Identité » (matricule, nom, prénom), à l'export seulement (`SelecteurColonnes.tsx`, `reglesImportMasse.ts`, `actionsExportMasse.ts`) ; import inchangé, fiches à jour.

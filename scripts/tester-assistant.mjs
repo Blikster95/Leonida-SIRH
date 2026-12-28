@@ -57,7 +57,7 @@ const CAS = [
   ["Collaborateur", "Comment reporter une arrivée ?", null],
   ["Collaborateur du service RH", "Comment corriger les lignes rejetées d'un import ?", "Vue globale > Import en masse"],
   ["Collaborateur du service RH", "Comment exporter des données salariés ?", "Vue globale > Export de données"],
-  ["Collaborateur du service RH", "exporter tous les salariés présents d'un mois", "Vue globale > Export de données"],
+  ["Collaborateur du service RH", "exporter les salariés présents sur une période", "Vue globale > Export de données"],
   ["RH / Admin hors équipes", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Directeur", "Comment exporter le tableau de bord ?", "Vue globale > Tableau de bord"],
   ["Directeur", "pyramide des âges", "Vue globale > Tableau de bord"],
