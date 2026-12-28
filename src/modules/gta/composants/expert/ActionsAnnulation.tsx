@@ -4,12 +4,22 @@ import { useActionState, useId, useState } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
 import { accepterAnnulation, refuserAnnulation } from "../../donnees/actionsAnnulation";
 import { MAX_MOTIF_ANNULATION, type EtatAction } from "../../donnees/types";
-import { surSoumission } from "../soumission";
+import { puis, surSoumission } from "../soumission";
 
 /** « Accepter l'annulation » (recrédite le compteur) et « Refuser l'annulation » (motif facultatif, saisi sur place). */
-export function ActionsAnnulation({ id, resume, partielle }: { id: number; resume: string; partielle: boolean }) {
-  const [etatAccepter, accepter, acceptation] = useActionState<EtatAction, FormData>(accepterAnnulation, null);
-  const [etatRefuser, refuser, refus] = useActionState<EtatAction, FormData>(refuserAnnulation, null);
+export function ActionsAnnulation({
+  id,
+  resume,
+  partielle,
+  onFait,
+}: {
+  id: number;
+  resume: string;
+  partielle: boolean;
+  onFait?: (message: string) => void;
+}) {
+  const [etatAccepter, accepter, acceptation] = useActionState<EtatAction, FormData>(puis(accepterAnnulation, onFait), null);
+  const [etatRefuser, refuser, refus] = useActionState<EtatAction, FormData>(puis(refuserAnnulation, onFait), null);
   const [saisie, setSaisie] = useState(false);
   const idMotif = useId();
   const enCours = acceptation || refus;

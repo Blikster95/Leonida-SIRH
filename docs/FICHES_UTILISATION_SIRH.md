@@ -504,19 +504,20 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Espace Utilisateur | Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes. | Collaborateur, Manager, RH / Admin |
-| Espace Expert | Validation des demandes, planning d'équipe et variables du mois. | Manager, RH / Admin |
+| Espace Manager | Équipe directe : validation des demandes en un clic, planning d'équipe et variables du mois. | Manager, RH / Admin |
+| Espace Expert | Backup RH : mêmes rubriques pour le reste de l'entreprise, ou toute l'entreprise. | RH / Admin |
 | Infos utiles | Règles du temps de travail, des repos et des absences. | Collaborateur, Manager, RH / Admin |
 
 ### Actions principales
 
 - Cliquer sur un jour libre du planning pour poser une demande.
 - Suivre ses soldes et le statut de ses demandes.
-- Manager et RH : valider ou refuser les demandes, puis contrôler les variables du mois.
+- Manager et RH : cliquer sur une demande de l'équipe pour la valider ou la refuser, puis contrôler les variables du mois.
 - Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
 
-- Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.
+- L'Espace Manager ne montre que les subordonnés directs, y compris pour un RH / Admin ; le reste de l'entreprise est dans l'Espace Expert.
 - Les compteurs affichés dépendent du contrat et du cycle de travail.
 - Le solde n'est débité qu'à la validation de la demande.
 

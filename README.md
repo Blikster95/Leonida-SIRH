@@ -3,7 +3,8 @@
 Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 
 **Périmètre : la production de la paie et de la DSN est volontairement hors périmètre (externalisée).** Leonida prépare le récapitulatif mensuel des
-variables, prêt à l'export (CSV et PDF), dans GTA > Espace Expert > Variables & soldes.
+variables, prêt à l'export (CSV et PDF), dans GTA > Espace Expert > Variables & soldes,
+avec le périmètre « Toute l'entreprise ».
 
 | Commande | Rôle |
 | --- | --- |
@@ -213,7 +214,7 @@ fériés légaux sont repris dans `src/modules/parametrage/donnees/calendrier.ts
 ### Demande d'annulation d'une absence validée (migration `0041_gta_annulations_et_parametrage.sql`)
 
 Le salarié clique sur une demande validée (planning ou « Mes demandes »), indique un motif facultatif et demande l'annulation.
-Son manager et les RH / Admin sont notifiés et décident dans Espace Expert > Validations.
+Son manager et les RH / Admin sont notifiés et décident dans « Validations » : Espace Manager pour l'équipe directe, Espace Expert pour le reste de l'entreprise.
 
 - La demande reste `VALIDEE` jusqu'à la décision ; chaque demande d'annulation est une ligne de `public.gta_annulations`, jamais effacée.
 - **Acceptée** : demande `ANNULEE` et compteur recrédité dans la même transaction (CP, RTT / JDR, récupération, CET). Pour des heures
@@ -269,11 +270,20 @@ Dans « Mes compteurs », la carte « Compte épargne-temps (CET) » affiche le 
 - **Traçabilité** (migration `0030_gta_transfert_cet.sql`) : historique dans `public.gta_transferts_cet` (jours RTT, JDR,
   CP, CET avant / après) ; un trigger `before insert` recontrôle les plafonds annuels (10 j, dont 5 j de CP).
 - **Notification** : alerte **verte** « Transfert CET : +Z j » dans « Mes échanges », avec le détail et le cumul annuel.
-- L'Espace Expert n'est pas modifié : les transferts n'apparaissent pas encore dans ses exports ni ses régularisations.
+- Les espaces Manager et Expert ne sont pas modifiés : les transferts n'apparaissent pas encore dans leurs exports ni leurs régularisations.
 
-### Tableau de bord Manager (Espace Expert, `/gta?onglet=expert`)
+### Espace Manager (`/gta?onglet=manager`) et Espace Expert (`/gta?onglet=expert`)
 
-En haut de l'Espace Expert, quelle que soit la rubrique :
+Mêmes rubriques (Validations, Planning d'équipe, Variables & soldes), périmètres distincts :
+
+- **Espace Manager** (managers et RH / Admin) : les subordonnés directs du compte connecté.
+- **Espace Expert, « Backup RH »** (RH / Admin) : « Hors mon équipe » par défaut, salariés sans manager compris, ou « Toute l'entreprise »
+  (`&perimetre=entreprise`). Un export « Hors mon équipe » n'inclut pas l'équipe directe : le PDF et le nom du CSV le rappellent.
+
+Une demande ou une annulation à traiter se clique dans la semaine ou le planning : une modale permet de décider sur place. Les heures
+supplémentaires, absentes du planning, se traitent dans la file « Validations ».
+
+En haut de chaque espace, quelle que soit la rubrique :
 
 - **Qui est absent cette semaine ?** Absences et télétravail validés ou en attente, du lundi au vendredi, par
   demi-journée. Le week-end, l'encart montre la semaine suivante.
@@ -282,7 +292,6 @@ En haut de l'Espace Expert, quelle que soit la rubrique :
 
 La rubrique « Variables & soldes » affiche, pour chaque collaborateur, une colonne **Total absences (j)** sur le mois
 sélectionné : jours ouvrés d'absence validés, tous motifs confondus, hors télétravail et heures supplémentaires.
-Un manager ne voit que ses subordonnés directs (`id_manager`). RH_ADMIN voit toute l'entreprise.
 
 ## Module Entretiens & Performance (`/entretiens`)
 

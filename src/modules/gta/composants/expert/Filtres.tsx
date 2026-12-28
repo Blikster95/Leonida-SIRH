@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { decalerMois, libelleMois } from "../../donnees/calendrier";
-import { lienExpert, type Filtres as TFiltres, type Vue } from "./liens";
+import { lienEspace, type Filtres as TFiltres, type Vue } from "./liens";
 
 /** Sélecteur de mois (précédent / suivant / choix direct) et filtre par service, reflétés dans l'URL. */
 export function Filtres({ vue, filtres, services, libelles }: { vue: Vue; filtres: TFiltres; services: string[]; libelles: Record<string, string> }) {
   const router = useRouter();
   const id = useId();
-  const aller = (f: Partial<TFiltres>) => router.push(lienExpert(vue, { ...filtres, ...f }), { scroll: false });
+  const aller = (f: Partial<TFiltres>) => router.push(lienEspace(vue, { ...filtres, ...f }), { scroll: false });
 
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -21,7 +21,7 @@ export function Filtres({ vue, filtres, services, libelles }: { vue: Vue; filtre
         </span>
         <div role="group" aria-labelledby={`${id}-mois`} className="flex items-center gap-1">
           <Link
-            href={lienExpert(vue, { ...filtres, mois: decalerMois(filtres.mois, -1) })}
+            href={lienEspace(vue, { ...filtres, mois: decalerMois(filtres.mois, -1) })}
             scroll={false}
             aria-label="Mois précédent"
             className="grid size-9 place-items-center rounded-lg border border-bord-champ text-texte-2 hover:text-texte"
@@ -36,7 +36,7 @@ export function Filtres({ vue, filtres, services, libelles }: { vue: Vue; filtre
             className="h-9 rounded-lg border border-bord-champ bg-fond px-3 text-sm"
           />
           <Link
-            href={lienExpert(vue, { ...filtres, mois: decalerMois(filtres.mois, 1) })}
+            href={lienEspace(vue, { ...filtres, mois: decalerMois(filtres.mois, 1) })}
             scroll={false}
             aria-label="Mois suivant"
             className="grid size-9 place-items-center rounded-lg border border-bord-champ text-texte-2 hover:text-texte"

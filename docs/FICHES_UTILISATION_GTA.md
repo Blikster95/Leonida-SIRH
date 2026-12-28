@@ -13,7 +13,8 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Actions principales
 
 - Suivre ses compteurs et poser une demande dans l'Espace Utilisateur.
-- Valider les demandes et suivre l'équipe dans l'Espace Expert (managers et RH).
+- Valider les demandes et suivre son équipe directe dans l'Espace Manager (managers et RH / Admin).
+- Traiter en renfort les demandes du reste de l'entreprise dans l'Espace Expert (RH / Admin).
 - Consulter les règles du temps de travail dans Infos utiles.
 - Régler les cycles, les majorations et les jours fériés dans le module Paramétrage, onglet « GTA » (RH / Admin).
 - Lancer la « Visite guidée » en haut de chaque onglet pour découvrir les blocs de la page, étape par étape.
@@ -21,14 +22,14 @@ Toute modification se fait d'abord dans ce fichier source.
 ### Étapes
 
 1. Le salarié dépose une demande : elle est « En attente » et son manager est prévenu, ou les RH / Admin s'il n'a pas de manager en poste.
-2. Le manager ou les RH valident ou refusent la demande dans l'Espace Expert.
+2. La demande est validée ou refusée par le manager dans l'Espace Manager, ou par les RH / Admin.
 3. À la validation, le compteur concerné est débité (ou crédité pour des heures supplémentaires).
 4. Le salarié reçoit la décision dans « Mes échanges ».
 5. Pour revenir sur une absence validée, le salarié demande son annulation ; le compteur est recrédité si elle est acceptée.
 
 ### Règles clés
 
-- Les onglets visibles dépendent du rôle : un collaborateur voit l'Espace Utilisateur et Infos utiles ; un manager et les RH / Admin voient aussi l'Espace Expert.
+- Les onglets visibles dépendent du rôle : un collaborateur voit l'Espace Utilisateur et Infos utiles ; un manager voit aussi l'Espace Manager ; les RH / Admin voient en plus l'Espace Expert.
 - Un manager ne voit et ne traite que ses subordonnés directs.
 - Les congés sont décomptés en jours ouvrés, du lundi au vendredi, hors jours fériés, ponts et fermetures.
 - L'IDCC 1513 (brochure 3247) vise les eaux embouteillées, les boissons sans alcool et la bière, pas tout l'agroalimentaire : son application à l'entreprise est à confirmer. Tous les repères sont dans Infos utiles.
@@ -101,37 +102,40 @@ Toute modification se fait d'abord dans ce fichier source.
 
 **Mots-clés :** compteurs, solde, CP, RTT, JDR, CET, transfert, planning, poser un congé, brouillon, annuler, demande d'annulation, justificatif, horaire collectif, relevé
 
-## Espace Expert
+## Espace Manager
 
-- **Identifiant :** `gta-espace-expert`
+- **Identifiant :** `gta-espace-manager`
 - **Accès :** Manager, RH / Admin
 
-**Objectif :** Traiter les demandes, suivre les absences de l'équipe et préparer les variables du mois.
+**Objectif :** Traiter les demandes de son équipe directe, suivre ses absences et préparer les variables du mois.
 
 ### Actions principales
 
 - Voir qui est absent cette semaine et les soldes moyens de l'équipe.
-- Valider ou refuser les demandes de la file de validation.
-- Accepter ou refuser les demandes d'annulation, signalées par le badge « Demande d'annulation ».
-- Consulter le planning de l'équipe, avec les filtres disponibles.
+- Cliquer sur une demande en attente, dans « Qui est absent cette semaine ? » ou dans le planning, pour la valider ou la refuser sans descendre jusqu'à la liste.
+- Valider ou refuser les demandes une à une dans la liste complète de « Validations ».
+- Accepter ou refuser les demandes d'annulation, signalées par le badge « Demande d'annulation » et par une case cerclée d'orange.
+- Consulter le planning de l'équipe, par mois et par service.
 - Contrôler les variables et les soldes du mois par collaborateur.
 - Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif.
 - Exporter les données en CSV ou en PDF.
 
 ### Étapes
 
-1. Ouvrez la file de validation et vérifiez la période, le solde et le justificatif éventuel.
-2. Validez la demande, ou refusez-la en indiquant le motif.
-3. Pour une demande d'annulation : « Accepter l'annulation » annule l'absence et recrédite le compteur ; « Refuser l'annulation » laisse la demande validée. Une annulation partielle indique les jours concernés : seuls ces jours sont retirés et recrédités.
-4. Contrôlez les absences simultanées dans le planning de l'équipe.
-5. En fin de mois, vérifiez les variables et corrigez un solde par une régularisation si nécessaire.
-6. Exportez le récapitulatif en CSV ou en PDF.
+1. Repérez les demandes à traiter en haut de l'écran : case hachurée et bouton « Traiter ».
+2. Cliquez dessus et vérifiez la période, le commentaire et le justificatif éventuel.
+3. Cliquez sur « Valider », ou sur « Refuser », puis indiquez le motif et confirmez.
+4. Pour une demande d'annulation : « Accepter l'annulation » annule l'absence et recrédite le compteur ; « Refuser l'annulation » laisse la demande validée. Une annulation partielle indique les jours concernés : seuls ces jours sont retirés et recrédités.
+5. Contrôlez les absences simultanées dans le planning de l'équipe.
+6. Traitez les demandes restantes dans la liste de « Validations ».
+7. En fin de mois, vérifiez les variables, corrigez un solde par une régularisation si nécessaire, puis exportez le récapitulatif.
 
 ### Règles clés
 
-- Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.
-- Le solde n'est débité qu'à la validation, jamais au dépôt de la demande.
-- La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.
+- Seuls les subordonnés directs sont affichés, y compris quand le compte est RH / Admin.
+- Le motif est obligatoire pour refuser une demande ; il est facultatif pour refuser une annulation.
+- Le solde n'est débité qu'à la validation, jamais au dépôt de la demande. Les compteurs, le planning et la liste se mettent à jour dès la décision.
+- Les heures supplémentaires n'apparaissent ni dans la semaine ni dans le planning : elles se traitent dans la liste de « Validations ».
 - Une demande d'annulation retirée par le salarié disparaît de la file de validation.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
 - « Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.
@@ -140,11 +144,49 @@ Toute modification se fait d'abord dans ce fichier source.
 
 ### Visite guidée
 
-1. **Espace Expert : la file de validation** : Les demandes de votre périmètre à valider ou à refuser. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.
-2. **Espace Expert : le planning d'équipe** : Les absences et le télétravail du mois, par salarié. Les cases hachurées attendent une validation : repérez les absences simultanées avant de décider.
-3. **Espace Expert : les exports** : Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.
+1. **Espace Manager : la semaine de l'équipe** : Les absences et le télétravail de votre équipe directe. Cliquez sur une demande hachurée, ou sur « Traiter », pour la valider ou la refuser sur place.
+2. **Espace Manager : la file de validation** : Toutes les demandes de votre équipe à traiter. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.
+3. **Espace Manager : le planning d'équipe** : Les absences et le télétravail du mois, par salarié. Cliquez sur une case hachurée pour traiter la demande, après avoir repéré les absences simultanées.
+4. **Espace Manager : les exports** : Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.
 
-**Mots-clés :** validation, refus, équipe, manager, planning d'équipe, variables, régularisation, demande d'annulation, export, CSV, PDF, paie
+**Mots-clés :** validation, valider, refus, motif, équipe, manager, planning d'équipe, absents de la semaine, variables, régularisation, demande d'annulation, export, CSV, PDF, paie
+
+## Espace Expert
+
+- **Identifiant :** `gta-espace-expert`
+- **Accès :** RH / Admin
+
+**Objectif :** Servir de renfort RH (« Backup RH ») : voir et traiter les demandes du reste de l'entreprise, en plus de sa propre équipe.
+
+### Actions principales
+
+- Choisir le périmètre affiché : « Hors mon équipe » (par défaut) ou « Toute l'entreprise ».
+- Traiter les demandes des salariés sans manager, ou à la place d'un manager absent.
+- Cliquer sur une demande à traiter, dans la semaine ou dans le planning, pour décider sur place.
+- Contrôler et exporter les variables du mois, et régulariser un solde.
+
+### Étapes
+
+1. Gardez « Hors mon équipe » pour traiter les demandes des autres équipes : celles de votre équipe directe sont dans l'Espace Manager.
+2. Cliquez sur une demande de la semaine ou du planning, ou descendez jusqu'à la liste de « Validations ».
+3. Validez, ou refusez en indiquant le motif.
+4. Pour l'export mensuel complet : choisissez « Toute l'entreprise », ouvrez « Variables & soldes », puis exportez en CSV ou en PDF.
+
+### Règles clés
+
+- Espace réservé aux RH / Admin : un manager qui ouvre cette adresse arrive sur son Espace Manager.
+- « Hors mon équipe » comprend les salariés sans manager. Un message rappelle les demandes en attente de votre équipe directe.
+- La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.
+- En « Hors mon équipe », les exports n'incluent pas votre équipe directe : le périmètre est rappelé à l'écran, dans le PDF et dans le nom du fichier CSV.
+- Les rubriques et les règles de décision sont les mêmes que dans l'Espace Manager.
+
+### Visite guidée
+
+1. **Espace Expert : le périmètre** : Par défaut, le reste de l'entreprise, sans votre équipe directe. « Toute l'entreprise » réunit tout le monde, par exemple pour l'export mensuel.
+2. **Espace Expert : la semaine** : Les absents du périmètre choisi. Les demandes à traiter se cliquent ici aussi, pour remplacer un manager absent.
+3. **Espace Expert : la file de validation** : Les demandes des autres équipes et des salariés sans manager, les plus anciennes d'abord.
+
+**Mots-clés :** backup RH, renfort, hors mon équipe, toute l'entreprise, périmètre, sans manager, remplacer un manager, export mensuel
 
 ## Infos utiles
 

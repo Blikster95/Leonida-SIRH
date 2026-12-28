@@ -10,6 +10,7 @@ import type {
   DemandeAValider,
   DemandeEquipe,
   InfoJustificatif,
+  Perimetre,
   Regularisation,
   SalarieEquipe,
   Statut,
@@ -17,14 +18,18 @@ import type {
 } from "./types";
 
 /*
- * Lectures de l'Espace Expert. `idManager` borne le périmètre : un manager ne voit que ses subordonnés
- * directs (`c.id_manager = idManager`) ; `null` (RH / Admin) = toute l'entreprise. Voir `droits.ts`.
+ * Lectures des espaces Manager et Expert, bornées par un périmètre (`Perimetre`) calculé côté serveur : équipe directe,
+ * hors équipe directe, ou toute l'entreprise. L'accès à chaque espace est contrôlé dans `droits.ts` et `AccueilGta`.
  */
+
+/** Condition SQL du périmètre sur `c` (collaborateurs). `mode` et `id` : numéros des paramètres. Sans manager = hors équipe. */
+const dansPerimetre = (mode: string, id: string) =>
+  `(${mode}::text = 'ENTREPRISE' or (${mode}::text = 'EQUIPE') = (c.id_manager is not distinct from ${id}::int))`;
 
 const nomComplet = (prenom: string, nom: string) => `${prenom} ${nomPropre(nom)}`;
 
 /** File de validation : demandes EN_ATTENTE et demandes d'annulation en cours du périmètre, les plus anciennes d'abord. */
-export async function lireFileAttente(idManager: number | null): Promise<DemandeAValider[]> {
+export async function lireFileAttente(perimetre: Perimetre): Promise<DemandeAValider[]> {
   const { rows } = await db().query<{
     id: number;
     type: TypeDemande;
@@ -57,9 +62,9 @@ export async function lireFileAttente(idManager: number | null): Promise<Demande
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
        left join public.collaborateurs m on m.id_collaborateur = c.id_manager
        left join public.gta_annulations x on x.id_demande = d.id and x.statut = 'EN_ATTENTE'
-      where (d.statut = 'EN_ATTENTE' or (d.statut = 'VALIDEE' and x.id is not null)) and ($1::int is null or c.id_manager = $1)
+      where (d.statut = 'EN_ATTENTE' or (d.statut = 'VALIDEE' and x.id is not null)) and ${dansPerimetre("$1", "$2")}
       order by coalesce(x.demandee_le, d.created_at), d.id`,
-    [idManager],
+    [perimetre.mode, perimetre.idManager],
   );
   return rows.map(({ mPrenom, mNom, nbJoursOuvres, nbHeures, creeLe, ...l }) => ({
     ...l,
@@ -70,18 +75,32 @@ export async function lireFileAttente(idManager: number | null): Promise<Demande
   }));
 }
 
+/** Nombre de demandes de la file de validation du périmètre. */
+export async function compterFileAttente(perimetre: Perimetre): Promise<number> {
+  const { rows } = await db().query<{ n: number }>(
+    `select count(*)::int as n
+       from public.gta_demandes d
+       join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
+      where (d.statut = 'EN_ATTENTE' or (d.statut = 'VALIDEE' and exists (
+               select 1 from public.gta_annulations x where x.id_demande = d.id and x.statut = 'EN_ATTENTE')))
+        and ${dansPerimetre("$1", "$2")}`,
+    [perimetre.mode, perimetre.idManager],
+  );
+  return rows[0].n;
+}
+
 /** Services ayant au moins un salarié présent dans le périmètre. */
-export async function lireServices(idManager: number | null): Promise<string[]> {
+export async function lireServices(perimetre: Perimetre): Promise<string[]> {
   const { rows } = await db().query<{ code: string }>(
     `select distinct c.code_service as code from public.collaborateurs c
-      where ${EN_POSTE} and ($1::int is null or c.id_manager = $1) order by 1`,
-    [idManager],
+      where ${EN_POSTE} and ${dansPerimetre("$1", "$2")} order by 1`,
+    [perimetre.mode, perimetre.idManager],
   );
   return rows.map((r) => r.code);
 }
 
 /** Salariés présents du périmètre (filtrés par service si demandé), triés par nom, avec leurs soldes. */
-export async function lireEquipe(service: string | null, idManager: number | null): Promise<SalarieEquipe[]> {
+export async function lireEquipe(service: string | null, perimetre: Perimetre): Promise<SalarieEquipe[]> {
   const { rows } = await db().query<{
     id: number;
     prenom: string;
@@ -105,9 +124,9 @@ export async function lireEquipe(service: string | null, idManager: number | nul
        from public.collaborateurs c
        left join public.gta_compteurs_recup r on r.id_collaborateur = c.id_collaborateur
        left join public.gta_cycles_travail g on g.code = c.cycle_travail
-      where ${EN_POSTE} and ($1::text is null or c.code_service = $1) and ($2::int is null or c.id_manager = $2)
+      where ${EN_POSTE} and ($1::text is null or c.code_service = $1) and ${dansPerimetre("$2", "$3")}
       order by c.nom, c.prenom`,
-    [service, idManager],
+    [service, perimetre.mode, perimetre.idManager],
   );
   return rows.map((r) => ({ ...r, typeContrat: r.typeContrat ?? "", cp: Number(r.cp), rtt: Number(r.rtt), recup: Number(r.recup) }));
 }
@@ -117,10 +136,10 @@ export async function lireDemandesDuMois(
   mois: string,
   statuts: Statut[],
   service: string | null,
-  idManager: number | null,
+  perimetre: Perimetre,
 ): Promise<DemandeEquipe[]> {
   const { debut, fin } = bornesMois(mois);
-  return lireDemandesPeriode(debut, fin, statuts, service, idManager);
+  return lireDemandesPeriode(debut, fin, statuts, service, perimetre);
 }
 
 /** Demandes des salariés présents du périmètre qui touchent la période [debut, fin] (« AAAA-MM-JJ »), aux statuts demandés. */
@@ -129,7 +148,7 @@ export async function lireDemandesPeriode(
   fin: string,
   statuts: Statut[],
   service: string | null,
-  idManager: number | null,
+  perimetre: Perimetre,
 ): Promise<DemandeEquipe[]> {
   const { rows } = await db().query<Omit<DemandeEquipe, "nbHeures"> & { nbHeures: string | null }>(
     `select d.id, d.id_collaborateur as "idCollaborateur", d.type_demande as type, d.statut,
@@ -138,14 +157,14 @@ export async function lireDemandesPeriode(
        from public.gta_demandes d
        join public.collaborateurs c on c.id_collaborateur = d.id_collaborateur
       where d.statut = any ($1::text[]) and d.date_debut <= $3::date and d.date_fin >= $2::date
-        and ${EN_POSTE} and ($4::text is null or c.code_service = $4) and ($5::int is null or c.id_manager = $5)`,
-    [statuts, debut, fin, service, idManager],
+        and ${EN_POSTE} and ($4::text is null or c.code_service = $4) and ${dansPerimetre("$5", "$6")}`,
+    [statuts, debut, fin, service, perimetre.mode, perimetre.idManager],
   );
   return rows.map((r) => ({ ...r, nbHeures: r.nbHeures === null ? null : Number(r.nbHeures) }));
 }
 
 /** Dernières régularisations de soldes du périmètre, les plus récentes d'abord. */
-export async function lireRegularisations(idManager: number | null, limite = 10): Promise<Regularisation[]> {
+export async function lireRegularisations(perimetre: Perimetre, limite = 10): Promise<Regularisation[]> {
   const { rows } = await db().query<{
     id: string;
     prenom: string;
@@ -163,10 +182,10 @@ export async function lireRegularisations(idManager: number | null, limite = 10)
        from public.gta_regularisations g
        join public.collaborateurs c on c.id_collaborateur = g.id_collaborateur
        left join public.collaborateurs a on a.id_collaborateur = g.id_auteur
-      where ($2::int is null or c.id_manager = $2)
+      where ${dansPerimetre("$2", "$3")}
       order by g.created_at desc, g.id desc
       limit $1`,
-    [limite, idManager],
+    [limite, perimetre.mode, perimetre.idManager],
   );
   return rows.map((r) => ({
     id: Number(r.id),

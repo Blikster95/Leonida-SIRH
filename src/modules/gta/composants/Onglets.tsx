@@ -1,10 +1,11 @@
 import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { BookOpen, UserRound, UsersRound } from "lucide-react";
+import { BookOpen, LifeBuoy, UserRound, UsersRound } from "lucide-react";
 
 export const ONGLETS = [
   { cle: "utilisateur", libelle: "Espace Utilisateur", icone: UserRound },
-  { cle: "expert", libelle: "Espace Expert (Manager / RH)", icone: UsersRound },
+  { cle: "manager", libelle: "Espace Manager", icone: UsersRound },
+  { cle: "expert", libelle: "Espace Expert (Backup RH)", icone: LifeBuoy },
   { cle: "infos", libelle: "Infos utiles", icone: BookOpen },
 ] as const;
 export type CleOnglet = (typeof ONGLETS)[number]["cle"];

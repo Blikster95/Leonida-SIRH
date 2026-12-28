@@ -66,7 +66,8 @@ function Lignes({ nombre }: { nombre: number }) {
   );
 }
 
-function Expert() {
+/** Espaces Manager et Expert : même structure. */
+function Encadrant() {
   return (
     <div className="space-y-6">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -110,7 +111,7 @@ export function ChargementOnglet({ onglet }: { onglet: CleOnglet }) {
   return (
     <div role="status" data-chargement-gta="">
       <span className="sr-only">Chargement en cours</span>
-      <div aria-hidden="true">{onglet === "expert" ? <Expert /> : onglet === "infos" ? <Infos /> : <Utilisateur />}</div>
+      <div aria-hidden="true">{onglet === "manager" || onglet === "expert" ? <Encadrant /> : onglet === "infos" ? <Infos /> : <Utilisateur />}</div>
     </div>
   );
 }

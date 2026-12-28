@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ChargementOnglet } from "../composants/Chargement";
-import { EspaceExpert, type ParamsExpert } from "../composants/expert/EspaceExpert";
+import { EspaceEncadrant, type ParamsEncadrant } from "../composants/expert/EspaceEncadrant";
 import { EspaceUtilisateur } from "../composants/EspaceUtilisateur";
 import { InfosUtiles } from "../composants/InfosUtiles";
 import type { ParamsPlanning } from "../composants/PlanningUtilisateur";
@@ -31,20 +31,29 @@ function conditionsVisite(profil: ProfilEligibilite | null, horaire: HoraireCycl
 }
 
 /**
- * Accueil du module : 3 onglets internes (`/gta`, `/gta?onglet=expert`, `/gta?onglet=infos`).
+ * Accueil du module : 4 onglets internes (`/gta`, `/gta?onglet=manager`, `/gta?onglet=expert`, `/gta?onglet=infos`).
  * Onglets visibles selon le rôle (`donnees/droits.ts`) ; un onglet interdit forcé dans l'URL renvoie vers `/gta`.
+ * Un manager qui ouvre « Espace Expert », réservé aux RH / Admin, arrive sur son Espace Manager : c'est l'adresse des
+ * notifications déjà envoyées et des raccourcis.
  * L'ancien onglet « Espace Paramétrage » est dans le module Paramétrage : son adresse y redirige les RH / Admin.
  */
-export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string } & ParamsExpert & ParamsPlanning> }) {
+export default async function AccueilGta({ searchParams }: { searchParams: Promise<{ onglet?: string; visite?: string } & ParamsEncadrant & ParamsPlanning> }) {
   const acces = await lireAcces();
   const params = await searchParams;
   if (params.onglet === "parametrage") redirect(acces.utilisateur.role === "RH_ADMIN" ? "/parametrage?onglet=gta" : "/gta");
   const autorises: CleOnglet[] = ["utilisateur"];
+  if (acces.manager) autorises.push("manager");
   if (acces.expert) autorises.push("expert");
   autorises.push("infos"); // Ouvert à tous les profils.
   const onglet: CleOnglet = ONGLETS.some((o) => o.cle === params.onglet) ? (params.onglet as CleOnglet) : "utilisateur";
-  if (!autorises.includes(onglet)) redirect("/gta");
+  if (!autorises.includes(onglet)) {
+    if (onglet !== "expert" || !acces.manager) redirect("/gta");
+    const q = new URLSearchParams({ onglet: "manager" });
+    for (const cle of ["vue", "mois", "service", "visite"] as const) if (typeof params[cle] === "string") q.set(cle, params[cle]);
+    redirect(`/gta?${q}`);
+  }
   const [profil, horaire] = await Promise.all([lireProfilEligibilite(acces.utilisateur.id), lireHoraireSalarie(acces.utilisateur.id)]);
+  const etapes = construireVisite(onglet, conditionsVisite(profil, horaire), acces);
 
   return (
     <div className="max-w-6xl">
@@ -53,14 +62,15 @@ export default async function AccueilGta({ searchParams }: { searchParams: Promi
           <h1 className="mb-1 font-titre text-2xl font-semibold">GTA</h1>
           <p className="text-sm text-texte-2">Gestion des temps et des activités</p>
         </div>
-        <VisiteGuidee etapes={construireVisite(onglet, conditionsVisite(profil, horaire), acces.expert)} />
+        {/* Espace Manager sans équipe directe : aucun bloc à présenter. */}
+        {etapes.length > 0 && <VisiteGuidee etapes={etapes} />}
       </div>
       <Onglets actif={onglet} visibles={autorises} />
       <div className="pt-6">
         {/* Clé : changer d'onglet affiche le squelette ; changer de mois ou de rubrique garde l'écran en place. */}
         <Suspense key={onglet} fallback={<ChargementOnglet onglet={onglet} />}>
           {onglet === "utilisateur" && <EspaceUtilisateur idCollaborateur={acces.utilisateur.id} params={params} />}
-          {onglet === "expert" && <EspaceExpert params={params} idManager={acces.idManager} />}
+          {(onglet === "manager" || onglet === "expert") && <EspaceEncadrant espace={onglet} params={params} idManager={acces.utilisateur.id} />}
           {onglet === "infos" && <InfosUtiles horaire={rappelHoraire(horaire)} />}
         </Suspense>
       </div>

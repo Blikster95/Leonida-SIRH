@@ -15,20 +15,20 @@ const PROFILS = {
   "Manager": { role: "MANAGER", service: "VENTES", droits: [...ENCADRANT, "recrutement:managerSeul"] },
   "Directeur": { role: "MANAGER", service: "DIRE", droits: [...ENCADRANT, "recrutement:managerSeul", "vue-globale:tableau"] },
   "Collaborateur de la Direction": { role: "COLLABORATEUR", service: "DIRE", droits: [] },
-  "RH / Admin hors équipes": { role: "RH_ADMIN", service: "RH", droits: ["gta:manager", "entretiens:manager", "vue-globale:tableau"] },
-  "RH / Admin de toutes les équipes": { role: "RH_ADMIN", service: "RH", droits: [...ENCADRANT, ...EQUIPES, "vue-globale:tableau"] },
+  "RH / Admin hors équipes": { role: "RH_ADMIN", service: "RH", droits: ["gta:manager", "gta:expert", "entretiens:manager", "vue-globale:tableau"] },
+  "RH / Admin de toutes les équipes": { role: "RH_ADMIN", service: "RH", droits: [...ENCADRANT, "gta:expert", ...EQUIPES, "vue-globale:tableau"] },
 };
 
 /** Noms d'écrans qui ne doivent jamais apparaître dans une réponse, écrits ici à la main : ils ne dépendent pas du filtre testé. */
 const RESERVE_RH = [/Vue globale/, /module « Parcours »/, /Suivi ticket/, /Suivi document/, /Dossier personnel/, /Protection sociale/];
-const RESERVE_ADMIN = [/Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i, /Annuaire des accès/i];
-const RESERVE_MANAGER = [/Espace Expert/, /\bAnnuaire\b/];
+const RESERVE_ADMIN = [/Espace Expert/, /Paramétrage/, /masse salariale/i, /\bDSN\b/, /Préparation & Variables/, /9-box/, /« Campagnes »/, /Mode Proxy/i, /journal d'audit/i, /Annuaire des accès/i];
+const RESERVE_MANAGER = [/Espace (Manager|Expert)/, /\bAnnuaire\b/];
 const RESERVE_FORMATION = [/Listes paramétrables/, /Pilotage »/, /Journal des consultations/, /« Gestion »/];
 const RESERVE_RECRUTEMENT = [/Pilotage recrutement/, /Cooptations reçues/, /Indicateurs/];
 const INTERDITS = {
   "Collaborateur": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
   "Collaborateur du service RH": [...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Préparation & Variables/, /9-box/],
-  "Collaborateur, équipe formation": [...RESERVE_RH, ...RESERVE_RECRUTEMENT, /masse salariale/i, /\bDSN\b/, /9-box/, /Espace Expert/],
+  "Collaborateur, équipe formation": [...RESERVE_RH, ...RESERVE_RECRUTEMENT, /masse salariale/i, /\bDSN\b/, /9-box/, /Espace (Manager|Expert)/],
   "Manager": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
   // Un directeur a le tableau de bord de la Vue globale, sans l'import ni l'export (ses exports sont inscrits au journal d'audit) ; un collaborateur du même service n'a rien.
   "Directeur": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /la matrice/i],
@@ -64,7 +64,12 @@ const CAS = [
   ["Collaborateur", "prime de cooptation", "Offres à coopter"],
   ["Collaborateur", "à quoi sert la GTA", "GTA"],
   ["Collaborateur", "Comment utiliser l'assistant ?", "Assistant"],
-  ["Manager", "Comment valider les demandes de mon équipe ?", "GTA > Espace Expert"],
+  ["Manager", "Comment valider les demandes de mon équipe ?", "GTA > Espace Manager"],
+  ["RH / Admin hors équipes", "Comment valider les demandes de mon équipe ?", "GTA > Espace Manager"],
+  ["RH / Admin hors équipes", "Comment exporter les variables de toute l'entreprise ?", "GTA > Espace Expert"],
+  ["RH / Admin hors équipes", "backup RH", "GTA > Espace Expert"],
+  ["Manager", "backup RH", null],
+  ["Manager", "Comment exporter les variables de toute l'entreprise ?", null],
   ["Manager", "Comment créer une demande de recrutement ?", "Recrutement > Besoin"],
   ["Manager", "Comment voir le budget formation ?", "Formation > Budget"],
   ["Collaborateur du service RH", "Comment répondre à un ticket ?", "Communication > Suivi ticket"],

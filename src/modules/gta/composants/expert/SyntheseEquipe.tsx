@@ -6,14 +6,14 @@ import { lireDemandesPeriode, lireEquipe } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
 import {
   LIBELLES_COURTS,
-  LIBELLES_STATUT,
-  LIBELLES_TYPE,
   formaterNombre,
   type DemandeEquipe,
+  type Perimetre,
   type SalarieEquipe,
 } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
-import { fond } from "./Planning";
+import { CaseEquipe } from "./CaseEquipe";
+import { BoutonTraiter } from "./DemandesATraiter";
 
 const date = (n: number) => new Date(n * 86_400_000);
 const JOUR_COURT = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -50,16 +50,22 @@ function soldesMoyens(equipe: SalarieEquipe[]) {
 
 type Ligne = { id: number; nom: string; service: string; occupations: { d: DemandeEquipe; de: number; a: number }[] };
 
+const TEXTES: Record<Perimetre["mode"], { personne: string; soldes: string }> = {
+  EQUIPE: { personne: "Aucun absent cette semaine : toute l’équipe est présente.", soldes: "de l’équipe" },
+  HORS_EQUIPE: { personne: "Aucun absent cette semaine hors de votre équipe directe.", soldes: "hors mon équipe" },
+  ENTREPRISE: { personne: "Aucun absent cette semaine : toute l’entreprise est présente.", soldes: "de l’entreprise" },
+};
+
 /**
- * En-tête de l'Espace Expert : « Qui est absent cette semaine ? » (absences et télétravail VALIDEE ou EN_ATTENTE,
- * du lundi au vendredi) et soldes moyens CP / RTT. Même périmètre que le reste de l'espace : subordonnés directs
- * présents du manager, toute l'entreprise pour RH / Admin (`idManager` null).
+ * En-tête des espaces Manager et Expert : « Qui est absent cette semaine ? » (absences et télétravail VALIDEE ou EN_ATTENTE,
+ * du lundi au vendredi) et soldes moyens CP / RTT, sur le même périmètre que le reste de l'espace. Les demandes de la file
+ * de validation (`aTraiter`) y sont cliquables : elles se traitent sans quitter le haut de l'écran.
  */
-export async function SyntheseEquipe({ idManager }: { idManager: number | null }) {
+export async function SyntheseEquipe({ perimetre, aTraiter }: { perimetre: Perimetre; aTraiter: ReadonlySet<number> }) {
   const jours = semaineAffichee();
   const [equipe, demandes, listeFermetures] = await Promise.all([
-    lireEquipe(null, idManager),
-    lireDemandesPeriode(versIso(jours[0]), versIso(jours[4]), ["VALIDEE", "EN_ATTENTE"], null, idManager),
+    lireEquipe(null, perimetre),
+    lireDemandesPeriode(versIso(jours[0]), versIso(jours[4]), ["VALIDEE", "EN_ATTENTE"], null, perimetre),
     lireFermetures(),
   ]);
   const fermetures = versFermetures(listeFermetures);
@@ -81,11 +87,10 @@ export async function SyntheseEquipe({ idManager }: { idManager: number | null }
   }
   const absents = [...lignes.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   const moyennes = soldesMoyens(equipe);
-  const toutes = idManager === null;
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <CarteVerre as="section" aria-labelledby="titre-semaine" className="p-5">
+      <CarteVerre as="section" data-tour="equipe-semaine" aria-labelledby="titre-semaine" className="scroll-mt-6 p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="titre-semaine" className="flex items-center gap-2 font-titre text-lg font-semibold">
             <CalendarDays size={18} aria-hidden="true" />
@@ -98,7 +103,7 @@ export async function SyntheseEquipe({ idManager }: { idManager: number | null }
 
         {absents.length === 0 ? (
           <p className="rounded-xl bg-surface-2/50 px-4 py-6 text-center text-sm text-texte-2">
-            Aucun absent cette semaine : toute {toutes ? "l’entreprise est présente" : "l’équipe est présente"}.
+            {TEXTES[perimetre.mode].personne}
           </p>
         ) : (
           <div className="max-h-80 overflow-auto">
@@ -126,19 +131,22 @@ export async function SyntheseEquipe({ idManager }: { idManager: number | null }
               </thead>
               <tbody>
                 {absents.map((l) => (
-                  <LigneAbsent key={l.id} l={l} jours={jours} ouvres={ouvres} fermetures={fermetures} />
+                  <LigneAbsent key={l.id} l={l} jours={jours} ouvres={ouvres} fermetures={fermetures} aTraiter={aTraiter} />
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-texte-2">Case pleine : validée ; hachurée : en attente de validation. Matin à gauche, après-midi à droite.</p>
+        <p className="mt-3 text-xs text-texte-2">
+          Case pleine : validée ; hachurée : en attente ; cerclée d’orange : annulation à traiter. Matin à gauche, après-midi à droite. Cliquez
+          sur une demande à traiter pour la valider ou la refuser.
+        </p>
       </CarteVerre>
 
       <CarteVerre as="section" aria-labelledby="titre-soldes-moyens" className="p-5">
         <h2 id="titre-soldes-moyens" className="mb-4 flex items-center gap-2 font-titre text-lg font-semibold">
           <Gauge size={18} aria-hidden="true" />
-          Soldes moyens {toutes ? "de l’entreprise" : "de l’équipe"}
+          Soldes moyens {TEXTES[perimetre.mode].soldes}
         </h2>
         <dl className="grid grid-cols-2 gap-3">
           <SoldeMoyen libelle="Congés payés" valeur={moyennes.cp} effectif={moyennes.nbCp} />
@@ -171,11 +179,13 @@ function LigneAbsent({
   jours,
   ouvres,
   fermetures,
+  aTraiter,
 }: {
   l: Ligne;
   jours: number[];
   ouvres: number[];
   fermetures: ReturnType<typeof versFermetures>;
+  aTraiter: ReadonlySet<number>;
 }) {
   const occupant = (creneau: number) => l.occupations.find((o) => o.de <= creneau && creneau <= o.a)?.d;
   // Résumé texte par demande : motif, statut et jours ou demi-journées concernés (« CP : lun. 14, mar. 15 (matin) »).
@@ -188,7 +198,7 @@ function LigneAbsent({
         return JOUR_COURT.format(date(n)) + (matin && apresMidi ? "" : matin ? " (matin)" : " (après-midi)");
       })
       .filter(Boolean);
-    return { id: d.id, texte: `${LIBELLES_COURTS[d.type]}${d.statut === "EN_ATTENTE" ? " (en attente)" : ""} : ${jj.join(", ")}` };
+    return { id: d.id, texte: `${LIBELLES_COURTS[d.type]}${d.statut === "EN_ATTENTE" ? " (en attente)" : aTraiter.has(d.id) ? " (annulation à traiter)" : ""} : ${jj.join(", ")}` };
   });
 
   return (
@@ -198,11 +208,23 @@ function LigneAbsent({
           {l.nom}
           <span className="ml-2 text-xs font-normal text-texte-2">{l.service}</span>
         </span>
-        {resumes.map((r) => (
-          <span key={r.id} className="block text-xs text-texte-2">
-            {r.texte}
-          </span>
-        ))}
+        {resumes.map((r) =>
+          aTraiter.has(r.id) ? (
+            <BoutonTraiter
+              key={r.id}
+              id={r.id}
+              aria-label={`Traiter la demande de ${l.nom}, ${r.texte}`}
+              className="group/traiter flex flex-wrap items-center gap-x-2 rounded py-0.5 text-left text-xs text-texte-2 hover:text-texte"
+            >
+              {r.texte}
+              <span className="font-medium text-accent group-hover/traiter:underline">Traiter</span>
+            </BoutonTraiter>
+          ) : (
+            <span key={r.id} className="block text-xs text-texte-2">
+              {r.texte}
+            </span>
+          ),
+        )}
       </th>
       {jours.map((n) => {
         if (!ouvres.includes(n)) {
@@ -216,32 +238,10 @@ function LigneAbsent({
         }
         const matin = occupant(n * 2);
         const apresMidi = occupant(n * 2 + 1);
-        const libelle = (d: DemandeEquipe) => `${LIBELLES_TYPE[d.type]} (${LIBELLES_STATUT[d.statut].toLowerCase()})`;
-        const titre =
-          matin && matin === apresMidi
-            ? libelle(matin)
-            : [matin && `Matin : ${libelle(matin)}`, apresMidi && `Après-midi : ${libelle(apresMidi)}`].filter(Boolean).join(", ");
         return (
           <td key={n} className="border-b border-bord px-0.5 py-1.5 text-center">
-            {matin || apresMidi ? (
-              <span
-                role="img"
-                aria-label={`${l.nom}, ${JOUR_LONG.format(date(n))} : ${titre}`}
-                title={`${JOUR_LONG.format(date(n))} — ${titre}`}
-                className="mx-auto flex h-6 w-7 overflow-hidden rounded-md"
-              >
-                {matin === apresMidi ? (
-                  <span className="h-full w-full" style={fond(matin!)} />
-                ) : (
-                  <>
-                    <span className="h-full w-1/2" style={matin ? fond(matin) : undefined} />
-                    <span className="h-full w-1/2" style={apresMidi ? fond(apresMidi) : undefined} />
-                  </>
-                )}
-              </span>
-            ) : (
-              <span aria-hidden="true" className="mx-auto block h-6 w-7 rounded-md bg-surface-2/50" />
-            )}
+            {/* Au clavier, la demande se traite par le bouton « Traiter » de la ligne. */}
+            <CaseEquipe matin={matin} apresMidi={apresMidi} nom={l.nom} jour={JOUR_LONG.format(date(n))} aTraiter={aTraiter} premierJour={() => false} />
           </td>
         );
       })}

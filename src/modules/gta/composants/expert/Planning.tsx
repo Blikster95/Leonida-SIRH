@@ -2,8 +2,9 @@ import { nomPropre, SERVICES } from "@/core/auth/identite";
 import { creneaux, joursOuvresDuMois, libelleMois, versFermetures } from "../../donnees/calendrier";
 import { lireDemandesDuMois, lireEquipe } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
-import { COULEURS_TYPE, LIBELLES_STATUT, LIBELLES_TYPE, couleurDemande, preavisEnDernier, type DemandeEquipe } from "../../donnees/types";
+import { COULEURS_TYPE, LIBELLES_TYPE, preavisEnDernier, type DemandeEquipe, type Perimetre } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
+import { CaseEquipe } from "./CaseEquipe";
 import { Filtres } from "./Filtres";
 import type { Filtres as TFiltres } from "./liens";
 
@@ -15,22 +16,24 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", { weekday: "narrow", timeZone: "UT
 const JOUR_LONG = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const date = (n: number) => new Date(n * 86_400_000);
 
-/** Fond d'une demi-case : plein si validée, hachuré si en attente (repris par l'encart « Cette semaine »). */
-export const fond = (d: Pick<DemandeEquipe, "type" | "statut">) => {
-  const c = couleurDemande(d.type);
-  return d.statut === "VALIDEE"
-    ? { backgroundColor: c }
-    : { backgroundImage: `repeating-linear-gradient(135deg, ${c} 0 3px, ${c}40 3px 6px)`, boxShadow: `inset 0 0 0 1px ${c}` };
-};
-
 /**
  * Planning mensuel : salariés présents en lignes, jours ouvrés en colonnes, une pastille par demi-journée
- * (matin à gauche, après-midi à droite) pour les demandes VALIDEE ou EN_ATTENTE.
+ * (matin à gauche, après-midi à droite) pour les demandes VALIDEE ou EN_ATTENTE. Celles de la file (`aTraiter`) sont cliquables.
  */
-export async function Planning({ filtres, services, idManager }: { filtres: TFiltres; services: string[]; idManager: number | null }) {
+export async function Planning({
+  filtres,
+  services,
+  perimetre,
+  aTraiter,
+}: {
+  filtres: TFiltres;
+  services: string[];
+  perimetre: Perimetre;
+  aTraiter: ReadonlySet<number>;
+}) {
   const [equipe, demandes, fermetures] = await Promise.all([
-    lireEquipe(filtres.service, idManager),
-    lireDemandesDuMois(filtres.mois, ["VALIDEE", "EN_ATTENTE"], filtres.service, idManager),
+    lireEquipe(filtres.service, perimetre),
+    lireDemandesDuMois(filtres.mois, ["VALIDEE", "EN_ATTENTE"], filtres.service, perimetre),
     lireFermetures(),
   ]);
   const jours = joursOuvresDuMois(filtres.mois, versFermetures(fermetures));
@@ -48,7 +51,7 @@ export async function Planning({ filtres, services, idManager }: { filtres: TFil
   const occupant = (id: number, creneau: number) => parSalarie.get(id)?.find((x) => x.de <= creneau && creneau <= x.a)?.d;
 
   return (
-    <section data-tour="expert-planning" aria-labelledby="titre-planning" className="scroll-mt-6 space-y-4">
+    <section data-tour="equipe-planning" aria-labelledby="titre-planning" className="scroll-mt-6 space-y-4">
       <h2 id="titre-planning" className="font-titre text-xl font-semibold">
         Planning d’équipe
       </h2>
@@ -93,36 +96,16 @@ export async function Planning({ filtres, services, idManager }: { filtres: TFil
                     {jours.map((n) => {
                       const matin = occupant(s.id, n * 2);
                       const apresMidi = occupant(s.id, n * 2 + 1);
-                      const titre = [matin, apresMidi]
-                        .map((d, i) =>
-                          d ? `${i === 0 ? "Matin" : "Après-midi"} : ${LIBELLES_TYPE[d.type]} (${LIBELLES_STATUT[d.statut].toLowerCase()})` : null,
-                        )
-                        .filter(Boolean);
-                      const libelle =
-                        matin && matin === apresMidi
-                          ? `${LIBELLES_TYPE[matin.type]} (${LIBELLES_STATUT[matin.statut].toLowerCase()})`
-                          : titre.join(", ");
                       return (
                         <td key={n} className="border-b border-bord px-0.5 py-1.5 text-center group-hover:bg-surface-2/60">
-                          {matin || apresMidi ? (
-                            <span
-                              role="img"
-                              aria-label={`${nom}, ${JOUR_LONG.format(date(n))} : ${libelle}`}
-                              title={`${JOUR_LONG.format(date(n))} — ${libelle}`}
-                              className="mx-auto flex h-6 w-7 overflow-hidden rounded-md"
-                            >
-                              {matin === apresMidi ? (
-                                <span className="h-full w-full" style={fond(matin!)} />
-                              ) : (
-                                <>
-                                  <span className="h-full w-1/2" style={matin ? fond(matin) : undefined} />
-                                  <span className="h-full w-1/2" style={apresMidi ? fond(apresMidi) : undefined} />
-                                </>
-                              )}
-                            </span>
-                          ) : (
-                            <span aria-hidden="true" className="mx-auto block h-6 w-7 rounded-md bg-surface-2/50" />
-                          )}
+                          <CaseEquipe
+                            matin={matin}
+                            apresMidi={apresMidi}
+                            nom={nom}
+                            jour={JOUR_LONG.format(date(n))}
+                            aTraiter={aTraiter}
+                            premierJour={(d) => jours.find((j) => occupant(s.id, j * 2) === d || occupant(s.id, j * 2 + 1) === d) === n}
+                          />
                         </td>
                       );
                     })}
@@ -135,7 +118,8 @@ export async function Planning({ filtres, services, idManager }: { filtres: TFil
       )}
       <p className="text-xs text-texte-2">
         Jours ouvrés uniquement : les week-ends, les jours fériés, les ponts et les fermetures sont masqués. Une case coupée en deux indique une
-        demi-journée : matin à gauche, après-midi à droite.
+        demi-journée : matin à gauche, après-midi à droite. Case cerclée d’orange : annulation à traiter, cliquable elle aussi. Les heures
+        supplémentaires, absentes du planning, se traitent dans « Validations ».
       </p>
     </section>
   );
@@ -156,7 +140,7 @@ function Legende() {
           className="size-3 rounded-sm"
           style={{ backgroundImage: "repeating-linear-gradient(135deg, #a3abcd 0 2px, transparent 2px 4px)", boxShadow: "inset 0 0 0 1px #a3abcd" }}
         />
-        Hachuré : en attente de validation
+        Hachuré : en attente de validation, cliquez pour traiter
       </li>
     </ul>
   );

@@ -7,7 +7,7 @@ import { db, enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
 import { decrireJours, joursDeLaDemande, retirerJours, type PeriodeRestante } from "./annulation";
 import { decrirePeriode, versFermetures } from "./calendrier";
-import { exigerExpert } from "./droits";
+import { exigerEncadrant } from "./droits";
 import { alerterDecisionAnnulation, alerterDemandeAnnulation, type DemandeNotifiee } from "./notifications";
 import { lireFermetures } from "./parametrage";
 import { lireRepos, recrediterRepos, synchroniserRepos } from "./repos";
@@ -86,13 +86,15 @@ export async function demanderAnnulation(_p: EtatAction, f: FormData): Promise<E
   }
 
   // Manager (N+1) et RH / Admin présents, lus en base.
-  const { rows } = await db().query<{ id: number }>(
-    `select c.id_collaborateur as id from public.collaborateurs c
+  const { rows } = await db().query<{ id: number; manager: boolean }>(
+    `select c.id_collaborateur as id,
+            c.id_collaborateur is not distinct from (select id_manager from public.collaborateurs where id_collaborateur = $1) as manager
+       from public.collaborateurs c
       where ${EN_POSTE} and (c.profil_acces = 'RH_ADMIN'
          or c.id_collaborateur = (select id_manager from public.collaborateurs where id_collaborateur = $1))`,
     [u.id],
   );
-  await alerterDemandeAnnulation(rows.map((r) => r.id), u, d, motif, cibles);
+  await alerterDemandeAnnulation(rows, u, d, motif, cibles);
   revalidatePath(CHEMIN);
   return { ok: true, message: "Demande d'annulation envoyée.", jeton: Date.now() };
 }
@@ -225,7 +227,7 @@ async function appliquerPeriodes(c: PoolClient, id: number, [premiere, ...autres
  * Partielle : seuls les jours retirés sont recrédités, et la demande est raccourcie ou découpée (toujours VALIDEE).
  */
 export async function accepterAnnulation(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const { utilisateur: u, idManager } = await exigerExpert();
+  const { utilisateur: u, idManager } = await exigerEncadrant();
   const id = idPositif(f.get("id"));
   if (!id) return { ok: false, erreur: "Demande invalide." };
 
@@ -262,7 +264,7 @@ export async function accepterAnnulation(_p: EtatAction, f: FormData): Promise<E
 
 /** Manager / RH : refuse l'annulation. La demande reste VALIDEE, aucun compteur n'est touché. */
 export async function refuserAnnulation(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const { utilisateur: u, idManager } = await exigerExpert();
+  const { utilisateur: u, idManager } = await exigerEncadrant();
   const id = idPositif(f.get("id"));
   const motif = lireMotif(f);
   if (!id) return { ok: false, erreur: "Demande invalide." };

@@ -42,7 +42,7 @@ const cibler = (e: EtapeParcours) =>
 const enChargement = () => document.querySelector("[data-chargement-gta]") !== null;
 /** L'étape se trouve-t-elle sur la page affichée ? Onglet et rubrique par défaut omis dans l'URL. */
 const surPage = (e: EtapeParcours, q: { get: (cle: string) => string | null }) =>
-  e.onglet === (q.get("onglet") ?? "utilisateur") && (e.onglet !== "expert" || (e.vue ?? "validation") === (q.get("vue") ?? "validation"));
+  e.onglet === (q.get("onglet") ?? "utilisateur") && ((e.onglet !== "manager" && e.onglet !== "expert") || (e.vue ?? "validation") === (q.get("vue") ?? "validation"));
 
 function adresse(e: EtapeParcours): string {
   if (e.onglet === "utilisateur") return "/gta";

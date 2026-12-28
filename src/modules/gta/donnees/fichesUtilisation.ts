@@ -20,7 +20,7 @@ export type EtapeVisite = {
   texte: string;
   /** Étape réservée aux profils qui remplissent cette condition ; absente : pour tous. */
   si?: ConditionVisite;
-  /** Rubrique de l'Espace Expert où se trouve le bloc ; absente : « Validations ». */
+  /** Rubrique des espaces Manager et Expert où se trouve le bloc ; absente : « Validations ». */
   vue?: "planning" | "variables";
 };
 
@@ -50,20 +50,21 @@ export const FICHE_MODULE: FicheUtilisation = {
   objectif: "Gérer les temps et les activités : congés, RTT et jours de repos, télétravail, heures supplémentaires, absences et compteurs.",
   actionsPrincipales: [
     "Suivre ses compteurs et poser une demande dans l'Espace Utilisateur.",
-    "Valider les demandes et suivre l'équipe dans l'Espace Expert (managers et RH).",
+    "Valider les demandes et suivre son équipe directe dans l'Espace Manager (managers et RH / Admin).",
+    "Traiter en renfort les demandes du reste de l'entreprise dans l'Espace Expert (RH / Admin).",
     "Consulter les règles du temps de travail dans Infos utiles.",
     "Régler les cycles, les majorations et les jours fériés dans le module Paramétrage, onglet « GTA » (RH / Admin).",
     "Lancer la « Visite guidée » en haut de chaque onglet pour découvrir les blocs de la page, étape par étape.",
   ],
   processEtapes: [
     "Le salarié dépose une demande : elle est « En attente » et son manager est prévenu, ou les RH / Admin s'il n'a pas de manager en poste.",
-    "Le manager ou les RH valident ou refusent la demande dans l'Espace Expert.",
+    "La demande est validée ou refusée par le manager dans l'Espace Manager, ou par les RH / Admin.",
     "À la validation, le compteur concerné est débité (ou crédité pour des heures supplémentaires).",
     "Le salarié reçoit la décision dans « Mes échanges ».",
     "Pour revenir sur une absence validée, le salarié demande son annulation ; le compteur est recrédité si elle est acceptée.",
   ],
   reglesCles: [
-    "Les onglets visibles dépendent du rôle : un collaborateur voit l'Espace Utilisateur et Infos utiles ; un manager et les RH / Admin voient aussi l'Espace Expert.",
+    "Les onglets visibles dépendent du rôle : un collaborateur voit l'Espace Utilisateur et Infos utiles ; un manager voit aussi l'Espace Manager ; les RH / Admin voient en plus l'Espace Expert.",
     "Un manager ne voit et ne traite que ses subordonnés directs.",
     "Les congés sont décomptés en jours ouvrés, du lundi au vendredi, hors jours fériés, ponts et fermetures.",
     "L'IDCC 1513 (brochure 3247) vise les eaux embouteillées, les boissons sans alcool et la bière, pas tout l'agroalimentaire : son application à l'entreprise est à confirmer. Tous les repères sont dans Infos utiles.",
@@ -188,57 +189,109 @@ const FICHES_ONGLETS = {
       },
     ],
   },
-  expert: {
-    id: "gta-espace-expert",
+  manager: {
+    id: "gta-espace-manager",
     module: "GTA",
-    onglet: "Espace Expert",
+    onglet: "Espace Manager",
     rolesAutorises: ["MANAGER", "RH_ADMIN"],
-    objectif: "Traiter les demandes, suivre les absences de l'équipe et préparer les variables du mois.",
+    objectif: "Traiter les demandes de son équipe directe, suivre ses absences et préparer les variables du mois.",
     actionsPrincipales: [
       "Voir qui est absent cette semaine et les soldes moyens de l'équipe.",
-      "Valider ou refuser les demandes de la file de validation.",
-      "Accepter ou refuser les demandes d'annulation, signalées par le badge « Demande d'annulation ».",
-      "Consulter le planning de l'équipe, avec les filtres disponibles.",
+      "Cliquer sur une demande en attente, dans « Qui est absent cette semaine ? » ou dans le planning, pour la valider ou la refuser sans descendre jusqu'à la liste.",
+      "Valider ou refuser les demandes une à une dans la liste complète de « Validations ».",
+      "Accepter ou refuser les demandes d'annulation, signalées par le badge « Demande d'annulation » et par une case cerclée d'orange.",
+      "Consulter le planning de l'équipe, par mois et par service.",
       "Contrôler les variables et les soldes du mois par collaborateur.",
       "Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif.",
       "Exporter les données en CSV ou en PDF.",
     ],
     processEtapes: [
-      "Ouvrez la file de validation et vérifiez la période, le solde et le justificatif éventuel.",
-      "Validez la demande, ou refusez-la en indiquant le motif.",
+      "Repérez les demandes à traiter en haut de l'écran : case hachurée et bouton « Traiter ».",
+      "Cliquez dessus et vérifiez la période, le commentaire et le justificatif éventuel.",
+      "Cliquez sur « Valider », ou sur « Refuser », puis indiquez le motif et confirmez.",
       "Pour une demande d'annulation : « Accepter l'annulation » annule l'absence et recrédite le compteur ; « Refuser l'annulation » laisse la demande validée. Une annulation partielle indique les jours concernés : seuls ces jours sont retirés et recrédités.",
       "Contrôlez les absences simultanées dans le planning de l'équipe.",
-      "En fin de mois, vérifiez les variables et corrigez un solde par une régularisation si nécessaire.",
-      "Exportez le récapitulatif en CSV ou en PDF.",
+      "Traitez les demandes restantes dans la liste de « Validations ».",
+      "En fin de mois, vérifiez les variables, corrigez un solde par une régularisation si nécessaire, puis exportez le récapitulatif.",
     ],
     reglesCles: [
-      "Un manager ne voit que ses subordonnés directs ; les RH / Admin voient toute l'entreprise.",
-      "Le solde n'est débité qu'à la validation, jamais au dépôt de la demande.",
-      "La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.",
+      "Seuls les subordonnés directs sont affichés, y compris quand le compte est RH / Admin.",
+      "Le motif est obligatoire pour refuser une demande ; il est facultatif pour refuser une annulation.",
+      "Le solde n'est débité qu'à la validation, jamais au dépôt de la demande. Les compteurs, le planning et la liste se mettent à jour dès la décision.",
+      "Les heures supplémentaires n'apparaissent ni dans la semaine ni dans le planning : elles se traitent dans la liste de « Validations ».",
       "Une demande d'annulation retirée par le salarié disparaît de la file de validation.",
       "Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».",
       "« Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.",
       "Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.",
       "Loi > CCN : les congés acquis pendant un arrêt maladie s'ajoutent par une régularisation du solde.",
     ],
-    motsCles: ["validation", "refus", "équipe", "manager", "planning d'équipe", "variables", "régularisation", "demande d'annulation", "export", "CSV", "PDF", "paie"],
+    motsCles: ["validation", "valider", "refus", "motif", "équipe", "manager", "planning d'équipe", "absents de la semaine", "variables", "régularisation", "demande d'annulation", "export", "CSV", "PDF", "paie"],
     visite: [
       {
-        cible: "expert-validation",
-        titre: "Espace Expert : la file de validation",
-        texte: "Les demandes de votre périmètre à valider ou à refuser. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.",
+        cible: "equipe-semaine",
+        titre: "Espace Manager : la semaine de l'équipe",
+        texte: "Les absences et le télétravail de votre équipe directe. Cliquez sur une demande hachurée, ou sur « Traiter », pour la valider ou la refuser sur place.",
       },
       {
-        cible: "expert-planning",
+        cible: "equipe-validation",
+        titre: "Espace Manager : la file de validation",
+        texte: "Toutes les demandes de votre équipe à traiter. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.",
+      },
+      {
+        cible: "equipe-planning",
         vue: "planning",
-        titre: "Espace Expert : le planning d'équipe",
-        texte: "Les absences et le télétravail du mois, par salarié. Les cases hachurées attendent une validation : repérez les absences simultanées avant de décider.",
+        titre: "Espace Manager : le planning d'équipe",
+        texte: "Les absences et le télétravail du mois, par salarié. Cliquez sur une case hachurée pour traiter la demande, après avoir repéré les absences simultanées.",
       },
       {
-        cible: "expert-exports",
+        cible: "equipe-exports",
         vue: "variables",
-        titre: "Espace Expert : les exports",
+        titre: "Espace Manager : les exports",
         texte: "Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.",
+      },
+    ],
+  },
+  expert: {
+    id: "gta-espace-expert",
+    module: "GTA",
+    onglet: "Espace Expert",
+    rolesAutorises: ["RH_ADMIN"],
+    objectif: "Servir de renfort RH (« Backup RH ») : voir et traiter les demandes du reste de l'entreprise, en plus de sa propre équipe.",
+    actionsPrincipales: [
+      "Choisir le périmètre affiché : « Hors mon équipe » (par défaut) ou « Toute l'entreprise ».",
+      "Traiter les demandes des salariés sans manager, ou à la place d'un manager absent.",
+      "Cliquer sur une demande à traiter, dans la semaine ou dans le planning, pour décider sur place.",
+      "Contrôler et exporter les variables du mois, et régulariser un solde.",
+    ],
+    processEtapes: [
+      "Gardez « Hors mon équipe » pour traiter les demandes des autres équipes : celles de votre équipe directe sont dans l'Espace Manager.",
+      "Cliquez sur une demande de la semaine ou du planning, ou descendez jusqu'à la liste de « Validations ».",
+      "Validez, ou refusez en indiquant le motif.",
+      "Pour l'export mensuel complet : choisissez « Toute l'entreprise », ouvrez « Variables & soldes », puis exportez en CSV ou en PDF.",
+    ],
+    reglesCles: [
+      "Espace réservé aux RH / Admin : un manager qui ouvre cette adresse arrive sur son Espace Manager.",
+      "« Hors mon équipe » comprend les salariés sans manager. Un message rappelle les demandes en attente de votre équipe directe.",
+      "La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.",
+      "En « Hors mon équipe », les exports n'incluent pas votre équipe directe : le périmètre est rappelé à l'écran, dans le PDF et dans le nom du fichier CSV.",
+      "Les rubriques et les règles de décision sont les mêmes que dans l'Espace Manager.",
+    ],
+    motsCles: ["backup RH", "renfort", "hors mon équipe", "toute l'entreprise", "périmètre", "sans manager", "remplacer un manager", "export mensuel"],
+    visite: [
+      {
+        cible: "expert-perimetre",
+        titre: "Espace Expert : le périmètre",
+        texte: "Par défaut, le reste de l'entreprise, sans votre équipe directe. « Toute l'entreprise » réunit tout le monde, par exemple pour l'export mensuel.",
+      },
+      {
+        cible: "equipe-semaine",
+        titre: "Espace Expert : la semaine",
+        texte: "Les absents du périmètre choisi. Les demandes à traiter se cliquent ici aussi, pour remplacer un manager absent.",
+      },
+      {
+        cible: "equipe-validation",
+        titre: "Espace Expert : la file de validation",
+        texte: "Les demandes des autres équipes et des salariés sans manager, les plus anciennes d'abord.",
       },
     ],
   },
@@ -318,16 +371,21 @@ const FICHES_ONGLETS = {
   },
 } satisfies Record<string, FicheUtilisation>;
 
-type OngletVisite = "utilisateur" | "expert" | "infos";
+type OngletVisite = "utilisateur" | "manager" | "expert" | "infos";
 /** Étape placée dans son onglet, telle que jouée par `VisiteGuidee`. */
 export type EtapeParcours = EtapeVisite & { onglet: OngletVisite };
 
 /**
- * Scénario de la visite lancée depuis un onglet, selon le profil connecté. Depuis l'Espace Utilisateur, un manager ou
- * un RH / Admin (`expert`) enchaîne sur l'Espace Expert.
+ * Scénario de la visite lancée depuis un onglet, selon le profil connecté. Depuis l'Espace Utilisateur, un manager enchaîne
+ * sur l'Espace Manager, et un RH / Admin (`expert`) aussi sur l'Espace Expert. Sans équipe directe, l'Espace Manager n'a aucun bloc à montrer.
  */
-export function construireVisite(onglet: OngletVisite, conditions: readonly ConditionVisite[], expert: boolean): EtapeParcours[] {
-  const onglets: OngletVisite[] = onglet === "utilisateur" && expert ? ["utilisateur", "expert"] : [onglet];
+export function construireVisite(
+  onglet: OngletVisite,
+  conditions: readonly ConditionVisite[],
+  { equipe, expert }: { equipe: boolean; expert: boolean },
+): EtapeParcours[] {
+  const suite: OngletVisite[] = onglet === "utilisateur" ? ["utilisateur", "manager", "expert"] : [onglet];
+  const onglets = suite.filter((o) => (o !== "manager" || equipe) && (o !== "expert" || expert));
   return onglets.flatMap((o) =>
     (FICHES_ONGLETS[o].visite as EtapeVisite[]).filter((e) => !e.si || conditions.includes(e.si)).map((e) => ({ ...e, onglet: o })),
   );

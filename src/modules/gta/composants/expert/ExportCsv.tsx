@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import type { Perimetre } from "../../donnees/types";
 
 export type LigneRecap = {
   id: number;
@@ -42,8 +43,21 @@ const champ = (v: string | number) => {
   return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
+/** Périmètre rappelé dans le nom du fichier : un export partiel ne doit pas passer pour celui de l'entreprise. */
+const SUFFIXES: Record<Perimetre["mode"], string> = { EQUIPE: "-mon-equipe", HORS_EQUIPE: "-hors-mon-equipe", ENTREPRISE: "" };
+
 /** Export du récapitulatif : séparateur « ; » et décimales à virgule (Excel français), UTF-8 avec BOM. */
-export function ExportCsv({ lignes, mois, service }: { lignes: LigneRecap[]; mois: string; service: string | null }) {
+export function ExportCsv({
+  lignes,
+  mois,
+  service,
+  perimetre,
+}: {
+  lignes: LigneRecap[];
+  mois: string;
+  service: string | null;
+  perimetre: Perimetre["mode"];
+}) {
   const exporter = () => {
     const corps = lignes.map((l) =>
       [
@@ -65,7 +79,7 @@ export function ExportCsv({ lignes, mois, service }: { lignes: LigneRecap[]; moi
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `variables-gta-${mois}${service ? `-${service}` : ""}.csv`;
+    a.download = `variables-gta-${mois}${SUFFIXES[perimetre]}${service ? `-${service}` : ""}.csv`;
     document.body.append(a);
     a.click();
     a.remove();

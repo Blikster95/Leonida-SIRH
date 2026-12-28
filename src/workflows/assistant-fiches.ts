@@ -34,6 +34,7 @@ const ACCUEILS_ADP = { adp: "/administration", annuaire: "/administration/annuai
 
 /** Fiches sans adresse dans leur module ; une fiche absente d'ici s'ouvre sur l'accueil de son espace. */
 const ADRESSES: Record<string, string> = {
+  "gta-espace-manager": "/gta?onglet=manager",
   "gta-espace-expert": "/gta?onglet=expert",
   "gta-infos-utiles": "/gta?onglet=infos",
   "gta-espace-parametrage": "/parametrage?onglet=gta",
@@ -50,7 +51,8 @@ const ADRESSES: Record<string, string> = {
 
 /** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné, directeur). */
 const DROITS: Record<string, string[]> = {
-  "gta-espace-expert": ["gta:manager"],
+  "gta-espace-manager": ["gta:manager"],
+  "gta-espace-expert": ["gta:expert"],
   "entretiens-mon-equipe": ["entretiens:manager"],
   "vue-globale-module": ["vue-globale:tableau"],
   "vue-globale-tableau": ["vue-globale:tableau"],

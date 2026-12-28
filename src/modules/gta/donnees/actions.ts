@@ -171,7 +171,12 @@ export async function creerDemande(_precedent: EtatSoumission, f: FormData): Pro
   const demande = { ...d, nbJoursOuvres: jours };
   const sansManager = valideurs.managers.length === 0;
   if (!enBrouillon) {
-    if (d.type === "MALADIE") await alerterArretTravail(valideurs.tous, u, demande, d.commentaire);
+    if (d.type === "MALADIE") await alerterArretTravail(
+        valideurs.tous.map((id) => ({ id, manager: valideurs.managers.includes(id) })),
+        u,
+        demande,
+        d.commentaire,
+      );
     else await alerterNouvelleDemande(sansManager ? valideurs.tous : valideurs.managers, u, demande, d.commentaire, sansManager);
   }
 

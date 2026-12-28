@@ -7648,3 +7648,70 @@ Termine par `npx tsc --noEmit`, `npm run lint`, `npm run build`, `test:migration
 **Résumé :**
 Module Paie simulé et DSN retirés, car hors périmètre (paie externalisée) : `src/modules/paie/`, routes, « Paramétrage > Paie », menu, recherche, raccourcis, visites, assistant, export RGPD, fiches et miroirs ; hypothèses IDCC 1513 retirées de la GTA (écran, relevé, PDF, 4 colonnes du CSV). « Variables & soldes » prépare toujours le récapitulatif mensuel à exporter.
 Migration `0064_retrait_paie.sql` écrite, non appliquée (à lancer après le déploiement du code) ; codes d'audit `PAYROLL_*` gardés mais masqués du filtre ; entrées précédentes et PDF de démonstration conservés comme archives.
+
+## 304. 2026-12-28 — GTA : Espace Manager et Espace Expert séparés, validation en un clic
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot en local sur la branche `chore/suppression-module-paie` (sans `git push`) avec un message clair (ex. `chore: suppression du module Paie/DSN et des hypothèses de simulation IDCC 1513`).
+
+Ensuite, enchaîne directement avec la tâche suivante sur la GTA :
+En respectant strictement la charte graphique « Aurore Numérique » de Leonida (`#0C1127`, dégradés signature, cartes verre dépoli, compatible mode clair/sombre) et les conventions du dépôt (`db()`, `exigerUtilisateur()`, requêtes SQL paramétrées `$1, $2`), interviens **uniquement dans `src/modules/gta/`** (plus `docs/FICHES_UTILISATION_GTA.md` et `HISTORIQUE_PROMPTS.md`).
+
+### 1. Dissocier « Espace Manager » et « Espace Expert (Backup RH) »
+Aujourd'hui, pour un `RH_ADMIN`, ses propres subordonnés directs et toutes les autres demandes de l'entreprise sont mélangés dans le même « Espace Expert ». Sépare clairement les deux espaces :
+- **COLLABORATEUR** : voit uniquement `Espace Utilisateur` + `Infos utiles`.
+- **MANAGER** (ayant au moins un subordonné direct `id_manager`) : voit `Espace Utilisateur` + `Espace Manager` (uniquement son équipe directe) + `Infos utiles`.
+- **RH_ADMIN** : voit :
+  1. `Espace Utilisateur` (ses propres demandes et son planning)
+  2. **`Espace Manager`** : limité strictement à **son équipe directe** (`id_manager = utilisateur connecté`) pour qu'il se repère immédiatement.
+  3. **`Espace Expert`** : rôle de **« Backup RH »** pour visualiser et traiter les **autres demandes de l'entreprise** (hors de son équipe directe, avec un filtre clair « Hors mon équipe (par défaut) / Toute l'entreprise ») afin d'améliorer la visibilité sans doublon visuel avec l'Espace Manager.
+  4. `Infos utiles`
+- Sécurise strictement les onglets et les Server Actions côté serveur (redirection automatique si un utilisateur force un `?onglet=` interdit dans l'URL).
+
+### 2. QoL — Validation / Refus directement cliquable dans l'Espace Manager (et Expert)
+Dans l'Espace Manager (sur le même principe ergonomique que le planning interactif de l'Espace Utilisateur) :
+- Rendre les demandes en attente **directement cliquables** depuis la vue du haut (encart **« Qui est absent cette semaine ? »** et/ou **planning d'équipe**), afin de pouvoir **Valider** ou **Refuser (avec motif obligatoire)** une demande en 1 clic dans une petite modale/popover, **sans être obligé de scroller tout en bas** jusqu'à la file des demandes.
+- Conserve aussi la liste complète en dessous pour le traitement par lots, mais les compteurs et le planning doivent se mettre à jour immédiatement après action.
+- Conserve intactes les règles métier existantes (débit/recrédit transactionnel des compteurs, alertes Rouge/Orange/Vert, annulations partielles/totales).
+
+### 3. Documentation & vérifications
+- Mets à jour `src/modules/gta/donnees/fichesUtilisation.ts`, `docs/FICHES_UTILISATION_GTA.md` et la visite guidée GTA (`VisiteGuidee.tsx`) pour refléter les deux espaces distincts (`Espace Manager` et `Espace Expert`) et la validation directe.
+- Vérifie `npx tsc --noEmit`, `npm run lint` et `npm run build` (sans lancer de navigateur automatique et sans `git push`).
+- Ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+`````
+
+**Résumé :**
+Onglets GTA séparés : « Espace Manager » (équipe directe, RH / Admin compris) et « Espace Expert (Backup RH) » (RH / Admin : « Hors mon équipe » par défaut ou « Toute l'entreprise ») ; droits et périmètres côté serveur, anciens liens d'un manager redirigés, liens des alertes adaptés, périmètre rappelé dans les exports.
+Demandes et annulations à traiter cliquables depuis « Qui est absent cette semaine ? » et le planning (modale : valider, refuser avec motif), file complète conservée ; visite guidée, fiches et miroir `docs/FICHES_UTILISATION_GTA.md` à jour.
+
+## 305. 2026-12-28 — Espaces Manager et Expert : assistant, accueil, recherche et documentation alignés ; audit du pilotage transverse
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, aligne tous ces fichiers hors GTA pour que tout soit cohérent et que `test:assistant` repasse à 0 échec :
+- `src/workflows/assistant-fiches.ts` et `tester-assistant.mjs` (adapter l'accès Espace Manager vs Espace Expert et la bonne URL)
+- Accueil et recherche globale (`Ctrl + K`) : faire pointer « Planning de mon équipe » et les raccourcis managers vers le nouvel **Espace Manager**
+- `src/core/home/fichesUtilisationSirh.ts` et son miroir `docs/FICHES_UTILISATION_SIRH.md`
+- `CLAUDE.md` et `README.md`
+
+Vérifie ensuite `npx tsc --noEmit`, `npm run lint`, `npm run build` et `npm run test:assistant` (0 échec attendu), puis **commite en local** l'ensemble sur `feat/gta-espace-manager` (sans `git push`).
+
+Dans la foulée, fais un **audit rapide en lecture seule** de tous les modules existants (`gta`, `administration-personnel`, `communication`, `vue-globale`, `entretiens`, `recrutement`, `formation`, `parcours`) pour identifier les fonctionnalités de **pilotage transverse** (imports, exports, récapitulatifs mensuels, KPI globaux) qui auraient davantage leur place dans **`Vue globale`**.
+En particulier, étudie le déplacement du **« Récapitulatif mensuel des variables »** (actuellement dans `GTA > Espace Expert > Variables & soldes`) vers **`Vue globale`** :
+- Propose une organisation claire des sous-onglets de `Vue globale` (avec cases sélectionnables pour choisir les colonnes/services à inclure dans l'export et les KPI).
+- Indique ce qui doit rester dans `GTA` (ex. régularisation manuelle de soldes).
+- Respecte le cloisonnement défini dans `CLAUDE.md` (workflow explicite dans `src/workflows/` ou lecture SQL documentée).
+
+Arrête-toi après cette proposition d'architecture et attends ma validation avant de déplacer le code.
+`````
+
+**Résumé :**
+Assistant (adresses et droits `gta:manager` / `gta:expert`) et son test, tableau de bord et raccourcis de l'accueil, recherche Ctrl + K, fiche SIRH et miroir, `CLAUDE.md` et `README.md` : liens et textes alignés sur l'Espace Manager et l'Espace Expert.
+Audit en lecture seule des imports, exports et indicateurs des 8 modules, avec une proposition d'architecture pour « Vue globale » (récapitulatif mensuel des variables) : aucun code déplacé, en attente de validation.

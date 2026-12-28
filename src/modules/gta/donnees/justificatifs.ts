@@ -11,7 +11,7 @@ import { idPositif } from "@/core/outils";
 /*
  * Justificatifs des demandes GTA (`public.gta_justificatifs`), toujours relus côté serveur avec contrôle d'accès :
  *   - le demandeur voit et remplace le sien (remplacement tant que la demande est EN_ATTENTE) ;
- *   - un manager voit ceux de ses subordonnés directs, RH / Admin ceux de toute l'entreprise (Espace Expert) ;
+ *   - un manager voit ceux de ses subordonnés directs, RH / Admin ceux de toute l'entreprise (espaces Manager et Expert) ;
  *   - celui d'un BROUILLON n'est visible que de son auteur, qui le modifie en reprenant le brouillon.
  */
 
@@ -42,7 +42,7 @@ export async function lireContenuJustificatif(idDemande: number): Promise<Conten
   const autorise =
     !!l &&
     (l.idCollaborateur === acces.utilisateur.id ||
-      (l.statut !== "BROUILLON" && acces.expert && (acces.idManager === null || l.idManager === acces.idManager)));
+      (l.statut !== "BROUILLON" && acces.manager && (acces.idManager === null || l.idManager === acces.idManager)));
   // Même réponse si le fichier n'existe pas ou est hors périmètre : rien n'indique qu'il existe.
   if (!l || !autorise) return { ok: false, erreur: "Justificatif introuvable ou hors de votre périmètre." };
   return { ok: true, nom: l.nom, type: l.type, base64: l.contenu.toString("base64") };

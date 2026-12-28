@@ -1,4 +1,5 @@
 import { startTransition, type FormEvent } from "react";
+import type { EtatAction } from "../donnees/types";
 
 /**
  * Envoie un formulaire à une action sans la remise à zéro automatique de React 19 (`<form action>`) :
@@ -11,4 +12,13 @@ export const surSoumission =
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     startTransition(() => executer(f));
+  };
+
+/** Action suivie d'un rappel en cas de succès (fermeture d'une modale, message), avant que l'écran ne soit mis à jour. */
+export const puis =
+  (action: (precedent: EtatAction, f: FormData) => Promise<EtatAction>, onFait?: (message: string) => void) =>
+  async (precedent: EtatAction, f: FormData): Promise<EtatAction> => {
+    const r = await action(precedent, f);
+    if (r?.ok) onFait?.(r.message);
+    return r;
   };

@@ -324,7 +324,13 @@ export type Soldes = {
   enAttente: { cp: number; rtt: number; cet: number; recup: number; heuresSup: number };
 };
 
-/* ---------- Espace Expert ---------- */
+/* ---------- Espaces Manager et Expert ---------- */
+
+/**
+ * Salariés affichés par un espace, par rapport au compte connecté (`idManager`) : ses subordonnés directs (`EQUIPE`, Espace
+ * Manager), tous les autres, sans manager compris (`HORS_EQUIPE`, Espace Expert par défaut), ou tout le monde (`ENTREPRISE`).
+ */
+export type Perimetre = { mode: "EQUIPE" | "HORS_EQUIPE" | "ENTREPRISE"; idManager: number };
 
 /** Demande en attente dans la file de validation, avec le demandeur et son manager. */
 export type DemandeAValider = Demande & {
@@ -372,7 +378,7 @@ export type Regularisation = {
   le: string;
 };
 
-/** Réponse d'une action de l'Espace Expert. */
+/** Réponse d'une action des espaces Manager et Expert. */
 export type EtatAction = { ok: true; message: string; jeton: number } | { ok: false; erreur: string } | null;
 
 /** Réponse de l'action « Nouvelle demande ». */

@@ -179,8 +179,8 @@ async function TableauManager({ u }: { u: Utilisateur }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <Carte titre="Demandes GTA à valider" icone={ClipboardCheck} lien="/gta?onglet=expert" libelleLien="Traiter">
-        <Kpi libelle="En attente de ma validation" valeur={validations.total} href="/gta?onglet=expert" accent={validations.total > 0} />
+      <Carte titre="Demandes GTA à valider" icone={ClipboardCheck} lien="/gta?onglet=manager" libelleLien="Traiter">
+        <Kpi libelle="En attente de ma validation" valeur={validations.total} href="/gta?onglet=manager" accent={validations.total > 0} />
         {validations.recentes.length === 0 ? (
           <Vide>Aucune demande en attente.</Vide>
         ) : (
@@ -197,7 +197,7 @@ async function TableauManager({ u }: { u: Utilisateur }) {
         )}
       </Carte>
 
-      <Carte titre="Mon équipe aujourd'hui" icone={UsersRound} lien="/gta?onglet=expert&vue=planning" libelleLien="Planning">
+      <Carte titre="Mon équipe aujourd'hui" icone={UsersRound} lien="/gta?onglet=manager&vue=planning" libelleLien="Planning">
         {equipe.length === 0 ? (
           <Vide>Aucun collaborateur rattaché.</Vide>
         ) : (
@@ -264,7 +264,7 @@ async function TableauRh({ u }: { u: Utilisateur }) {
 
       <Carte titre="Actions RH en attente" icone={Hourglass}>
         <div className="grid grid-cols-2 gap-3">
-          <Kpi libelle="Demandes GTA" valeur={actions.gta} href="/gta?onglet=expert" accent={actions.gta > 0} />
+          <Kpi libelle="Demandes GTA" valeur={actions.gta} href="/gta?onglet=expert&perimetre=entreprise" accent={actions.gta > 0} />
           <Kpi libelle="Documents à vérifier" valeur={actions.documents} href="/communication/documents" accent={actions.documents > 0} />
           <Kpi libelle="Tickets ouverts" valeur={actions.tickets} href="/communication/tickets" accent={actions.tickets > 0} />
           <Kpi libelle="Alertes & messages non lus"valeur={actions.nonLus} href="/mes-echanges" accent={actions.nonLus > 0} />

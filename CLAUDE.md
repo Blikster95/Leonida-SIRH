@@ -231,10 +231,13 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
 
 ## Règle spécifique au module GTA : accès par rôle
 
-- Droits calculés dans `src/modules/gta/donnees/droits.ts` (`lireAcces`, `exigerExpert`, `exigerParametrage`), relus en base :
-  Collaborateur → Espace Utilisateur ; Manager (`MANAGER` ou au moins un subordonné présent via `id_manager`) → + Espace Expert ;
-  `RH_ADMIN` → les 3 espaces. Onglet interdit dans l'URL → redirection vers `/gta`.
-- Espace Expert : un manager ne voit et ne traite que ses subordonnés directs (`id_manager`) ; `RH_ADMIN` voit toute l'entreprise.
+- Droits calculés dans `src/modules/gta/donnees/droits.ts` (`lireAcces`, `exigerEncadrant`), relus en base :
+  Collaborateur → Espace Utilisateur ; Manager (`MANAGER` ou au moins un subordonné présent via `id_manager`) → + Espace Manager ;
+  `RH_ADMIN` → + Espace Manager et Espace Expert. Onglet interdit dans l'URL → redirection vers `/gta` ; un manager sur `?onglet=expert`
+  (anciens liens) → `?onglet=manager`.
+- Espace Manager (`?onglet=manager`) : subordonnés directs (`id_manager`) seulement, `RH_ADMIN` compris. Espace Expert (`?onglet=expert`, « Backup RH ») :
+  hors équipe directe par défaut, ou toute l'entreprise (`&perimetre=entreprise`). Même composant `EspaceEncadrant`, lectures bornées par `Perimetre` (`donnees/expert.ts`).
+- Demande de la file cliquable dans la semaine et le planning : `BoutonTraiter`, dans `DemandesATraiter` ; mêmes Server Actions que la file.
   Chaque Server Action revérifie le rôle et le périmètre côté serveur.
 
 @AGENTS.md

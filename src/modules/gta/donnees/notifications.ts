@@ -24,6 +24,12 @@ export type DemandeNotifiee = {
   nbHeures: number | null;
 };
 
+/** Destinataire à prévenir ; `manager` : manager direct du demandeur, qui traite la demande dans son Espace Manager. */
+type Destinataire = { id: number; manager: boolean };
+/** Espace où le destinataire retrouve la demande : son équipe directe, ou le reste de l'entreprise pour les RH / Admin. */
+const espaceDe = (manager: boolean) =>
+  manager ? { nom: "Espace Manager", lien: "/gta?onglet=manager" } : { nom: "Espace Expert", lien: "/gta?onglet=expert" };
+
 const resume = (d: DemandeNotifiee) =>
   `${LIBELLES_TYPE[d.type]} : ${decrirePeriode(d).replace(/^Du /, "du ")} (${decrireVolume(d)}).`;
 
@@ -41,7 +47,7 @@ async function envoyer(destinataire: number, niveau: Niveau, intitule: string, l
 
 /**
  * Nouvelle demande à traiter (ORANGE) : au manager ou, si le salarié n'a pas de manager en poste (`sansManager`), aux
- * RH / Admin présents, seuls à voir sa demande dans l'Espace Expert.
+ * RH / Admin présents, qui la traitent dans l'Espace Expert.
  */
 export async function alerterNouvelleDemande(
   destinataires: number[],
@@ -50,14 +56,15 @@ export async function alerterNouvelleDemande(
   commentaire: string,
   sansManager: boolean,
 ) {
+  const espace = espaceDe(!sansManager);
   const corps =
     `${nomComplet(demandeur.prenom, demandeur.nom)} a déposé une nouvelle demande en attente de validation.\n\n` +
     resume(d) +
     (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
     (sansManager ? "\n\nCe salarié n'a pas de manager en poste : la demande est à traiter par les RH / Admin." : "") +
-    "\n\nLa demande est à traiter dans la GTA, onglet « Espace Expert ».";
+    `\n\nLa demande est à traiter dans la GTA, onglet « ${espace.nom} ».`;
   for (const id of destinataires)
-    await envoyer(id, "ORANGE", `Demande GTA : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+    await envoyer(id, "ORANGE", `Demande GTA : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, espace.lien, corps);
 }
 
 /** Au demandeur : demande validée. */
@@ -104,38 +111,43 @@ export const alerterRefus = (
  * Remplace l'alerte ORANGE « nouvelle demande » pour ce motif.
  */
 export async function alerterArretTravail(
-  destinataires: number[],
+  destinataires: Destinataire[],
   demandeur: { id: number; prenom: string; nom: string },
   d: DemandeNotifiee,
   commentaire: string,
 ) {
-  const corps =
+  const corps = (espace: string) =>
     `${nomComplet(demandeur.prenom, demandeur.nom)} a déclaré un arrêt de travail, en attente de validation.\n\n` +
     resume(d) +
     (commentaire ? `\n\nCommentaire : ${commentaire}` : "") +
-    "\n\nLe justificatif est consultable dans la GTA, onglet « Espace Expert ».";
-  for (const id of new Set(destinataires))
-    if (id !== demandeur.id)
-      await envoyer(id, "ROUGE", `Arrêt de travail : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+    `\n\nLe justificatif est consultable dans la GTA, onglet « ${espace} ».`;
+  for (const { id, manager } of destinataires) {
+    if (id === demandeur.id) continue;
+    const { nom, lien } = espaceDe(manager);
+    await envoyer(id, "ROUGE", `Arrêt de travail : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, lien, corps(nom));
+  }
 }
 
 /** Au manager et aux RH / Admin : demande d'annulation d'une absence validée, à traiter (ORANGE). Jamais au demandeur. */
 export async function alerterDemandeAnnulation(
-  destinataires: number[],
+  destinataires: Destinataire[],
   demandeur: { id: number; prenom: string; nom: string },
   d: DemandeNotifiee,
   motif: string,
   /** Jours à retirer, ou null pour toute la demande. */
   jours: string[] | null,
 ) {
-  const corps =
+  const corps = (espace: string) =>
     `${nomComplet(demandeur.prenom, demandeur.nom)} demande l'annulation ${jours ? "de certains jours " : ""}d'une demande déjà validée.\n\n` +
     resume(d) +
     (jours ? `\n\nAnnulation partielle, jours à retirer : ${decrireJours(jours)}.` : "\n\nAnnulation de toute la demande.") +
     (motif ? `\n\nMotif : ${motif}` : "") +
-    "\n\nL'annulation est à accepter ou à refuser dans la GTA, onglet « Espace Expert ».";
-  for (const id of new Set(destinataires))
-    if (id !== demandeur.id) await envoyer(id, "ORANGE", `Annulation : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, "/gta?onglet=expert", corps);
+    `\n\nL'annulation est à accepter ou à refuser dans la GTA, onglet « ${espace} ».`;
+  for (const { id, manager } of destinataires) {
+    if (id === demandeur.id) continue;
+    const { nom, lien } = espaceDe(manager);
+    await envoyer(id, "ORANGE", `Annulation : ${nomAbrege(demandeur.prenom, demandeur.nom)}`, lien, corps(nom));
+  }
 }
 
 /** Au demandeur : annulation acceptée (avec l'effet sur le compteur) ou refusée (avec le motif éventuel). */

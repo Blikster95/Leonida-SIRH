@@ -89,6 +89,7 @@ type Vue = { libelle: string; href: string; icone: LucideIcon; motsCles: string;
 
 const ENCADRANTS: Role[] = ["MANAGER", "RH_ADMIN"];
 const ADMIN: Role[] = ["RH_ADMIN"];
+const MANAGER = "GTA · Espace Manager";
 const EXPERT = "GTA · Espace Expert";
 
 /**
@@ -107,7 +108,7 @@ const PRINCIPALES: Record<Role, string[]> = {
     "/gta?onglet=infos",
     "/recrutement?onglet=offres",
   ],
-  MANAGER: ["/accueil", "/gta", "/gta?onglet=expert", "/gta?onglet=expert&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges"],
+  MANAGER: ["/accueil", "/gta", "/gta?onglet=manager", "/gta?onglet=manager&vue=planning", "/entretiens?onglet=equipe", "/recrutement", "/mes-echanges"],
   RH_ADMIN: [
     "/gta",
     "/gta?onglet=expert",
@@ -116,7 +117,8 @@ const PRINCIPALES: Record<Role, string[]> = {
     "/entretiens?onglet=campagnes",
     "/vue-globale",
     "/parametrage?onglet=entreprise",
-    "/gta?onglet=expert&vue=planning",
+    "/gta?onglet=manager",
+    "/gta?onglet=manager&vue=planning",
   ],
 };
 
@@ -170,15 +172,25 @@ const VUES: Record<string, Vue[]> = {
       icone: UserRound,
       motsCles: "absence abs congé vacances soldes compteurs cp rtt jdr cet récupération télétravail ttv maladie mon planning calendrier mes demandes date d'embauche premier jour",
     },
-    { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "valider refuser demandes absence congé équipe manager", roles: ENCADRANTS },
-    { libelle: "Planning d'équipe", espace: EXPERT, href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, motsCles: "calendrier absence présence manager", roles: ENCADRANTS },
+    { libelle: "Validations", espace: MANAGER, href: "/gta?onglet=manager", icone: ClipboardCheck, motsCles: "valider refuser demandes absence congé mon équipe manager", roles: ENCADRANTS },
+    { libelle: "Planning d'équipe", espace: MANAGER, href: "/gta?onglet=manager&vue=planning", icone: CalendarRange, motsCles: "planning de mon équipe calendrier absence présence manager", roles: ENCADRANTS },
+    {
+      libelle: "Variables & soldes",
+      espace: MANAGER,
+      href: "/gta?onglet=manager&vue=variables",
+      icone: TableProperties,
+      motsCles: "mon équipe export variables heures supplémentaires hs compteurs régularisation",
+      roles: ENCADRANTS,
+    },
+    { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "backup rh valider refuser demandes absence congé entreprise hors mon équipe sans manager", roles: ADMIN },
+    { libelle: "Planning d'équipe", espace: EXPERT, href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, motsCles: "backup rh calendrier absence présence entreprise hors mon équipe", roles: ADMIN },
     {
       libelle: "Variables & soldes",
       espace: EXPERT,
       href: "/gta?onglet=expert&vue=variables",
       icone: TableProperties,
-      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs",
-      roles: ENCADRANTS,
+      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs entreprise",
+      roles: ADMIN,
     },
     {
       libelle: "Infos utiles",

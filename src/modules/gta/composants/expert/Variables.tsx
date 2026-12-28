@@ -5,7 +5,7 @@ import { bornesMois, joursOuvresDansMois, libelleMois, versFermetures } from "..
 import { estFreelance } from "../../donnees/eligibilite";
 import { lireDemandesDuMois, lireEquipe, lireRegularisations } from "../../donnees/expert";
 import { lireFermetures } from "../../donnees/parametrage";
-import { formaterNombre, LIBELLES_COMPTEUR, type TypeDemande } from "../../donnees/types";
+import { formaterNombre, LIBELLES_COMPTEUR, type Perimetre, type TypeDemande } from "../../donnees/types";
 import { CarteVerre } from "../CarteVerre";
 import { ExportCsv, type LigneRecap } from "./ExportCsv";
 import { ExportPdf } from "./ExportPdf";
@@ -32,6 +32,12 @@ const COLONNE_DU_TYPE: Partial<Record<TypeDemande, "cp" | "rtt" | "maladie" | "a
   ABSENCE_NON_REMUNEREE: "anr",
   TELETRAVAIL: "teletravail",
 };
+/** Périmètre imprimé dans l'export PDF. */
+const PERIMETRES_PDF: Record<Perimetre["mode"], string> = {
+  EQUIPE: "Mon équipe (subordonnés directs)",
+  HORS_EQUIPE: "Entreprise, hors mon équipe directe",
+  ENTREPRISE: "Toute l'entreprise",
+};
 /** Lundi de la semaine d'une date « AAAA-MM-JJ » (même format). */
 function lundiDe(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -45,17 +51,17 @@ const LE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "nu
  * Variables du mois (demandes VALIDEE uniquement, coupées aux bornes du mois) et soldes :
  * récapitulatif par salarié avec export CSV, régularisation manuelle journalisée.
  */
-export async function Variables({ filtres, services, idManager }: { filtres: TFiltres; services: string[]; idManager: number | null }) {
+export async function Variables({ filtres, services, perimetre }: { filtres: TFiltres; services: string[]; perimetre: Perimetre }) {
   const [equipe, demandes, regularisations, jours, moi] = await Promise.all([
-    lireEquipe(filtres.service, idManager),
-    lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service, idManager),
-    lireRegularisations(idManager),
+    lireEquipe(filtres.service, perimetre),
+    lireDemandesDuMois(filtres.mois, ["VALIDEE"], filtres.service, perimetre),
+    lireRegularisations(perimetre),
     lireFermetures(),
     utilisateurCourant(),
   ]);
   // Auteur et périmètre imprimés dans l'export PDF (identité relue en base, jamais fournie par le navigateur).
   const auteur = moi ? `${moi.prenom} ${nomPropre(moi.nom)} (${PROFILS[moi.role] ?? moi.role})` : "Utilisateur inconnu";
-  const perimetre = `${idManager === null ? "Toute l'entreprise" : "Mon équipe (subordonnés directs)"} · ${
+  const libellePerimetre = `${PERIMETRES_PDF[perimetre.mode]} · ${
     filtres.service ? `Service : ${LIBELLES_SERVICES[filtres.service] ?? filtres.service}` : "Tous les services"
   } · Salariés actifs éligibles (hors contrats terminés et freelances)`;
   const fermetures = versFermetures(jours);
@@ -149,10 +155,15 @@ export async function Variables({ filtres, services, idManager }: { filtres: TFi
               Demandes validées uniquement, en jours ouvrés comptés dans le mois. {avecVariables} salarié
               {avecVariables > 1 ? "s" : ""} sur {recap.length} avec des variables.
             </p>
+            {perimetre.mode === "HORS_EQUIPE" && (
+              <p className="text-sm text-alerte">
+                Votre équipe directe n’est pas incluse : choisissez « Toute l’entreprise » en haut de l’écran pour un export complet.
+              </p>
+            )}
           </div>
-          <div data-tour="expert-exports" className="flex flex-wrap items-center gap-2">
-            <ExportPdf lignes={recap} familles={familles} mois={filtres.mois} perimetre={perimetre} auteur={auteur} />
-            <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} />
+          <div data-tour="equipe-exports" className="flex flex-wrap items-center gap-2">
+            <ExportPdf lignes={recap} familles={familles} mois={filtres.mois} perimetre={libellePerimetre} auteur={auteur} />
+            <ExportCsv lignes={recap} mois={filtres.mois} service={filtres.service} perimetre={perimetre.mode} />
           </div>
         </div>
         <Filtres vue="variables" filtres={filtres} services={services} libelles={LIBELLES_SERVICES} />

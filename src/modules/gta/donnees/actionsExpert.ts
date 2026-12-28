@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { enTransaction } from "@/core/db";
-import { exigerExpert } from "./droits";
+import { exigerEncadrant } from "./droits";
 import { decrireVolume } from "./calendrier";
 import { alerterRefus, alerterRegularisation, alerterValidation, type DemandeNotifiee } from "./notifications";
 import type { CompteurRepos } from "./reglesRepos";
@@ -21,7 +21,7 @@ import {
 import { idPositif } from "@/core/outils";
 
 /*
- * Actions de l'Espace Expert, réservées aux managers et RH / Admin (`exigerExpert()`). Un manager n'agit que
+ * Actions des espaces Manager et Expert, réservées aux managers et RH / Admin (`exigerEncadrant()`). Un manager n'agit que
  * sur ses subordonnés directs (`id_manager`), vérifié en base sous verrou ; RH / Admin : toute l'entreprise.
  */
 
@@ -73,7 +73,7 @@ const COMPTEURS_GTA: Partial<Record<TypeDemande, { table: string; colonne: strin
  * Le demandeur est prévenu après le commit.
  */
 export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const { utilisateur: u, idManager } = await exigerExpert();
+  const { utilisateur: u, idManager } = await exigerEncadrant();
   const id = idPositif(f.get("id"));
   if (!id) return { ok: false, erreur: "Demande invalide." };
 
@@ -144,7 +144,7 @@ export async function validerDemande(_p: EtatAction, f: FormData): Promise<EtatA
 
 /** Refuse une demande EN_ATTENTE avec un motif obligatoire, sans toucher aux soldes. Le demandeur est prévenu. */
 export async function refuserDemande(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const { utilisateur: u, idManager } = await exigerExpert();
+  const { utilisateur: u, idManager } = await exigerEncadrant();
   const id = idPositif(f.get("id"));
   const motif = String(f.get("motif") ?? "").trim();
   const justificatifRejete = f.get("justificatifRejete") === "on";
@@ -182,7 +182,7 @@ const NOMS_COMPTEUR: Record<Compteur, string> = { CP: "CP", RTT: "RTT / JDR", RE
  * dans `public.gta_regularisations`. `ancienne` (valeur affichée à l'écran) protège d'une modification concurrente.
  */
 export async function regulariserSolde(_p: EtatAction, f: FormData): Promise<EtatAction> {
-  const { utilisateur: u, idManager } = await exigerExpert();
+  const { utilisateur: u, idManager } = await exigerEncadrant();
   const idSalarie = Number(f.get("salarie"));
   const compteur = String(f.get("compteur")) as Compteur;
   const nombre = (cle: string) => Number(String(f.get(cle) ?? "").replace(",", ".").trim() || NaN);

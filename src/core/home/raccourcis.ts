@@ -54,8 +54,8 @@ const CATALOGUE: Raccourci[] = [
   { id: "infos-gta", libelle: "Infos utiles GTA", href: "/gta?onglet=infos", icone: BookOpen, roles: TOUS },
   { id: "formation", libelle: "Formation", href: "/formation", icone: GraduationCap, roles: TOUS },
   // Manager
-  { id: "valider-gta", libelle: "Valider les demandes GTA", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["MANAGER"] },
-  { id: "planning-equipe", libelle: "Planning de mon équipe", href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, roles: ["MANAGER", "RH_ADMIN"] },
+  { id: "valider-gta", libelle: "Valider les demandes GTA", href: "/gta?onglet=manager", icone: ClipboardCheck, roles: ["MANAGER"] },
+  { id: "planning-equipe", libelle: "Planning de mon équipe", href: "/gta?onglet=manager&vue=planning", icone: CalendarRange, roles: ["MANAGER", "RH_ADMIN"] },
   { id: "pilotage-recrutement", libelle: "Pilotage Recrutement", href: "/recrutement", icone: UserPlus, roles: ["MANAGER"] },
   { id: "annuaire", libelle: "Annuaire", href: "/administration/annuaire", icone: BookUser, roles: ["MANAGER", "RH_ADMIN"] },
   // RH / Admin, et service RH pour la Communication
@@ -64,7 +64,7 @@ const CATALOGUE: Raccourci[] = [
   { id: "suivi-tickets", libelle: "Suivi des tickets RH", href: "/communication/tickets", icone: LifeBuoy, roles: ["RH_ADMIN"] },
   { id: "import-export", libelle: "Import / Export", href: "/vue-globale", icone: FileUp, roles: ["RH_ADMIN"] },
   { id: "tableau-bord-rh", libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, roles: ["RH_ADMIN"], services: ["RH", ...SERVICES_DIRECTION] },
-  { id: "gta-attente", libelle: "Demandes GTA en attente", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["RH_ADMIN"] },
+  { id: "gta-attente", libelle: "Demandes GTA en attente", href: "/gta?onglet=expert&perimetre=entreprise", icone: ClipboardCheck, roles: ["RH_ADMIN"] },
   { id: "recrutement", libelle: "Recrutement", href: "/recrutement", icone: UserPlus, roles: ["RH_ADMIN"] },
   { id: "contrats", libelle: "Gérer un contrat", href: "/administration/contrats", icone: FileSignature, roles: ["RH_ADMIN"] },
   { id: "dossiers-personnels", libelle: "Dossiers personnels", href: "/administration/dossiers-personnels", icone: IdCard, roles: ["RH_ADMIN"] },
