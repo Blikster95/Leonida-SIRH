@@ -6,7 +6,7 @@ import type { ClasseurPret } from "@/workflows/briques-adp";
 import type { Chiffre, Resultat, Tableau } from "./calculs";
 import { feuillesExcel } from "./classeur";
 import { versCsv } from "./csv";
-import { utilisateurTableauBord } from "./droits";
+import { lireAccesVueGlobale } from "./droits";
 import { filtresEnClair, INDICATEURS, versParametres, type Graphique, type Parametres } from "./filtres";
 import { lireTableauBord } from "./tableauBord";
 
@@ -36,25 +36,26 @@ const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", 
  * Un filtre inconnu est refusé et non ignoré (jamais un fichier plus large que demandé) ; sans trace, rien n'est renvoyé.
  */
 async function preparer(parametres: Parametres, format: FormatExport): Promise<{ ok: true; rapport: Rapport; resultat: Resultat; graphique: Graphique } | Echec> {
-  const u = await utilisateurTableauBord();
-  if (!u) return { ok: false, erreur: "Export réservé aux RH et aux directeurs." };
+  const acces = await lireAccesVueGlobale();
+  if (!acces?.tableau) return { ok: false, erreur: "Export réservé aux RH, aux directeurs et aux managers d'une équipe." };
+  const u = acces.utilisateur;
   if (!parametres || typeof parametres !== "object") return { ok: false, erreur: "Demande invalide." };
   try {
-    const { filtres, ignores, choix, resultat } = await lireTableauBord(parametres);
+    const { equipe, filtres, ignores, choix, resultat } = await lireTableauBord(parametres);
     if (ignores.length) return { ok: false, erreur: "Un filtre n'existe plus : rechargez la page." };
     if (resultat.vide) return { ok: false, erreur: `${resultat.vide} : rien à exporter.` };
     const trace = await journaliserAction({
       action: "EXPORT_DASHBOARD",
       ressource: { type: "tableau_bord", id: filtres.indicateur },
-      metadata: { format, ...versParametres(filtres) },
+      metadata: { format, perimetre: equipe === null ? "ENTREPRISE" : "EQUIPE", ...versParametres(filtres) },
     });
     if (!trace) return { ok: false, erreur: "Journal d'audit indisponible : export refusé." };
     return {
       ok: true,
       rapport: {
-        nom: `tableau-de-bord-${filtres.indicateur}-${filtres.au}`,
+        nom: `tableau-de-bord-${filtres.indicateur}-${filtres.au}${equipe === null ? "" : "-mon-equipe"}`,
         titre: INDICATEURS[filtres.indicateur].libelle,
-        filtres: filtresEnClair(filtres, choix),
+        filtres: [...(equipe === null ? [] : [["Périmètre", `Équipe directe de ${u.prenom} ${nomPropre(u.nom)}`] as [string, string]]), ...filtresEnClair(filtres, choix)],
         date: HORODATAGE.format(new Date()),
         auteur: `${u.prenom} ${nomPropre(u.nom)}`,
         chiffres: resultat.chiffres,

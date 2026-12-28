@@ -105,7 +105,7 @@ export function AutoEvaluation({ competences, echelle }: { competences: string[]
             <textarea name="commentaire" rows={2} maxLength={1000} className={ZONE} />
           </label>
           <div className="sm:col-span-3">
-            <button type="submit" disabled={enCours} className={BOUTON}>
+            <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
               <Send size={16} aria-hidden="true" />
               Enregistrer mon auto-évaluation
             </button>

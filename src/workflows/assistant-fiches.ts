@@ -44,19 +44,23 @@ const ADRESSES: Record<string, string> = {
   "entretiens-9box-talents": "/entretiens?onglet=9box",
   "vue-globale-export": "/vue-globale?onglet=export",
   "vue-globale-recapitulatif": "/vue-globale?onglet=recapitulatif",
+  "vue-globale-recapitulatif-equipe": "/vue-globale?onglet=recapitulatif",
   "vue-globale-tableau": "/vue-globale?onglet=tableau",
+  "vue-globale-tableau-equipe": "/vue-globale?onglet=tableau",
   "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
   "parcours-sortie": "/parcours?onglet=sortie",
   "parcours-integration": "/parcours?onglet=integration",
 };
 
-/** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné, directeur). */
+/** Droits qui ouvrent l'écran à un salarié dont le rôle ne suffit pas à le dire (encadrant de fait, évaluateur désigné, directeur, manager d'une équipe). */
 const DROITS: Record<string, string[]> = {
   "gta-espace-manager": ["gta:manager"],
   "gta-espace-expert": ["gta:expert"],
   "entretiens-mon-equipe": ["entretiens:manager"],
-  "vue-globale-module": ["vue-globale:tableau"],
+  "vue-globale-module": ["vue-globale:tableau", "vue-globale:tableau-equipe"],
+  "vue-globale-recapitulatif-equipe": ["vue-globale:recapitulatif-equipe"],
   "vue-globale-tableau": ["vue-globale:tableau"],
+  "vue-globale-tableau-equipe": ["vue-globale:tableau-equipe"],
 };
 
 /** Sans l'onglet « Besoins » ni le libellé « Suivi », un collaborateur retrouve ces écrans dans « Mes formations ». */

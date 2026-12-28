@@ -18,6 +18,8 @@ export type Module = {
   roles?: Role[];
   /** Entrée `href` visible aussi pour tout salarié de ces services (ex. service RH), quel que soit son rôle. */
   services?: string[];
+  /** Entrée visible aussi pour un manager d'équipe (`estManagerEquipe`, `@/core/auth/equipe`). */
+  equipe?: true;
   /** Module annoncé mais pas encore développé : badge « Bientôt » dans le menu latéral. */
   bientot?: true;
 };
@@ -65,8 +67,9 @@ const MODULES: Module[] = [
     icone: Globe2,
     href: "/vue-globale",
     roles: ["RH_ADMIN"],
-    // Direction : tableau de bord seulement (la page revérifie que c'est un directeur).
+    // Direction : tableau de bord (la page revérifie que c'est un directeur). Managers : récapitulatif et tableau de bord de leur équipe.
     services: ["RH", ...SERVICES_DIRECTION],
+    equipe: true,
     onglets: [],
   },
   {
@@ -126,9 +129,9 @@ const MODULES: Module[] = [
   },
 ];
 
-/** Confort d'affichage uniquement : chaque page revérifie les droits côté serveur. */
-export const modulesPour = (role: Role, service?: string): Module[] =>
+/** Confort d'affichage uniquement : chaque page revérifie les droits côté serveur. `equipe` : le compte est manager d'une équipe. */
+export const modulesPour = (role: Role, service?: string, equipe = false): Module[] =>
   MODULES.map((m) => ({
     ...m,
     onglets: m.onglets.filter((o) => o.roles.includes(role) || (service !== undefined && (o.services ?? []).includes(service))),
-  })).filter((m) => (m.roles ?? TOUS).includes(role) || (service !== undefined && (m.services ?? []).includes(service)));
+  })).filter((m) => (m.roles ?? TOUS).includes(role) || (service !== undefined && (m.services ?? []).includes(service)) || (equipe && m.equipe === true));

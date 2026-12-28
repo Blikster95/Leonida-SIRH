@@ -8,7 +8,7 @@ import { filtresEnClair, LIBELLES_AXES, versParametres, type Axe, type Parametre
 import { lireTableauBord } from "../donnees/tableauBord";
 import { lireKpis } from "../donnees/themes";
 import { BoutonsExport } from "./BoutonsExport";
-import { BOUTON_EXPORT, ZONE_GRAPHIQUES } from "./styles";
+import { BOUTON_EXPORT_PRINCIPAL, ZONE_GRAPHIQUES } from "./styles";
 import { ChoixKpis } from "./ChoixKpis";
 import { Commandes } from "./Commandes";
 import { Barres, Donut, GraphiqueCourbe, GraphiquePyramide } from "./Graphiques";
@@ -17,20 +17,21 @@ import { Chiffres, Themes } from "./Themes";
 const NOMS: Record<string, string> = { ...LIBELLES_AXES, indicateur: "Indicateur", graphique: "Type de graphique", du: "Du", au: "Au", kpi: "Indicateurs cochés" };
 
 /**
- * Onglet « Tableau de bord » : tout vient de l'adresse, relue et contrôlée par le serveur (RH et directeurs). Filtres, indicateurs par
- * thème, puis analyse détaillée des effectifs, seule reprise dans les exports. `complet` : compte RH, qui a aussi accès à l'ADP.
+ * Onglet « Tableau de bord » : tout vient de l'adresse, relue et contrôlée par le serveur (RH et directeurs : toute l'entreprise ; manager :
+ * son équipe directe). Filtres, indicateurs par thème, puis analyse détaillée des effectifs, seule reprise dans les exports. `complet` : compte RH, qui a aussi accès à l'ADP.
  */
 export async function TableauBord({ parametres, complet }: { parametres: Parametres & { kpi?: string | string[] }; complet: boolean }) {
-  const { filtres: f, ignores: filtresIgnores, choix, resultat: r, aujourdhui, effectifs } = await lireTableauBord(parametres);
-  const { valeurs: kpis, ignore } = lireKpis(parametres.kpi);
+  const { equipe, filtres: f, ignores: filtresIgnores, choix, resultat: r, aujourdhui, effectifs } = await lireTableauBord(parametres);
+  const { valeurs: kpis, ignore } = lireKpis(parametres.kpi, equipe !== null);
   const ignores = ignore ? [...filtresIgnores, "kpi"] : filtresIgnores;
   const exports = versParametres(f);
   return (
     <div className="space-y-4">
-      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui}>
-        <ChoixKpis kpis={kpis} />
+      {equipe !== null && <p className="text-sm text-texte-2">Votre équipe directe uniquement : les salariés dont vous êtes le manager.</p>}
+      <Commandes filtres={f} choix={choix} aujourdhui={aujourdhui} equipe={equipe !== null}>
+        <ChoixKpis kpis={kpis} equipe={equipe !== null} />
         <Suspense fallback={<ChargementContenu />}>
-          <Themes kpis={kpis} effectifs={effectifs(kpis)} periode={{ du: f.du, au: f.au }} lienEffectifs={complet ? "/administration" : null} />
+          <Themes kpis={kpis} effectifs={effectifs(kpis)} periode={{ du: f.du, au: f.au }} lienEffectifs={complet ? "/administration" : null} equipe={equipe} />
         </Suspense>
       </Commandes>
       {ignores.length > 0 && (
@@ -56,7 +57,7 @@ export async function TableauBord({ parametres, complet }: { parametres: Paramet
                   .join(" · ")}
               </p>
               <span className="text-xs font-medium text-texte-2">Exporter</span>
-              <BoutonClasseur preparer={preparerExcel.bind(null, exports)} className={BOUTON_EXPORT} />
+              <BoutonClasseur preparer={preparerExcel.bind(null, exports)} className={BOUTON_EXPORT_PRINCIPAL} />
               <BoutonsExport csv={preparerCsv.bind(null, exports)} pdf={preparerPdf.bind(null, exports)} graphiques={ZONE_GRAPHIQUES} />
             </div>
             <div className="space-y-8">

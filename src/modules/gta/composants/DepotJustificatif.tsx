@@ -153,7 +153,7 @@ export function DepotJustificatif({
             survol ? "border-accent bg-accent/10" : obligatoire ? "border-alerte/50 bg-fond/60 hover:border-accent/60" : "border-bord-champ bg-fond/60 hover:border-accent/60"
           }`}
         >
-          <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-(image:--degrade) text-white shadow-[0_8px_24px_rgb(102_71_193/0.35)]">
+          <span aria-hidden="true" className="grid size-11 place-items-center degrade-action rounded-xl text-white shadow-[0_8px_24px_rgb(102_71_193/0.35)]">
             {compression ? <LoaderCircle size={20} className="animate-spin" /> : <CloudUpload size={20} />}
           </span>
           <span className="text-sm">

@@ -57,7 +57,7 @@ export function FormulaireSession({ idFormation, s }: { idFormation: number; s?:
             <Champ id={`${p}-lieu`} nom="lieu" libelle="Lieu" valeur={s?.lieu ?? undefined} erreur={e.lieu} large />
             <Champ id={`${p}-lien`} nom="lien" libelle="Lien de connexion (https://…)" type="url" valeur={s?.lien ?? undefined} erreur={e.lien} large />
           </div>
-          <button type="submit" disabled={enCours} className={BOUTON}>
+          <button type="submit" disabled={enCours} className={BOUTON_PRINCIPAL}>
             {s ? <Save size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
             {s ? "Enregistrer la session" : "Ajouter la session"}
           </button>

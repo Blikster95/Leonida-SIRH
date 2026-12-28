@@ -1,16 +1,16 @@
 import type { Perimetre } from "../../donnees/types";
 
-/** Rubriques et liens des espaces Manager et Expert (partagés serveur et navigateur). */
+/**
+ * Rubriques et liens des espaces Manager et Expert (partagés serveur et navigateur). `variables` : clé gardée pour les liens existants ;
+ * le récapitulatif des variables et ses exports sont dans la Vue globale.
+ */
 
 export const VUES = [
   { cle: "validation", libelle: "Validations" },
   { cle: "planning", libelle: "Planning d'équipe" },
-  { cle: "variables", libelle: "Variables & soldes" },
+  { cle: "variables", libelle: "Soldes & régularisations" },
 ] as const;
 export type Vue = (typeof VUES)[number]["cle"];
-
-/** Le récapitulatif des variables de toute l'entreprise est dans la Vue globale : l'Espace Expert ne garde que les soldes. */
-export const libelleVue = (v: (typeof VUES)[number], espace: Espace): string => (v.cle === "variables" && espace === "expert" ? "Soldes & régularisations" : v.libelle);
 
 /** `manager` : équipe directe du compte connecté ; `expert` : backup RH sur le reste de l'entreprise. */
 export type Espace = "manager" | "expert";

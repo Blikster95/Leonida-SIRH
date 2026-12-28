@@ -275,9 +275,11 @@ Dans « Mes compteurs », la carte « Compte épargne-temps (CET) » affiche le 
 
 Validations et Planning d'équipe dans les deux espaces, sur des périmètres distincts :
 
-- **Espace Manager** (managers et RH / Admin) : les subordonnés directs du compte connecté, avec « Variables & soldes » (exports de l'équipe).
+- **Espace Manager** (managers et RH / Admin) : les subordonnés directs du compte connecté, avec « Soldes & régularisations ».
 - **Espace Expert, « Backup RH »** (RH / Admin) : « Hors mon équipe » par défaut, salariés sans manager compris, ou « Toute l'entreprise »
-  (`&perimetre=entreprise`), avec « Soldes & régularisations ». Les variables de toute l'entreprise sont dans Vue globale > Récapitulatif mensuel.
+  (`&perimetre=entreprise`), avec « Soldes & régularisations ».
+
+Les variables du mois et leurs exports sont dans Vue globale > Récapitulatif mensuel : toute l'entreprise pour les RH, équipe directe pour un manager.
 
 Une demande ou une annulation à traiter se clique dans la semaine ou le planning : une modale permet de décider sur place. Les heures
 supplémentaires, absentes du planning, se traitent dans la file « Validations ».
@@ -289,13 +291,12 @@ En haut de chaque espace, quelle que soit la rubrique :
 - **Soldes moyens CP et RTT** du périmètre, hors stagiaires et freelances. La moyenne RTT ne porte que sur les
   salariés qui ont des droits RTT / JDR.
 
-La rubrique « Variables & soldes » affiche, pour chaque collaborateur, une colonne **Total absences (j)** sur le mois
-sélectionné : jours ouvrés d'absence validés, tous motifs confondus, hors télétravail et heures supplémentaires.
+La rubrique « Soldes & régularisations » corrige un solde avec un motif, montre les dernières régularisations et mène au récapitulatif mensuel.
 
-### Récapitulatif mensuel des variables (`/vue-globale?onglet=recapitulatif`, service RH et RH / Admin)
+### Récapitulatif mensuel des variables (`/vue-globale?onglet=recapitulatif`, service RH, RH / Admin et managers d'une équipe)
 
-- **Calcul unique** : `lireRecapitulatifMensuel` (`src/modules/gta/donnees/recapitulatif.ts`), utilisé par l'Espace Manager et, par
-  `src/workflows/variables-mensuelles.ts`, par la Vue globale. Salariés sous contrat au moins un jour du mois, partis depuis compris, hors freelances.
+- **Calcul unique** : `lireRecapitulatifMensuel` (`src/modules/gta/donnees/recapitulatif.ts`), utilisé par la Vue globale,
+  par `src/workflows/variables-mensuelles.ts` : toute l'entreprise pour les RH, subordonnés directs seulement pour un manager. Salariés sous contrat au moins un jour du mois, partis depuis compris, hors freelances.
 - **Heures sup par taux** : seuils lus dans l'intitulé des tranches de `gta_regles_majoration` (« De la 36e à la 43e heure »). Des tranches
   illisibles, à trou ou qui se chevauchent ne sont pas devinées : la ventilation disparaît et un message l'explique.
 - **Exports** Excel, CSV et PDF limités aux cases cochées, tracés `EXPORT_MONTHLY_VARIABLES` (migration `0065`, à appliquer avant de déployer

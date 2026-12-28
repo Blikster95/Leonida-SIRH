@@ -16,6 +16,8 @@ export const INDICATEURS = {
   sorties: { libelle: "Nombre de sorties", graphiques: ["donut", "barres", "courbe"] },
 } as const satisfies Record<string, { libelle: string; graphiques: readonly Graphique[] }>;
 export type Indicateur = keyof typeof INDICATEURS;
+/** Tableau de bord d'un manager : sans la pyramide des âges, qui révélerait l'âge de chacun dans une petite équipe. */
+export const indicateursDe = (equipe: boolean): Indicateur[] => (Object.keys(INDICATEURS) as Indicateur[]).filter((i) => !equipe || i !== "ages");
 export const graphiquesDe = (i: Indicateur): readonly Graphique[] => INDICATEURS[i].graphiques;
 
 /** Valeur du filtre `site` pour les salariés sans site renseigné. */
@@ -55,9 +57,9 @@ export const formaterDate = (d: string) => d.split("-").reverse().join("/");
 
 /**
  * Filtres de l'adresse, limités aux valeurs existantes. À défaut : situation du jour et 12 mois d'historique. Une valeur
- * inconnue (dates futures ou inversées, graphique sans rapport avec l'indicateur…) est ignorée et citée dans `ignores`.
+ * inconnue (dates futures ou inversées, indicateur fermé au compte, graphique sans rapport avec l'indicateur…) est ignorée et citée dans `ignores`.
  */
-export function resoudreFiltres(p: Parametres, choix: ChoixFiltres, aujourdhui: string): { filtres: Filtres; ignores: string[] } {
+export function resoudreFiltres(p: Parametres, choix: ChoixFiltres, aujourdhui: string, indicateurs: readonly Indicateur[]): { filtres: Filtres; ignores: string[] } {
   const ignores: string[] = [];
   const lire = <T extends string>(cle: (typeof PARAMETRES)[number], valide: (v: string) => boolean): T | null => {
     const v = p[cle];
@@ -66,7 +68,7 @@ export function resoudreFiltres(p: Parametres, choix: ChoixFiltres, aujourdhui: 
     ignores.push(cle);
     return null;
   };
-  const indicateur = lire<Indicateur>("indicateur", (v) => Object.hasOwn(INDICATEURS, v)) ?? "effectif";
+  const indicateur = lire<Indicateur>("indicateur", (v) => (indicateurs as readonly string[]).includes(v)) ?? "effectif";
   const graphique = lire<Graphique>("graphique", (v) => (graphiquesDe(indicateur) as readonly string[]).includes(v)) ?? graphiquesDe(indicateur)[0];
   const axes = Object.fromEntries(AXES.map((a) => [a, lire(a, (v) => choix[a].some((c) => c.valeur === v))])) as Record<Axe, string | null>;
   const au = lire("au", (v) => estDate(v) && v >= DATE_MIN && v <= aujourdhui) ?? aujourdhui;

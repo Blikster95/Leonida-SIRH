@@ -6,7 +6,7 @@ import type { ClasseurPret } from "@/workflows/briques-adp";
 import type { CsvPret, PdfPret, Rapport } from "./actionsExports";
 import { afficherCellule, type Tableau } from "./calculs";
 import { versCsv } from "./csv";
-import { utilisateurRecapitulatif } from "./droits";
+import { lireAccesVueGlobale } from "./droits";
 import { lireRecapitulatif, type Recapitulatif } from "./recapitulatif";
 import { libelleMois, type ParametresRecapitulatif } from "./selectionRecapitulatif";
 
@@ -17,10 +17,10 @@ const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", 
 const IDENTITE: Tableau["colonnes"] = ["Matricule", "Nom", "Prénom", "Service"].map((libelle) => ({ libelle, format: "texte" }));
 
 /** Export partiel reconnaissable à son nom : il ne doit pas passer pour celui de toute l'entreprise. */
-function nomFichier({ selection: s, services }: Recapitulatif): string {
+function nomFichier({ equipe, selection: s, services }: Recapitulatif): string {
   const tous = services.every((x) => s.services.includes(x.valeur));
   const suffixe = tous ? "" : s.services.length === 1 ? `-${s.services[0].replace(/[^\w-]/g, "")}` : `-${s.services.length}-services`;
-  return `recapitulatif-variables-${s.mois}${suffixe}`;
+  return `recapitulatif-variables-${s.mois}${equipe === null ? "" : "-mon-equipe"}${suffixe}`;
 }
 
 /**
@@ -28,8 +28,9 @@ function nomFichier({ selection: s, services }: Recapitulatif): string {
  * inconnue est refusée et non ignorée ; sans trace, rien n'est renvoyé.
  */
 async function preparer(p: ParametresRecapitulatif, format: FormatExport): Promise<Prete | { ok: false; erreur: string }> {
-  const u = await utilisateurRecapitulatif();
-  if (!u) return { ok: false, erreur: "Export réservé au service RH et aux RH / Admin." };
+  const acces = await lireAccesVueGlobale();
+  if (!acces?.recapitulatif) return { ok: false, erreur: "Export réservé au service RH, aux RH / Admin et aux managers d'une équipe." };
+  const u = acces.utilisateur;
   if (!p || typeof p !== "object") return { ok: false, erreur: "Demande invalide." };
   try {
     const r = await lireRecapitulatif(p);
@@ -39,7 +40,7 @@ async function preparer(p: ParametresRecapitulatif, format: FormatExport): Promi
     const trace = await journaliserAction({
       action: "EXPORT_MONTHLY_VARIABLES",
       ressource: { type: "recapitulatif_mensuel", id: r.selection.mois },
-      metadata: { format, mois: r.selection.mois, services: r.selection.services, colonnes: r.selection.colonnes, salaries: r.lignes.length },
+      metadata: { format, perimetre: r.equipe === null ? "ENTREPRISE" : "EQUIPE", mois: r.selection.mois, services: r.selection.services, colonnes: r.selection.colonnes, salaries: r.lignes.length },
     });
     if (!trace) return { ok: false, erreur: "Journal d'audit indisponible : export refusé." };
 
@@ -62,6 +63,7 @@ async function preparer(p: ParametresRecapitulatif, format: FormatExport): Promi
         titre: `Récapitulatif mensuel des variables - ${mois}`,
         filtres: [
           ["Mois", mois],
+          ...(r.equipe === null ? [] : [["Périmètre", `Équipe directe de ${u.prenom} ${nomPropre(u.nom)}`] as [string, string]]),
           ["Services", r.selection.services.length === r.services.length ? "Tous" : r.selection.services.map((s) => libelles.get(s) ?? s).join(", ")],
           ["Colonnes", r.affichees.map((c) => c.libelle).join(", ")],
         ],

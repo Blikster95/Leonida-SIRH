@@ -7972,3 +7972,48 @@ Oui, corrige le caractère « … » dans le PDF (remplace-le par trois points A
 **Résumé :**
 `src/modules/vue-globale/composants/pdf.ts` : « … » devient « ... » dans les PDF du récapitulatif mensuel et du tableau de bord, au lieu de « ? ».
 PDF généré et relu, `tsc`, `lint` et `build` au vert ; commité avec l'entrée 313, puis poussé sur `main`.
+
+## 315. 2026-12-28 — Vue globale : date du récapitulatif, accès des managers et boutons principaux
+
+**Auteur :** Maxime
+
+`````text
+Fais une passe de correction et de cohérence sur `Vue globale`, `GTA` et les styles de boutons principaux, sur une nouvelle branche dédiée (`fix/ux-vue-globale-manager-boutons`), sans `git push`.
+
+### 1. Corriger le bug de date dans `Vue globale > Récapitulatif mensuel`
+- Quand le sélecteur affiche **`décembre 2026`**, le titre du tableau affiche **`Variables de décembre 2025`**. Corrige ce décalage d'année (vérifie le parsing de date / fuseau horaire UTC sur le titre et les exports) pour que le titre et les exports correspondent toujours exactement au mois sélectionné.
+
+### 2. Harmoniser les boutons principaux (design system)
+- Homogénéise la classe de bouton primaire (dégradé/bleu signature « Aurore Numérique ») sur les actions principales qui apparaissent actuellement ternes ou incohérentes, en particulier :
+  - `Vue globale > Récapitulatif mensuel` : boutons d'export (`Excel`, `CSV`, `PDF`) clairement hiérarchisés (au moins l'action principale bien visible).
+  - `GTA > Espace Expert / Manager` : bouton lien `Récapitulatif mensuel →`.
+  - Aligne la cohérence entre les boutons d'action principaux (bleu plein vs dégradé signature) sur `GTA`, `Vue globale`, `Entretiens` et `Formation` sans toucher aux actions secondaires (`Annuler`, `Effacer les filtres`, `Tout décocher`).
+
+### 3. Séparation nette `GTA` (opérationnel) vs `Vue globale` (stats & exports) + accès `MANAGER`
+- **Dans `GTA > Espace Manager`** :
+  - Retire le bloc dupliqué `Récapitulatif mensuel des variables` et ses anciens boutons `Exporter PDF` / `Exporter CSV`.
+  - Renomme l'onglet `Variables & soldes` en **`Soldes & régularisations`** (aligné avec `Espace Expert`), en gardant uniquement la régularisation manuelle et l'historique, plus un bouton **`Récapitulatif mensuel →`** redirigeant vers `/vue-globale?onglet=recapitulatif`.
+- **Dans `Vue globale` (accès `MANAGER`)** :
+  - Ouvre l'entrée `Vue globale` dans la barre latérale aux comptes **`MANAGER`** (ayant au moins un subordonné direct `id_manager`).
+  - Restreins strictement leurs onglets côté serveur :
+    - **`Récapitulatif mensuel`** : visible, **limité strictement à leur équipe directe** (`id_manager = utilisateur connecté`), avec exports Excel / CSV / PDF tracés et filtrés sur ce même périmètre.
+    - **`Tableau de bord`** : visible, avec uniquement les indicateurs autorisés (pas de données confidentielles hors périmètre).
+    - **`Import en masse`** et **`Export de données`** : **strictement interdits** aux `MANAGER` (réservés `RH` / `RH_ADMIN`).
+- Mets à jour `fichesUtilisation` (`gta`, `vue-globale`, `sirh`), leurs miroirs `docs/`, la recherche globale (`Ctrl + K` : retire aussi le mot-clé `paie` sur `Récapitulatif mensuel` si ce n'est plus souhaité) et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+
+Termine par `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:migrations` et `npm run test:assistant`, puis affiche le bilan avant de commiter ou pousser.
+`````
+
+**Résumé :** Récapitulatif mensuel : titre et exports toujours sur le mois choisi ; Vue globale ouverte aux managers d'une équipe (récapitulatif et tableau de bord limités à leurs subordonnés directs, import et export fermés) ; Espace Manager de la GTA réduit à « Soldes & régularisations ».
+Fichiers : `src/core/auth/equipe.ts`, menu, recherche et registre des visites, `src/modules/vue-globale/`, `src/modules/gta/` (4 composants retirés), boutons de `formation` et `entretiens`, workflows, fiches et miroirs, `CLAUDE.md`, `README.md`, test de l'assistant.
+
+## 316. 2026-12-28 — Validation, commit et fusion dans main de l'accès manager à la Vue globale
+
+**Auteur :** Maxime
+
+`````text
+Oui, c'est validé (y compris les choix sur le tableau de bord des managers et des directeurs). Commite tous ces changements sur `fix/ux-vue-globale-manager-boutons` avec un message clair (ex. `fix(ux): date du récapitulatif, boutons principaux, accès manager Vue globale`), puis fusionne dans `main` et pousse sur GitHub (`git push origin main`).
+`````
+
+**Résumé :** Lot 315 validé, choix sur le tableau de bord des managers et des directeurs compris, puis commité sur `fix/ux-vue-globale-manager-boutons`.
+Branche fusionnée dans `main` et poussée sur GitHub ; aucun code modifié en plus, seule cette entrée est ajoutée.

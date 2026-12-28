@@ -6,7 +6,7 @@ leur `index.ts`.
 - `briques-adp.ts` : sections de l'Administration du personnel (suivi des tickets et des documents, import en masse)
   affichées par les modules Communication et Vue globale ; les données et les contrôles restent dans l'ADP.
 - `variables-mensuelles.ts` : récapitulatif mensuel des variables, calculé par la GTA (tables et droits compris), affiché et exporté par la
-  Vue globale.
+  Vue globale (toute l'entreprise pour les RH, équipe directe pour un manager).
 - `indicateurs-globaux.ts` : totaux de toute l'entreprise, sans nom, fournis par la GTA, le Recrutement, la Formation et les Entretiens au
   tableau de bord de la Vue globale ; chaque module garde ses calculs et revérifie le droit au tableau de bord.
 - `droits-recherche.ts` : droits que la Formation et le Recrutement calculent en base, lus par la recherche globale (Ctrl + K)

@@ -413,14 +413,14 @@ const FICHES_MODULES: FicheSirh[] = [
     type: "MODULE",
     titre: "Vue globale",
     route: "/vue-globale",
-    rolesAutorises: ADMIN,
+    rolesAutorises: ENCADRANTS,
     services: SERVICE_RH,
-    objectif: "Mettre à jour ou exporter les données des salariés en masse, et préparer les variables du mois.",
+    objectif: "Réunir les statistiques et les exports : variables du mois, indicateurs, et données des salariés en masse pour les RH.",
     rubriques: [
       { nom: "Import en masse", description: "Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Export de données", description: "Choisir les informations et les salariés, puis télécharger le fichier .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Récapitulatif mensuel", description: "Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Tableau de bord", description: "Suivre les chiffres clés par thème et analyser les effectifs en graphiques.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Récapitulatif mensuel", description: "Choisir le mois, les services et les colonnes, puis exporter les variables en Excel, CSV ou PDF : toute l'entreprise pour les RH, équipe directe pour un manager.", rolesAutorises: ENCADRANTS, services: SERVICE_RH },
+      { nom: "Tableau de bord", description: "Suivre les chiffres clés par thème et analyser les effectifs en graphiques.", rolesAutorises: ENCADRANTS, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Cocher les informations à mettre à jour, puis télécharger la matrice .xlsx et la remplir.",
@@ -431,6 +431,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
+      "Un manager qui a au moins un subordonné direct n'ouvre que « Récapitulatif mensuel » et « Tableau de bord », limités à son équipe directe ; l'import et l'export en masse lui sont fermés.",
       "Les lignes en erreur n'empêchent pas l'import des lignes valides.",
       "Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.",
       "« Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.",
@@ -448,14 +449,14 @@ const FICHES_MODULES: FicheSirh[] = [
     type: "MODULE",
     titre: "Tableau de bord RH",
     route: "/vue-globale?onglet=tableau",
-    rolesAutorises: ADMIN,
+    rolesAutorises: ENCADRANTS,
     services: RH_ET_DIRECTION,
     objectif: "Suivre les chiffres clés de l'entreprise par thème, puis analyser les effectifs en graphiques.",
     rubriques: [
-      { nom: "Choisir les indicateurs", description: "Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
-      { nom: "Analyse des effectifs", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
-      { nom: "Filtres", description: "Service, type de contrat, classification, site et période.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
-      { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de l'analyse des effectifs.", rolesAutorises: ADMIN, services: RH_ET_DIRECTION },
+      { nom: "Choisir les indicateurs", description: "Cases à cocher par thème : effectifs, temps et absences, recrutement, formation, entretiens.", rolesAutorises: ENCADRANTS, services: RH_ET_DIRECTION },
+      { nom: "Analyse des effectifs", description: "Effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires ou nombre de sorties.", rolesAutorises: ENCADRANTS, services: RH_ET_DIRECTION },
+      { nom: "Filtres", description: "Service, type de contrat, classification, site et période.", rolesAutorises: ENCADRANTS, services: RH_ET_DIRECTION },
+      { nom: "Exporter", description: "Fichier Excel, CSV ou PDF de l'analyse des effectifs.", rolesAutorises: ENCADRANTS, services: RH_ET_DIRECTION },
     ],
     actionsPrincipales: [
       "Cocher les indicateurs à afficher dans « Choisir les indicateurs », et ouvrir le module d'origine avec le lien de chaque thème.",
@@ -466,7 +467,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
-      "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.",
+      "Accès : les RH et les directeurs voient toute l'entreprise. Un manager d'un autre service n'y voit que son équipe directe, sans la pyramide des âges ni les thèmes recrutement, formation et entretiens.",
       "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
       "Les effectifs suivent tous les filtres. Les autres thèmes couvrent toute l'entreprise.",
       "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
@@ -546,22 +547,23 @@ const FICHES_MODULES: FicheSirh[] = [
     objectif: "Gérer les temps et les activités : congés, repos, télétravail, heures supplémentaires et compteurs.",
     rubriques: [
       { nom: "Espace Utilisateur", description: "Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes.", rolesAutorises: TOUS },
-      { nom: "Espace Manager", description: "Équipe directe : validation des demandes en un clic, planning d'équipe et variables du mois.", rolesAutorises: ENCADRANTS },
+      { nom: "Espace Manager", description: "Équipe directe : validation des demandes en un clic, planning d'équipe et régularisation des soldes.", rolesAutorises: ENCADRANTS },
       { nom: "Espace Expert", description: "Backup RH : validations, planning et régularisation des soldes pour le reste de l'entreprise, ou toute l'entreprise.", rolesAutorises: ADMIN },
       { nom: "Infos utiles", description: "Règles du temps de travail, des repos et des absences.", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [
       "Cliquer sur un jour libre du planning pour poser une demande.",
       "Suivre ses soldes et le statut de ses demandes.",
-      "Manager et RH : cliquer sur une demande de l'équipe pour la valider ou la refuser, puis contrôler les variables du mois.",
+      "Manager et RH : cliquer sur une demande de l'équipe pour la valider ou la refuser, puis tenir les soldes à jour.",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
       "L'Espace Manager ne montre que les subordonnés directs, y compris pour un RH / Admin ; le reste de l'entreprise est dans l'Espace Expert.",
+      "Les variables du mois et leurs exports sont dans « Vue globale », onglet « Récapitulatif mensuel ».",
       "Les compteurs affichés dépendent du contrat et du cycle de travail.",
       "Le solde n'est débité qu'à la validation de la demande.",
     ],
-    motsCles: ["GTA", "congés", "CP", "RTT", "JDR", "récupération", "CET", "télétravail", "planning", "validation", "variables"],
+    motsCles: ["GTA", "congés", "CP", "RTT", "JDR", "récupération", "CET", "télétravail", "planning", "validation", "soldes"],
     visite: [],
   },
   {
@@ -665,9 +667,9 @@ export function fichesPour(role: RoleFiche, service?: string): FicheSirh[] {
 export type EtapeParcours = Omit<EtapeVisite, "texte" | "proposeVisites"> & { texte: string; liens?: { libelle: string; href: string }[] };
 
 /** Visite de l'accueil pour le profil connecté. Les blocs absents de la page sont écartés au lancement. */
-export function construireVisite(role: RoleFiche, service?: string): EtapeParcours[] {
+export function construireVisite(role: RoleFiche, service?: string, equipe = false): EtapeParcours[] {
   const fiches = fichesPour(role, service);
-  const modules = visitesPour(role, service);
+  const modules = visitesPour(role, service, equipe);
   return fiches.flatMap((f) =>
     f.visite.map(({ proposeVisites, texte, ...e }) => ({
       ...e,

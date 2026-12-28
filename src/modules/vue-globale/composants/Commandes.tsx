@@ -3,16 +3,16 @@
 import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChartArea, ChartBar, ChartPie, LoaderCircle, Triangle, type LucideIcon } from "lucide-react";
-import { AXES, DATE_MIN, GRAPHIQUES, graphiquesDe, INDICATEURS, LIBELLES_AXES, type ChoixFiltres, type Filtres, type Graphique, type Indicateur } from "../donnees/filtres";
+import { AXES, DATE_MIN, GRAPHIQUES, graphiquesDe, INDICATEURS, indicateursDe, LIBELLES_AXES, type ChoixFiltres, type Filtres, type Graphique, type Indicateur } from "../donnees/filtres";
 
 const CHAMP = "mt-1 block h-10 w-full rounded-lg border border-bord-champ bg-fond px-3 text-sm text-texte";
 const ICONES: Record<Graphique, LucideIcon> = { barres: ChartBar, donut: ChartPie, courbe: ChartArea, pyramide: Triangle };
 
 /**
  * Filtres, puis indicateur et type de graphique de l'analyse des effectifs : chaque choix réécrit l'adresse, d'où la page est recalculée
- * par le serveur. `children` : indicateurs par thème, placés entre les deux.
+ * par le serveur. `children` : indicateurs par thème, placés entre les deux. `equipe` : manager limité à son équipe directe.
  */
-export function Commandes({ filtres: f, choix, aujourdhui, children }: { filtres: Filtres; choix: ChoixFiltres; aujourdhui: string; children: React.ReactNode }) {
+export function Commandes({ filtres: f, choix, aujourdhui, equipe, children }: { filtres: Filtres; choix: ChoixFiltres; aujourdhui: string; equipe: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const chemin = usePathname();
   const adresse = useSearchParams();
@@ -76,7 +76,7 @@ export function Commandes({ filtres: f, choix, aujourdhui, children }: { filtres
           <label className="min-w-0 flex-1 basis-72 text-xs font-medium text-texte-2">
             Indicateur à afficher
             <select className={CHAMP} value={f.indicateur} onChange={(e) => changerIndicateur(e.target.value as Indicateur)}>
-              {(Object.keys(INDICATEURS) as Indicateur[]).map((i) => (
+              {indicateursDe(equipe).map((i) => (
                 <option key={i} value={i}>{INDICATEURS[i].libelle}</option>
               ))}
             </select>
