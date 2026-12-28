@@ -1,27 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
-import type { Perimetre } from "../../donnees/types";
-
-export type LigneRecap = {
-  id: number;
-  nom: string;
-  prenom: string;
-  service: string;
-  cp: number;
-  rtt: number;
-  maladie: number;
-  anr: number;
-  teletravail: number;
-  heuresSup: number;
-  /** Autres motifs d'absence (événements familiaux, formation, CET…), repris dans l'export PDF. */
-  autres: number;
-  /** Total des jours d'absence du mois (CP, RTT, maladie, non rémunérée et autres motifs), hors télétravail. */
-  totalAbsences: number;
-  /** Heures sup ventilées par semaine : 8 premières heures à 25 %, au-delà à 50 %. */
-  hs25: number;
-  hs50: number;
-};
+import type { LigneRecapitulatif } from "../../donnees/recapitulatif";
 
 const ENTETES = [
   "Matricule",
@@ -43,20 +23,15 @@ const champ = (v: string | number) => {
   return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 
-/** Périmètre rappelé dans le nom du fichier : un export partiel ne doit pas passer pour celui de l'entreprise. */
-const SUFFIXES: Record<Perimetre["mode"], string> = { EQUIPE: "-mon-equipe", HORS_EQUIPE: "-hors-mon-equipe", ENTREPRISE: "" };
-
-/** Export du récapitulatif : séparateur « ; » et décimales à virgule (Excel français), UTF-8 avec BOM. */
+/** Export du récapitulatif de l'équipe directe, rappelée dans le nom du fichier : séparateur « ; » et décimales à virgule (Excel français), UTF-8 avec BOM. */
 export function ExportCsv({
   lignes,
   mois,
   service,
-  perimetre,
 }: {
-  lignes: LigneRecap[];
+  lignes: LigneRecapitulatif[];
   mois: string;
   service: string | null;
-  perimetre: Perimetre["mode"];
 }) {
   const exporter = () => {
     const corps = lignes.map((l) =>
@@ -79,7 +54,7 @@ export function ExportCsv({
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `variables-gta-${mois}${SUFFIXES[perimetre]}${service ? `-${service}` : ""}.csv`;
+    a.download = `variables-gta-${mois}-mon-equipe${service ? `-${service}` : ""}.csv`;
     document.body.append(a);
     a.click();
     a.remove();

@@ -1,4 +1,4 @@
-/** PDF du tableau de bord (navigateur uniquement) : jsPDF et jspdf-autotable sont importés au clic. */
+/** PDF du tableau de bord et du récapitulatif mensuel (navigateur uniquement) : jsPDF et jspdf-autotable sont importés au clic. */
 import type { UserOptions } from "jspdf-autotable";
 import type { Rapport } from "../donnees/actionsExports";
 import { afficherCellule } from "../donnees/calculs";
@@ -23,7 +23,7 @@ const txt = (s: string) =>
 /** Construit le document ; séparé du téléchargement. */
 export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: r.miseEnPage?.paysage ? "landscape" : "portrait" });
   const largeur = doc.internal.pageSize.getWidth();
   const hauteur = doc.internal.pageSize.getHeight();
   doc.setProperties({ title: txt(r.titre), author: txt(r.auteur), creator: "Leonida People Platform" });
@@ -38,7 +38,7 @@ export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
   doc.text("Leonida People Platform", MARGE, 10.3);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.text("Tableau de bord RH", largeur - MARGE, 10.3, { align: "right" });
+  doc.text(txt(r.miseEnPage?.rubrique ?? "Tableau de bord RH"), largeur - MARGE, 10.3, { align: "right" });
 
   doc.setTextColor(...ENCRE);
   doc.setFont("helvetica", "bold");
@@ -55,9 +55,10 @@ export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
   const tableau = (options: UserOptions) => {
     autoTable(doc, {
       theme: "grid",
+      rowPageBreak: "avoid",
       startY: y,
       margin: { left: MARGE, right: MARGE, top: 20, bottom: 18 },
-      styles: { font: "helvetica", fontSize: 9, cellPadding: 2, textColor: ENCRE, lineColor: FILET, lineWidth: 0.2 },
+      styles: { font: "helvetica", fontSize: r.miseEnPage?.paysage ? 8 : 9, cellPadding: r.miseEnPage?.paysage ? 1.5 : 2, textColor: ENCRE, lineColor: FILET, lineWidth: 0.2 },
       headStyles: { fillColor: BLEU, textColor: 255, fontStyle: "bold" },
       ...options,
     });
@@ -101,7 +102,13 @@ export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...GRIS);
-    doc.text(doc.splitTextToSize(txt(r.notes.join("\n")), largeur - 2 * MARGE), MARGE, Math.min(y - 4, hauteur - 20));
+    const notes: string[] = doc.splitTextToSize(txt(r.notes.join("\n")), largeur - 2 * MARGE);
+    // Jamais par-dessus la fin d'un long tableau.
+    if (y - 4 + notes.length * 3.5 > hauteur - 15) {
+      doc.addPage();
+      y = 26;
+    }
+    doc.text(notes, MARGE, y - 4);
   }
 
   const pages = doc.getNumberOfPages();
@@ -112,7 +119,7 @@ export async function construirePdf(r: Rapport, graphiques: ImageGraphique[]) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...GRIS);
-    doc.text("Leonida - données RH agrégées, usage interne", MARGE, hauteur - 7.5);
+    doc.text(txt(r.miseEnPage?.pied ?? "Leonida - données RH agrégées, usage interne"), MARGE, hauteur - 7.5);
     doc.text(`Page ${p} / ${pages}`, largeur - MARGE, hauteur - 7.5, { align: "right" });
   }
   return doc;

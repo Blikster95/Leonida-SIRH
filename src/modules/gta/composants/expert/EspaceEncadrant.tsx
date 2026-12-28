@@ -11,8 +11,9 @@ import { DemandesATraiter } from "./DemandesATraiter";
 import { FileValidation } from "./FileValidation";
 import { Planning } from "./Planning";
 import { SyntheseEquipe } from "./SyntheseEquipe";
+import { Soldes } from "./Soldes";
 import { Variables } from "./Variables";
-import { LIBELLES_PERIMETRE, lienEspace, VUES, type Espace, type Filtres, type Vue } from "./liens";
+import { LIBELLES_PERIMETRE, libelleVue, lienEspace, VUES, type Espace, type Filtres, type Vue } from "./liens";
 
 export type ParamsEncadrant = { vue?: string; mois?: string; service?: string; perimetre?: string };
 
@@ -20,7 +21,8 @@ const ICONES = { validation: ClipboardCheck, planning: CalendarRange, variables:
 const LIEN = "text-accent underline-offset-2 hover:underline";
 
 /**
- * Espace Manager et Espace Expert : mêmes rubriques (file de validation, planning, variables et soldes), périmètres distincts.
+ * Espace Manager et Espace Expert : file de validation, planning et soldes sur des périmètres distincts ; les variables du mois
+ * sont celles de l'équipe directe (Espace Manager), celles de l'entreprise se trouvent dans la Vue globale.
  *   - Manager : subordonnés directs du compte connecté, y compris pour un RH / Admin ;
  *   - Expert (« Backup RH », RH / Admin seulement) : le reste de l'entreprise, ou toute l'entreprise (`perimetre=entreprise`).
  * L'accès à l'espace est contrôlé par la page (`AccueilGta`) ; `idManager` est l'identifiant du compte connecté.
@@ -97,7 +99,8 @@ export async function EspaceEncadrant({ espace, params, idManager }: { espace: E
         <SyntheseEquipe perimetre={perimetre} aTraiter={aTraiter} />
         <nav aria-label={`Rubriques de l'${nomEspace}`}>
           <ul className="flex flex-wrap gap-2">
-            {VUES.map(({ cle, libelle }) => {
+            {VUES.map((v) => {
+              const { cle } = v;
               const Icone = ICONES[cle];
               const actif = cle === vue;
               return (
@@ -112,7 +115,7 @@ export async function EspaceEncadrant({ espace, params, idManager }: { espace: E
                     }`}
                   >
                     <Icone size={16} aria-hidden="true" />
-                    {libelle}
+                    {libelleVue(v, espace)}
                     {cle === "validation" && file.length > 0 && (
                       <span className={`rounded-full px-1.5 text-xs font-semibold ${actif ? "bg-white/25" : "bg-[#ffbd62] text-[#0c1127]"}`}>
                         {file.length}
@@ -132,7 +135,8 @@ export async function EspaceEncadrant({ espace, params, idManager }: { espace: E
           </div>
         )}
         {vue === "planning" && <Planning filtres={filtres} services={services} perimetre={perimetre} aTraiter={aTraiter} />}
-        {vue === "variables" && <Variables filtres={filtres} services={services} perimetre={perimetre} />}
+        {vue === "variables" &&
+          (espace === "manager" ? <Variables filtres={filtres} services={services} perimetre={perimetre} /> : <Soldes filtres={filtres} services={services} perimetre={perimetre} />)}
       </div>
     </DemandesATraiter>
   );

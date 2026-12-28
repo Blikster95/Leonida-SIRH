@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { FileDown } from "lucide-react";
 import { libelleMois } from "../../donnees/calendrier";
+import type { Majoration } from "../../donnees/majorations";
+import type { LigneRecapitulatif } from "../../donnees/recapitulatif";
 import { formaterNombre } from "../../donnees/types";
 import { creerDocument, txt } from "../pdf/miseEnPage";
-import type { LigneRecap } from "./ExportCsv";
 import type { FamilleRepartition } from "./Repartition";
 
 const n = (x: number) => (x > 0 ? txt(formaterNombre(x)) : "-");
@@ -13,19 +14,21 @@ const n = (x: number) => (x > 0 ? txt(formaterNombre(x)) : "-");
 /**
  * « Exporter PDF » du récapitulatif mensuel : synthèse des volumes du mois et du périmètre sélectionnés,
  * puis tableau complet des collaborateurs (CP, RTT / JDR, maladie, autres absences, télétravail,
- * heures sup 25 % / 50 %) avec ligne de totaux. A4 paysage, généré dans le navigateur.
+ * heures sup par taux de majoration) avec ligne de totaux. A4 paysage, généré dans le navigateur.
  */
 export function ExportPdf({
   lignes,
+  majorations,
   familles,
   mois,
   perimetre,
   auteur,
 }: {
-  lignes: LigneRecap[];
+  lignes: LigneRecapitulatif[];
+  majorations: Majoration[];
   familles: FamilleRepartition[];
   mois: string;
-  /** « Toute l'entreprise · Service : Ventes », « Mon équipe · Tous les services »… */
+  /** « Mon équipe · Service : Ventes »… */
   perimetre: string;
   auteur: string;
 }) {
@@ -42,7 +45,8 @@ export function ExportPdf({
         orientation: "landscape",
       });
 
-      const somme = (cle: keyof LigneRecap) => lignes.reduce((t, l) => t + (l[cle] as number), 0);
+      const somme = (cle: keyof LigneRecapitulatif) => lignes.reduce((t, l) => t + (l[cle] as number), 0);
+      const majorees = majorations.map((m) => ({ ...m, libelle: `${txt(formaterNombre(m.taux))} %`, total: lignes.reduce((t, l) => t + l.majorees[m.cle], 0) }));
       const totalJours = familles.reduce((t, f) => t + f.jours, 0);
       const avecVariables = lignes.filter(
         (l) => l.cp + l.rtt + l.maladie + l.anr + l.autres + l.teletravail + l.heuresSup > 0,
@@ -60,8 +64,8 @@ export function ExportPdf({
             `${n(f.jours)} j`,
             totalJours > 0 ? `${txt(formaterNombre(Math.round((f.jours / totalJours) * 1000) / 10))} %` : "-",
           ]),
-          ["Heures supplémentaires à 25 %", `${n(somme("hs25"))} h`, ""],
-          ["Heures supplémentaires à 50 %", `${n(somme("hs50"))} h`, ""],
+          ...majorees.map((m) => [`Heures supplémentaires à ${m.libelle}`, `${n(m.total)} h`, ""]),
+          ...(majorees.length ? [] : [["Heures supplémentaires", `${n(somme("heuresSup"))} h`, ""]]),
         ],
         foot: [["Total des absences et télétravail", `${n(totalJours)} j`, totalJours > 0 ? "100 %" : "-"]],
         columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } },
@@ -90,8 +94,7 @@ export function ExportPdf({
             "Abs. non rém. (j)",
             "Autres abs. (j)",
             "Télétravail (j)",
-            "HS 25 % (h)",
-            "HS 50 % (h)",
+            ...majorees.map((m) => `HS ${m.libelle} (h)`),
             "HS total (h)",
           ],
         ],
@@ -105,8 +108,7 @@ export function ExportPdf({
           n(l.anr),
           n(l.autres),
           n(l.teletravail),
-          n(l.hs25),
-          n(l.hs50),
+          ...majorees.map((m) => n(l.majorees[m.cle])),
           n(l.heuresSup),
         ]),
         foot: [
@@ -120,14 +122,13 @@ export function ExportPdf({
             n(somme("anr")),
             n(somme("autres")),
             n(somme("teletravail")),
-            n(somme("hs25")),
-            n(somme("hs50")),
+            ...majorees.map((m) => n(m.total)),
             n(somme("heuresSup")),
           ],
         ],
         showFoot: "lastPage",
         columnStyles: Object.fromEntries(
-          [3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => [i, { halign: "right" as const, cellWidth: 19 }]),
+          Array.from({ length: 7 + majorees.length }, (_, i) => [i + 3, { halign: "right" as const, cellWidth: 19 }]),
         ),
         headStyles: { halign: "center" },
       });

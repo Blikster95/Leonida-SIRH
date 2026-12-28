@@ -3,8 +3,7 @@
 Next.js (App Router, TypeScript, Tailwind CSS) et PostgreSQL sur Supabase.
 
 **Périmètre : la production de la paie et de la DSN est volontairement hors périmètre (externalisée).** Leonida prépare le récapitulatif mensuel des
-variables, prêt à l'export (CSV et PDF), dans GTA > Espace Expert > Variables & soldes,
-avec le périmètre « Toute l'entreprise ».
+variables, prêt à l'export (Excel, CSV et PDF), dans Vue globale > Récapitulatif mensuel.
 
 | Commande | Rôle |
 | --- | --- |
@@ -274,11 +273,11 @@ Dans « Mes compteurs », la carte « Compte épargne-temps (CET) » affiche le 
 
 ### Espace Manager (`/gta?onglet=manager`) et Espace Expert (`/gta?onglet=expert`)
 
-Mêmes rubriques (Validations, Planning d'équipe, Variables & soldes), périmètres distincts :
+Validations et Planning d'équipe dans les deux espaces, sur des périmètres distincts :
 
-- **Espace Manager** (managers et RH / Admin) : les subordonnés directs du compte connecté.
+- **Espace Manager** (managers et RH / Admin) : les subordonnés directs du compte connecté, avec « Variables & soldes » (exports de l'équipe).
 - **Espace Expert, « Backup RH »** (RH / Admin) : « Hors mon équipe » par défaut, salariés sans manager compris, ou « Toute l'entreprise »
-  (`&perimetre=entreprise`). Un export « Hors mon équipe » n'inclut pas l'équipe directe : le PDF et le nom du CSV le rappellent.
+  (`&perimetre=entreprise`), avec « Soldes & régularisations ». Les variables de toute l'entreprise sont dans Vue globale > Récapitulatif mensuel.
 
 Une demande ou une annulation à traiter se clique dans la semaine ou le planning : une modale permet de décider sur place. Les heures
 supplémentaires, absentes du planning, se traitent dans la file « Validations ».
@@ -292,6 +291,15 @@ En haut de chaque espace, quelle que soit la rubrique :
 
 La rubrique « Variables & soldes » affiche, pour chaque collaborateur, une colonne **Total absences (j)** sur le mois
 sélectionné : jours ouvrés d'absence validés, tous motifs confondus, hors télétravail et heures supplémentaires.
+
+### Récapitulatif mensuel des variables (`/vue-globale?onglet=recapitulatif`, service RH et RH / Admin)
+
+- **Calcul unique** : `lireRecapitulatifMensuel` (`src/modules/gta/donnees/recapitulatif.ts`), utilisé par l'Espace Manager et, par
+  `src/workflows/variables-mensuelles.ts`, par la Vue globale. Salariés sous contrat au moins un jour du mois, partis depuis compris, hors freelances.
+- **Heures sup par taux** : seuils lus dans l'intitulé des tranches de `gta_regles_majoration` (« De la 36e à la 43e heure »). Des tranches
+  illisibles, à trou ou qui se chevauchent ne sont pas devinées : la ventilation disparaît et un message l'explique.
+- **Exports** Excel, CSV et PDF limités aux cases cochées, tracés `EXPORT_MONTHLY_VARIABLES` (migration `0065`, à appliquer avant de déployer
+  le code : sans elle, tout export du récapitulatif est refusé).
 
 ## Module Entretiens & Performance (`/entretiens`)
 

@@ -48,10 +48,15 @@ async function lireSalaries(): Promise<Salarie[]> {
   });
 }
 
+/** Libellés des services du Paramétrage, par code. */
+export async function lireLibellesServices(): Promise<Map<string, string>> {
+  const { rows } = await db().query<{ code: string; libelle: string }>("select code, libelle from public.param_adp_services");
+  return new Map(rows.map((s) => [s.code, s.libelle]));
+}
+
 /** Valeurs proposées par les filtres : celles qui existent dans les contrats, avec les libellés du Paramétrage. */
 async function lireChoix(salaries: Salarie[]): Promise<ChoixFiltres> {
-  const { rows } = await db().query<{ code: string; libelle: string }>("select code, libelle from public.param_adp_services");
-  const services = new Map(rows.map((s) => [s.code, s.libelle]));
+  const services = await lireLibellesServices();
   const valeurs = (lire: (s: Situation) => string | null) => [...new Set(salaries.flatMap((s) => s.situations.map(lire)))].filter((v) => v !== null);
   const trier = (v: { valeur: string; libelle: string }[]) => v.sort((a, b) => a.libelle.localeCompare(b.libelle, "fr"));
   const contrats = valeurs((s) => s.contrat);

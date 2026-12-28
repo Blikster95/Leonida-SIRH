@@ -415,10 +415,11 @@ const FICHES_MODULES: FicheSirh[] = [
     route: "/vue-globale",
     rolesAutorises: ADMIN,
     services: SERVICE_RH,
-    objectif: "Mettre à jour ou exporter les données des salariés en masse, par fichier Excel.",
+    objectif: "Mettre à jour ou exporter les données des salariés en masse, et préparer les variables du mois.",
     rubriques: [
       { nom: "Import en masse", description: "Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Export de données", description: "Choisir les informations et les salariés, puis télécharger le fichier .xlsx.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Récapitulatif mensuel", description: "Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Tableau de bord", description: "Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
@@ -426,6 +427,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Contrôler le fichier ligne par ligne avant de l'importer.",
       "Importer les lignes valides et lire le récapitulatif des erreurs.",
       "Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».",
+      "Dans « Récapitulatif mensuel », choisir le mois, cocher les services et les colonnes, puis cliquer sur « Excel », « CSV » ou « PDF ».",
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
@@ -434,10 +436,11 @@ const FICHES_MODULES: FicheSirh[] = [
       "« Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.",
       "L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.",
       "Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.",
+      "Le récapitulatif mensuel compte les demandes validées des salariés sous contrat pendant le mois, y compris ceux partis depuis. Chacun de ses exports est inscrit au journal d'audit.",
       "L'icône « i » à côté de chaque information affiche sa description et le format attendu.",
       "La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.",
     ],
-    motsCles: ["import", "export", "Excel", "xlsx", "matrice", "masse", "fiches salariés"],
+    motsCles: ["import", "export", "Excel", "xlsx", "matrice", "masse", "fiches salariés", "récapitulatif mensuel", "variables"],
     visite: [],
   },
   {
@@ -461,7 +464,7 @@ const FICHES_MODULES: FicheSirh[] = [
       "Lancer la « Visite guidée » en haut de la page.",
     ],
     reglesCles: [
-      "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.",
+      "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.",
       "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
       "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
       "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
@@ -541,7 +544,7 @@ const FICHES_MODULES: FicheSirh[] = [
     rubriques: [
       { nom: "Espace Utilisateur", description: "Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes.", rolesAutorises: TOUS },
       { nom: "Espace Manager", description: "Équipe directe : validation des demandes en un clic, planning d'équipe et variables du mois.", rolesAutorises: ENCADRANTS },
-      { nom: "Espace Expert", description: "Backup RH : mêmes rubriques pour le reste de l'entreprise, ou toute l'entreprise.", rolesAutorises: ADMIN },
+      { nom: "Espace Expert", description: "Backup RH : validations, planning et régularisation des soldes pour le reste de l'entreprise, ou toute l'entreprise.", rolesAutorises: ADMIN },
       { nom: "Infos utiles", description: "Règles du temps de travail, des repos et des absences.", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [

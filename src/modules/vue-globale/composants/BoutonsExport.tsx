@@ -2,10 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { FileText, LoaderCircle, Table } from "lucide-react";
-import { preparerCsv, preparerPdf } from "../donnees/actionsExports";
-import type { Parametres } from "../donnees/filtres";
+import type { CsvPret, PdfPret } from "../donnees/actionsExports";
 import { capturerGraphiques } from "./imageGraphique";
-import { BOUTON_EXPORT, ZONE_GRAPHIQUES } from "./styles";
+import { BOUTON_EXPORT } from "./styles";
 
 function telecharger(contenu: Blob, nom: string) {
   const url = URL.createObjectURL(contenu);
@@ -16,8 +15,11 @@ function telecharger(contenu: Blob, nom: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Exports CSV et PDF des filtres affichés (l'export Excel est la brique de l'ADP, placée à côté par la page). */
-export function BoutonsExport({ parametres }: { parametres: Parametres }) {
+/**
+ * Exports CSV et PDF de la vue affichée (l'export Excel est la brique de l'ADP, placée à côté par la page). `csv` et `pdf` : Server
+ * Actions qui contrôlent les droits et tracent l'export ; `graphiques` : zone de la page dont les graphiques sont repris dans le PDF.
+ */
+export function BoutonsExport({ csv, pdf, graphiques: zone }: { csv: () => Promise<CsvPret>; pdf: () => Promise<PdfPret>; graphiques?: string }) {
   const [enCours, demarrer] = useTransition();
   const [format, setFormat] = useState<"CSV" | "PDF" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -28,13 +30,13 @@ export function BoutonsExport({ parametres }: { parametres: Parametres }) {
     demarrer(async () => {
       try {
         if (choisi === "CSV") {
-          const r = await preparerCsv(parametres);
+          const r = await csv();
           if (!r.ok) return setErreur(r.erreur);
           telecharger(new Blob([r.contenu], { type: "text/csv;charset=utf-8" }), r.nomFichier);
         } else {
           // Avant l'appel au serveur : l'image est celle affichée au clic, et un échec ici ne laisse pas de trace d'export.
-          const graphiques = await capturerGraphiques(ZONE_GRAPHIQUES);
-          const r = await preparerPdf(parametres);
+          const graphiques = zone ? await capturerGraphiques(zone) : [];
+          const r = await pdf();
           if (!r.ok) return setErreur(r.erreur);
           const { construirePdf } = await import("./pdf");
           telecharger((await construirePdf(r.rapport, graphiques)).output("blob"), `${r.rapport.nom}.pdf`);

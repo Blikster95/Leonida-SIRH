@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Trait } from "@/core/navigation/Chargement";
 import { CarteVerre } from "./CarteVerre";
 import { ONGLETS, type CleOnglet } from "./Onglets";
-import { VUES } from "./expert/liens";
+import { libelleVue, VUES, type Espace } from "./expert/liens";
 
 /**
  * Squelettes de la GTA : même structure et mêmes titres que l'écran attendu, pour que la page se remplisse sans saut.
@@ -67,7 +67,7 @@ function Lignes({ nombre }: { nombre: number }) {
 }
 
 /** Espaces Manager et Expert : même structure. */
-function Encadrant() {
+function Encadrant({ espace }: { espace: Espace }) {
   return (
     <div className="space-y-6">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -83,7 +83,7 @@ function Encadrant() {
       <div className="flex flex-wrap gap-2">
         {VUES.map((v) => (
           <span key={v.cle} className="inline-flex h-9 items-center rounded-full border border-bord-champ px-4 text-sm text-texte-2">
-            {v.libelle}
+            {libelleVue(v, espace)}
           </span>
         ))}
       </div>
@@ -111,7 +111,7 @@ export function ChargementOnglet({ onglet }: { onglet: CleOnglet }) {
   return (
     <div role="status" data-chargement-gta="">
       <span className="sr-only">Chargement en cours</span>
-      <div aria-hidden="true">{onglet === "manager" || onglet === "expert" ? <Encadrant /> : onglet === "infos" ? <Infos /> : <Utilisateur />}</div>
+      <div aria-hidden="true">{onglet === "manager" || onglet === "expert" ? <Encadrant espace={onglet} /> : onglet === "infos" ? <Infos /> : <Utilisateur />}</div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { ChartColumn } from "lucide-react";
 import { BoutonClasseur } from "@/workflows/briques-adp";
-import { preparerExcel } from "../donnees/actionsExports";
+import { preparerCsv, preparerExcel, preparerPdf } from "../donnees/actionsExports";
 import { afficherCellule, type Tableau } from "../donnees/calculs";
 import { filtresEnClair, LIBELLES_AXES, versParametres, type Axe, type Parametres } from "../donnees/filtres";
 import { lireTableauBord } from "../donnees/tableauBord";
@@ -50,7 +50,7 @@ export async function TableauBord({ parametres }: { parametres: Parametres }) {
               </p>
               <span className="text-xs font-medium text-texte-2">Exporter</span>
               <BoutonClasseur preparer={preparerExcel.bind(null, exports)} className={BOUTON_EXPORT} />
-              <BoutonsExport parametres={exports} />
+              <BoutonsExport csv={preparerCsv.bind(null, exports)} pdf={preparerPdf.bind(null, exports)} graphiques={ZONE_GRAPHIQUES} />
             </div>
             <div className="space-y-8">
               <div id={ZONE_GRAPHIQUES} data-tour="vue-globale-tableau-graphique" className="space-y-8">

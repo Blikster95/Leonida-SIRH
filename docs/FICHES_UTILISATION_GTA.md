@@ -140,6 +140,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
 - « Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.
 - Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.
+- Les variables du mois portent sur les salariés de l'équipe sous contrat pendant le mois, y compris ceux partis depuis. Les heures supplémentaires sont réparties selon les tranches de majoration réglées par les RH.
 - Loi > CCN : les congés acquis pendant un arrêt maladie s'ajoutent par une régularisation du solde.
 
 ### Visite guidée
@@ -163,30 +164,31 @@ Toute modification se fait d'abord dans ce fichier source.
 - Choisir le périmètre affiché : « Hors mon équipe » (par défaut) ou « Toute l'entreprise ».
 - Traiter les demandes des salariés sans manager, ou à la place d'un manager absent.
 - Cliquer sur une demande à traiter, dans la semaine ou dans le planning, pour décider sur place.
-- Contrôler et exporter les variables du mois, et régulariser un solde.
+- Régulariser un solde et consulter les dernières régularisations dans « Soldes & régularisations ».
 
 ### Étapes
 
 1. Gardez « Hors mon équipe » pour traiter les demandes des autres équipes : celles de votre équipe directe sont dans l'Espace Manager.
 2. Cliquez sur une demande de la semaine ou du planning, ou descendez jusqu'à la liste de « Validations ».
 3. Validez, ou refusez en indiquant le motif.
-4. Pour l'export mensuel complet : choisissez « Toute l'entreprise », ouvrez « Variables & soldes », puis exportez en CSV ou en PDF.
+4. Pour corriger un solde : ouvrez « Soldes & régularisations », choisissez le salarié et le compteur, puis indiquez la nouvelle valeur et le motif.
 
 ### Règles clés
 
 - Espace réservé aux RH / Admin : un manager qui ouvre cette adresse arrive sur son Espace Manager.
 - « Hors mon équipe » comprend les salariés sans manager. Un message rappelle les demandes en attente de votre équipe directe.
 - La demande d'un salarié sans manager, ou dont le manager a quitté l'entreprise au moment du dépôt, est signalée aux RH / Admin présents, qui la traitent.
-- En « Hors mon équipe », les exports n'incluent pas votre équipe directe : le périmètre est rappelé à l'écran, dans le PDF et dans le nom du fichier CSV.
-- Les rubriques et les règles de décision sont les mêmes que dans l'Espace Manager.
+- Les variables du mois de toute l'entreprise et leurs exports sont dans « Vue globale », onglet « Récapitulatif mensuel » ; un lien y mène depuis « Soldes & régularisations ».
+- Les validations, le planning et les règles de décision sont les mêmes que dans l'Espace Manager.
 
 ### Visite guidée
 
-1. **Espace Expert : le périmètre** : Par défaut, le reste de l'entreprise, sans votre équipe directe. « Toute l'entreprise » réunit tout le monde, par exemple pour l'export mensuel.
+1. **Espace Expert : le périmètre** : Par défaut, le reste de l'entreprise, sans votre équipe directe. « Toute l'entreprise » réunit tout le monde.
 2. **Espace Expert : la semaine** : Les absents du périmètre choisi. Les demandes à traiter se cliquent ici aussi, pour remplacer un manager absent.
 3. **Espace Expert : la file de validation** : Les demandes des autres équipes et des salariés sans manager, les plus anciennes d'abord.
+4. **Espace Expert : le récapitulatif mensuel** : Les soldes se régularisent ici. Les variables du mois de toute l'entreprise s'exportent depuis la Vue globale, avec ce lien.
 
-**Mots-clés :** backup RH, renfort, hors mon équipe, toute l'entreprise, périmètre, sans manager, remplacer un manager, export mensuel
+**Mots-clés :** backup RH, renfort, hors mon équipe, toute l'entreprise, périmètre, sans manager, remplacer un manager, régularisation, soldes
 
 ## Infos utiles
 

@@ -116,6 +116,7 @@ const PRINCIPALES: Record<Role, string[]> = {
     "/communication/tickets",
     "/entretiens?onglet=campagnes",
     "/vue-globale",
+    "/vue-globale?onglet=recapitulatif",
     "/parametrage?onglet=entreprise",
     "/gta?onglet=manager",
     "/gta?onglet=manager&vue=planning",
@@ -155,6 +156,7 @@ const VUES: Record<string, Vue[]> = {
   "vue-globale": [
     { libelle: "Import en masse", href: "/vue-globale", icone: FileUp, motsCles: "excel xlsx matrice salariés sorties en masse", roles: ADMIN, services: ["RH"] },
     { libelle: "Export de données", href: "/vue-globale?onglet=export", icone: FileDown, motsCles: "excel pdf extraction salariés motif de sortie", roles: ADMIN, services: ["RH"] },
+    { libelle: "Récapitulatif mensuel", href: "/vue-globale?onglet=recapitulatif", icone: TableProperties, motsCles: "variables de paie export excel csv pdf salaire heures supplémentaires hs majoration absences du mois entreprise", roles: ADMIN, services: ["RH"] },
     { libelle: "Tableau de bord RH", href: "/vue-globale?onglet=tableau", icone: ChartColumn, motsCles: "indicateurs statistiques effectif pyramide des âges ancienneté précaires services graphique nombre de sorties départs" },
   ],
   parcours: [
@@ -185,11 +187,11 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Validations", espace: EXPERT, href: "/gta?onglet=expert", icone: ClipboardCheck, motsCles: "backup rh valider refuser demandes absence congé entreprise hors mon équipe sans manager", roles: ADMIN },
     { libelle: "Planning d'équipe", espace: EXPERT, href: "/gta?onglet=expert&vue=planning", icone: CalendarRange, motsCles: "backup rh calendrier absence présence entreprise hors mon équipe", roles: ADMIN },
     {
-      libelle: "Variables & soldes",
+      libelle: "Soldes & régularisations",
       espace: EXPERT,
       href: "/gta?onglet=expert&vue=variables",
       icone: TableProperties,
-      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs entreprise",
+      motsCles: "backup rh régularisation régulariser solde compteurs cp rtt récupération historique entreprise",
       roles: ADMIN,
     },
     {

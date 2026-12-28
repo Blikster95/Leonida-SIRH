@@ -1,4 +1,4 @@
-/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0063). */
+/** Actions et niveaux du journal d'audit, identiques aux contraintes SQL (migration 0065). */
 export const ACTIONS_SECURITE = [
   "LOGIN_SUCCESS",
   "LOGIN_FAILED",
@@ -28,6 +28,7 @@ export const ACTIONS_SECURITE = [
   "EMPLOYEE_HIRE_CANCELLED",
   "EMPLOYEE_EXIT_RECORDED",
   "EMPLOYEE_EXIT_CANCELLED",
+  "EXPORT_MONTHLY_VARIABLES",
 ] as const;
 export type ActionSecurite = (typeof ACTIONS_SECURITE)[number];
 
@@ -63,6 +64,7 @@ export const SEVERITE_PAR_DEFAUT: Record<ActionSecurite, Severite> = {
   EMPLOYEE_HIRE_CANCELLED: "warning",
   EMPLOYEE_EXIT_RECORDED: "warning",
   EMPLOYEE_EXIT_CANCELLED: "warning",
+  EXPORT_MONTHLY_VARIABLES: "warning",
 };
 
 export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
@@ -93,6 +95,7 @@ export const LIBELLES_ACTIONS: Record<ActionSecurite, string> = {
   EMPLOYEE_HIRE_CANCELLED: "Embauche annulée",
   EMPLOYEE_EXIT_RECORDED: "Sortie enregistrée",
   EMPLOYEE_EXIT_CANCELLED: "Sortie annulée",
+  EXPORT_MONTHLY_VARIABLES: "Export du récapitulatif mensuel",
 };
 export const LIBELLES_SEVERITES: Record<Severite, string> = { info: "Information", warning: "Attention", critical: "Critique" };
 

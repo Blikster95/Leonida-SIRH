@@ -61,7 +61,7 @@ const MODULES: Module[] = [
   {
     id: "vue-globale",
     libelle: "Vue globale",
-    description: "Import / Export des données salariés, tableau de bord RH",
+    description: "Import / Export des données salariés, récapitulatif mensuel, tableau de bord RH",
     icone: Globe2,
     href: "/vue-globale",
     roles: ["RH_ADMIN"],

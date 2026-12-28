@@ -357,7 +357,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - **Adresse :** `/vue-globale`
 - **Accès :** RH / Admin, service RH
 
-**Objectif :** Mettre à jour ou exporter les données des salariés en masse, par fichier Excel.
+**Objectif :** Mettre à jour ou exporter les données des salariés en masse, et préparer les variables du mois.
 
 ### Rubriques
 
@@ -365,6 +365,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Import en masse | Choisir les colonnes d'une matrice .xlsx, puis l'importer pour mettre à jour les fiches salariés. | RH / Admin, service RH |
 | Export de données | Choisir les informations et les salariés, puis télécharger le fichier .xlsx. | RH / Admin, service RH |
+| Récapitulatif mensuel | Choisir le mois, les services et les colonnes, puis exporter les variables de toute l'entreprise en Excel, CSV ou PDF. | RH / Admin, service RH |
 | Tableau de bord | Suivre 6 indicateurs RH en graphiques, les filtrer et les exporter. | RH / Admin, service RH |
 
 ### Actions principales
@@ -373,6 +374,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Contrôler le fichier ligne par ligne avant de l'importer.
 - Importer les lignes valides et lire le récapitulatif des erreurs.
 - Dans « Export de données », cocher les informations, ajouter des salariés un par un ou tous les présents, puis cliquer sur « Exporter ».
+- Dans « Récapitulatif mensuel », choisir le mois, cocher les services et les colonnes, puis cliquer sur « Excel », « CSV » ou « PDF ».
 - Lancer la « Visite guidée » en haut de la page.
 
 ### Règles clés
@@ -382,10 +384,11 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
+- Le récapitulatif mensuel compte les demandes validées des salariés sous contrat pendant le mois, y compris ceux partis depuis. Chacun de ses exports est inscrit au journal d'audit.
 - L'icône « i » à côté de chaque information affiche sa description et le format attendu.
 - La liste « Catégories », à côté du matricule, choisit les catégories affichées. Une information cochée puis masquée reste dans le fichier ; « Tout sélectionner » et « Tout désélectionner » n'agissent que sur les catégories affichées.
 
-**Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés
+**Mots-clés :** import, export, Excel, xlsx, matrice, masse, fiches salariés, récapitulatif mensuel, variables
 
 ## Tableau de bord RH
 
@@ -413,7 +416,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 
 ### Règles clés
 
-- Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.
+- Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.
 - Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.
 - Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.
 - Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.
@@ -505,7 +508,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Espace Utilisateur | Compteurs CP, RTT ou JDR, récupération et CET, planning interactif et demandes. | Collaborateur, Manager, RH / Admin |
 | Espace Manager | Équipe directe : validation des demandes en un clic, planning d'équipe et variables du mois. | Manager, RH / Admin |
-| Espace Expert | Backup RH : mêmes rubriques pour le reste de l'entreprise, ou toute l'entreprise. | RH / Admin |
+| Espace Expert | Backup RH : validations, planning et régularisation des soldes pour le reste de l'entreprise, ou toute l'entreprise. | RH / Admin |
 | Infos utiles | Règles du temps de travail, des repos et des absences. | Collaborateur, Manager, RH / Admin |
 
 ### Actions principales

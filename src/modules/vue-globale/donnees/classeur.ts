@@ -13,8 +13,8 @@ const GRIS = ["7B84AB", "535B82", "9AA2C2", "6B7396", "B0B7D1"];
 /** Un type de contrat garde sa couleur, comme à l'écran. */
 const couleur = (nom: string, rang: number) => (nom.startsWith("Autres") ? GRIS[0] : (SERIES[CONTRATS.includes(nom) ? CONTRATS.indexOf(nom) : rang] ?? GRIS[(rang - SERIES.length) % GRIS.length]));
 
-const FORMATS: Record<FormatColonne, "nombre" | undefined> = { texte: undefined, entier: undefined, decimal: "nombre", pourcent: "nombre" };
-const VALEURS: Record<FormatColonne, string> = { texte: "General", entier: "0", decimal: "0.0", pourcent: "0.0" };
+const FORMATS: Record<FormatColonne, "nombre" | undefined> = { texte: undefined, entier: undefined, decimal: "nombre", pourcent: "nombre", mesure: "nombre" };
+const VALEURS: Record<FormatColonne, string> = { texte: "General", entier: "0", decimal: "0.0", pourcent: "0.0", mesure: "0.00" };
 const lettre = (colonne: number) => String.fromCharCode(65 + colonne);
 const lignesDonnees = (t: Tableau) => t.lignes.length - (t.total ? 1 : 0);
 

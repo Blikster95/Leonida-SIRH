@@ -7715,3 +7715,68 @@ Arrête-toi après cette proposition d'architecture et attends ma validation ava
 **Résumé :**
 Assistant (adresses et droits `gta:manager` / `gta:expert`) et son test, tableau de bord et raccourcis de l'accueil, recherche Ctrl + K, fiche SIRH et miroir, `CLAUDE.md` et `README.md` : liens et textes alignés sur l'Espace Manager et l'Espace Expert.
 Audit en lecture seule des imports, exports et indicateurs des 8 modules, avec une proposition d'architecture pour « Vue globale » (récapitulatif mensuel des variables) : aucun code déplacé, en attente de validation.
+
+## 306. 2026-12-28 — Vue globale : récapitulatif mensuel des variables (lot 1)
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Reprise du projet Leonida SIRH dans un nouveau contexte.
+
+### État actuel du dépôt (à vérifier avant d'agir)
+- Branche active : `feat/gta-espace-manager` (commit local `19b15fc`), basée sur `chore/suppression-module-paie` (commit local `71dcb30`). Aucun `git push` n'a été effectué.
+- Migration `0064_retrait_paie.sql` écrite mais **non appliquée** en base (ne pas l'exécuter).
+- `.env.local` inchangé.
+- Vérifications au vert : `tsc`, `lint`, `build`, `test:migrations`, `test:assistant`.
+
+### Architecture validée pour le Lot 1 — Migrer le « Récapitulatif mensuel des variables » vers `Vue globale`
+Je valide ton architecture précédente. Lance maintenant le **Lot 1** sur une nouvelle branche dédiée (ex. `feat/vue-globale-recap-mensuel`, créée depuis `feat/gta-espace-manager`), sans `git push`.
+
+1. **Accès** : ouvre le « Récapitulatif mensuel » à **tout le service RH et aux `RH_ADMIN`** (comme les onglets Import et Export de `Vue globale`). Les directeurs n'y ont pas accès. Droits revérifiés côté serveur.
+2. **Cloisonnement (règles `CLAUDE.md`)** :
+   - La GTA expose `lireRecapitulatifMensuel` via son `index.ts` (seule source de calcul, partagée entre l'Espace Manager et Vue globale).
+   - Crée `src/workflows/variables-mensuelles.ts` pour relier `gta` et `vue-globale`. `vue-globale` gère l'écran, les filtres et les exports **sans lire directement les tables `gta_*`**.
+3. **Nouvel onglet `Récapitulatif mensuel` dans `Vue globale`** :
+   - Choix du mois (conservé dans l'URL).
+   - Cases à cocher pour les **services** et les **colonnes** (CP, RTT, maladie, absences non rémunérées, autres, total, télétravail, heures sup et ventilation).
+   - Exports **Excel, CSV et PDF**, limités aux cases cochées.
+4. **Les 4 corrections obligatoires à intégrer** :
+   - Inclure les **salariés partis en cours de mois** (ne pas filtrer uniquement sur les salariés actifs aujourd'hui).
+   - **Tracer chaque export** au journal d'audit via une nouvelle migration **`0065`** (écrite mais non appliquée en base) ; refuser l'export si la trace échoue.
+   - **Compléter le CSV** pour qu'il contienne les mêmes informations que le PDF (« autres absences », total, heures à 25 % et 50 %).
+   - Lire les **seuils de majoration d'heures supplémentaires depuis Paramétrage** (ne plus les figer en dur).
+5. **Ce qui reste dans `GTA`** :
+   - `Espace Manager` : « Variables & soldes » de l'équipe directe, inchangé.
+   - `Espace Expert` : validations, planning, régularisation manuelle des soldes et son historique ; renommer la rubrique en **« Soldes & régularisations »** avec un lien vers le récapitulatif dans `Vue globale`.
+6. **Documentation & vérifications** :
+   - Mets à jour les fiches d'utilisation impactées (`gta`, `vue-globale`, `sirh` et leurs miroirs `docs/`), `CLAUDE.md` si nécessaire et ajoute l'entrée dans `HISTORIQUE_PROMPTS.md`.
+   - Lance `npx tsc --noEmit`, `npm run lint`, `npm run build`, `npm run test:migrations` et `npm run test:assistant` (sans ouvrir de navigateur et sans `git push`).
+   - Affiche `git status` et `git diff --stat`, et attends ma validation avant de commiter ou d'enchaîner sur le Lot 2 (KPI par thème au tableau de bord).
+`````
+
+**Résumé :**
+Onglet « Récapitulatif mensuel » dans Vue globale (service RH et RH / Admin) : mois, services et colonnes dans l'adresse, exports Excel, CSV et PDF tracés (migration `0065` écrite, non appliquée) ; calcul unique dans la GTA (`recapitulatif.ts`, `majorations.ts`), par `src/workflows/variables-mensuelles.ts`, avec les salariés partis et les seuils du Paramétrage.
+Espace Expert : rubrique renommée « Soldes & régularisations », avec un lien vers le récapitulatif ; Espace Manager : même écran, alimenté par ce calcul. Fiches (GTA, Vue globale, SIRH) et miroirs, recherche, assistant et son test, `README.md` et `CLAUDE.md` à jour.
+
+## 307. 2026-12-28 — Commit local du lot 1 et ordre de déploiement des migrations 0064 et 0065
+
+**Auteur :** Maxime
+
+**Prompt :**
+
+`````text
+Oui, commite ce lot 1 en local sur `feat/vue-globale-recap-mensuel` (sans `git push`) avec un message clair (ex. `feat(vue-globale): migration du récapitulatif mensuel des variables, audit et salariés partis`).
+
+Garde bien noté dans ton récapitulatif final l'ordre exact pour le jour du déploiement :
+1. `node scripts/migrate.mjs 0065_audit_recapitulatif_mensuel.sql` (avant déploiement)
+2. Déploiement du code
+3. `node scripts/migrate.mjs 0064_retrait_paie.sql` (après déploiement)
+
+Ensuite, arrête-toi après le commit : je vais soit lancer le **Lot 2** (KPI par thème au tableau de bord), soit passer au nettoyage de l'Excel du Journal de Prompts.
+`````
+
+**Résumé :**
+Lot 1 commité en local sur `feat/vue-globale-recap-mensuel`, sans push ; aucune migration appliquée.
+Ordre du déploiement : migration `0065` seule, puis le code, puis la migration `0064` seule (irréversible) ; jamais `npm run db:migrate`, qui les rejouerait toutes.

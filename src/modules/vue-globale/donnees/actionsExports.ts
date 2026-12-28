@@ -2,10 +2,10 @@
 
 import { nomPropre } from "@/core/auth/identite";
 import { journaliserAction } from "@/core/auth/session";
-import { neutraliserFormule } from "@/core/outils";
 import type { ClasseurPret } from "@/workflows/briques-adp";
 import type { Chiffre, Resultat, Tableau } from "./calculs";
 import { feuillesExcel } from "./classeur";
+import { versCsv } from "./csv";
 import { utilisateurTableauBord } from "./droits";
 import { filtresEnClair, INDICATEURS, versParametres, type Graphique, type Parametres } from "./filtres";
 import { lireTableauBord } from "./tableauBord";
@@ -21,7 +21,11 @@ export type Rapport = {
   chiffres: Chiffre[];
   tableaux: Tableau[];
   notes: string[];
+  /** PDF : par défaut, portrait et mentions du tableau de bord. */
+  miseEnPage?: { paysage: boolean; /** À droite du bandeau. */ rubrique: string; pied: string };
 };
+export type CsvPret = { ok: true; nomFichier: string; contenu: string } | Echec;
+export type PdfPret = { ok: true; rapport: Rapport } | Echec;
 type Echec = { ok: false; erreur: string };
 type FormatExport = "EXCEL" | "CSV" | "PDF";
 
@@ -73,11 +77,8 @@ export async function preparerExcel(parametres: Parametres): Promise<ClasseurPre
   return { ok: true, nomFichier: `${r.rapport.nom}.xlsx`, feuilles: feuillesExcel(r.rapport, r.resultat, r.graphique) };
 }
 
-/** Texte : formule neutralisée, guillemets doublés. Nombre : virgule décimale, lisible par Excel en français. */
-const cellule = (v: string | number | null) => (v === null ? "" : typeof v === "number" ? String(v).replace(".", ",") : `"${neutraliserFormule(v).replaceAll('"', '""')}"`);
-
 /** CSV : BOM et « ; », ouverture directe dans Excel en français. */
-export async function preparerCsv(parametres: Parametres): Promise<{ ok: true; nomFichier: string; contenu: string } | Echec> {
+export async function preparerCsv(parametres: Parametres): Promise<CsvPret> {
   const r = await preparer(parametres, "CSV");
   if (!r.ok) return r;
   const { rapport: x } = r;
@@ -92,11 +93,11 @@ export async function preparerCsv(parametres: Parametres): Promise<{ ok: true; n
     ...x.chiffres.map((c) => [c.libelle, c.valeur, c.detail ?? null]),
     ...x.tableaux.flatMap((t) => [[], [t.titre], t.colonnes.map((c) => c.libelle), ...t.lignes]),
   ];
-  return { ok: true, nomFichier: `${x.nom}.csv`, contenu: `\uFEFF${lignes.map((l) => l.map(cellule).join(";")).join("\r\n")}\r\n` };
+  return { ok: true, nomFichier: `${x.nom}.csv`, contenu: versCsv(lignes) };
 }
 
 /** PDF : le contenu est contrôlé et tracé ici, la mise en page se fait dans le navigateur (`composants/pdf.ts`). */
-export async function preparerPdf(parametres: Parametres): Promise<{ ok: true; rapport: Rapport } | Echec> {
+export async function preparerPdf(parametres: Parametres): Promise<PdfPret> {
   const r = await preparer(parametres, "PDF");
   return r.ok ? { ok: true, rapport: r.rapport } : r;
 }

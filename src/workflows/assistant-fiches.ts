@@ -43,6 +43,7 @@ const ADRESSES: Record<string, string> = {
   "entretiens-campagnes": "/entretiens?onglet=campagnes",
   "entretiens-9box-talents": "/entretiens?onglet=9box",
   "vue-globale-export": "/vue-globale?onglet=export",
+  "vue-globale-recapitulatif": "/vue-globale?onglet=recapitulatif",
   "vue-globale-tableau": "/vue-globale?onglet=tableau",
   "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
   "parcours-sortie": "/parcours?onglet=sortie",

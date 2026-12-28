@@ -31,7 +31,7 @@ const INTERDITS = {
   "Collaborateur, équipe formation": [...RESERVE_RH, ...RESERVE_RECRUTEMENT, /masse salariale/i, /\bDSN\b/, /9-box/, /Espace (Manager|Expert)/],
   "Manager": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
   // Un directeur a le tableau de bord de la Vue globale, sans l'import ni l'export (ses exports sont inscrits au journal d'audit) ; un collaborateur du même service n'a rien.
-  "Directeur": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /la matrice/i],
+  "Directeur": [...RESERVE_RH.filter((m) => !m.test("Vue globale")), ...RESERVE_ADMIN.filter((m) => !m.test("journal d'audit")), ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT, /Import en masse/, /Export de données/i, /Récapitulatif mensuel/i, /la matrice/i],
   "Collaborateur de la Direction": [...RESERVE_RH, ...RESERVE_ADMIN, ...RESERVE_MANAGER, ...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
   "RH / Admin hors équipes": [...RESERVE_FORMATION, ...RESERVE_RECRUTEMENT],
 };
@@ -66,7 +66,10 @@ const CAS = [
   ["Collaborateur", "Comment utiliser l'assistant ?", "Assistant"],
   ["Manager", "Comment valider les demandes de mon équipe ?", "GTA > Espace Manager"],
   ["RH / Admin hors équipes", "Comment valider les demandes de mon équipe ?", "GTA > Espace Manager"],
-  ["RH / Admin hors équipes", "Comment exporter les variables de toute l'entreprise ?", "GTA > Espace Expert"],
+  ["RH / Admin hors équipes", "Comment exporter les variables de toute l'entreprise ?", "Vue globale > Récapitulatif mensuel"],
+  ["Collaborateur du service RH", "Comment exporter les variables de toute l'entreprise ?", "Vue globale > Récapitulatif mensuel"],
+  ["Directeur", "récapitulatif mensuel des variables", null],
+  ["RH / Admin hors équipes", "Comment corriger un solde ?", "GTA > Espace Expert"],
   ["RH / Admin hors équipes", "backup RH", "GTA > Espace Expert"],
   ["Manager", "backup RH", null],
   ["Manager", "Comment exporter les variables de toute l'entreprise ?", null],

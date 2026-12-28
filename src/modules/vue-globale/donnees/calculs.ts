@@ -8,7 +8,7 @@ export type Salarie = { naissance: string | null; anciennete: string; situations
 type Present = Situation & { naissance: string | null; anciennete: string };
 
 /** `entier`, `decimal` (1 décimale), `pourcent` (déjà sur 100). */
-export type FormatColonne = "texte" | "entier" | "decimal" | "pourcent";
+export type FormatColonne = "texte" | "entier" | "decimal" | "pourcent" | /** Jours ou heures, au centième. */ "mesure";
 /** Colonne déduite des autres (numéros de colonne) : formule dans l'export Excel. `somme` : colonnes 1 à la précédente ; `part` : sur la somme de `de`. */
 export type Calcul = { type: "somme" } | { type: "part"; de: number } | { type: "taux"; de: number; sur: number };
 /** `total` : la dernière ligne est le total. */
@@ -299,4 +299,4 @@ const tableauEffectif = (titre: string, entete: string, donnees: { cle: string; 
 
 /** Valeur d'une cellule telle qu'affichée à l'écran et dans le PDF. */
 export const afficherCellule = (v: string | number | null, format: FormatColonne) =>
-  v === null ? "—" : typeof v === "string" ? v : nombre(v, format === "entier" ? 0 : 1);
+  v === null ? "—" : typeof v === "string" ? v : format === "texte" ? String(v) : format === "mesure" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : nombre(v, format === "entier" ? 0 : 1);

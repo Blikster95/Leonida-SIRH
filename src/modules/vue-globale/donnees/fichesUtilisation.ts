@@ -6,7 +6,7 @@
 export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
 
 /** Onglets du module, dans l'ordre ; la visite les ouvre tour à tour. */
-export const ADRESSES = { import: "/vue-globale", export: "/vue-globale?onglet=export", tableau: "/vue-globale?onglet=tableau" } as const;
+export const ADRESSES = { import: "/vue-globale", export: "/vue-globale?onglet=export", recapitulatif: "/vue-globale?onglet=recapitulatif", tableau: "/vue-globale?onglet=tableau" } as const;
 export type EcranVisite = keyof typeof ADRESSES;
 
 export type EtapeVisite = {
@@ -45,22 +45,22 @@ const FICHE_MODULE: FicheUtilisation = {
   id: "vue-globale-module",
   onglet: null,
   ecran: null,
-  objectif: "Réunir les outils qui portent sur toute l'entreprise : mise à jour et export des fiches salariés, indicateurs RH.",
+  objectif: "Réunir les outils qui portent sur toute l'entreprise : mise à jour et export des fiches salariés, variables du mois, indicateurs RH.",
   actionsPrincipales: [
-    "Ouvrir « Import en masse », « Export de données » ou « Tableau de bord » avec les onglets en haut de la page.",
+    "Ouvrir « Import en masse », « Export de données », « Récapitulatif mensuel » ou « Tableau de bord » avec les onglets en haut de la page.",
     "Lancer la « Visite guidée » en haut de la page pour découvrir vos onglets, étape par étape.",
   ],
   processEtapes: [],
   reglesCles: [
-    "Accès : le service RH et les RH / Admin pour les 3 onglets ; les directeurs pour le tableau de bord seul.",
+    "Accès : le service RH et les RH / Admin pour les 4 onglets ; les directeurs pour le tableau de bord seul.",
     "L'onglet ouvert reste dans l'adresse : il est conservé quand on recharge la page.",
   ],
-  motsCles: ["vue globale", "import", "export", "tableau de bord", "visite guidée"],
+  motsCles: ["vue globale", "import", "export", "récapitulatif mensuel", "tableau de bord", "visite guidée"],
   visite: [
     {
       cible: "vue-globale-onglets",
-      titre: "Les 3 onglets de la vue globale",
-      texte: "« Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel et « Tableau de bord » suit les effectifs. Les directeurs ne voient que le dernier.",
+      titre: "Les 4 onglets de la vue globale",
+      texte: "« Import en masse » met à jour les fiches salariés, « Export de données » les extrait dans Excel, « Récapitulatif mensuel » prépare les variables du mois et « Tableau de bord » suit les effectifs. Les directeurs ne voient que le dernier.",
     },
   ],
 };
@@ -159,6 +159,52 @@ const FICHE_EXPORT: FicheUtilisation = {
   ],
 };
 
+const FICHE_RECAPITULATIF: FicheUtilisation = {
+  ...RH,
+  id: "vue-globale-recapitulatif",
+  onglet: "Récapitulatif mensuel",
+  ecran: "recapitulatif",
+  objectif: "Préparer les variables du mois de toute l'entreprise, prêtes à transmettre au prestataire de paie.",
+  actionsPrincipales: [
+    "Choisir le mois avec les flèches ou le calendrier.",
+    "Cocher les services et les colonnes à inclure, ou utiliser « Tout sélectionner » et « Tout désélectionner ».",
+    "Cliquer sur « Excel », « CSV » ou « PDF » pour exporter les cases cochées.",
+    "Copier l'adresse de la page pour retrouver le même mois et les mêmes cases.",
+  ],
+  processEtapes: [
+    "Pour exporter les variables du mois de toute l'entreprise : choisissez le mois, cochez les services et les colonnes, puis cliquez sur « Excel », « CSV » ou « PDF ».",
+  ],
+  reglesCles: [
+    "Accès : le service RH et les RH / Admin. Un directeur n'y a pas accès.",
+    "Seules les demandes validées comptent, en jours ouvrés, coupées aux bornes du mois.",
+    "Tous les salariés sous contrat au moins un jour du mois sont inclus, même partis depuis. La fin de contrat est rappelée sous le nom, et rien ne compte après cette date. Les freelances sont exclus.",
+    "« Total abs. » additionne tous les motifs d'absence, même ceux dont la colonne n'est pas cochée, hors télétravail.",
+    "Les heures supplémentaires sont rattachées au mois de leur date et réparties par taux, semaine par semaine.",
+    "Les seuils et les taux de majoration viennent de « Paramétrage > GTA > Majorations heures sup ». Le seuil se lit dans l'intitulé de la tranche (« De la 36e à la 43e heure ») ; s'il est illisible, un message s'affiche et seul le total des heures est donné.",
+    "Le CSV ne contient que l'en-tête et une ligne par salarié ; l'Excel et le PDF ajoutent le total, le mois et les choix faits.",
+    "Chaque export est inscrit au journal d'audit ; il est refusé si cette trace échoue.",
+    "Un solde se corrige dans la GTA, pas ici.",
+  ],
+  motsCles: ["récapitulatif mensuel", "variables", "variables de paie", "paie", "prestataire", "export mensuel", "heures supplémentaires", "majoration", "absences du mois", "Excel", "CSV", "PDF"],
+  visite: [
+    {
+      cible: "vue-globale-recapitulatif-choix",
+      titre: "Choisir le contenu",
+      texte: "Le mois, les services et les colonnes. Seules les cases cochées figurent dans le tableau et dans les fichiers.",
+    },
+    {
+      cible: "vue-globale-recapitulatif-exports",
+      titre: "Exporter les variables",
+      texte: "Excel, CSV ou PDF : le fichier reprend le mois et les cases cochées. Chaque export est inscrit au journal d'audit.",
+    },
+    {
+      cible: "vue-globale-recapitulatif-tableau",
+      titre: "Lire le tableau",
+      texte: "Une ligne par salarié sous contrat pendant le mois, y compris ceux partis depuis, et le total en bas.",
+    },
+  ],
+};
+
 const FICHE_TABLEAU: FicheUtilisation = {
   ...RH_ET_DIRECTEURS,
   id: "vue-globale-tableau",
@@ -177,7 +223,7 @@ const FICHE_TABLEAU: FicheUtilisation = {
   ],
   reglesCles: [
     "Les 6 indicateurs : effectif par type de contrat, pyramide des âges, répartition par service, ancienneté moyenne, taux de précaires et nombre de sorties.",
-    "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit ni l'import ni l'export de données.",
+    "Accès : les RH et les directeurs. Un manager d'un autre service n'y a pas accès, et un directeur ne voit aucun autre onglet de la page.",
     "Aucun salaire ni nom de salarié n'apparaît dans le tableau de bord.",
     "Les filtres restent dans l'adresse : ils sont conservés quand on recharge la page, et les exports les reprennent.",
     "Le taux de précaires compte les CDD, les stages et les alternances, rapportés à l'effectif total.",
@@ -218,11 +264,11 @@ const FICHE_TABLEAU: FicheUtilisation = {
 };
 
 /** Toutes les fiches du module, présentation générale en tête. */
-export const FICHES_VUE_GLOBALE: FicheUtilisation[] = [FICHE_MODULE, FICHE_IMPORT, FICHE_EXPORT, FICHE_TABLEAU];
+export const FICHES_VUE_GLOBALE: FicheUtilisation[] = [FICHE_MODULE, FICHE_IMPORT, FICHE_EXPORT, FICHE_RECAPITULATIF, FICHE_TABLEAU];
 
 /** Étape placée sur son onglet, telle que jouée par `VisiteGuidee` ; null : bloc présent sur tous les onglets. */
 export type EtapeParcours = EtapeVisite & { ecran: EcranVisite | null };
 
-/** Visite du compte. `complet` : les 3 onglets (RH) ; sinon le tableau de bord seul (directeurs), sans la barre à un seul onglet. */
+/** Visite du compte. `complet` : les 4 onglets (RH) ; sinon le tableau de bord seul (directeurs), sans la barre à un seul onglet. */
 export const construireVisite = (complet: boolean): EtapeParcours[] =>
   FICHES_VUE_GLOBALE.filter((f) => complet || f.ecran === "tableau").flatMap((f) => f.visite.map((e) => ({ ...e, ecran: f.ecran })));

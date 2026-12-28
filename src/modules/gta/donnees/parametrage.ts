@@ -5,6 +5,7 @@ import { db } from "@/core/db";
 import type { JourFerme } from "./calendrier";
 import { estFreelance } from "./eligibilite";
 import { SQL_HORAIRE, type HoraireCycle } from "./horaires";
+import type { RegleMajoration } from "./majorations";
 
 type Requeteur = Pick<PoolClient, "query">;
 
@@ -19,6 +20,14 @@ export const lireHoraireSalarie = cache(async (idCollaborateur: number): Promise
   );
   return rows[0] && !estFreelance({ typeContrat: rows[0].typeContrat ?? "" }) ? rows[0] : null;
 });
+
+/** Tranches de majoration des heures supplémentaires réglées dans le module Paramétrage. */
+export async function lireReglesMajoration(): Promise<RegleMajoration[]> {
+  const { rows } = await db().query<RegleMajoration>(
+    "select tranche, taux_majoration::float8 as taux from public.gta_regles_majoration order by taux_majoration, id",
+  );
+  return rows;
+}
 
 /**
  * Tous les jours non travaillés paramétrés, pour le calcul des jours ouvrés (`Fermetures` du calendrier).

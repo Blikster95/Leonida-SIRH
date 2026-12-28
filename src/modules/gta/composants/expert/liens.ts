@@ -9,6 +9,9 @@ export const VUES = [
 ] as const;
 export type Vue = (typeof VUES)[number]["cle"];
 
+/** Le récapitulatif des variables de toute l'entreprise est dans la Vue globale : l'Espace Expert ne garde que les soldes. */
+export const libelleVue = (v: (typeof VUES)[number], espace: Espace): string => (v.cle === "variables" && espace === "expert" ? "Soldes & régularisations" : v.libelle);
+
 /** `manager` : équipe directe du compte connecté ; `expert` : backup RH sur le reste de l'entreprise. */
 export type Espace = "manager" | "expert";
 export type ModePerimetre = Perimetre["mode"];

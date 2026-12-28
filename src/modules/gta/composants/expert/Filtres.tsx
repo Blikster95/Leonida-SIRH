@@ -7,15 +7,27 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { decalerMois, libelleMois } from "../../donnees/calendrier";
 import { lienEspace, type Filtres as TFiltres, type Vue } from "./liens";
 
-/** Sélecteur de mois (précédent / suivant / choix direct) et filtre par service, reflétés dans l'URL. */
-export function Filtres({ vue, filtres, services, libelles }: { vue: Vue; filtres: TFiltres; services: string[]; libelles: Record<string, string> }) {
+/** Sélecteur de mois (précédent / suivant / choix direct) et filtre par service, reflétés dans l'URL. `sansMois` : service seul. */
+export function Filtres({
+  vue,
+  filtres,
+  services,
+  libelles,
+  sansMois = false,
+}: {
+  vue: Vue;
+  filtres: TFiltres;
+  services: string[];
+  libelles: Record<string, string>;
+  sansMois?: boolean;
+}) {
   const router = useRouter();
   const id = useId();
   const aller = (f: Partial<TFiltres>) => router.push(lienEspace(vue, { ...filtres, ...f }), { scroll: false });
 
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div>
+      {!sansMois && <div>
         <span id={`${id}-mois`} className="mb-1.5 block text-xs text-texte-2">
           Mois
         </span>
@@ -45,7 +57,7 @@ export function Filtres({ vue, filtres, services, libelles }: { vue: Vue; filtre
           </Link>
           <span className="ml-2 font-titre text-base font-medium first-letter:uppercase">{libelleMois(filtres.mois)}</span>
         </div>
-      </div>
+      </div>}
       <div>
         <label htmlFor={`${id}-service`} className="mb-1.5 block text-xs text-texte-2">
           Service
