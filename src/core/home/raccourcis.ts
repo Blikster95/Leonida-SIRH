@@ -1,5 +1,4 @@
 import {
-  Banknote,
   BookOpen,
   BookUser,
   CalendarDays,
@@ -19,7 +18,6 @@ import {
   Mail,
   MessagesSquare,
   Network,
-  ReceiptEuro,
   SlidersHorizontal,
   UserPlus,
   UserRound,
@@ -54,7 +52,6 @@ const CATALOGUE: Raccourci[] = [
   { id: "tickets", libelle: "Mes tickets RH", href: "/mes-echanges/tickets", icone: LifeBuoy, roles: TOUS },
   { id: "echanges", libelle: "Mes échanges", href: "/mes-echanges", icone: Mail, roles: TOUS },
   { id: "infos-gta", libelle: "Infos utiles GTA", href: "/gta?onglet=infos", icone: BookOpen, roles: TOUS },
-  { id: "bulletins-paie", libelle: "Mes bulletins de paie", href: "/paie?onglet=bulletins", icone: ReceiptEuro, roles: TOUS },
   { id: "formation", libelle: "Formation", href: "/formation", icone: GraduationCap, roles: TOUS },
   // Manager
   { id: "valider-gta", libelle: "Valider les demandes GTA", href: "/gta?onglet=expert", icone: ClipboardCheck, roles: ["MANAGER"] },
@@ -62,7 +59,6 @@ const CATALOGUE: Raccourci[] = [
   { id: "pilotage-recrutement", libelle: "Pilotage Recrutement", href: "/recrutement", icone: UserPlus, roles: ["MANAGER"] },
   { id: "annuaire", libelle: "Annuaire", href: "/administration/annuaire", icone: BookUser, roles: ["MANAGER", "RH_ADMIN"] },
   // RH / Admin, et service RH pour la Communication
-  { id: "paie", libelle: "Gérer la paie", href: "/paie", icone: Banknote, roles: ["RH_ADMIN"] },
   { id: "communication", libelle: "Communication RH", href: "/communication/tickets", icone: MessagesSquare, roles: ["RH_ADMIN"], services: ["RH"] },
   { id: "documents-a-valider", libelle: "Documents salariés à valider", href: "/communication/documents", icone: FileCheck2, roles: ["RH_ADMIN"] },
   { id: "suivi-tickets", libelle: "Suivi des tickets RH", href: "/communication/tickets", icone: LifeBuoy, roles: ["RH_ADMIN"] },

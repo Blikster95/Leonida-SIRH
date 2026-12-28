@@ -6,7 +6,6 @@ import { ADRESSES_COMMUNICATION, FICHES_COMMUNICATION } from "@/modules/communic
 import { FICHES_ENTRETIENS } from "@/modules/entretiens";
 import { FICHES_FORMATION } from "@/modules/formation";
 import { FICHES_GTA } from "@/modules/gta";
-import { FICHES_PAIE } from "@/modules/paie";
 import { FICHES_PARCOURS } from "@/modules/parcours";
 import { FICHES_PARAMETRAGE } from "@/modules/parametrage";
 import { FICHES_RECRUTEMENT } from "@/modules/recrutement";
@@ -42,10 +41,6 @@ const ADRESSES: Record<string, string> = {
   "entretiens-mon-equipe": "/entretiens?onglet=equipe",
   "entretiens-campagnes": "/entretiens?onglet=campagnes",
   "entretiens-9box-talents": "/entretiens?onglet=9box",
-  "paie-bulletins": "/paie?onglet=bulletins",
-  "paie-bulletin-detail": "/paie?onglet=bulletins",
-  "paie-masse-salariale": "/paie?onglet=masse-salariale",
-  "paie-dsn": "/paie?onglet=dsn",
   "vue-globale-export": "/vue-globale?onglet=export",
   "vue-globale-tableau": "/vue-globale?onglet=tableau",
   "parcours-nouvelle-embauche": "/parcours?vue=nouvelle",
@@ -78,7 +73,7 @@ const simples = (espace: string, accueil: string, fiches: FicheSource[]) =>
   fiches.map((f) => normaliser(espace, f, { href: ADRESSES[f.id] ?? accueil, droits: DROITS[f.id] }));
 
 /** Espaces qui ont leurs propres fiches, plus précises que le résumé qu'en donne la fiche SIRH. */
-const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "paie", "parcours", "vue-globale", "tableau-bord-rh", "parametrage", "mon-dossier", "annuaire"]);
+const DETAILLES = new Set(["administration-personnel", "communication", "recrutement", "gta", "entretiens", "formation", "parcours", "vue-globale", "tableau-bord-rh", "parametrage", "mon-dossier", "annuaire"]);
 
 export const CORPUS: FicheAssistant[] = [
   ...FICHES_SIRH.filter((f) => !DETAILLES.has(f.id)).map((f) => normaliser(f.type === "MODULE" ? f.titre : "SIRH", { ...f, chemin: f.titre }, { href: f.route })),
@@ -89,7 +84,6 @@ export const CORPUS: FicheAssistant[] = [
     normaliser("Formation", premierChemin(f), { href: f.adresse ?? "/formation", droits: prefixer("formation", f.droits), variante: VARIANTES_FORMATION[f.id] }),
   ),
   ...FICHES_RECRUTEMENT.map((f) => normaliser("Recrutement", premierChemin(f), { href: f.adresse ?? "/recrutement", droits: prefixer("recrutement", f.droits) })),
-  ...simples("Paie", "/paie", FICHES_PAIE),
   ...simples("Parcours", "/parcours", FICHES_PARCOURS),
   ...simples("Vue globale", "/vue-globale", FICHES_VUE_GLOBALE),
   ...FICHES_COMMUNICATION.map((f) => normaliser("Communication", f, { href: (f.ecran && ADRESSES_COMMUNICATION[f.ecran]) ?? "/communication/tickets" })),

@@ -1,7 +1,6 @@
 "use client";
 
 import { Download } from "lucide-react";
-import type { HypothesesIdcc } from "../../donnees/idcc1513";
 
 export type LigneRecap = {
   id: number;
@@ -21,8 +20,6 @@ export type LigneRecap = {
   /** Heures sup ventilées par semaine : 8 premières heures à 25 %, au-delà à 50 %. */
   hs25: number;
   hs50: number;
-  /** Hypothèses de simulation IDCC 1513 : volumes seuls, hors compteurs et hors totaux. */
-  hypotheses: HypothesesIdcc;
 };
 
 const ENTETES = [
@@ -36,11 +33,6 @@ const ENTETES = [
   "Absence non rémunérée (j)",
   "Télétravail (j)",
   "Heures sup (h)",
-  // Hypothèses en fin de ligne : les colonnes historiques gardent leur position. Nuit : vide, à saisir en Paie.
-  "Hyp. IDCC 1513 - Nuit (h, à saisir)",
-  "Hyp. IDCC 1513 - Dimanche / férié (h)",
-  "Hyp. IDCC 1513 - Dimanche / férié à vérifier (h)",
-  "Hyp. IDCC 1513 - Repos compensateur pris (j)",
 ];
 
 /** Champ CSV : guillemets si nécessaire ; formules neutralisées (=, +, -, @) pour Excel. */
@@ -65,10 +57,6 @@ export function ExportCsv({ lignes, mois, service }: { lignes: LigneRecap[]; moi
         l.anr,
         l.teletravail,
         l.heuresSup,
-        "",
-        l.hypotheses.dimancheFerie,
-        l.hypotheses.aVerifier,
-        l.hypotheses.reposCompensateur,
       ]
         .map(champ)
         .join(";"),

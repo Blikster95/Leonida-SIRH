@@ -52,8 +52,6 @@ export type ReponseAssistant = {
   /** Règles et blocages en rapport avec la question. */
   aSavoir: string[];
   ecran: { chemin: string; href: string | null } | null;
-  /** Rappel de simulation (paie, DSN). */
-  rappel: string | null;
   /** Questions auxquelles les fiches ouvertes au profil répondent. */
   suggestions: string[];
 };

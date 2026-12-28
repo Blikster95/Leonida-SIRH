@@ -136,7 +136,7 @@ function noter(corpus: FicheAssistant[], profil: ProfilAssistant, question: stri
 
 /* ---------------------------------------------------------------- Rédaction */
 
-const VIDE = { etapes: [], aSavoir: [], ecran: null, rappel: null } satisfies Partial<ReponseAssistant>;
+const VIDE = { etapes: [], aSavoir: [], ecran: null } satisfies Partial<ReponseAssistant>;
 /** `nouveau=question` : « Mes tickets » s'ouvre sur le formulaire, prêt pour une question libre (`TicketsPage.tsx` de l'ADP). */
 const TICKETS = { chemin: "Poser ma question au service RH (Mes échanges > Mes tickets)", href: "/mes-echanges/tickets?nouveau=question" };
 
@@ -154,17 +154,6 @@ function exemples(corpus: FicheAssistant[], profil: ProfilAssistant, max: number
     if (p) parEspace.set(brute.espace, p.titre);
   }
   return [...parEspace.values()].slice(0, max);
-}
-
-/** Rappel des fiches de la Paie, cité pour toute réponse qui touche à la simulation. */
-function rappelPaie(corpus: FicheAssistant[], profil: ProfilAssistant, notes: Note[]): string | null {
-  const cite = notes.some(({ fiche, e }) => fiche.espace === "Paie" || /\bpaie\b|\bDSN\b|1513/i.test([fiche.onglet, e.passage.titre, ...e.passage.lignes].join(" ")));
-  if (!cite) return null;
-  const paie = corpus.find((f) => f.id === "paie");
-  if (!paie) return null;
-  const reserve = nomsReserves(profil, corpus);
-  const regles = [...vue(profil, paie, reserve).permis].filter((x) => x.genre === "regle" && /^Simulation pédagogique|mode ESSAI/.test(x.lignes[0]));
-  return regles.map((x) => x.lignes[0]).join(" ") || null;
 }
 
 const questionsProches = (notes: Note[]) => [
@@ -219,7 +208,6 @@ export function repondre(corpus: FicheAssistant[], profil: ProfilAssistant, ques
     etapes: procedure?.e.passage.lignes ?? [],
     aSavoir: [...new Set(aSavoir.map((n) => n.e.passage.lignes[0]))],
     ecran: { chemin: fiche.chemin, href: fiche.href },
-    rappel: rappelPaie(corpus, profil, [tete, ...(procedure ? [procedure] : []), ...aSavoir]),
     suggestions: suites.filter((t) => t !== passage.titre).slice(0, 3),
   };
 }

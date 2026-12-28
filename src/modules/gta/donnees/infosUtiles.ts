@@ -1,4 +1,4 @@
-import { NOTE_HYPOTHESES, VIGILANCE_IDCC } from "./idcc1513";
+import { VIGILANCE_IDCC } from "./idcc1513";
 import type { TypeDemande } from "./types";
 
 /*
@@ -360,8 +360,8 @@ export const RUBRIQUES: Rubrique[] = [
   {
     cle: "convention",
     titre: "Convention collective : repères IDCC 1513",
-    resume: "Périmètre à confirmer, code NAF, transport externalisé et hypothèses pour la simulation Paie.",
-    motsCles: "CCN NAF 1089Z brochure 3247 eaux boissons bière agroalimentaire site production transport externalisé rattachement nuit dimanche férié paie",
+    resume: "Périmètre à confirmer, code NAF et transport externalisé.",
+    motsCles: "CCN NAF 1089Z brochure 3247 eaux boissons bière agroalimentaire site production transport externalisé rattachement",
     points: [
       { libelle: "Périmètre", valeur: "Brochure 3247", detail: VIGILANCE_IDCC },
       {
@@ -376,11 +376,6 @@ export const RUBRIQUES: Rubrique[] = [
         detail:
           "Les salariés d'un transporteur externe relèvent de la convention de leur propre employeur. Pour un salarié Leonida, le rattachement se " +
           "vérifie auprès des RH.",
-      },
-      {
-        libelle: "Hypothèses de simulation",
-        valeur: "Volumes seuls",
-        detail: `Heures de nuit (non suivies dans la GTA), dimanche ou férié occasionnel et option repos compensateur. ${NOTE_HYPOTHESES}`,
       },
     ],
   },

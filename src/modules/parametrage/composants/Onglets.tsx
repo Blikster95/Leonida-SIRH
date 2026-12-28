@@ -1,6 +1,6 @@
 import { DefilementOnglets } from "@/core/navigation/DefilementOnglets";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
-import { Banknote, Building2, CalendarClock, History, KeyRound, Network, ShieldCheck, Target } from "lucide-react";
+import { Building2, CalendarClock, History, KeyRound, Network, ShieldCheck, Target } from "lucide-react";
 
 export const TITRE = "Paramétrage";
 export const SOUS_TITRE = "Référentiels transverses de l'entreprise, communs à tous les modules";
@@ -10,7 +10,6 @@ export const ONGLETS = [
   { cle: "gta", libelle: "GTA", icone: CalendarClock },
   { cle: "organisation", libelle: "Administration du personnel", icone: Network },
   { cle: "entretiens", libelle: "Entretiens & Performance", icone: Target },
-  { cle: "paie", libelle: "Paie", icone: Banknote },
   { cle: "acces", libelle: "Annuaire des accès", icone: KeyRound },
   { cle: "cybersecurite", libelle: "Cybersécurité", icone: ShieldCheck },
   { cle: "historique", libelle: "Historique", icone: History },

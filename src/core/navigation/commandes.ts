@@ -1,5 +1,4 @@
 import {
-  Banknote,
   BarChart3,
   LogOut,
   Sprout,
@@ -8,7 +7,6 @@ import {
   Bell,
   BookOpen,
   BookOpenCheck,
-  BookOpenText,
   Briefcase,
   BookUser,
   Building2,
@@ -20,7 +18,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileCheck2,
-  FileCode2,
   FileDown,
   FileUp,
   FileUser,
@@ -180,7 +177,7 @@ const VUES: Record<string, Vue[]> = {
       espace: EXPERT,
       href: "/gta?onglet=expert&vue=variables",
       icone: TableProperties,
-      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs idcc 1513 simulation",
+      motsCles: "paie export variables de paie salaire heures supplémentaires hs compteurs",
       roles: ENCADRANTS,
     },
     {
@@ -223,12 +220,6 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Gestion", href: "/formation?onglet=gestion", icone: Settings2, motsCles: "administrer catalogue formations sessions publier", droits: ["formation:gestion"] },
     { libelle: "Listes paramétrables", href: "/formation?onglet=gestion&vue=listes", icone: Settings2, motsCles: "gestion réglages paramètres de formation", droits: ["formation:parametrage"] },
   ],
-  paie: [
-    { libelle: "Préparation & Variables", href: "/paie", icone: SquarePen, motsCles: "traitement de la paie période calculer valider primes salaire heures supplémentaires import gta", roles: ADMIN },
-    { libelle: "Mes bulletins", href: "/paie?onglet=bulletins", icone: BookOpenText, motsCles: "bulletin de salaire fiche de paie net à payer pdf" },
-    { libelle: "Masse salariale", href: "/paie?onglet=masse-salariale", icone: ChartColumn, motsCles: "coût employeur cotisations évolution export", roles: ADMIN },
-    { libelle: "DSN", href: "/paie?onglet=dsn", icone: FileCode2, motsCles: "déclaration sociale nominative urssaf essai", roles: ADMIN },
-  ],
   parametrage: [
     { libelle: "Entreprise", href: "/parametrage?onglet=entreprise", icone: Building2, motsCles: "siren siret naf convention collective idcc adresse" },
     {
@@ -244,12 +235,6 @@ const VUES: Record<string, Vue[]> = {
       motsCles: "adp services postes sites types de documents catégories tickets mutuelle prévoyance",
     },
     { libelle: "Réglages Entretiens & Performance", href: "/parametrage?onglet=entretiens", icone: Target, motsCles: "compétences échelles matrice 9-box parcours" },
-    {
-      libelle: "Réglages Paie",
-      href: "/parametrage?onglet=paie",
-      icone: Banknote,
-      motsCles: "paramètres de paie cotisations taux titres restaurant transport mutuelle prévoyance ancienneté idcc 1513 dsn",
-    },
     {
       libelle: "Annuaire des accès",
       href: "/parametrage?onglet=acces",

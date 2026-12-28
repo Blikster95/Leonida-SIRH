@@ -16,6 +16,7 @@ export const ACTIONS_SECURITE = [
   "RGPD_EXPORT",
   "RGPD_ERASURE",
   "RGPD_PURGE",
+  // Module Paie retiré (migration 0064) : codes gardés pour les lignes déjà au journal et le rejeu des migrations.
   "PAYROLL_VARIABLES_CHANGED",
   "PAYROLL_PERIOD_VALIDATED",
   "PAYROLL_DSN_EXPORTED",

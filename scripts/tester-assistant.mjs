@@ -42,7 +42,7 @@ const CAS = [
   ["Collaborateur", "Comment annuler un congé ?", "Annuler une demande en attente"],
   ["Collaborateur", "Comment annuler une demande de congé ?", "Annuler une demande en attente"],
   ["Collaborateur", "Comment retirer ma demande d'annulation ?", "Retirer une demande d'annulation"],
-  ["Collaborateur", "Où voir mon bulletin de paie ?", "Paie > Mes bulletins"],
+  ["Collaborateur", "Où voir mon bulletin de paie ?", null],
   ["Collaborateur", "Comment déposer un justificatif ?", "Mon dossier > Mes documents > Dépôts"],
   ["Collaborateur", "Comment changer mon mot de passe ?", "Menu latéral"],
   ["Collaborateur", "Comment activer mon compte ?", "Menu latéral"],
@@ -69,7 +69,7 @@ const CAS = [
   ["Manager", "Comment voir le budget formation ?", "Formation > Budget"],
   ["Collaborateur du service RH", "Comment répondre à un ticket ?", "Communication > Suivi ticket"],
   ["Collaborateur, équipe formation", "Comment créer une formation ?", "Formation > Gestion > Formations"],
-  ["RH / Admin hors équipes", "Comment générer la DSN ?", "Paie > DSN"],
+  ["RH / Admin hors équipes", "Comment générer la DSN ?", null],
   ["RH / Admin hors équipes", "Comment lancer une campagne d'entretiens ?", "Campagnes"],
   ["RH / Admin hors équipes", "Comment créer un avenant ?", "Effectuer un avenant"],
   ["RH / Admin de toutes les équipes", "Comment créer une offre ?", "Recrutement > Pilotage recrutement > Offres"],
@@ -109,7 +109,7 @@ const verif = (nom, condition, detail = "") => {
   if (condition) return ok++;
   if (++ko <= 25) console.log("ÉCHEC :", nom, detail);
 };
-const dit = (r) => [r.titre, ...r.texte, ...r.etapes, ...r.aSavoir, r.rappel ?? "", r.ecran?.chemin ?? "", ...r.suggestions].join("\n");
+const dit = (r) => [r.titre, ...r.texte, ...r.etapes, ...r.aSavoir, r.ecran?.chemin ?? "", ...r.suggestions].join("\n");
 
 for (const [nom, profil] of Object.entries(PROFILS)) {
   const passages = passagesOuverts(CORPUS, profil);
@@ -142,10 +142,6 @@ for (const [nom, question, attendu] of CAS) {
   verif(`${nom} : « ${question} »`, attendu === null ? r.statut === "inconnu" : r.statut === "reponse" && lu.includes(attendu), `→ ${r.statut} ${lu}`);
 }
 
-for (const [nom, question] of [["Collaborateur", "Où voir mon bulletin de paie ?"], ["RH / Admin hors équipes", "Comment générer la DSN ?"]])
-  verif(`${nom} : rappel de simulation`, /1513/.test(repondre(CORPUS, PROFILS[nom], question).rappel ?? ""), question);
-verif("rappel DSN en mode ESSAI", /ESSAI/.test(repondre(CORPUS, PROFILS["RH / Admin hors équipes"], "Comment générer la DSN ?").rappel ?? ""));
-
 // « Parcours » nomme un module réservé aux RH et une carte du Recrutement : celle-ci reste citée à l'équipe recrutement.
 {
   const r = repondre(CORPUS, { role: "COLLABORATEUR", service: "PROD", droits: ["recrutement:equipe"] }, "Faire avancer une candidature");
@@ -155,7 +151,7 @@ verif("rappel DSN en mode ESSAI", /ESSAI/.test(repondre(CORPUS, PROFILS["RH / Ad
 // Miroirs Markdown : chaque question, procédure, règle et étape des fiches s'y retrouve.
 const MIROIRS = {
   "Administration du personnel": "ADP", Annuaire: "ADP", "Mon dossier": "ADP", GTA: "GTA", "Entretiens & Performance": "ENTRETIENS",
-  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Paie: "PAIE", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE", Parcours: "PARCOURS", "Vue globale": "VUE_GLOBALE",
+  Formation: "FORMATION", Recrutement: "RECRUTEMENT", Communication: "COMMUNICATION", Paramétrage: "PARAMETRAGE", Parcours: "PARCOURS", "Vue globale": "VUE_GLOBALE",
 };
 const plat = (t) => t.replace(/[*`\\]/g, "").replace(/\s+/g, " ").toLowerCase();
 const lus = new Map();

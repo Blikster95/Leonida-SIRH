@@ -10,7 +10,6 @@ import { Gta } from "../composants/Gta";
 import { Historique } from "../composants/Historique";
 import { ONGLETS, Onglets, SOUS_TITRE, TITRE, type CleOnglet } from "../composants/Onglets";
 import { Organisation } from "../composants/Organisation";
-import { Paie } from "../composants/Paie";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { exigerRhAdmin } from "../donnees/droits";
 import { sessionSecurite } from "../donnees/droitsSecurite";
@@ -25,9 +24,9 @@ export const metadata: Metadata = { title: "Paramétrage" };
 
 /**
  * Accueil du module Paramétrage, réservé aux RH / Admin (tout autre profil est renvoyé vers `/accueil`).
- * 8 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
+ * 7 onglets internes : `?onglet=entreprise` (par défaut), `?onglet=gta` (sous-onglet `&sous=` : cycles par défaut,
  * `&annee=` pour les jours fériés), `?onglet=organisation` (Administration du personnel, sous-onglet `&sous=` :
- * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=paie`, `?onglet=acces` (filtres `&q=`,
+ * services par défaut), `?onglet=entretiens` (`&sous=` : compétences par défaut), `?onglet=acces` (filtres `&q=`,
  * `&role=`, `&service=`, `&etat=`, `&double_auth=`, `&ecart=`, `&page=`), `?onglet=cybersecurite` (`&sous=` : synthèse
  * par défaut ; journal d'audit filtré par `&action=`, `&utilisateur=`, `&du=`, `&au=`, `&page=`) et `?onglet=historique` (journal, filtres `&section=`,
  * `&q=`, `&page=`). L'ancienne adresse `?onglet=cycles` redirige vers l'onglet GTA.
@@ -64,7 +63,6 @@ export default async function AccueilParametrage({ searchParams }: { searchParam
           {onglet === "gta" && <Gta sous={sousGta} annee={annee} />}
           {onglet === "organisation" && <Organisation sous={sous} />}
           {onglet === "entretiens" && <Entretiens sous={sousEntretiens} />}
-          {onglet === "paie" && <Paie />}
           {onglet === "acces" && (
             <AnnuaireAcces filtres={{ q, role: p.role, service: p.service, etat: p.etat, double_auth: p.double_auth, ecart: p.ecart }} page={page} />
           )}

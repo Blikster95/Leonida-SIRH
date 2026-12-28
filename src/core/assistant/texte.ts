@@ -49,7 +49,7 @@ export const termes = (texte: string): string[] => [
 const EQUIVALENTS = [
   ["congé", "vacances", "absence", "cp"],
   ["poser", "demander", "déposer", "soumettre", "saisir"],
-  ["bulletin", "salaire", "paie", "paye"],
+  ["salaire", "paie", "paye"],
   ["solde", "compteur", "reste", "restant"],
   ["ticket", "question", "support"],
   ["mail", "message", "messagerie", "email", "courriel"],

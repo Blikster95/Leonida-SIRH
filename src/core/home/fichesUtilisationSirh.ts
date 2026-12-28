@@ -4,7 +4,7 @@ import { visitesPour } from "@/core/visiteGuidee/registre";
  * Fiches d'utilisation du SIRH Leonida : textes de la visite guidée de l'accueil (`visite`), et base de
  * connaissances de l'assistant (`src/workflows/assistant-fiches.ts`). Texte seul, sans donnée personnelle, pour être lu tel quel par un autre outil.
  * Seul import : le registre des visites guidées des modules, lui aussi du texte seul.
- * Le détail de la GTA, des entretiens, de la paie, de l'administration du personnel, de la communication, de la vue globale et du paramétrage se trouve dans les fiches de ces modules.
+ * Le détail de la GTA, des entretiens, de l'administration du personnel, de la communication, de la vue globale et du paramétrage se trouve dans les fiches de ces modules.
  * Miroir lisible : docs/FICHES_UTILISATION_SIRH.md, à tenir à jour avec ce fichier.
  */
 
@@ -76,7 +76,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Entrer par la page d'accueil, commune à tous les profils après la connexion.",
       "Ouvrir un espace métier depuis le menu latéral, un raccourci ou les cartes de l'accueil.",
       "Suivre ses notifications et ses messages depuis n'importe quelle page.",
-      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Paie, de la Vue globale, du module « Parcours » et du Paramétrage, selon votre profil.",
+      "Lancer la « Visite guidée » de l'accueil, puis celle de Mon dossier, de l'Annuaire, de l'Administration du personnel, de la Communication, du Recrutement, de la GTA, des Entretiens & Performance, de la Formation, de la Vue globale, du module « Parcours » et du Paramétrage, selon votre profil.",
     ],
     reglesCles: [
       "Base salariés unique : tous les espaces lisent l'identité, le service, le manager et la date d'entrée au même endroit. Un salarié ajouté est donc pris en compte partout.",
@@ -114,7 +114,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       { nom: "Bouton soleil / lune", description: "Bascule entre le mode clair et le mode sombre.", rolesAutorises: TOUS },
     ],
     actionsPrincipales: [
-      "Appuyer sur Ctrl + K, taper un mot (« congés », « bulletin », « candidatures »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.",
+      "Appuyer sur Ctrl + K, taper un mot (« congés », « planning », « candidatures »), choisir avec ↑ et ↓, puis Entrée pour ouvrir. Échap ou un clic à côté ferme la palette.",
       "Cliquer sur une pastille pour lister ses notifications non lues.",
       "Cliquer sur une notification : elle passe en lu et la page concernée s'ouvre.",
       "Cliquer sur l'icône boîte mail pour ouvrir « Mes échanges ».",
@@ -124,7 +124,7 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Le chiffre d'une pastille compte les notifications non lues de cette couleur.",
       "Les mails de collègues ne passent jamais par les pastilles : seul le point rouge de la boîte mail les signale.",
       "Le mode clair ou sombre est mémorisé dans le navigateur.",
-      "À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « paie », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.",
+      "À l'ouverture, la palette montre les actions rapides et 7 pages principales au maximum, selon le rôle ; les autres pages apparaissent dès qu'on tape un mot (« abs », « export », « mutuelle »). Une seule lettre propose d'abord les espaces et les pages principales qui commencent par elle.",
       "Une faute de frappe simple (« recrutemnet », « bulettin ») est tolérée, seulement si aucun résultat ne correspond au mot tapé.",
       "La palette de commandes ne propose que les pages ouvertes au profil, onglets et sous-onglets compris (en Formation et en Recrutement : selon l'équipe, l'encadrement et l'accès au budget) ; elle cherche dans les noms de pages et les mots-clés, jamais dans les données des salariés.",
       "« Lancer la visite guidée » n'y figure que si la page affichée en a une. La palette ne s'ouvre pas par-dessus une fenêtre déjà ouverte.",
@@ -168,7 +168,6 @@ const FICHES_SOCLE: FicheSirh[] = [
       "Il est en lecture seule : il ne consulte aucune donnée personnelle (solde, salaire, dossier) et ne fait aucune action à votre place.",
       "Chaque question est traitée seule : il ne tient pas compte de la question précédente.",
       "Les questions ne sont ni enregistrées ni envoyées à un service extérieur. La conversation disparaît au rechargement de la page.",
-      "Pour la paie, il rappelle que les résultats sont une simulation pédagogique, sans valeur légale.",
     ],
     motsCles: ["assistant", "aide", "question", "comment faire", "mode d'emploi", "chatbot", "procédure", "droits"],
     visite: [
@@ -240,7 +239,7 @@ const FICHES_SOCLE: FicheSirh[] = [
     ],
     reglesCles: [
       "Les raccourcis sont enregistrés dans le navigateur : ils ne suivent pas le salarié sur un autre appareil.",
-      "Les raccourcis proposés dépendent du rôle et du service : « Mes bulletins de paie » et « Formation » pour tous, « Gérer la paie » pour les RH / Admin, « Communication RH » pour le service RH et les RH / Admin.",
+      "Les raccourcis proposés dépendent du rôle et du service : « Formation » pour tous, « Communication RH » pour le service RH et les RH / Admin.",
       "Les indicateurs sont relus à chaque ouverture de la page.",
       "Le motif d'absence d'un collègue n'est jamais affiché : seulement « Absent » ou « Télétravail ».",
       "À la fin d'une visite guidée, ou si vous la quittez, l'onglet et le sous-onglet de départ se rouvrent, puis l'écran revient en douceur à l'endroit où vous l'avez lancée.",
@@ -608,43 +607,6 @@ const FICHES_MODULES: FicheSirh[] = [
     visite: [],
   },
   {
-    id: "paie",
-    type: "MODULE",
-    titre: "Paie",
-    route: "/paie",
-    rolesAutorises: TOUS,
-    objectif: "Préparer la paie du mois, consulter ses bulletins, suivre la masse salariale et produire une DSN d'essai. Simulation pédagogique : cotisations forfaitaires, non conformes à la législation.",
-    rubriques: [
-      { nom: "Préparation & Variables", description: "Ouvrir un mois, saisir ou importer de la GTA les variables (heures sup, primes, absences non rémunérées), prévisualiser les bulletins, puis valider la période.", rolesAutorises: ADMIN },
-      { nom: "Mes bulletins", description: "Ses bulletins des périodes validées, à consulter ou à télécharger en PDF. RH / Admin : ceux de tous les salariés, par salarié et par période.", rolesAutorises: TOUS },
-      { nom: "Masse salariale", description: "Effectif payé, brut, cotisations, net et coût employeur des périodes validées, avec répartition par service et par contrat, évolution mensuelle et export CSV.", rolesAutorises: ADMIN },
-      { nom: "DSN", description: "Contrôles de cohérence, génération d'un fichier DSN simplifié en mode ESSAI, historique et téléchargement.", rolesAutorises: ADMIN },
-    ],
-    actionsPrincipales: [
-      "Consulter un bulletin ou télécharger son PDF dans « Mes bulletins ».",
-      "Lancer la « Visite guidée » en haut de la page.",
-      "RH / Admin : ouvrir la période du mois, puis cliquer sur « Importer depuis la GTA » et compléter les variables.",
-      "RH / Admin : cliquer sur « Prévisualiser les bulletins », vérifier les montants, puis sur « Calculer et valider la période ».",
-      "RH / Admin : filtrer la masse salariale par mois ou par année, service et type de contrat, puis l'exporter en CSV.",
-      "RH / Admin : choisir une période validée et le type de déclaration (Normale, ou Annule et remplace), lire les contrôles, puis cliquer sur « Générer la DSN (ESSAI) ».",
-    ],
-    reglesCles: [
-      "Simulation pédagogique (IDCC 1513) : les cotisations sont des taux forfaitaires appliqués au brut, 22 % pour la part salariale et 42 % pour la part patronale par défaut. Les bulletins n'ont aucune valeur légale.",
-      "Chacun ne voit que ses propres bulletins ; seuls les RH / Admin voient ceux des autres et ouvrent les 3 autres onglets.",
-      "Un bulletin n'apparaît qu'une fois la période validée. La prévisualisation n'enregistre rien.",
-      "La validation est irréversible : les variables, les réglages et les bulletins du mois sont figés.",
-      "L'import GTA reprend les heures sup et les absences non rémunérées validées. Il ne modifie jamais les primes et conserve une saisie manuelle différente.",
-      "Les heures sup sont fermées aux salariés en forfait jours et aux stagiaires.",
-      "La masse salariale et la DSN ne portent que sur les périodes validées.",
-      "La DSN reste en mode ESSAI : elle n'est pas transmissible à Net-Entreprises. Le matricule y remplace le numéro de sécurité sociale.",
-      "Un contrôle en erreur bloque la création du fichier DSN. Si les données d'un salarié ont changé depuis un export, son fichier n'est plus délivré : il faut générer une nouvelle DSN.",
-      "Les modifications de variables, les validations de période, les générations et les téléchargements de DSN sont inscrits au journal d'audit.",
-      "Les taux, montants et paliers se règlent dans « Paramétrage > Paie ».",
-    ],
-    motsCles: ["paie", "salaire", "bulletin", "fiche de paie", "variables", "prime", "heures supplémentaires", "net à payer", "cotisations", "masse salariale", "coût employeur", "DSN", "mode ESSAI", "IDCC 1513", "simulation pédagogique"],
-    visite: [],
-  },
-  {
     id: "parametrage",
     type: "MODULE",
     titre: "Paramétrage",
@@ -656,7 +618,6 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
       { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
       { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
-      { nom: "Paie", description: "Convention collective, cotisations forfaitaires, titres restaurant, transport, mutuelle, prévoyance, absences, prime d'ancienneté et paramètres DSN de la simulation de paie.", rolesAutorises: ADMIN },
       { nom: "Annuaire des accès", description: "Rôle, état du compte et double authentification de chaque salarié, événements du compte et test d'un compte (lecture seule).", rolesAutorises: ADMIN },
       { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte.", rolesAutorises: ADMIN },
       { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },
@@ -674,12 +635,11 @@ const FICHES_MODULES: FicheSirh[] = [
     reglesCles: [
       "Espace réservé aux RH / Admin.",
       "Un réglage modifié s'applique à tous les espaces qui l'utilisent.",
-      "Paie : un réglage modifié ne change pas les périodes déjà validées.",
       "Le journal d'audit ne peut être ni modifié ni effacé, et chaque export y est inscrit.",
       "En mode proxy, le journal n'est visible que si le compte testé est lui aussi RH / Admin ; la double authentification n'y est pas modifiable.",
       "L'effacement RGPD est définitif, réservé au vrai compte RH / Admin et confirmé par mot de passe.",
     ],
-    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "paie", "annuaire des accès", "historique", "cybersécurité", "gestion de crise", "cyberattaque", "journal d'audit", "double authentification", "2FA", "RGPD", "effacement"],
+    motsCles: ["paramétrage", "réglages", "entreprise", "services", "postes", "sites", "cycles", "jours fériés", "annuaire des accès", "historique", "cybersécurité", "gestion de crise", "cyberattaque", "journal d'audit", "double authentification", "2FA", "RGPD", "effacement"],
     visite: [],
   },
 ];

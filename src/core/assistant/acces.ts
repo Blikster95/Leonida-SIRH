@@ -3,7 +3,7 @@ import type { FicheAssistant, Passage, ProfilAssistant } from "./types";
 /*
  * Ce que l'assistant a le droit de citer à un compte, à deux niveaux :
  *   1. la fiche : mêmes règles que l'écran qu'elle décrit (rôle, service, droits calculés par le module) ;
- *   2. la phrase : une fiche ouverte à tous peut citer un écran réservé (« Masse salariale » dans la présentation de la Paie) ou
+ *   2. la phrase : une fiche ouverte à tous peut citer un écran réservé (« Budget » dans la présentation de la Formation) ou
  *      s'adresser à un autre profil (« RH / Admin : … »). Elle est alors écartée en entier.
  */
 

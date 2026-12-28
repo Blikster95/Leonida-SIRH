@@ -39,7 +39,6 @@ Ce fichier est versionné : remplacer tout mot de passe, chaîne de connexion ou
 | Recrutement | `src/modules/recrutement/` | `/recrutement` | entrée unique (`href`) dans `menu.ts` |
 | GTA | `src/modules/gta/` | `/gta` | entrée unique (`href`) dans `menu.ts` |
 | Formation | `src/modules/formation/` | `/formation` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`), voir `src/modules/formation/README.md` |
-| Paie (simulation pédagogique, IDCC 1513, DSN en mode `ESSAI`) | `src/modules/paie/` | `/paie` | entrée unique (`href`) dans `menu.ts` ; sous-onglets en paramètres (`?onglet=`) : « Préparation & Variables » (défaut `RH_ADMIN`), `bulletins` (« Mes bulletins », tous), `masse-salariale`, `dsn` ; sauf `bulletins`, `RH_ADMIN` seulement ; réglages dans `/parametrage?onglet=paie` |
 | Paramétrage (réservé `RH_ADMIN`) | `src/modules/parametrage/` | `/parametrage` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` |
 | Communication (service RH et `RH_ADMIN`) | `src/modules/communication/` | `/communication/tickets`, `/communication/documents` | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + service `RH` |
 | Vue globale (service RH et `RH_ADMIN` ; directeurs : tableau de bord seul) | `src/modules/vue-globale/` | `/vue-globale` (Import / Export, `?onglet=tableau`) | entrée unique (`href`) dans `menu.ts`, rôle `RH_ADMIN` + services `RH` et Direction ; visite guidée (`donnees/fichesUtilisation.ts`) sur les 3 onglets, réduite au tableau de bord pour un directeur ; les repères `data-tour` de l'import et de l'export sont dans les composants de l'ADP ; droit de l'assistant : `vue-globale:tableau` (`droitsFiches`) |
@@ -196,6 +195,7 @@ clôture, validation, refus). Un RH ne voit jamais son propre ticket dans Commun
   (`droitsSecurite.ts` : vrai compte ET compte simulé `RH_ADMIN`).
 - Nouvelle action : l'ajouter dans `types.ts` (avec son libellé) et dans la contrainte SQL, par une nouvelle migration. La migration 0045
   repose cette contrainte à chaque rejeu : y ajouter aussi la nouvelle action.
+- Codes `PAYROLL_*` (module Paie retiré, migration 0064) : à garder dans `types.ts` et la contrainte SQL, le journal étant en ajout seul ; masqués du filtre de l'écran.
 - Utilisateur connecté : écrire avec `journaliserAction` (`@/core/auth/session`), qui remplit toujours le vrai compte (`actor_user_id`)
   et le compte simulé (`effective_user_id`).
 

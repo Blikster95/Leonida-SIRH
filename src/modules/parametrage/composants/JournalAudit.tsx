@@ -95,7 +95,8 @@ export async function JournalAudit({ filtres, page }: { filtres: FiltresJournal;
           <select name="action" defaultValue={filtres.action ?? ""} className={`${CHAMP} mt-1`}>
             <option value="">Tous</option>
             <option value={FILTRE_PROXY}>Mode proxy (tous)</option>
-            {(Object.entries(LIBELLES_ACTIONS) as [ActionSecurite, string][]).map(([cle, libelle]) => (
+            {/* Module Paie retiré : ses événements restent lisibles dans le journal, sans être proposés ici. */}
+            {(Object.entries(LIBELLES_ACTIONS) as [ActionSecurite, string][]).filter(([cle]) => !cle.startsWith("PAYROLL_")).map(([cle, libelle]) => (
               <option key={cle} value={cle}>{libelle}</option>
             ))}
           </select>

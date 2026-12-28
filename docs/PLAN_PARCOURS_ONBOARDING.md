@@ -56,7 +56,7 @@
 | Date d'arrivée reportée : l'écran Contrat ne modifie pas `date_embauche` | Action « Reporter l'arrivée », qui change la fiche, la première période et la protection sociale ensemble | 1 |
 | Le salaire, le temps de travail et la classification de la fiche ne sont pas remplis par la synchronisation du contrat | Les écrire à la création | 1 |
 
-Déjà corrects, à vérifier en recette seulement : Paie et DSN, Entretiens et tableau de bord RH tiennent compte de la date de début.
+Déjà corrects, à vérifier en recette seulement : Entretiens et tableau de bord RH tiennent compte de la date de début.
 
 ## 5. Lots
 

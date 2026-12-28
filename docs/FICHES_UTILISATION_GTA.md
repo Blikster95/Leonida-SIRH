@@ -84,7 +84,6 @@ Toute modification se fait d'abord dans ce fichier source.
 - Transfert vers le CET : ouvert après 1 an d'ancienneté, 10 jours au plus par an dont 5 jours de congés payés, hors stagiaires et freelances.
 - Stagiaires et freelances : suivi déclaratif, sans compteur de congés payés ni de RTT.
 - Dans le planning d'équipe, les absences personnelles ou médicales des autres s'affichent « Absent ».
-- Le relevé GTA (PDF) indique aussi les hypothèses de simulation IDCC 1513 du mois : des volumes sans taux, qui ne modifient aucun compteur. Elles ne s'affichent pas à l'écran.
 
 ### Visite guidée
 
@@ -118,7 +117,6 @@ Toute modification se fait d'abord dans ce fichier source.
 - Contrôler les variables et les soldes du mois par collaborateur.
 - Régulariser un solde de congés payés, de RTT / JDR ou de récupération, avec un motif.
 - Exporter les données en CSV ou en PDF.
-- Dans « Variables », contrôler les « Hypothèses de simulation IDCC 1513 » du mois, reprises dans les exports CSV et PDF pour la simulation Paie.
 
 ### Étapes
 
@@ -138,7 +136,6 @@ Toute modification se fait d'abord dans ce fichier source.
 - Chaque décision et chaque régularisation est notifiée au salarié dans « Mes échanges ».
 - « Préavis en cours » : posé par le service RH, jusqu'au dernier jour du salarié. Il s'affiche au planning, sous les congés et le télétravail, et n'entre ni dans les absences ni dans les variables.
 - Une régularisation garde une trace : ancienne valeur, nouvelle valeur, motif et auteur.
-- Hypothèses IDCC 1513 : volumes sans taux, hors totaux et hors compteurs. Les heures sup déclarées sur plusieurs jours dont un dimanche ou un férié sont signalées « à vérifier » ; les heures de nuit restent à saisir en Paie.
 - Loi > CCN : les congés acquis pendant un arrêt maladie s'ajoutent par une régularisation du solde.
 
 ### Visite guidée
@@ -146,9 +143,8 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Espace Expert : la file de validation** : Les demandes de votre périmètre à valider ou à refuser. Les demandes d'annulation portent un badge distinct : les accepter recrédite le compteur du salarié.
 2. **Espace Expert : le planning d'équipe** : Les absences et le télétravail du mois, par salarié. Les cases hachurées attendent une validation : repérez les absences simultanées avant de décider.
 3. **Espace Expert : les exports** : Exportez en PDF ou en CSV les variables du mois affiché. Le tableau et les régularisations de solde se trouvent juste en dessous.
-4. **Espace Expert : les hypothèses IDCC 1513** : Les volumes du mois à reprendre dans la simulation Paie, sans taux ni montant. Les heures de nuit, non suivies dans la GTA, sont à saisir en Paie.
 
-**Mots-clés :** validation, refus, équipe, manager, planning d'équipe, variables, régularisation, demande d'annulation, export, CSV, PDF, paie, IDCC 1513, hypothèses
+**Mots-clés :** validation, refus, équipe, manager, planning d'équipe, variables, régularisation, demande d'annulation, export, CSV, PDF, paie
 
 ## Infos utiles
 

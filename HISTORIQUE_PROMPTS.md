@@ -7593,3 +7593,58 @@ Ne casse aucune règle de droit d'accès, de filtre URL ni de journalisation exi
 **Résumé :**
 Catégorie et champ « Sortie » de `configImportMasse.ts` : à l'import, sortie au motif Licenciement écrite par Parcours (`donnees/enregistrement.ts`, `src/workflows/sortie-masse.ts`), sortie déjà enregistrée rejetée ; à l'export, « Date de sortie » et « Motif de sortie ».
 6e indicateur « Nombre de sorties » du tableau de bord (donut, barres, courbe cumulée ; exports PDF, Excel et CSV) ; fiches, assistant et recherche à jour. Aucune migration.
+
+## 303. 2026-12-28 — Retrait du module Paie simulé et de la DSN (hors périmètre, paie externalisée)
+
+**Auteur :** Maxime
+
+**Prompt 1 (audit en lecture seule) :**
+
+`````text
+Je reprends le projet Leonida SIRH. Commence par :
+1. Vérifier `git status`, `git branch` et faire un `git pull` sur `main` (vérifie que `.env.local` n'est pas écrasé).
+2. Faire un audit STRICTEMENT EN LECTURE SEULE (ne modifie aucun fichier pour l'instant) de l'ensemble du dépôt pour recenser absolument tout ce qui est lié au module **Paie** et à la **DSN**, en vue de sa suppression complète (module simulatif non retenu).
+
+Inspecte :
+- `src/modules/` (notamment `paie/`, `gta/`, `parametrage/`, `vue-globale/`, `administration-personnel/`, `communication/`, `recrutement/`, `parcours/`, `entretiens/`, `formation/`)
+- `src/app/` (routes `/paie`, routes API `/api/...` liées à la paie ou la DSN)
+- `src/core/` (menu latéral `menu.ts`, raccourcis d'accueil, tableau de bord, recherche globale `Ctrl + K`, registre des visites guidées `src/core/visiteGuidee/registre.ts`, `fichesUtilisationSirh.ts`, assistant/chatbot, alertes/notifications, export RGPD)
+- `docs/` (`FICHES_UTILISATION_*.md`, `README.md`, `CLAUDE.md`)
+- `supabase/migrations/` (tables, vues, triggers, RLS, seeds liés à la paie ou à la DSN)
+- `HISTORIQUE_PROMPTS.md` (liste tous les numéros d'entrées dédiées uniquement à la Paie/DSN, et ceux qui sont mixtes)
+
+Points d'attention déjà repérés à vérifier obligatoirement :
+- Dans **GTA > Infos utiles**, la carte « Convention collective : repères IDCC 1513 » mentionne encore « la simulation Paie ».
+- Dans la **recherche globale (`Ctrl + K`)**, apparaissent encore : `Paie`, `Préparation & Variables`, `Mes bulletins`, `Masse salariale`, `DSN`, `Réglages Paie`, `Variables & soldes`.
+- Dans **l'accueil / visite guidée**, apparaissent encore : le raccourci `Mes bulletins de paie` et l'entrée `Paie`.
+- Attention : ne PAS inclure dans la suppression ce qui appartient légitimement à l'ADP (`salaire_brut_mensuel`, `methode_remuneration` RIB/Chèque/Espèce, fiche contrat).
+
+Rends-moi un tableau clair en 4 catégories :
+1. Fichiers/dossiers à supprimer intégralement
+2. Fichiers à modifier (ligne / mention exacte à retirer)
+3. Migrations/tables SQL (à supprimer via une nouvelle migration `DROP ... IF EXISTS` rejouable, sans éditer les anciennes migrations déjà appliquées)
+4. Entrées de `HISTORIQUE_PROMPTS.md` (100 % Paie vs mixtes)
+
+Arrête-toi après cet audit et attends mon feu vert avant de supprimer quoi que ce soit.
+`````
+
+**Prompt 2 (feu vert) :**
+
+`````text
+Feu vert pour lancer la suppression en local sur une branche dédiée (ex. `chore/suppression-module-paie`), sans `git push`.
+
+Voici mes validations sur tes points :
+- **Choix A** : OUI, retire les hypothèses de simulation IDCC 1513 de la GTA (et les 4 dernières colonnes du CSV des variables).
+- **Choix B** : OUI, garde l'historique tel quel et ajoute l'entrée 303 expliquant le retrait du module Paie simulé (hors périmètre / paie externalisée).
+- **Choix C** : OUI, écris la migration `0064` sans l'appliquer en base. Inclus aussi le `DELETE` ciblé des 4 alertes de démo « Bulletin de paie disponible ». Je l'exécuterai après le déploiement du code.
+- **Choix D** : OUI, laisse le PDF de démonstration comme archive.
+- **Codes d'audit `PAYROLL_*`** : garde-les dans `types.ts` pour ne pas casser `test:migrations`, et masque-les simplement du filtre de l'interface du journal d'audit.
+
+Conserve bien tout ce que tu as listé dans « À conserver » (ADP, GTA Variables & soldes, Paramétrage convention collective, Formation, durée légale RGPD). Ajoute aussi une phrase claire dans le `README.md` précisant que la production de la paie et de la DSN est volontairement hors périmètre (externalisée) et que Leonida prépare le récapitulatif mensuel des variables prêt à l'export.
+
+Termine par `npx tsc --noEmit`, `npm run lint`, `npm run build`, `test:migrations` (si disponible en local), puis affiche `git status` et `git diff --stat`. Aucun `git push`.
+`````
+
+**Résumé :**
+Module Paie simulé et DSN retirés, car hors périmètre (paie externalisée) : `src/modules/paie/`, routes, « Paramétrage > Paie », menu, recherche, raccourcis, visites, assistant, export RGPD, fiches et miroirs ; hypothèses IDCC 1513 retirées de la GTA (écran, relevé, PDF, 4 colonnes du CSV). « Variables & soldes » prépare toujours le récapitulatif mensuel à exporter.
+Migration `0064_retrait_paie.sql` écrite, non appliquée (à lancer après le déploiement du code) ; codes d'audit `PAYROLL_*` gardés mais masqués du filtre ; entrées précédentes et PDF de démonstration conservés comme archives.

@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import { nomPropre, service } from "@/core/auth/identite";
-import { formaterDate, libelleMois, moisCourant, versFermetures, type JourFerme } from "../donnees/calendrier";
+import { formaterDate, versFermetures, type JourFerme } from "../donnees/calendrier";
 import { eligibilites, estFreelance, estStagiaire, sansCompteursCpRtt } from "../donnees/eligibilite";
 import {
   disponible,
@@ -13,7 +13,6 @@ import {
   type IdentiteReleve,
 } from "../donnees/lecture";
 import { rappelHoraire } from "../donnees/horaires";
-import { calculerHypotheses } from "../donnees/idcc1513";
 import { lireFermetures, lireHoraireSalarie } from "../donnees/parametrage";
 import { calculerTransfertCet } from "../donnees/reglesCet";
 import { lireRepos, synchroniserReposSeul, type EtatRepos } from "../donnees/repos";
@@ -43,7 +42,6 @@ function donneesReleve(
   jours: readonly JourFerme[],
   recuperation: boolean,
   cpRtt: boolean,
-  hypotheses: DonneesReleve["hypotheses"],
 ): DonneesReleve {
   const f = versFermetures(jours);
   const pCp = periodeEnCours(false);
@@ -89,7 +87,6 @@ function donneesReleve(
     tempsTravail: `${formaterNombre(s.tauxTempsTravail * 100)} %`,
     dateEntree: id.dateEntree,
     compteurs,
-    hypotheses,
     tranches: (cpRtt ? repos.tranches : []).map((t) => ({
       libelle:
         t.compteur === "JDR"
@@ -143,13 +140,9 @@ export async function EspaceUtilisateur({ idCollaborateur, params }: { idCollabo
     aujourdhui,
   });
   const cet = transfert.etat === "MASQUE" ? null : { transfert, annee, transfere: transfereCet.total };
-  // Hypothèses IDCC 1513 du mois en cours : relevé PDF seulement, jamais à l'écran (voir « Infos utiles » pour les repères).
-  // Sans objet pour un stagiaire ou un freelance.
-  const mois = moisCourant();
-  const hypotheses = cpRtt ? { periode: libelleMois(mois), valeurs: calculerHypotheses(demandes, mois, versFermetures(fermetures)) } : null;
   // Un brouillon n'est pas une demande déposée : absent du relevé, qui vaut attestation.
   const deposees = demandes.filter((d) => d.statut !== "BROUILLON");
-  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation, cpRtt, hypotheses);
+  const releve = donneesReleve(identite, soldes, repos, demandes, fermetures, recuperation, cpRtt);
   // Favoris par défaut et motifs proposés adaptés au contrat, à l'ancienneté et au solde CET.
   const favoris = await lireFavoris(idCollaborateur, profil);
   const motifs = eligibilites(profil);

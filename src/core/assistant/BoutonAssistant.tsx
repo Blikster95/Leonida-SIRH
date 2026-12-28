@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, Info, LoaderCircle, MapPin, MessageCircleQuestionMark, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, MapPin, MessageCircleQuestionMark, X } from "lucide-react";
 import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import { CIBLE_ASSISTANT } from "./ouvrir";
 import { QUESTION_MAX, type ReponseAssistant } from "./types";
@@ -180,12 +180,6 @@ function Reponse({ r, poser, fermer }: { r: ReponseAssistant; poser: (question: 
             ))}
           </ul>
         </div>
-      )}
-      {r.rappel && (
-        <p className="flex gap-2 rounded-xl border border-bord bg-surface-2 px-3 py-2 text-xs">
-          <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-alerte" />
-          {r.rappel}
-        </p>
       )}
       {r.ecran && (
         <p className="flex items-start gap-1.5 text-texte-2">
