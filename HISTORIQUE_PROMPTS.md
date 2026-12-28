@@ -7928,3 +7928,47 @@ Rends-moi juste un court compte-rendu OK / KO sur chaque écran avant qu'on pous
 
 **Résumé :** Recette dans un navigateur du tableau de bord, du récapitulatif mensuel, de l'Espace Manager et des indicateurs Recrutement, sur une base jetable en mémoire à données fictives : tout est conforme.
 Aucun code modifié, base commune non touchée ; écart attendu relevé sur « Postes ouverts » (à ce jour dans la Vue globale, filtré par période dans le Recrutement).
+
+## 313. 2026-12-28 — Mise en production : exports, migrations 0065 et 0064, push sur main
+
+**Auteur :** Maxime
+
+`````text
+Je veux que tu fasses tout de bout en bout jusqu'à la migration `0064` comprise, sans t'arrêter en route (sauf erreur bloquante).
+
+Enchaîne ces étapes dans l'ordre exact :
+1. **Commit de l'historique** : commite `HISTORIQUE_PROMPTS.md` (entrées 310 à 312) sur `feat/vue-globale-kpi-themes` avec le message `docs: mise à jour historique des prompts (v13 Excel et recette des 3 écrans)`.
+2. **Dernières vérifications automatiques** :
+   - Sur la base jetable en mémoire (sans toucher à la vraie base), teste les **exports Excel, CSV et PDF** du `Récapitulatif mensuel` (zéro erreur 500, colonnes alignées avec les cases cochées, fichiers non vides).
+   - Confirme que `npx tsc --noEmit`, `npm run lint` et `npm run build` sont au vert.
+   - Si tu trouves une erreur bloquante, arrête-toi immédiatement et préviens-moi.
+3. **Migration `0065` (avant le push sur `main`)** :
+   - Exécute uniquement : `node scripts/migrate.mjs 0065_audit_recapitulatif_mensuel.sql`
+   - Ne lance **jamais** `npm run db:migrate`.
+4. **Fusion et push sur `main`** :
+   - Bascule sur `main`, fais un `git pull`, fusionne `feat/vue-globale-kpi-themes` dans `main`, puis fais `git push origin main`.
+   - Ne touche pas à `.env.local`.
+5. **Attente & vérification du déploiement en ligne** :
+   - Vérifie le déploiement de production (via la CLI Vercel si disponible, ou en testant régulièrement l'URL de prod jusqu'à ce que `/paie` renvoie `404` et que le nouveau code soit bien actif).
+   - Si tu ne peux pas confirmer que le déploiement est bien terminé en ligne, arrête-toi là et préviens-moi avant de lancer la `0064`.
+6. **Migration `0064` (uniquement après confirmation que le nouveau code est en ligne)** :
+   - Exécute uniquement : `node scripts/migrate.mjs 0064_retrait_paie.sql`
+
+Termine par un court bilan : résultat des exports, migration `0065`, hash du commit poussé sur `main`, statut du déploiement en ligne, et résultat de la migration `0064`.
+`````
+
+**Résumé :**
+Exports Excel, CSV et PDF du récapitulatif testés sur base jetable, types, lint et build au vert ; migration 0065 appliquée, `main` poussée (`e8e11c2`), déploiement Vercel confirmé.
+Migration 0064 appliquée ensuite : 5 tables de la Paie simulée supprimées, journal d'audit intact ; aucun code modifié.
+
+## 314. 2026-12-28 — Points de suspension dans le PDF de la Vue globale
+
+**Auteur :** Maxime
+
+`````text
+Oui, corrige le caractère « … » dans le PDF (remplace-le par trois points ASCII `...` ou un libellé complet sans troncature) et commite ce correctif avec l'entrée 313 de `HISTORIQUE_PROMPTS.md` en local (pousse sur `main` uniquement si `tsc`, `lint` et `build` passent au vert).
+`````
+
+**Résumé :**
+`src/modules/vue-globale/composants/pdf.ts` : « … » devient « ... » dans les PDF du récapitulatif mensuel et du tableau de bord, au lieu de « ? ».
+PDF généré et relu, `tsc`, `lint` et `build` au vert ; commité avec l'entrée 313, puis poussé sur `main`.

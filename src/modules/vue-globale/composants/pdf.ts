@@ -18,6 +18,7 @@ const txt = (s: string) =>
     .replace(/[\u00a0\u2000-\u200a\u202f\t]/g, " ")
     .replace(/[‘’]/g, "'")
     .replace(/[‐‑–—−]/g, "-")
+    .replace(/…/g, "...")
     .replace(/[^\n\u0020-\u007e\u00a1-\u00ffŒœŠšŽžŸ€•™]/gu, "?");
 
 /** Construit le document ; séparé du téléchargement. */
