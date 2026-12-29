@@ -1,5 +1,6 @@
 import { DatabaseZap, UserX } from "lucide-react";
 import { LienSurvol } from "@/core/navigation/LienSurvol";
+import { DocumentsContractuels, SignaturesEnCours } from "@/workflows/suivi-signature";
 import { integrationMigree, lireSuivi, lireSuivis } from "../donnees/integration";
 import { INTEGRATION } from "../donnees/reglesIntegration";
 import { IntegrationActualisation } from "./IntegrationActualisation";
@@ -14,6 +15,7 @@ export async function Integration({ salarie }: { salarie: number | null }) {
     return (
       <>
         <IntegrationActualisation />
+        <SignaturesEnCours />
         <IntegrationListe suivis={await lireSuivis()} />
       </>
     );
@@ -32,7 +34,7 @@ export async function Integration({ salarie }: { salarie: number | null }) {
   return (
     <>
       <IntegrationActualisation />
-      <IntegrationFiche suivi={suivi} />
+      <IntegrationFiche suivi={suivi} contrats={<DocumentsContractuels salarie={suivi.id} />} />
     </>
   );
 }

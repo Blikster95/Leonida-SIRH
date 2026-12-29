@@ -11,7 +11,7 @@ export const LIBELLES_ROLE: Record<RoleFiche, string> = { COLLABORATEUR: "Collab
 export type EtapeVisite = { cible: string; titre: string; texte: string; roles?: RoleFiche[] };
 
 /** Écrans du module, tels que les distingue la visite (voir `ecran.ts`). */
-export type EcranCommunication = "tickets" | "tickets-clotures" | "ticket" | "documents" | "documents-attente" | "documents-terminees" | "documents-traites";
+export type EcranCommunication = "tickets" | "tickets-clotures" | "ticket" | "documents" | "documents-salarie" | "documents-attente" | "documents-terminees" | "documents-traites";
 
 /** Adresse que la visite peut ouvrir ; null : écran propre à un élément, présenté seulement si la visite est lancée depuis lui. */
 export const ADRESSES: Record<EcranCommunication, string | null> = {
@@ -20,6 +20,8 @@ export const ADRESSES: Record<EcranCommunication, string | null> = {
   // L'ouverture d'un ticket marque ses notifications comme lues.
   ticket: null,
   documents: "/communication/documents",
+  // Propre à un salarié : présenté seulement depuis cet écran.
+  "documents-salarie": null,
   "documents-attente": "/communication/documents?demandes=attente",
   "documents-terminees": "/communication/documents?demandes=terminees",
   "documents-traites": "/communication/documents?onglet=termine",
@@ -254,6 +256,62 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
   },
   {
     ...ACCES,
+    id: "communication-documents-salarie",
+    onglet: "Suivi document > Documents d'un salarié",
+    chemin: "Communication > Suivi document > Documents d'un salarié",
+    ecran: "documents-salarie",
+    objectif: "Voir tous les documents d'un salarié, déposés ou demandés, et le relancer.",
+    prerequis: [PREREQUIS],
+    etapesProcess: [
+      {
+        titre: "Voir les documents d'un salarié",
+        etapes: [
+          "Ouvrez « Suivi document ».",
+          "Dans « Documents d'un salarié », saisissez un nom, un prénom ou un matricule, puis choisissez le salarié.",
+          "Filtrez avec « En attente », « Refusé » ou « Validé ».",
+        ],
+      },
+      {
+        titre: "Relancer un salarié pour un document",
+        etapes: [
+          "Ouvrez les documents du salarié.",
+          "Sur un document en attente ou refusé, cliquez sur « Relancer ».",
+        ],
+      },
+      {
+        titre: "Indiquer une date d'expiration",
+        etapes: [
+          "Ouvrez les documents du salarié.",
+          "Saisissez la date dans « Expire le », puis quittez le champ : elle est enregistrée.",
+        ],
+      },
+    ],
+    reglesEtBlocages: [
+      "La recherche porte sur tous les salariés, y compris ceux déjà sortis, et pas seulement sur les vôtres. Elle affiche huit résultats au plus.",
+      "« En attente » réunit les demandes sans réponse et les documents à vérifier. Un document se valide ou se refuse dans les listes de « Suivi document ».",
+      "Relancer envoie une alerte orange au salarié, qui remplace la précédente si elle n'est pas lue.",
+      "Pas de relance pour un document validé, pour un refus déjà remplacé par un envoi plus récent, pour un salarié sorti, ni pour vous-même.",
+      "La date d'expiration s'affiche à côté du document, en rouge une fois passée. Le salarié voit alors son document validé comme « Expiré ».",
+    ],
+    actionsDisponibles: [
+      { libelle: "Consulter", effet: "Affiche le fichier du document." },
+      { libelle: "Relancer", effet: "Envoie une alerte orange au salarié." },
+      { libelle: "Expire le", effet: "Enregistre ou retire la date d'expiration du document." },
+      { libelle: "Tous les documents à suivre", effet: "Revient aux demandes et aux justificatifs à traiter." },
+    ],
+    questionsFrequentes: [
+      { question: "Comment retrouver les documents d'un salarié ?", reponse: "Avec la recherche en haut de « Suivi document » : son nom, son prénom ou son matricule." },
+    ],
+    sourceDonnees: ["Documents et demandes (adp_documents, adp_demandes_documents)", SOURCE_SALARIES],
+    droitsAcces: [{ profil: "Service RH et RH / Admin", acces: "Documents de tous les salariés, comme dans « Administration du personnel »." }, AUCUN_ACCES],
+    motsCles: ["rechercher un salarié", "documents d'un salarié", "relancer un salarié", "relance", "date d'expiration", "expiré", "en attente", "refusé", "validé"],
+    visite: [
+      { cible: "communication-documents-statuts", titre: "Les documents par statut", texte: "« En attente », « Refusé » ou « Validé » : choisissez un statut pour ne garder que ces documents." },
+      { cible: "communication-documents-liste", titre: "Relancer le salarié", texte: "Consultez chaque document et sa date d'expiration. « Relancer » envoie une alerte orange au salarié." },
+    ],
+  },
+  {
+    ...ACCES,
     id: "communication-demandes",
     onglet: "Suivi document > Demandes de documents > À vérifier",
     chemin: "Communication > Suivi document > Demandes de documents > À vérifier",
@@ -300,6 +358,7 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
     droitsAcces: DROITS_DEMANDES,
     motsCles: ["demander un document", "à vérifier", "valider", "refuser", "motif", "réponse", "instructions", "marquer lu"],
     visite: [
+      { cible: "communication-documents-recherche", titre: "Documents d'un salarié", texte: "Un nom, un prénom ou un matricule ouvre tous les documents d'un salarié, avec leur statut et leur date d'expiration." },
       {
         cible: "communication-demandes-nouvelle",
         titre: "Demander un document",
@@ -418,7 +477,7 @@ export const FICHES_COMMUNICATION: FicheUtilisation[] = [
       { libelle: "Consulter / Télécharger", effet: "Affiche ou enregistre le document." },
       { libelle: "Mes salariés / Tous", effet: "RH / Admin seulement : élargit la liste à toute l'entreprise." },
     ],
-    questionsFrequentes: [{ question: "Où voir tous les documents d'un seul salarié ?", reponse: "Dans « Administration du personnel > Dossier personnel »." }],
+    questionsFrequentes: [{ question: "Où voir tous les documents d'un seul salarié ?", reponse: "Dans « Suivi document » : cherchez le salarié en haut de l'écran." }],
     sourceDonnees: SOURCES_JUSTIFICATIFS,
     droitsAcces: DROITS_JUSTIFICATIFS,
     motsCles: ["terminé", "document validé", "document refusé", "historique", "télécharger"],

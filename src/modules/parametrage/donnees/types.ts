@@ -92,6 +92,7 @@ export const SECTIONS_HISTORIQUE = [
   "Catégories de tickets",
   "Mutuelle & Prévoyance",
   "Entretiens & Performance",
+  "Documents",
 ] as const;
 export type SectionHistorique = (typeof SECTIONS_HISTORIQUE)[number];
 

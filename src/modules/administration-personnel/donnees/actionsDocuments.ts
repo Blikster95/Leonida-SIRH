@@ -8,7 +8,7 @@ import { acquitterPourTous, creerAlerte, type Niveau } from "@/core/alertes";
 import { nomPropre } from "@/core/auth/identite";
 import { MES_DOCUMENTS, MON_DOSSIER } from "./chemins";
 import { demandesDisponibles } from "./disponibiliteDemandes";
-import { accesDocuments, controlerTeleversement, lireDocuments, lireReferents } from "./documents";
+import { accesDocuments, controlerTeleversement, expirationDisponible, lireDocuments, lireReferents } from "./documents";
 import {
   FILE_DOCUMENTS,
   lienDemandeRh,
@@ -24,8 +24,10 @@ import {
   typeDocument,
   type CategorieDocument,
   type ResultatDocuments,
+  type ResultatRelance,
 } from "./reglesDocuments";
 import { lireReferentiels } from "./referentiels";
+import { estDate } from "./reglesContrat";
 import { codeAutorise } from "./reglesReferentiels";
 import { idPositif } from "@/core/outils";
 import { salarieConserve } from "@/core/securite";
@@ -256,4 +258,66 @@ export async function traiterDocument(id: number, decision: "VALIDE" | "REFUSE",
       `${objet} a été refusé.\nMotif : ${raison}\n\nVous pouvez déposer un nouveau document dans Mon dossier > Mes documents administratifs.`);
   }
   return liste(r.matricule, decision === "VALIDE" ? "Document validé." : "Document refusé : le motif est visible par le salarié.");
+}
+
+/**
+ * « Relancer » (Suivi document, service RH) : alerte orange au salarié sur un document ou une demande en attente ou refusé. Elle remplace la
+ * précédente encore non lue. Jamais pour soi, ni pour un salarié sorti.
+ */
+export async function relancerDocument(nature: "document" | "demande", id: number): Promise<ResultatRelance> {
+  const u = await exigerUtilisateur();
+  if (!accesContrats(u)) return { ok: false, erreur: "Action réservée au service RH." };
+  const idd = idPositif(id);
+  const demande = nature === "demande";
+  if (!idd || (!demande && nature !== "document") || (demande && !(await demandesDisponibles()))) return { ok: false, erreur: "Document introuvable." };
+  type Ligne = { matricule: number; prenom: string; nom: string; categorie: CategorieDocument; libelle_autre: string | null; statut: string; date: Date; motif: string | null };
+  const { rows } = await db().query<Ligne>(
+    demande
+      ? `select c.id_collaborateur as matricule, c.prenom, c.nom, q.type_document_code as categorie, q.libelle_autre, q.statut, q.created_at as date, q.motif_refus as motif
+           from public.adp_demandes_documents q join public.collaborateurs c on c.id_collaborateur = q.salarie_id and ${PRESENT}
+          where q.id = $1 and q.statut <> 'VALIDE' and c.id_collaborateur <> $2`
+      : `select c.id_collaborateur as matricule, c.prenom, c.nom, d.categorie, d.libelle_autre, d.statut, d.date_depot as date, d.motif_refus as motif
+           from public.adp_documents d join public.collaborateurs c on c.id_collaborateur = d.matricule and ${PRESENT}
+          where d.id = $1 and d.statut in ('EN_ATTENTE', 'REFUSE') and c.id_collaborateur <> $2`,
+    [idd, u.id],
+  );
+  const r = rows[0];
+  if (!r) return { ok: false, erreur: "Relance impossible : ce document n'est plus en attente ni refusé, ou le salarié est sorti." };
+  const quoi = `« ${libelleCategorie(r, (await lireReferentiels()).documents)} »`;
+  const jour = formaterJour(new Date(r.date).toISOString());
+  const [intitule, corps] =
+    r.statut === "REFUSE"
+      ? [`Relance : document ${quoi} refusé, à déposer de nouveau`, `Votre document ${quoi} a été refusé.${r.motif ? `\nMotif : ${r.motif}` : ""}\n\nMerci d'en déposer un nouveau dans Mon dossier > Mes documents.`]
+      : demande && r.statut === "EN_ATTENTE"
+        ? [`Relance : document ${quoi} attendu`, `Le service RH attend toujours votre document ${quoi}, demandé le ${jour}.\n\nMerci d'y répondre dans Mon dossier > Mes documents.`]
+        : [`Relance : votre document ${quoi} est à vérifier`, `Votre document ${quoi}, déposé ou demandé le ${jour}, n'est pas encore validé.\n\nMerci de vérifier dans Mon dossier > Mes documents qu'il est complet et lisible, et de le remplacer si besoin.`];
+  const lien = demande ? lienDemandeSalarie(idd) : lienDocumentSalarie(idd);
+  await acquitterPourTous("ADP", [lien]);
+  try {
+    await creerAlerte({ destinataire: r.matricule, module: "ADP", niveau: "ORANGE", intitule: intitule.slice(0, 200), lien, corps, pastille: true });
+  } catch (e) {
+    console.error("relance document", r.matricule, e);
+    return { ok: false, erreur: "La relance n'a pas pu être envoyée. Réessayez." };
+  }
+  actualiser();
+  return { ok: true, message: `${r.prenom} ${nomPropre(r.nom)} est relancé(e) pour ${quoi}.` };
+}
+
+/** Date d'expiration d'un document (service RH) ; vide : aucune. Un document validé dont la date est passée devient « Expiré » pour le salarié. */
+export async function definirExpiration(id: number, date: string): Promise<ResultatRelance> {
+  const u = await exigerUtilisateur();
+  if (!accesContrats(u)) return { ok: false, erreur: "Action réservée au service RH." };
+  if (!(await expirationDisponible())) return { ok: false, erreur: "La base de données n'est pas encore à jour (migration 0065)." };
+  const idd = idPositif(id);
+  if (!idd) return { ok: false, erreur: "Document introuvable." };
+  if (date !== "" && (!estDate(date) || date < "2000-01-01" || date > "2100-12-31")) return { ok: false, erreur: "Date d'expiration invalide." };
+  const { rowCount } = await db().query(
+    `update public.adp_documents d set date_expiration = nullif($2, '')::date
+      where d.id = $1 and d.statut <> 'TELEVERSEMENT' and d.matricule <> $3
+        and exists (select 1 from public.collaborateurs c where c.id_collaborateur = d.matricule and ${salarieConserve("c")})`,
+    [idd, date, u.id],
+  );
+  if (!rowCount) return { ok: false, erreur: "Document introuvable." };
+  actualiser();
+  return { ok: true, message: date ? `Date d'expiration enregistrée : ${date.split("-").reverse().join("/")}.` : "Date d'expiration retirée." };
 }

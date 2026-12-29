@@ -91,6 +91,12 @@ const SECTIONS_SALARIE: Section[] = [
             from public.adp_documents where matricule = $1 and statut <> 'TELEVERSEMENT' order by date_depot`,
   },
   {
+    titre: "Contrats et avenants générés (fichiers signés dans Mon dossier > Mes documents)",
+    siTable: "public.documents_generes",
+    sql: `select type_document, nom_fichier, statut, genere_le, genere_par_nom as signataire_employeur, envoye_le, date_signature
+            from public.documents_generes where id_collaborateur = $1 order by genere_le`,
+  },
+  {
     titre: "Demandes de documents",
     sql: `select type_document_code, libelle_autre, instructions, reponse_salarie, fichier_nom, statut, motif_refus, created_at, date_depot, date_traitement
             from public.adp_demandes_documents where salarie_id = $1 order by created_at`,

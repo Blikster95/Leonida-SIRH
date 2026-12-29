@@ -31,8 +31,20 @@ export const PERIODE_EN_VIGUEUR = (alias: string) => `left join lateral (
 
 const CHAMPS = `d.id::int, d.categorie, d.libelle_autre, d.nom_fichier, d.type_mime, d.taille_octets, d.message_salarie,
             d.statut, d.motif_refus, d.date_depot, d.date_validation, d.date_refus,
+            to_jsonb(d) ->> 'date_expiration' as date_expiration, -- null tant que la migration 0065 n'est pas appliquée
             (d.depose_par is distinct from d.matricule) as depose_par_rh,
             (select count(*)::int from public.adp_documents_morceaux m where m.id_document = d.id) as morceaux`;
+
+let expiration = false;
+/** La colonne `date_expiration` existe (migration 0065 appliquée) ? Seul le résultat positif est mémorisé. */
+export async function expirationDisponible(): Promise<boolean> {
+  if (expiration) return true;
+  const { rowCount } = await db().query(
+    "select 1 from pg_attribute where attrelid = 'public.adp_documents'::regclass and attname = 'date_expiration' and not attisdropped",
+  );
+  expiration = Boolean(rowCount);
+  return expiration;
+}
 
 // Horodatages transmis au navigateur en ISO (pg renvoie des Date).
 const iso = <T extends DocumentAdministratif>(r: T): T => ({

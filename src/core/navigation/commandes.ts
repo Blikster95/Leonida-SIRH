@@ -22,6 +22,7 @@ import {
   FileDown,
   FileUp,
   FileUser,
+  FileText,
   FolderOpen,
   Gauge,
   Gift,
@@ -153,7 +154,7 @@ const SOCLE: (Vue & { espace: string })[] = [
 const VUES: Record<string, Vue[]> = {
   communication: [
     { libelle: "Suivi ticket", href: "/communication/tickets", icone: LifeBuoy, motsCles: "questions salariés réponse demandes rh" },
-    { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation dépôts" },
+    { libelle: "Suivi document", href: "/communication/documents", icone: FileCheck2, motsCles: "justificatifs validation dépôts rechercher salarié relancer expiration" },
     { libelle: "Demandes de documents", href: "/communication/documents?demandes=attente", icone: Inbox, motsCles: "justificatifs demander relancer en attente suivi" },
   ],
   "vue-globale": [
@@ -168,7 +169,7 @@ const VUES: Record<string, Vue[]> = {
     { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding effectuer une fin de contrat date de sortie motif licenciement rupture conventionnelle démission rupture anticipée retraite décès fin de période d'essai préavis" },
     { libelle: "Sortie en cours", href: "/parcours?onglet=sortie&sous=en-cours", icone: LogOut, motsCles: "parcours sorties prévues départs du mois annuler la sortie offboarding préavis" },
     { libelle: "Salarié sortie", href: "/parcours?onglet=sortie&sous=sortis", icone: LogOut, motsCles: "parcours salariés sortis anciens salariés départs passés sortie effective offboarding" },
-    { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding période d'essai renouveler checklist matériel badge journée d'intégration entretiens" },
+    { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding période d'essai renouveler checklist matériel badge journée d'intégration entretiens contrat de travail avenant générer signature" },
   ],
   gta: [
     {
@@ -252,6 +253,7 @@ const VUES: Record<string, Vue[]> = {
       motsCles: "adp services postes sites types de documents catégories tickets mutuelle prévoyance",
     },
     { libelle: "Réglages Entretiens & Performance", href: "/parametrage?onglet=entretiens", icone: Target, motsCles: "compétences échelles matrice 9-box parcours" },
+    { libelle: "Modèles Word", href: "/parametrage?onglet=document", icone: FileText, motsCles: "document contrat de travail cdi cdd avenant docx variables balises" },
     {
       libelle: "Annuaire des accès",
       href: "/parametrage?onglet=acces",

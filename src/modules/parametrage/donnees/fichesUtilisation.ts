@@ -8,7 +8,7 @@ export type RoleFiche = "COLLABORATEUR" | "MANAGER" | "RH_ADMIN";
 export const LIBELLES_ROLE: Record<RoleFiche, string> = { COLLABORATEUR: "Collaborateur", MANAGER: "Manager", RH_ADMIN: "RH / Admin" };
 
 /** Valeurs de `?onglet=`, dans l'ordre d'affichage. */
-export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "acces" | "cybersecurite" | "historique";
+export type OngletVisite = "entreprise" | "gta" | "organisation" | "entretiens" | "document" | "acces" | "cybersecurite" | "historique";
 
 export type EtapeVisite = {
   /** Valeur de l'attribut `data-tour` du bloc mis en surbrillance. */
@@ -176,6 +176,7 @@ export const FICHE_MODULE: FicheUtilisation = {
     "Régler les cycles de travail, les majorations et les jours fériés dans « GTA ».",
     "Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».",
     "Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».",
+    "Gérer les modèles Word des contrats et avenants dans « Document ».",
     "Vérifier le rôle et le compte de chaque salarié dans « Annuaire des accès ».",
     "Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».",
     "Retrouver qui a modifié un réglage, et quand, dans « Historique ».",
@@ -616,6 +617,50 @@ export const FICHES_ONGLETS: Record<OngletVisite, FicheOnglet> = {
         ],
       },
     },
+  },
+  document: {
+    id: "parametrage-document",
+    module: MODULE,
+    onglet: "Document",
+    sousOnglet: null,
+    route: "/parametrage?onglet=document",
+    rolesAutorises: ADMIN,
+    objectif: "Gérer les modèles Word qui servent à générer les contrats de travail et les avenants en PDF.",
+    actionsPrincipales: [
+      "Télécharger un des 3 modèles : contrat de travail CDI, contrat de travail CDD, avenant de changement de temps de travail.",
+      "Voir le rendu d'un modèle avec « Aperçu PDF », rempli de valeurs d'exemple.",
+      "Remplacer un modèle par votre fichier Word avec « Remplacer (.docx) ».",
+      "Consulter la liste des variables utilisables dans les modèles.",
+    ],
+    processEtapes: [
+      "Ouvrez Paramétrage, puis « Document ».",
+      "Cliquez sur « Télécharger (.docx) » sur le modèle à modifier.",
+      "Modifiez le fichier dans Word, en gardant les variables entre doubles accolades.",
+      "Cliquez sur « Remplacer (.docx) » et choisissez votre fichier.",
+      "Vérifiez le résultat avec « Aperçu PDF ».",
+    ],
+    reglesCles: [
+      "Le dernier modèle importé sert à toutes les générations suivantes. Les PDF déjà générés ne changent pas.",
+      "Les modèles d'origine sont une base de travail : faites-les relire avant de les utiliser.",
+      "Fichier accepté : Word .docx de 3 Mo au plus. Une variable inconnue, une zone de texte, des colonnes, une note de bas de page ou une modification suivie est refusée, avec l'explication.",
+      "Une information absente du dossier est laissée en pointillés dans le PDF et signalée à la génération.",
+      "Le signataire de l'entreprise est la personne connectée qui génère le document.",
+      "L'apprentissage et la professionnalisation passent par un Cerfa : ils n'ont pas de modèle ici.",
+    ],
+    motsCles: ["modèle Word", "modèle de contrat", "docx", "variables", "balises", "contrat de travail", "avenant", "CDI", "CDD", "aperçu PDF", "importer un modèle", "remplacer un modèle"],
+    visite: [
+      {
+        cible: "param-document-modeles",
+        titre: "Les modèles Word",
+        texte: "Un modèle par document : téléchargez-le, modifiez-le dans Word, puis remplacez-le. « Aperçu PDF » montre le résultat avec des valeurs d'exemple.",
+      },
+      {
+        cible: "param-document-variables",
+        titre: "Les variables disponibles",
+        texte: "Recopiez-les dans vos modèles avec leurs accolades : elles sont remplacées par les données de l'entreprise, du salarié et du contrat.",
+      },
+    ],
+    sousOnglets: {},
   },
   acces: {
     id: "parametrage-acces",

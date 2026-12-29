@@ -23,6 +23,7 @@ import { effectuerAvenant, embaucherCdi, enregistrerPeriode, renouvelerCdd, simu
 import { CONTRATS } from "../donnees/chemins";
 import { formaterDateCourte } from "../donnees/formats";
 import type { Equipe } from "../donnees/reglesEquipe";
+import { GenererContractuel } from "./GenererContractuel";
 import { ModaleAvenant } from "./ModaleAvenant";
 import { ModaleEquipe } from "./ModaleEquipe";
 import {
@@ -149,6 +150,8 @@ export function GestionContrat({
   const [avenantOuvert, setAvenantOuvert] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  /** Avenant de temps de travail tout juste enregistré : son PDF est proposé. */
+  const [avenantAGenerer, setAvenantAGenerer] = useState<number | null>(null);
   const [enCours, demarrer] = useTransition();
 
   const modifie = selection === "nouvelle" || (valeurs !== null && JSON.stringify(valeurs) !== JSON.stringify(reference));
@@ -175,9 +178,10 @@ export function GestionContrat({
   };
 
   /** Lance une action serveur, puis recharge l'historique et la période choisie. */
-  const executer = (action: () => Promise<ResultatContrat>, succes: string) => {
+  const executer = (action: () => Promise<ResultatContrat>, succes: string, ensuite?: (selection: number | null) => void) => {
     setErreur(null);
     setInfo(null);
+    setAvenantAGenerer(null);
     demarrer(async () => {
       const r = await action().catch(() => ({ ok: false as const, erreur: "Le serveur n'a pas répondu. Réessayez." }));
       if (!r.ok) {
@@ -187,6 +191,7 @@ export function GestionContrat({
       setPeriodes(r.periodes);
       afficher(r.periodes, r.selection);
       setInfo(succes);
+      ensuite?.(r.selection);
       router.refresh();
     });
   };
@@ -390,6 +395,12 @@ export function GestionContrat({
         <p role="status" className="rounded-xl border border-bord bg-surface-2 p-3 text-sm">
           {info}
         </p>
+      )}
+      {avenantAGenerer !== null && (salarie.type_contrat === "CDI" || salarie.type_contrat === "CDD") && (
+        <div className="rounded-xl border border-accent/60 bg-surface-2 p-3 text-sm">
+          <p className="mb-2">Changement de temps de travail : vous pouvez générer l&apos;avenant à faire signer, en PDF.</p>
+          <GenererContractuel key={avenantAGenerer} periode={avenantAGenerer} libelle="Générer l'avenant" principal suivi={salarie.id_collaborateur} />
+        </div>
       )}
 
       {!valeurs ? (
@@ -742,6 +753,7 @@ export function GestionContrat({
             executer(
               () => effectuerAvenant(salarie.id_collaborateur, a),
               "Avenant enregistré : nouvelle période créée. Le dossier du salarié est à jour.",
+              a.motif === "CYCLE" ? setAvenantAGenerer : undefined,
             );
           }}
         />

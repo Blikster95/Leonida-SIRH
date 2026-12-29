@@ -290,6 +290,75 @@ Vous n'êtes plus référent de ce salarié, ou le ticket n'existe pas.
 
 **Mots-clés :** répondre, envoyer, pièce jointe, clôturer, échange, message, ticket introuvable
 
+## Suivi document > Documents d'un salarié
+
+- **Identifiant :** `communication-documents-salarie`
+- **Onglet :** Suivi document > Documents d'un salarié
+- **Où le trouver :** Communication > Suivi document > Documents d'un salarié
+- **Rôles autorisés :** RH / Admin, service RH
+
+**Objectif :** Voir tous les documents d'un salarié, déposés ou demandés, et le relancer.
+
+### Prérequis
+
+- Avoir le profil RH / Admin ou appartenir au service RH.
+
+### Procédures
+
+**Voir les documents d'un salarié**
+
+1. Ouvrez « Suivi document ».
+2. Dans « Documents d'un salarié », saisissez un nom, un prénom ou un matricule, puis choisissez le salarié.
+3. Filtrez avec « En attente », « Refusé » ou « Validé ».
+
+**Relancer un salarié pour un document**
+
+1. Ouvrez les documents du salarié.
+2. Sur un document en attente ou refusé, cliquez sur « Relancer ».
+
+**Indiquer une date d'expiration**
+
+1. Ouvrez les documents du salarié.
+2. Saisissez la date dans « Expire le », puis quittez le champ : elle est enregistrée.
+
+### Règles et blocages
+
+- La recherche porte sur tous les salariés, y compris ceux déjà sortis, et pas seulement sur les vôtres. Elle affiche huit résultats au plus.
+- « En attente » réunit les demandes sans réponse et les documents à vérifier. Un document se valide ou se refuse dans les listes de « Suivi document ».
+- Relancer envoie une alerte orange au salarié, qui remplace la précédente si elle n'est pas lue.
+- Pas de relance pour un document validé, pour un refus déjà remplacé par un envoi plus récent, pour un salarié sorti, ni pour vous-même.
+- La date d'expiration s'affiche à côté du document, en rouge une fois passée. Le salarié voit alors son document validé comme « Expiré ».
+
+### Actions disponibles
+
+- **Consulter** : Affiche le fichier du document.
+- **Relancer** : Envoie une alerte orange au salarié.
+- **Expire le** : Enregistre ou retire la date d'expiration du document.
+- **Tous les documents à suivre** : Revient aux demandes et aux justificatifs à traiter.
+
+### Questions fréquentes
+
+**Comment retrouver les documents d'un salarié ?**
+
+Avec la recherche en haut de « Suivi document » : son nom, son prénom ou son matricule.
+
+### Source des données
+
+- Documents et demandes (adp_documents, adp_demandes_documents)
+- Salariés et services (collaborateurs)
+
+### Droits d'accès
+
+- **Service RH et RH / Admin** : Documents de tous les salariés, comme dans « Administration du personnel ».
+- **Autres salariés et managers** : Aucun accès : ils sont renvoyés à l'accueil.
+
+### Visite guidée
+
+1. **Les documents par statut** : « En attente », « Refusé » ou « Validé » : choisissez un statut pour ne garder que ces documents.
+2. **Relancer le salarié** : Consultez chaque document et sa date d'expiration. « Relancer » envoie une alerte orange au salarié.
+
+**Mots-clés :** rechercher un salarié, documents d'un salarié, relancer un salarié, relance, date d'expiration, expiré, en attente, refusé, validé
+
 ## Suivi document > Demandes de documents > À vérifier
 
 - **Identifiant :** `communication-demandes`
@@ -367,10 +436,11 @@ Il a quitté l'entreprise, ou il s'agit de vous. La recherche affiche huit résu
 
 ### Visite guidée
 
-1. **Demander un document** : Choisissez un salarié, un type de document et vos instructions. Le salarié est notifié à l'envoi.
-2. **Où en sont vos demandes** : « À vérifier » : le salarié a répondu. Les deux autres listes montrent les demandes sans réponse et celles déjà traitées.
-3. **Mes salariés ou tous** (RH / Admin) : « Mes salariés » comprend aussi les demandes que vous avez envoyées. « Tous » élargit à l'entreprise.
-4. **Vérifier une réponse** : Lisez la réponse, ouvrez le fichier, puis validez ou refusez. Un refus demande un motif, que le salarié verra.
+1. **Documents d'un salarié** : Un nom, un prénom ou un matricule ouvre tous les documents d'un salarié, avec leur statut et leur date d'expiration.
+2. **Demander un document** : Choisissez un salarié, un type de document et vos instructions. Le salarié est notifié à l'envoi.
+3. **Où en sont vos demandes** : « À vérifier » : le salarié a répondu. Les deux autres listes montrent les demandes sans réponse et celles déjà traitées.
+4. **Mes salariés ou tous** (RH / Admin) : « Mes salariés » comprend aussi les demandes que vous avez envoyées. « Tous » élargit à l'entreprise.
+5. **Vérifier une réponse** : Lisez la réponse, ouvrez le fichier, puis validez ou refusez. Un refus demande un motif, que le salarié verra.
 
 **Mots-clés :** demander un document, à vérifier, valider, refuser, motif, réponse, instructions, marquer lu
 
@@ -596,7 +666,7 @@ Un autre RH l'a traité, ou le salarié l'a supprimé avant sa validation.
 
 **Où voir tous les documents d'un seul salarié ?**
 
-Dans « Administration du personnel > Dossier personnel ».
+Dans « Suivi document » : cherchez le salarié en haut de l'écran.
 
 ### Source des données
 

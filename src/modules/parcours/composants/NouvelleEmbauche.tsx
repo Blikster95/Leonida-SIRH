@@ -7,6 +7,7 @@ import { LienSurvol as Link } from "@/core/navigation/LienSurvol";
 import type { Homonyme, ListesEmbauche, SaisieEmbauche } from "@/workflows/embauche";
 import { creerEmbauche, simulerEssai, suggererEmail, type EssaiSimule } from "../donnees/actions";
 import type { Preremplissage } from "../donnees/preremplissage";
+import { GenererContrat } from "./GenererContrat";
 import { LienActivation } from "./LienActivation";
 import { CHAMP, PRINCIPAL, SECONDAIRE, dateFr } from "./styles";
 
@@ -118,6 +119,7 @@ export function NouvelleEmbauche({
           {nomPropre(v.prenom)} {nomPropre(v.nom)} arrive le {dateFr(v.date_debut)}. E-mail professionnel : <strong className="font-medium text-texte">{cree.email}</strong>.
           La fiche, le contrat et la protection sociale sont créés.
         </p>
+        {(v.type_contrat === "CDI" || v.type_contrat === "CDD") && <GenererContrat salarie={cree.id} cdd={v.type_contrat === "CDD"} />}
         <p className="mb-3 mt-2 text-sm text-texte-2">
           Il reste à lui remettre un lien d&apos;activation, avec lequel choisir son mot de passe. Vous pourrez aussi le créer plus tard, depuis la liste des embauches.
         </p>

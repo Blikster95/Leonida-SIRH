@@ -188,6 +188,7 @@ export function FileDocumentsSalaries({
                     <span className="mt-2 block min-w-0 xl:mt-0">
                       <span className="block">{libelleCategorie(d, types)}</span>
                       <span className="block text-xs break-all text-texte-2">{d.nom_fichier}</span>
+                      {d.date_expiration && <span className="block text-xs text-texte-2">Expire le {d.date_expiration.split("-").reverse().join("/")}</span>}
                     </span>
                     <span className="mt-1 block text-xs text-texte-2 tabular-nums xl:mt-0">
                       {d.statut !== "EN_ATTENTE" && (

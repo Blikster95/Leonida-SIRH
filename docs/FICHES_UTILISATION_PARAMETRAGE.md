@@ -17,6 +17,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Régler les cycles de travail, les majorations et les jours fériés dans « GTA ».
 - Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».
 - Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».
+- Gérer les modèles Word des contrats et avenants dans « Document ».
 - Vérifier le rôle et le compte de chaque salarié dans « Annuaire des accès ».
 - Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».
 - Retrouver qui a modifié un réglage, et quand, dans « Historique ».
@@ -548,6 +549,45 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Les délais du parcours professionnel** : Ces délais servent à signaler les entretiens dus dans les campagnes. Le délai légal est rappelé sous chaque champ.
 
 **Mots-clés :** parcours professionnel, entretien professionnel, délai légal, état des lieux, L6315-1
+
+## Document
+
+- **Identifiant :** `parametrage-document`
+- **Adresse :** `/parametrage?onglet=document`
+- **Accès :** RH / Admin
+
+**Objectif :** Gérer les modèles Word qui servent à générer les contrats de travail et les avenants en PDF.
+
+### Actions principales
+
+- Télécharger un des 3 modèles : contrat de travail CDI, contrat de travail CDD, avenant de changement de temps de travail.
+- Voir le rendu d'un modèle avec « Aperçu PDF », rempli de valeurs d'exemple.
+- Remplacer un modèle par votre fichier Word avec « Remplacer (.docx) ».
+- Consulter la liste des variables utilisables dans les modèles.
+
+### Étapes
+
+1. Ouvrez Paramétrage, puis « Document ».
+2. Cliquez sur « Télécharger (.docx) » sur le modèle à modifier.
+3. Modifiez le fichier dans Word, en gardant les variables entre doubles accolades.
+4. Cliquez sur « Remplacer (.docx) » et choisissez votre fichier.
+5. Vérifiez le résultat avec « Aperçu PDF ».
+
+### Règles clés
+
+- Le dernier modèle importé sert à toutes les générations suivantes. Les PDF déjà générés ne changent pas.
+- Les modèles d'origine sont une base de travail : faites-les relire avant de les utiliser.
+- Fichier accepté : Word .docx de 3 Mo au plus. Une variable inconnue, une zone de texte, des colonnes, une note de bas de page ou une modification suivie est refusée, avec l'explication.
+- Une information absente du dossier est laissée en pointillés dans le PDF et signalée à la génération.
+- Le signataire de l'entreprise est la personne connectée qui génère le document.
+- L'apprentissage et la professionnalisation passent par un Cerfa : ils n'ont pas de modèle ici.
+
+### Visite guidée
+
+1. **Les modèles Word** : Un modèle par document : téléchargez-le, modifiez-le dans Word, puis remplacez-le. « Aperçu PDF » montre le résultat avec des valeurs d'exemple.
+2. **Les variables disponibles** : Recopiez-les dans vos modèles avec leurs accolades : elles sont remplacées par les données de l'entreprise, du salarié et du contrat.
+
+**Mots-clés :** modèle Word, modèle de contrat, docx, variables, balises, contrat de travail, avenant, CDI, CDD, aperçu PDF, importer un modèle, remplacer un modèle
 
 ## Annuaire des accès
 

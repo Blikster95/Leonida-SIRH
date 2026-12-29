@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, LoaderCircle, Search, X } from "lucide-react";
 import { nomPropre } from "@/core/auth/identite";
 import { creerDemande } from "../donnees/actionsDemandes";
-import { normaliser } from "../donnees/formats";
 import { LONGUEUR_INSTRUCTIONS } from "../donnees/reglesDemandes";
 import { LONGUEUR_LIBELLE } from "../donnees/reglesDocuments";
 import type { Choix } from "../donnees/reglesReferentiels";
+import { filtrerSalaries } from "../donnees/suiviSalarie";
 import { BadgeService } from "./Badges";
 import type { SalarieRecherche } from "./RechercheSalarie";
 
@@ -49,18 +49,10 @@ export function ModaleDemandeDocument({
   const actifs = types.filter((t) => t.actif);
 
   // Filtre instantané : matricule exact ou début, nom ou prénom commençant par la saisie (casse et accents ignorés).
-  const resultats = useMemo(() => {
-    const q = normaliser(saisie.trim());
-    if (!q) return [];
-    const mots = q.split(/\s+/);
-    return salaries
-      .filter((s) => s.date_sortie === null && s.id_collaborateur !== idConnecte)
-      .filter((s) => {
-        const cibles = [String(s.id_collaborateur), normaliser(s.nom), normaliser(s.prenom)];
-        return mots.every((m) => cibles.some((c) => c.startsWith(m)));
-      })
-      .slice(0, MAX_RESULTATS);
-  }, [saisie, salaries, idConnecte]);
+  const resultats = useMemo(
+    () => filtrerSalaries(salaries.filter((s) => s.date_sortie === null && s.id_collaborateur !== idConnecte), saisie, MAX_RESULTATS),
+    [saisie, salaries, idConnecte],
+  );
 
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();

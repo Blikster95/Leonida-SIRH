@@ -114,6 +114,12 @@ Intégration (Parcours, migration `0064_parcours_integration.sql`, distincte de 
 Durée d'essai selon le contrat : `finEssaiPrevue` (`reglesContrat.ts` de l'ADP), seule règle, reportée au jour ouvré suivant par `lireReport` (`finEssai.ts`, calendrier de la GTA par `src/workflows/jours-ouvres.ts`, en `import()`) ; côté navigateur, par une action serveur. Entretiens : jamais pour un CDD ; `programmerDans` dans la transaction, `prevenirManagers` après ; ouvrir un écran n'en crée aucun. Sans la migration, `integrationMigree` les ignore et l'embauche reste possible.
 Rendez-vous de « Mon planning » (GTA) : lus par `src/workflows/rendez-vous-planning.ts` (en `import()`), jamais des `gta_demandes` ; non montrés aux collègues. Le déclencheur de la 0064 efface les alertes d'une fiche supprimée d'après leur lien : garder `lienIntegration` et `lienEntretien` identiques.
 
+Contrats et avenants en PDF (migration `0065_documents_contractuels.sql`, distincte de `0065_audit_recapitulatif_mensuel.sql`) : modèles Word, variables et PDF dans `src/modules/parametrage/donnees/modeles/`
+(`variables.ts` : seule liste des variables, lue par l'écran, le contrôle à l'import et la fusion ; `pdf.ts` : conversion en JavaScript pur, sans LibreOffice, ce qu'elle ne sait pas rendre est refusé à l'import).
+Documents générés et signature dans l'ADP (`donnees/contractuels.ts`, `actionsContractuels.ts`, table `documents_generes`), par `src/workflows/documents-contractuels.ts` (toujours en `import()`) ; affichés par Parcours
+(`src/workflows/suivi-signature.ts`). Seulement CDI, CDD et avenant `CYCLE` ; jamais pour soi ; NIR et IBAN n'y figurent jamais. Reçu : copié dans `adp_documents` (`CONTRAT_TRAVAIL`, `AVENANT_CONTRAT`), puis figé.
+`/communication/documents?salarie=<matricule>` : documents d'un salarié par statut (`suiviSalarie.ts`), `relancerDocument`, date d'expiration (`adp_documents.date_expiration`, lue par `to_jsonb` : null avant la migration).
+
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis
 « Communication > Suivi document », le salarié répond (fichier ≤ 10 Mo et / ou texte) depuis « Mon dossier > Mes documents ».
 Le fichier est un `adp_documents` lié (`id_document`), stocké en base par morceaux comme les autres justificatifs.

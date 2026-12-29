@@ -70,6 +70,8 @@ export type DocumentAdministratif = {
   date_depot: string;
   date_validation: string | null;
   date_refus: string | null;
+  /** « AAAA-MM-JJ », renseignée par le service RH (migration 0065) ; null sinon. */
+  date_expiration: string | null;
   /** Déposé par le service RH (directement validé). */
   depose_par_rh: boolean;
   morceaux: number;
@@ -98,6 +100,9 @@ const fmtDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-dig
 export const formaterJour = (iso: string) => fmtDate.format(new Date(iso));
 
 export type ResultatDocuments = { ok: true; documents: DocumentAdministratif[]; message?: string } | { ok: false; erreur: string };
+
+/** Relance du salarié et date d'expiration (Suivi document). */
+export type ResultatRelance = { ok: true; message: string } | { ok: false; erreur: string };
 
 /** Libellé du type (référentiel du Paramétrage si fourni), complété de la précision pour « AUTRE ». */
 export const libelleCategorie = (d: Pick<DocumentAdministratif, "categorie" | "libelle_autre">, types?: readonly Choix[]) => {

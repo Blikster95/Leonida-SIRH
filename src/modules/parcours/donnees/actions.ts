@@ -109,6 +109,13 @@ export async function creerEmbauche(saisie: SaisieEmbauche, confirme: boolean, c
   return r;
 }
 
+/** « Générer le contrat de travail » d'une embauche (CDI ou CDD), par l'Administration du personnel, qui revérifie les droits. */
+export async function genererContrat(salarie: number, motifCdd: string): Promise<{ ok: true; id: number; message: string } | Refus> {
+  await exigerParcours();
+  const { genererContratEmbauche } = await import("@/workflows/suivi-signature");
+  return genererContratEmbauche(salarie, motifCdd);
+}
+
 /** « Reporter l'arrivée » (ou l'avancer), jusqu'à la veille : fiche, contrat et protection sociale ensemble. */
 export async function reporterArrivee(salarie: number, date: string, fin: string): Promise<ResultatEmbauche> {
   const u = await exigerParcours();

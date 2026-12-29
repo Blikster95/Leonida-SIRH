@@ -17,7 +17,7 @@ const TITRE = "font-titre text-lg font-semibold";
 const CARTE = "rounded-2xl border border-bord bg-surface p-5";
 
 /** Fiche de suivi d'intégration d'un salarié (service RH) : checklist, journée d'intégration, entretiens et historique. */
-export function IntegrationFiche({ suivi: s }: { suivi: Suivi }) {
+export function IntegrationFiche({ suivi: s, contrats }: { suivi: Suivi; /** Contrat et avenants à faire signer, affichés par l'Administration du personnel. */ contrats: React.ReactNode }) {
   const [renouvellement, setRenouvellement] = useState(false);
   const [retour, setRetour] = useState<ResultatIntegration | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -49,6 +49,8 @@ export function IntegrationFiche({ suivi: s }: { suivi: Suivi }) {
       <p role={retour && !retour.ok ? "alert" : "status"} className={retour ? `rounded-xl border p-3 text-sm ${retour.ok ? "border-bord bg-surface-2" : "border-erreur/50 bg-erreur/10"}` : "sr-only"}>
         {retour && (retour.ok ? retour.message : retour.erreur)}
       </p>
+
+      {contrats}
 
       <section aria-labelledby="titre-checklist" data-tour="parcours-integration-checklist" className={CARTE}>
         <h3 id="titre-checklist" className={TITRE}>Checklist d&apos;arrivée</h3>

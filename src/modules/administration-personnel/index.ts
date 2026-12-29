@@ -50,6 +50,10 @@ export { calculerFinEssai } from "./donnees/finEssai";
 export { libelleEssai } from "./donnees/reglesContrat";
 /** Intégration (module Parcours, `src/workflows/integration.ts`) : période d'essai lue et renouvelée dans le contrat. */
 export { RefusEssai, lireEssais, renouvelerFinEssai, type Essai } from "./donnees/essai";
+/** Contrats et avenants à faire signer (module Parcours, `src/workflows/suivi-signature.ts`) et route /api/administration/documents-generes. */
+export { DocumentsContractuels, SignaturesEnCours } from "./composants/DocumentsContractuels";
+export { genererContratEmbauche } from "./donnees/actionsContractuels";
+export { ouvrirDocumentGenere } from "./donnees/contractuels";
 /** Sortie (module Parcours, `src/workflows/sortie.ts`) : date de fin du contrat et de la fiche, dans la transaction de l'appelant. */
 export {
   RefusSortie,

@@ -25,13 +25,11 @@ export type LigneSynthese = {
   vue: "demandes" | "depots";
 };
 
-/** `date_expiration` (AAAA-MM-JJ) n'est pas encore enregistrée : renseignée un jour, elle fera passer le document en « Expiré ». */
-type DocumentDate = DocumentAdministratif & { date_expiration?: string | null };
 type Mouvement = Omit<LigneSynthese, "cle" | "libelle" | "obligatoire">;
 
 const dernier = (...dates: (string | null)[]) => dates.reduce((a, b) => (b && (!a || b > a) ? b : a), null);
 
-function mouvementDocument(d: DocumentDate, aujourdhui: string): Mouvement {
+function mouvementDocument(d: DocumentAdministratif, aujourdhui: string): Mouvement {
   const base = { vue: "depots" as const, date: dernier(d.date_depot, d.date_validation, d.date_refus) };
   if (d.statut === "REFUSE") return { ...base, statut: "REFUSE", detail: "Document refusé : déposez-en un nouveau" };
   if (d.statut !== "VALIDE") return { ...base, statut: "EN_ATTENTE", detail: "En cours de vérification par le service RH" };
@@ -53,7 +51,7 @@ function mouvementDemande(d: DemandeDocument): Mouvement {
  * Une ligne par type actif du Paramétrage (hors « Autre »), plus les types désactivés et les documents « Autre » réellement
  * déposés ou demandés. Le mouvement le plus récent (dépôt, décision ou demande du RH) donne le statut. Ce qui demande une action est en tête.
  */
-export function synthetiserDocuments(types: readonly TypeDocument[], documents: readonly DocumentDate[], demandes: readonly DemandeDocument[], aujourdhui: string): LigneSynthese[] {
+export function synthetiserDocuments(types: readonly TypeDocument[], documents: readonly DocumentAdministratif[], demandes: readonly DemandeDocument[], aujourdhui: string): LigneSynthese[] {
   const lignes = new Map<string, LigneSynthese>();
   const cleDe = (code: string, libelleAutre: string | null) => (code === "AUTRE" ? `AUTRE:${(libelleAutre ?? "").trim().toLowerCase()}` : code);
   for (const t of types) {

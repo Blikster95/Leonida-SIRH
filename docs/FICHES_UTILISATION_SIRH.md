@@ -335,7 +335,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Suivi ticket | Répondre aux tickets des salariés et les clôturer. Leur statut suit les réponses. | RH / Admin, service RH |
-| Suivi document | Demander un document, puis valider ou refuser les justificatifs reçus. | RH / Admin, service RH |
+| Suivi document | Demander un document, puis valider ou refuser les justificatifs reçus ; documents d'un salarié par statut, date d'expiration et relance. | RH / Admin, service RH |
 
 ### Actions principales
 
@@ -451,7 +451,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | --- | --- | --- |
 | Embauche | Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation. | RH / Admin, service RH |
 | Sortie | Fin de contrat d'un salarié (motif, date, préavis dans la GTA) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis. | RH / Admin, service RH |
-| Intégration | Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration et entretiens. | RH / Admin, service RH |
+| Intégration | Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration, entretiens, et signature des contrats et avenants. | RH / Admin, service RH |
 
 ### Actions principales
 
@@ -623,6 +623,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
+| Document | Modèles Word des contrats de travail et avenants, et variables disponibles. | RH / Admin |
 | Annuaire des accès | Rôle, état du compte et double authentification de chaque salarié, événements du compte et test d'un compte (lecture seule). | RH / Admin |
 | Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |

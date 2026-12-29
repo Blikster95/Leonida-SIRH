@@ -8242,3 +8242,128 @@ Non il doit finir le jour ouvré suivant
 **Résumé :**
 Fin d'essai calculée (embauche, contrat, import, renouvellement) reportée au jour ouvré suivant si elle tombe un week-end, un jour férié ou une fermeture : `reglesContrat.ts` et `finEssai.ts` (ADP).
 Calendrier de la GTA lu par `src/workflows/jours-ouvres.ts` ; fiches d'utilisation, documentation et `CLAUDE.md` à jour.
+
+## 323. 2026-12-29 — Contrats de travail et avenants en PDF, suivi de signature, Suivi des documents
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Implémente la génération automatique des contrats de travail et avenants (avec modèles Word modifiables et génération PDF), le suivi de signature dans "Parcours > Intégration", et l'amélioration de "Communication > Suivi des documents".
+
+### 1. Base de données & Migration (numéro réservé : 0065)
+- Utilise exclusivement le numéro de migration `0065`.
+- Crée les tables nécessaires pour :
+  - **Modèles Word** (`modeles_documents`) : type (`contrat_cdi`, `contrat_cdd`, `avenant_temps_travail`), nom du fichier, contenu/chemin de stockage, auteur et date de dernière mise à jour.
+  - **Documents générés & suivi de signature** (`documents_generes`) : salarié, type de document, période de contrat / avenant lié, fichier PDF généré, statut (`En attente`, `Envoyé pour signature`, `Reçu / Signé`), date de génération, généré par (nom & prénom), date de signature.
+- Si tu ajoutes de nouvelles actions dans le journal d'audit, déclare-les proprement sans casser les anciennes migrations.
+
+### 2. Paramétrage > Sous-onglet « Document » (Modèles Word)
+- Ajoute un sous-onglet **`Document`** dans le module **`Paramétrage`** (avec le même visuel horizontal que les autres onglets).
+- Affiche la liste des **3 modèles Word (.docx)** par défaut (hors Apprentissage / Professionnalisation — exclus car Cerfa) :
+  1. **Contrat de travail — CDI**
+  2. **Contrat de travail — CDD**
+  3. **Avenant — Changement de temps de travail**
+- Pour chaque modèle :
+  - **Télécharger (.docx)** : permet de récupérer le modèle Word actuel (avec un modèle de base propre pré-généré contenant des balises dynamiques ex. `{{entreprise_raison_sociale}}`, `{{entreprise_siret}}`, `{{salarie_nom}}`, `{{salarie_prenom}}`, `{{signataire_nom_prenom}}`, etc.).
+  - **Importer / Remplacer (.docx)** : permet de réimporter le fichier Word modifié qui servira pour toutes les générations suivantes.
+  - Affiche un petit encart / aide listant les **variables disponibles** utilisables dans les Word.
+
+### 3. Génération PDF à la fin de l'Embauche ou d'un Avenant
+- **Source des données :**
+  - **Entreprise :** reprend tous les champs de la fiche `Paramétrage > Entreprise` (raison sociale, forme juridique, SIREN, SIRET, secteur d'activité, code NAF, convention collective, typologie PME, adresse du siège, code postal, ville).
+  - **Salarié & Contrat :** reprend les infos de l'embauche / de l'avenant (identité, adresse, type de contrat, poste, dates, rémunération, durée/temps de travail, période d'essai, etc.).
+  - **Représentant de l'entreprise (signataire) :** renseigne automatiquement le **Nom et Prénom de l'utilisateur / compte connecté** qui génère le document.
+- **Déclenchement :**
+  - **Fin d'embauche** (uniquement `CDI` et `CDD` — pas d'apprentissage ni de professionnalisation) : une fois l'embauche validée, affiche une confirmation proposant un bouton **« Générer le contrat de travail »**.
+  - **Avenant changement de temps de travail** (uniquement ce motif) : une fois l'avenant validé, propose un bouton **« Générer l'avenant »**.
+- **Sortie :** fusionne les données dans le modèle `.docx` actif, convertit/génère le document final en **PDF** et l'enregistre dans `documents_generes`.
+
+### 4. Suivi dans « Parcours > Intégration » & Stockage « Mes documents »
+- Dans **`Parcours > Intégration`** (fiche d'intégration du salarié), pour les salariés ayant un contrat ou un avenant généré :
+  - Ajoute les lignes correspondantes (**Contrat de travail** / **Avenant changement de temps de travail**) dans le suivi.
+  - Ajoute le statut / suivi de signature : **`Envoyé pour signature`** / **`Reçu`** (avec action pour marquer comme reçu/signé + import du PDF signé si besoin).
+- **Archivage automatique :** une fois le document marqué comme **signé / reçu**, il est automatiquement stocké et visible côté salarié dans **`Mon dossier > Mes documents`**.
+
+### 5. Amélioration « Communication > Suivi des documents »
+- Ajoute une **barre de recherche de salarié** (par Nom, Prénom ou Matricule) dans `Communication > Suivi des documents`.
+- Une fois un salarié sélectionné, affiche clairement la **liste de ses documents** regroupés ou filtrables par statut :
+  - **En attente**
+  - **Refusé**
+  - **Validé**
+- Affiche la **date d'expiration** à côté de chaque document (si renseignée).
+- Ajoute un bouton **« Relancer »** sur les documents en attente ou refusés : au clic, cela envoie une **notification / alerte orange** directement au salarié.
+
+### 6. Droits & Compte-rendu
+- Respecte les droits existants (RH / Admin sur `Paramétrage > Document`, `Parcours > Intégration` et `Communication > Suivi des documents`).
+- À la fin, fais-moi un court résumé des fichiers créés/modifiés et de ce que contient la migration `0065` (sans l'appliquer sur la base partagée sans mon accord).
+`````
+
+**Résumé :**
+Paramétrage > « Document » (3 modèles Word, variables, aperçu), génération en PDF après l'embauche ou un avenant de temps de travail, suivi de signature dans Parcours > Intégration et rangement dans « Mes documents » (`documents_generes`, ADP).
+« Suivi document » : recherche d'un salarié, documents par statut, date d'expiration et relance ; migration `0065_documents_contractuels.sql` appliquée le 2026-12-29 ; fiches, recherche globale et `CLAUDE.md` à jour.
+
+## 324. 2026-12-29 — Recette complète du lot Contrats, avenants et Suivi des documents
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Exécute une recette technique et fonctionnelle complète sur tout le lot "Contrats, Avenants & Suivi des documents" (migration 0065) que tu viens d'implémenter.
+Vérifie chaque point concrètement dans le code, la structure BDD et via des tests/simulations d'actions si possible, sans modifier d'autres modules sans mon accord.
+
+### Points à tester et vérifier
+
+1. **Migration `0065` & BDD**
+   - Présence et validité des tables `modeles_documents` et `documents_generes` (ainsi que des nouvelles actions d'audit si ajoutées).
+   - Aucune régression sur les migrations précédentes (`0063`, `0064`).
+
+2. **Paramétrage > Sous-onglet « Document » (Modèles Word)**
+   - Présence de l'onglet horizontal **`Document`** dans `Paramétrage` (droits RH / Admin respectés).
+   - Affichage exact des **3 modèles Word (.docx)** : `Contrat CDI`, `Contrat CDD`, `Avenant changement de temps de travail` (absence d'Apprentissage et Professionnalisation).
+   - Téléchargement `.docx` fonctionnel (avec variables dynamiques présentes) + réimport/remplacement d'un modèle `.docx` opérationnel.
+   - Affichage de l'aide listant les variables utilisables.
+
+3. **Génération PDF (Fin d'embauche & Avenant)**
+   - **Fin d'embauche :** bouton **« Générer le contrat de travail »** affiché uniquement après validation d'une embauche **CDI ou CDD** (absent pour Apprentissage / Pro).
+   - **Avenant :** bouton **« Générer l'avenant »** affiché uniquement après validation d'un avenant de **changement de temps de travail**.
+   - **Contenu du PDF généré :** vérifie l'injection effective des champs de `Paramétrage > Entreprise`, des données du salarié/contrat, et du **Nom + Prénom du compte connecté** comme signataire employeur.
+
+4. **Parcours > Intégration & Archivage « Mes documents »**
+   - Le contrat ou l'avenant généré apparaît automatiquement dans la fiche d'intégration du salarié (`Parcours > Intégration`) avec les statuts **`Envoyé pour signature`** / **`Reçu`**.
+   - Action pour marquer le document comme signé/reçu : vérifie qu'il est bien archivé et visible automatiquement côté salarié dans **`Mon dossier > Mes documents`**.
+
+5. **Communication > Suivi des documents**
+   - Recherche de salarié par **Nom**, **Prénom** ou **Matricule**.
+   - Affichage des documents du salarié sélectionnés par statut (**`En attente`**, **`Refusé`**, **`Validé`**) avec leur **date d'expiration** à côté.
+   - Bouton **« Relancer »** disponible sur les documents en attente ou refusés : vérifie qu'il déclenche bien une **notification / alerte orange** côté salarié.
+
+6. **Qualité & Non-régression**
+   - Vérifie qu'il n'y a aucune erreur TypeScript / ESLint / build sur les fichiers créés ou modifiés.
+
+### Format du rapport attendu
+Présente le résultat sous forme de tableau synthétique :
+`# | Point testé | Statut (OK / KO / À corriger) | Détail / Preuve (fichier, test, ligne)`
+
+Liste ensuite clairement les éventuels bugs ou oublis repérés sur les points **KO**, avec ta proposition de correctif avant toute modification supplémentaire.
+`````
+
+**Résumé :**
+Recette en transaction annulée et à l'écran (envois interceptés), sans modification du code ni de la base.
+À corriger, en attente d'accord : civilité imprimée sous son code, secteur d'activité et typologie PME absents des modèles d'origine, contrat non signé signalé « modifié » à tort après un avenant.
+
+## 325. 2026-12-29 — Correctifs de la recette Contrats et avenants
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Applique les correctifs
+`````
+
+**Résumé :**
+ADP (`contractuels.ts`, `actionsContrats.ts`) : civilité imprimée « M. » / « Mme » ; un avenant enregistré ou annulé ne signale plus le contrat non signé comme modifié.
+Paramétrage (`origine.ts`) : secteur d'activité et typologie PME dans les 3 modèles d'origine, convention collective dans l'avenant.

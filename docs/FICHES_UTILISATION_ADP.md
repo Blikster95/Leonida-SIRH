@@ -416,6 +416,7 @@ Oui : la période précédente retrouve sa date de fin d'origine.
 - La nouvelle valeur doit être différente de l'actuelle.
 - La période actuelle se termine la veille de la date d'effet ; la nouvelle reprend tout le reste.
 - Un changement de catégorie ajuste le statut : cadre pour la catégorie Cadre, non-cadre sinon.
+- Après un avenant de cycle horaire sur un CDI ou un CDD, « Générer l'avenant » produit le document en PDF. Sa signature se suit dans le module « Parcours », onglet « Intégration ».
 
 ### Actions disponibles
 

@@ -118,10 +118,10 @@ export async function supprimerPeriode(idCollaborateur: number, idPeriode: numbe
     );
     const s = supprimees[0];
     if (!s) return { erreur: "Cette période n'existe plus." };
-    // Annulation d'un avenant : la période qu'il avait close (la veille de sa date d'effet) retrouve sa date de fin d'origine.
+    // Annulation d'un avenant : la période qu'il avait close (la veille de sa date d'effet) retrouve sa date de fin d'origine, sans être « modifiée ».
     if (s.avenant_motif) {
       await client.query(
-        `update public.adp_periodes_contrat set date_fin = $1::date, modifie_le = now()
+        `update public.adp_periodes_contrat set date_fin = $1::date
           where id_collaborateur = $2 and date_fin = $3::date`,
         [s.date_fin, idc, ajouterJours(s.date_debut, -1)],
       );
@@ -316,8 +316,9 @@ export async function effectuerAvenant(idCollaborateur: number, avenant: Avenant
         return { erreur: "Motif d'avenant inconnu." };
     }
 
-    // 1. La période actuelle se termine la veille de la date d'effet.
-    await client.query("update public.adp_periodes_contrat set date_fin = $1::date, modifie_le = now() where id = $2", [
+    // 1. La période actuelle se termine la veille de la date d'effet. `modifie_le` ne change pas : les clauses de son contrat restent les mêmes, et
+    //    un contrat en cours de signature n'est pas à vérifier (`a_verifier`, contractuels.ts).
+    await client.query("update public.adp_periodes_contrat set date_fin = $1::date where id = $2", [
       ajouterJours(avenant.date_effet, -1),
       p.id,
     ]);

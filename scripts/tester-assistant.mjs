@@ -121,6 +121,12 @@ const CAS = [
   ["RH / Admin hors équipes", "Comment planifier la journée d'intégration ?", "Parcours > Intégration"],
   ["Collaborateur", "Comment renouveler une période d'essai ?", null],
   ["Manager", "Comment renouveler une période d'essai ?", null],
+  ["Collaborateur du service RH", "Comment générer un contrat de travail ?", "Parcours > Intégration"],
+  ["Collaborateur du service RH", "Comment relancer un salarié pour un document ?", "Communication > Suivi document"],
+  ["RH / Admin hors équipes", "Comment remplacer un modèle Word ?", "Paramétrage > Document"],
+  ["Collaborateur du service RH", "Comment remplacer un modèle Word ?", null],
+  ["Collaborateur", "Comment générer un contrat de travail ?", null],
+  ["Manager", "Comment relancer un salarié pour un document ?", null],
   ["Manager", "Comment valider un entretien de période d'essai ?", "GTA > Espace Manager"],
   ["Collaborateur", "Comment valider un élément reçu ?", "Mon dossier > Mon espace"],
   // Absent des fiches.

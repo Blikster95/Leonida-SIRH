@@ -393,7 +393,7 @@ const FICHES_MODULES: FicheSirh[] = [
     objectif: "Traiter les questions et les documents des salariés.",
     rubriques: [
       { nom: "Suivi ticket", description: "Répondre aux tickets des salariés et les clôturer. Leur statut suit les réponses.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Suivi document", description: "Demander un document, puis valider ou refuser les justificatifs reçus.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Suivi document", description: "Demander un document, puis valider ou refuser les justificatifs reçus ; documents d'un salarié par statut, date d'expiration et relance.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Répondre à un ticket ouvert.",
@@ -497,7 +497,7 @@ const FICHES_MODULES: FicheSirh[] = [
     rubriques: [
       { nom: "Embauche", description: "Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation.", rolesAutorises: ADMIN, services: SERVICE_RH },
       { nom: "Sortie", description: "Fin de contrat d'un salarié (motif, date, préavis dans la GTA) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis.", rolesAutorises: ADMIN, services: SERVICE_RH },
-      { nom: "Intégration", description: "Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration et entretiens.", rolesAutorises: ADMIN, services: SERVICE_RH },
+      { nom: "Intégration", description: "Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration, entretiens, et signature des contrats et avenants.", rolesAutorises: ADMIN, services: SERVICE_RH },
     ],
     actionsPrincipales: [
       "Ouvrir « Embauche », « Sortie » ou « Intégration » avec les onglets en haut de la page.",
@@ -633,6 +633,7 @@ const FICHES_MODULES: FicheSirh[] = [
       { nom: "GTA", description: "Cycles et horaires collectifs, majorations, jours fériés et ponts.", rolesAutorises: ADMIN },
       { nom: "Administration du personnel", description: "Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance.", rolesAutorises: ADMIN },
       { nom: "Entretiens & Performance", description: "Compétences, échelles de notes, matrice 9-box et parcours professionnel.", rolesAutorises: ADMIN },
+      { nom: "Document", description: "Modèles Word des contrats de travail et avenants, et variables disponibles.", rolesAutorises: ADMIN },
       { nom: "Annuaire des accès", description: "Rôle, état du compte et double authentification de chaque salarié, événements du compte et test d'un compte (lecture seule).", rolesAutorises: ADMIN },
       { nom: "Cybersécurité", description: "Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte.", rolesAutorises: ADMIN },
       { nom: "Historique", description: "Journal des modifications du paramétrage.", rolesAutorises: ADMIN },

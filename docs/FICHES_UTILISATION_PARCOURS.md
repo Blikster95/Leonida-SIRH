@@ -85,6 +85,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Remplir l'identité, le contrat, le poste et la protection sociale.
 - Enregistrer avec « Créer l'embauche ».
+- Produire le PDF du contrat avec « Générer le contrat de travail », pour un CDI ou un CDD.
 
 ### Étapes
 
@@ -106,6 +107,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - L'e-mail professionnel est proposé sous la forme prenom.nom, avec un numéro en cas d'homonyme. Il reste modifiable avant la création.
 - Même nom et même date de naissance qu'une fiche existante : une alerte demande de confirmer, ou d'ajouter une période sur l'ancienne fiche.
 - Seul un RH / Admin peut donner le profil Manager ou RH / Admin à la création ; le service RH crée des profils Collaborateur.
+- Contrat de travail : proposé une fois l'embauche créée, pour un CDI ou un CDD seulement. Un CDD demande le motif du recours. Il peut aussi être généré plus tard, dans la fiche d'intégration du salarié.
 
 ### Visite guidée
 
@@ -115,7 +117,7 @@ Toute modification se fait d'abord dans ce fichier source.
 4. **La protection sociale** : La mutuelle et la prévoyance, à partir de l'arrivée. Le régime Standard est proposé ; une non-adhésion demande un motif.
 5. **Créer l'embauche** : La fiche, le premier contrat et la protection sociale sont créés ensemble, ou pas du tout. Vous pourrez ensuite créer le lien d'activation.
 
-**Mots-clés :** nouvelle embauche, nouveau salarié, créer un salarié, préparer l'embauche, matricule, e-mail professionnel, homonyme
+**Mots-clés :** nouvelle embauche, nouveau salarié, créer un salarié, préparer l'embauche, matricule, e-mail professionnel, homonyme, générer le contrat de travail
 
 ## Sortie > Fin de contrat
 
@@ -223,6 +225,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Ouvrir la fiche d'intégration d'un salarié en cliquant sur sa ligne.
 - Prolonger l'essai d'un CDI avec « Renouveler la période d'essai ».
 - Préparer les prochaines arrivées avec « Arrivées à venir ».
+- Retrouver les contrats et avenants à faire signer, et les avenants de temps de travail des 3 derniers mois pas encore générés, en haut de l'onglet.
 
 ### Étapes
 
@@ -256,12 +259,15 @@ Toute modification se fait d'abord dans ce fichier source.
 - Suivre chaque élément remis : Badge, PC, Accès, Souris, Casque, EPI.
 - Planifier la journée d'intégration.
 - Prévenir à nouveau le manager avec « Relancer le manager ».
+- Générer le contrat de travail ou l'avenant en PDF, puis suivre sa signature.
 
 ### Étapes
 
 - Pour suivre le matériel d'un nouvel arrivant : cochez « À commander », puis changez le statut en « Prêt ». Saisissez la date dans « Remis le » : l'élément passe à « Remis ».
 - Pour planifier la journée d'intégration : choisissez la date et le créneau, puis cliquez sur « Planifier ».
 - Pour relancer un manager : cliquez sur « Relancer le manager », sur la fiche du salarié.
+- Pour générer un contrat de travail : dans « Contrat et avenants », cliquez sur « Générer le contrat de travail », puis sur « Ouvrir le PDF » pour le relire.
+- Pour suivre la signature d'un contrat : cliquez sur « Marquer comme envoyé » après l'envoi, puis sur « Marquer comme reçu » au retour. Indiquez la date de signature et joignez le PDF signé.
 
 ### Règles clés
 
@@ -272,10 +278,14 @@ Toute modification se fait d'abord dans ce fichier source.
 - Aucun entretien pour un CDD, ni pour un stage.
 - Chaque entretien occupe une demi-journée. Le manager reçoit une alerte orange pour valider ou changer la date ; ensuite, il entre dans le planning du salarié et les RH référents reçoivent une alerte verte.
 - Sans manager rattaché, personne n'est prévenu : choisissez-le dans le contrat, puis relancez-le.
+- Contrat et avenants : « En attente », puis « Envoyé pour signature », puis « Reçu / Signé ». L'envoi au salarié se fait hors du SIRH.
+- Un document reçu est rangé dans « Mon dossier > Mes documents » du salarié, prévenu par une alerte verte. Il ne change plus ensuite. Sans fichier joint, c'est le PDF généré, sans signature, qui est rangé.
+- Seuls le contrat d'un CDI ou d'un CDD et l'avenant de changement de temps de travail se génèrent. Personne ne génère ni ne suit son propre contrat.
 
 ### Visite guidée
 
 1. **La checklist d'arrivée** : Le statut et la date de remise de chaque élément, puis la journée d'intégration. Le salarié voit la même liste et peut valider ce qu'il a reçu.
 2. **Les entretiens de période d'essai** : Leurs dates sont calculées. Le manager les valide ou les déplace ; ils entrent ensuite dans le planning du salarié.
+3. **Le contrat et les avenants** : Le PDF généré à partir des modèles Word, et l'avancement de sa signature. Une fois reçu, il rejoint les documents du salarié.
 
-**Mots-clés :** checklist, matériel, badge, PC, casque, EPI, à commander, remis le, journée d'intégration, entretien de période d'essai, mi-parcours, relancer le manager
+**Mots-clés :** checklist, matériel, badge, PC, casque, EPI, à commander, remis le, journée d'intégration, entretien de période d'essai, mi-parcours, relancer le manager, générer un contrat, contrat de travail, avenant, signature, contrat signé
