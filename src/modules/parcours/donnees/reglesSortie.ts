@@ -18,6 +18,11 @@ export const estMotifSortie = (m: unknown): m is MotifSortie => typeof m === "st
 const AVEC_PREAVIS: readonly MotifSortie[] = ["LICENCIEMENT", "RUPTURE_CONVENTIONNELLE", "DEMISSION"];
 export const ouvrePreavis = (m: MotifSortie) => AVEC_PREAVIS.includes(m);
 
+/** Portabilité de la mutuelle et de la prévoyance (L. 911-8) : elle suppose un droit au chômage, donc jamais pour ces motifs. */
+const SANS_PORTABILITE: readonly MotifSortie[] = ["DEMISSION", "DEPART_RETRAITE", "MISE_RETRAITE", "DECES"];
+/** `null` : terme d'un CDD ou d'une alternance, sans sortie enregistrée. */
+export const ouvrePortabilite = (m: MotifSortie | null) => m === null || !SANS_PORTABILITE.includes(m);
+
 /** « Rupture anticipée » n'a de sens que si le contrat a déjà une date de fin prévue (CDD, apprentissage, professionnalisation). */
 export const motifPossible = (m: MotifSortie, finPrevue: string | null) => m !== "RUPTURE_ANTICIPEE" || finPrevue !== null;
 

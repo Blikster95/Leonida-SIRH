@@ -580,7 +580,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Fichier accepté : Word .docx de 3 Mo au plus. Une variable inconnue, une zone de texte, des colonnes, une note de bas de page ou une modification suivie est refusée, avec l'explication.
 - Une information absente du dossier est laissée en pointillés dans le PDF et signalée à la génération.
 - Le signataire de l'entreprise est la personne connectée qui génère le document. Pour un certificat déposé automatiquement avant le terme d'un contrat, c'est le RH référent du salarié, sinon un RH / Admin du service RH.
-- Certificat de travail : la ligne du tableau des emplois se répète pour chaque période. Le texte placé entre {{si_portabilite}} et {{fin_portabilite}} disparaît du PDF en cas de démission, ou sans mutuelle ni prévoyance ; un modèle sans ces deux balises autour de la portabilité est refusé.
+- Certificat de travail : la ligne du tableau des emplois se répète pour chaque période. Le texte placé entre {{si_portabilite}} et {{fin_portabilite}} disparaît du PDF en cas de démission, de retraite ou de décès, ou sans mutuelle ni prévoyance ; un modèle sans ces deux balises autour de la portabilité est refusé.
 - L'apprentissage et la professionnalisation passent par un Cerfa : ils n'ont pas de modèle ici.
 
 ### Visite guidée

@@ -8419,3 +8419,58 @@ Le paragraphe de portabilité ne doit être **inclus dans le PDF QUE SI** les **
 **Résumé :**
 Parcours et ADP : certificat PDF déposé dans « Mes documents » à chaque sortie (manuelle ou importée), retiré si elle est annulée ; tâche quotidienne `/api/cron/certificats-travail` 7 jours avant le terme d'un CDD ou d'une alternance.
 Paramétrage > Document : 4e modèle Word, tableau des emplois et passage conditionnel sur la portabilité ; migration `0066_certificats_travail.sql`, `vercel.json`, fiches et documentation.
+
+## 327. 2026-12-29 — Recette complète : certificat, contrats et avenants, Parcours et Vue globale
+
+**Auteur :** Naoufel
+
+**Prompt (reçu coupé à « Rupture anticipée ») :**
+
+`````text
+Exécute une recette technique et fonctionnelle complète sur l'ensemble des fonctionnalités récemment développées qui n'ont pas encore été validées.
+Vérifie chaque point concrètement dans le code, la base de données et via des tests/simulations d'actions, sans modifier d'autres modules sans mon accord.
+
+### 1. Certificat de travail (PDF & Automatisations)
+- Modèle `certificat_travail` présent dans `Paramétrage > Document` (téléchargeable / modifiable).
+- Structure du PDF conforme (titre centré `CERTIFICAT DE TRAVAIL`, bloc Employeur, bloc Salarié, phrase de présence, tableau 2 colonnes `Périodes` | `Emplois successivement occupés`, signature en bas à droite).
+- **Portabilité L. 911-8 :**
+  - Motif éligible + adhérent mutuelle/prévoyance → les 3 phrases de portabilité sont présentes.
+  - Démission + adhérent → les 3 phrases sont masquées.
+  - Motif éligible + non adhérent → les 3 phrases sont masquées.
+- **Déclencheur sortie manuelle / import de masse :** génère le PDF dans `documents_generes` et `Mon dossier > Mes documents` ; l'annulation d'une sortie future le supprime/annule.
+- **Job automatique J-7 (CDD & Apprentissage) :** détecte les fins à J-7, est idempotent (pas de doublon), et ignore les CDI / autres contrats.
+
+### 2. Contrats, Avenants & Suivi des documents (Migration `0065`)
+- Tables `modeles_documents` et `documents_generes` présentes et valides (sans régression sur `0063` et `0064`).
+- `Paramétrage > Document` : 3 modèles Word (.docx) présents (`Contrat CDI`, `Contrat CDD`, `Avenant changement de temps de travail`, hors Apprentissage/Pro), téléchargement/réimport fonctionnels, aide des variables visible.
+- Fin d'embauche : bouton « Générer le contrat de travail » uniquement pour CDI/CDD.
+- Avenant : bouton « Générer l'avenant » uniquement pour changement de temps de travail.
+- PDF généré : injection des données `Paramétrage > Entreprise`, salarié/contrat, et Nom/Prénom du compte connecté en signataire.
+- Suivi dans `Parcours > Intégration` (statuts `Envoyé pour signature` / `Reçu`) et archivage automatique dans `Mon dossier > Mes documents` une fois signé.
+- `Communication > Suivi des documents` : recherche par Nom/Prénom/Matricule, statuts `En attente` / `Refusé` / `Validé` avec date d'expiration, bouton `Relancer` envoyant une notification orange.
+
+### 3. Points restants sur Parcours (Intégration / Embauche / Sortie) & Vue globale
+- **Embauche :** calcul automatique de la période d'essai selon le type de contrat et la catégorie pro.
+- **Intégration (RH) :** liste paginée des périodes d'essai en cours, recherche Nom/Prénom/Matricule, bouton « Renouveler la période d'essai » bloqué aux non-CDI, mise à jour auto côté Contrat (ADP).
+- **Checklist & Journée d'intégration :** 6 items par défaut (`Badge`, `PC`, `Accès`, `Souris`, `Casque`, `EPI`) avec statut, `À commander`, `Remis le` ; Journée d'intégration attribuée au planning + alerte verte.
+- **Mon dossier > Mon espace (Salarié) :** synchronisation temps réel avec le RH et tableau d'historique en bas de page.
+- **Sortie (ajustements) :** modale sans limite de 10 salariés, sans message « précisez la recherche », motif `Rupture anticipée
+`````
+
+**Résumé :**
+Recette sans modification de code : 154 contrôles sur les actions serveur dans des transactions annulées, migrations 0063 à 0066 rejouées sans effet, écrans relus dans le navigateur.
+Aucun point KO ; restent signalés la portabilité en cas de retraite ou de décès, et `CRON_SECRET` à définir sur Vercel.
+
+## 328. 2026-12-29 — Certificat de travail : pas de portabilité en cas de retraite ou de décès
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Oui, exclus-les
+`````
+
+**Résumé :**
+Le passage sur la portabilité disparaît aussi du certificat en cas de départ ou mise à la retraite et de décès : `ouvrePortabilite` (`reglesSortie.ts` de Parcours), transmis à l'ADP (`certificat.ts`).
+Textes du modèle Word (Paramétrage), fiches d'utilisation, miroirs `docs/` et `CLAUDE.md` à jour. Aucune migration.

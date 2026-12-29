@@ -144,7 +144,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - CDD et alternance (apprentissage, professionnalisation) : ils restent proposés malgré leur date de fin, pour une rupture anticipée. La nouvelle date doit être plus tôt.
 - La date est écrite ensemble dans le contrat et dans la fiche du salarié. En cas d'erreur, rien n'est enregistré. L'accès se ferme le lendemain du dernier jour.
 - Licenciement, rupture conventionnelle et démission : « Préavis en cours » est posé dans la GTA, du jour de la saisie à la date de fin incluse. Le salarié et son manager le voient ; ses collègues, non.
-- Le certificat de travail est généré en PDF dès l'enregistrement, avec vous comme signataire, et rangé dans « Mon dossier > Mes documents » du salarié. Le passage sur la portabilité de la mutuelle et de la prévoyance n'y figure pas en cas de démission, ni sans adhésion à la date de sortie.
+- Le certificat de travail est généré en PDF dès l'enregistrement, avec vous comme signataire, et rangé dans « Mon dossier > Mes documents » du salarié. Le passage sur la portabilité de la mutuelle et de la prévoyance n'y figure pas en cas de démission, de retraite ou de décès, ni sans adhésion à la date de sortie.
 - CDD et alternance qui arrivent à leur terme : le certificat de travail est déposé automatiquement 7 jours avant la fin, sans rien saisir ici. Il est retiré si le contrat est renouvelé ou prolongé.
 - Une date déjà passée rend la sortie effective aussitôt : aucun préavis n'est posé, et elle ne s'annule plus ici.
 - L'enregistrement est inscrit au journal d'audit, sans nom ni motif.

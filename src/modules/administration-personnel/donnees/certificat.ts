@@ -141,10 +141,10 @@ export type ResultatCertificat = { etat: "depose"; manquantes: string[] } | { et
 
 /**
  * Génère le certificat de la période qui met fin au contrat et le range, validé, dans « Mes documents » ; un certificat déjà déposé pour cette
- * période est remplacé. `demission` : le passage sur la portabilité est retiré, comme sans mutuelle ni prévoyance. `auteur` : compte qui a
+ * période est remplacé. `portable` : le motif ouvre droit à la portabilité ; sinon son passage est retiré, comme sans mutuelle ni prévoyance. `auteur` : compte qui a
  * enregistré la sortie, signataire du document ; null pour la tâche quotidienne.
  */
-export async function deposerCertificat({ salarie, periode, fin }: FinCertifiee, demission: boolean, auteur: number | null): Promise<ResultatCertificat> {
+export async function deposerCertificat({ salarie, periode, fin }: FinCertifiee, portable: boolean, auteur: number | null): Promise<ResultatCertificat> {
   const d = await lireDonnees(periode, auteur);
   if (!d || d.type === "Stage" || d.fin !== fin || d.suivie) return { etat: "sans" };
   if (d.s_id === null) return { etat: "refus", erreur: "aucun signataire en poste au service RH" };
@@ -166,7 +166,7 @@ export async function deposerCertificat({ salarie, periode, fin }: FinCertifiee,
         certificat_garanties: garanties, date_document: fr(fin),
       },
       `Certificat de travail — ${d.prenom} ${nom}`,
-      { periodes: emplois.map((e) => ({ dates: `Du ${fr(e.debut)} au ${fr(e.fin)}`, emploi: e.poste })), portabilite: !demission && garanties !== "" },
+      { periodes: emplois.map((e) => ({ dates: `Du ${fr(e.debut)} au ${fr(e.fin)}`, emploi: e.poste })), portabilite: portable && garanties !== "" },
     );
   } catch (e) {
     if (e instanceof ModeleInvalide) return { etat: "refus", erreur: "modèle Word inutilisable, à corriger dans Paramétrage > Document" };

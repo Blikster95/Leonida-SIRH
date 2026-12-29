@@ -6,7 +6,7 @@ import { aujourdhuiParis } from "@/core/outils";
 import { apresReponseUneFoisParJour } from "@/core/outils/quotidien";
 import { certificatsDisponibles, contratsATerme, deposerCertificat, lireCertificats, retirerCertificats } from "@/workflows/certificat-travail";
 import { lireFinsContrat } from "@/workflows/sortie";
-import type { MotifSortie } from "./reglesSortie";
+import { ouvrePortabilite, type MotifSortie } from "./reglesSortie";
 import { sortiesMigrees } from "./sorties";
 
 /*
@@ -39,7 +39,7 @@ async function contratsACertifier(salarie: number | null = null): Promise<AFaire
   return [...parPeriode.values()];
 }
 
-const deposer = (c: AFaire) => deposerCertificat(c, c.motif === "DEMISSION", c.auteur);
+const deposer = (c: AFaire) => deposerCertificat(c, ouvrePortabilite(c.motif), c.auteur);
 const journal = (e: unknown) => (e as { code?: string })?.code ?? (e instanceof Error ? e.name : "erreur inconnue");
 
 /**

@@ -101,7 +101,7 @@ export const GROUPES_VARIABLES = [
       { nom: "certificat_date_fin", description: "Date de sortie : dernier jour du contrat", exemple: "31/01/2027", types: CERTIFICAT },
       { nom: "periode_dates", description: "Dates d'une période ; la ligne du tableau se répète pour chaque période", exemple: "Du 01/02/2025 au 31/01/2027", types: CERTIFICAT },
       { nom: "periode_emploi", description: "Poste occupé pendant la période, dans la même ligne du tableau", exemple: "Assistant logistique", types: CERTIFICAT },
-      { nom: "si_portabilite", description: "Seule sur sa ligne : début du passage retiré en cas de démission ou sans mutuelle ni prévoyance", exemple: "", types: CERTIFICAT, facultative: true },
+      { nom: "si_portabilite", description: "Seule sur sa ligne : début du passage retiré en cas de démission, de retraite ou de décès, ou sans mutuelle ni prévoyance", exemple: "", types: CERTIFICAT, facultative: true },
       { nom: "certificat_garanties", description: "Garanties du salarié à sa sortie : santé, prévoyance ou les deux", exemple: "santé et prévoyance", types: CERTIFICAT, facultative: true },
       { nom: "fin_portabilite", description: "Seule sur sa ligne : fin de ce passage", exemple: "", types: CERTIFICAT, facultative: true },
     ],

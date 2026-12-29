@@ -179,7 +179,7 @@ function controlerParties(w: Word): string[] {
   if (!ordre || balises !== tout.filter((v) => v === DEBUT || v === FIN).length) {
     erreurs.push("Le passage sur la portabilité est mal délimité : écrivez {{si_portabilite}} seule sur une ligne avant lui, et {{fin_portabilite}} seule sur une ligne après lui, hors de tout tableau.");
   } else if (/portabilité|911\s*-\s*8|\{\{\s*certificat_garanties/i.test(horsPassage)) {
-    erreurs.push("Le texte sur la portabilité doit être placé entre {{si_portabilite}} et {{fin_portabilite}} : sinon il figurerait aussi dans le certificat d'un salarié démissionnaire ou non adhérent.");
+    erreurs.push("Le texte sur la portabilité doit être placé entre {{si_portabilite}} et {{fin_portabilite}} : sinon il figurerait aussi dans le certificat d'un salarié qui n'y a pas droit (démission, retraite, décès, non-adhésion).");
   }
   return erreurs;
 }
