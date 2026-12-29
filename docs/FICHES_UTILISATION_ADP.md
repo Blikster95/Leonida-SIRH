@@ -959,6 +959,7 @@ Répondez par écrit, sans fichier, pour l'expliquer au service RH.
 - Fichier PDF, JPG ou PNG, 10 Mo au maximum.
 - Un document déposé est vérifié par le service RH avant d'être validé.
 - Un document validé, ou joint à une demande en cours de vérification, ne peut plus être supprimé.
+- Votre certificat de travail y est rangé, déjà validé, à l'enregistrement de votre sortie, ou 7 jours avant la fin d'un CDD ou d'une alternance.
 
 ### Actions disponibles
 

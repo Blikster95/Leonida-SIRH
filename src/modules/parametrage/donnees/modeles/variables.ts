@@ -1,9 +1,10 @@
-/** Modèles Word de contrats et d'avenants : types et variables disponibles, partagés serveur / navigateur. */
+/** Modèles Word de contrats, d'avenants et de certificats de travail : types et variables disponibles, partagés serveur / navigateur. */
 
 export const TYPES_MODELES = {
   contrat_cdi: { libelle: "Contrat de travail — CDI", fichier: "Modele_Contrat_CDI.docx" },
   contrat_cdd: { libelle: "Contrat de travail — CDD", fichier: "Modele_Contrat_CDD.docx" },
   avenant_temps_travail: { libelle: "Avenant — Changement de temps de travail", fichier: "Modele_Avenant_Temps_de_travail.docx" },
+  certificat_travail: { libelle: "Certificat de travail", fichier: "Modele_Certificat_de_travail.docx" },
 } as const;
 export type TypeModele = keyof typeof TYPES_MODELES;
 export const estTypeModele = (v: unknown): v is TypeModele => typeof v === "string" && Object.hasOwn(TYPES_MODELES, v);
@@ -15,6 +16,8 @@ type Variable = { nom: string; description: string; exemple: string; /** Modèle
 const CDD = ["contrat_cdd"] as const;
 const CONTRATS = ["contrat_cdi", "contrat_cdd"] as const;
 const AVENANT = ["avenant_temps_travail"] as const;
+const CONTRACTUELS = ["contrat_cdi", "contrat_cdd", "avenant_temps_travail"] as const;
+const CERTIFICAT = ["certificat_travail"] as const;
 
 export const GROUPES_VARIABLES = [
   {
@@ -36,7 +39,7 @@ export const GROUPES_VARIABLES = [
   },
   {
     titre: "Signataire",
-    source: "Compte connecté qui génère le document",
+    source: "Compte connecté qui génère le document ; certificat automatique : RH référent du salarié",
     variables: [
       { nom: "signataire_nom_prenom", description: "Prénom et nom", exemple: "Camille Exemple" },
       { nom: "signataire_nom", description: "Nom", exemple: "Exemple" },
@@ -63,20 +66,20 @@ export const GROUPES_VARIABLES = [
     titre: "Contrat",
     source: "Période de contrat ouverte par l'embauche ou l'avenant",
     variables: [
-      { nom: "contrat_type", description: "Type de contrat", exemple: "CDI" },
-      { nom: "contrat_date_debut", description: "Date de début du contrat", exemple: "01/02/2027" },
+      { nom: "contrat_type", description: "Type de contrat", exemple: "CDI", types: CONTRACTUELS },
+      { nom: "contrat_date_debut", description: "Date de début du contrat", exemple: "01/02/2027", types: CONTRACTUELS },
       { nom: "contrat_date_fin", description: "Date de fin du contrat", exemple: "31/07/2027", types: CDD },
       { nom: "contrat_motif_cdd", description: "Motif du recours au CDD, saisi à la génération", exemple: "accroissement temporaire de l'activité lié au lancement d'une gamme", types: CDD },
-      { nom: "contrat_poste", description: "Poste", exemple: "Assistant logistique" },
-      { nom: "contrat_service", description: "Service", exemple: "Logistique" },
-      { nom: "contrat_categorie", description: "Catégorie professionnelle", exemple: "Employé" },
-      { nom: "contrat_statut", description: "Statut (Cadre ou Non-cadre)", exemple: "Non-cadre" },
-      { nom: "contrat_lieu_travail", description: "Lieu de travail", exemple: "Lyon" },
-      { nom: "contrat_manager", description: "Responsable hiérarchique", exemple: "Alex Encadrant" },
-      { nom: "contrat_temps_travail", description: "Durée du travail, en toutes lettres", exemple: "35 heures par semaine, à temps plein" },
-      { nom: "contrat_taux_activite", description: "Taux d'activité", exemple: "100 %" },
-      { nom: "contrat_salaire_brut_mensuel", description: "Salaire brut mensuel", exemple: "2 300,00 €" },
-      { nom: "contrat_salaire_brut_annuel", description: "Salaire brut mensuel × 12", exemple: "27 600,00 €" },
+      { nom: "contrat_poste", description: "Poste", exemple: "Assistant logistique", types: CONTRACTUELS },
+      { nom: "contrat_service", description: "Service", exemple: "Logistique", types: CONTRACTUELS },
+      { nom: "contrat_categorie", description: "Catégorie professionnelle", exemple: "Employé", types: CONTRACTUELS },
+      { nom: "contrat_statut", description: "Statut (Cadre ou Non-cadre)", exemple: "Non-cadre", types: CONTRACTUELS },
+      { nom: "contrat_lieu_travail", description: "Lieu de travail", exemple: "Lyon", types: CONTRACTUELS },
+      { nom: "contrat_manager", description: "Responsable hiérarchique", exemple: "Alex Encadrant", types: CONTRACTUELS },
+      { nom: "contrat_temps_travail", description: "Durée du travail, en toutes lettres", exemple: "35 heures par semaine, à temps plein", types: CONTRACTUELS },
+      { nom: "contrat_taux_activite", description: "Taux d'activité", exemple: "100 %", types: CONTRACTUELS },
+      { nom: "contrat_salaire_brut_mensuel", description: "Salaire brut mensuel", exemple: "2 300,00 €", types: CONTRACTUELS },
+      { nom: "contrat_salaire_brut_annuel", description: "Salaire brut mensuel × 12", exemple: "27 600,00 €", types: CONTRACTUELS },
       { nom: "contrat_periode_essai", description: "Phrase complète : durée de l'essai, ou absence d'essai", exemple: "Le contrat comporte une période d'essai qui se termine le 01/04/2027 inclus.", types: CONTRATS },
       { nom: "contrat_fin_essai", description: "Date de fin de la période d'essai", exemple: "01/04/2027", types: CONTRATS },
     ],
@@ -91,6 +94,19 @@ export const GROUPES_VARIABLES = [
     ],
   },
   {
+    titre: "Certificat de travail",
+    source: "Contrats enchaînés sans coupure jusqu'à la sortie, et protection sociale à cette date",
+    variables: [
+      { nom: "certificat_date_debut", description: "Premier jour de la présence continue", exemple: "01/02/2025", types: CERTIFICAT },
+      { nom: "certificat_date_fin", description: "Date de sortie : dernier jour du contrat", exemple: "31/01/2027", types: CERTIFICAT },
+      { nom: "periode_dates", description: "Dates d'une période ; la ligne du tableau se répète pour chaque période", exemple: "Du 01/02/2025 au 31/01/2027", types: CERTIFICAT },
+      { nom: "periode_emploi", description: "Poste occupé pendant la période, dans la même ligne du tableau", exemple: "Assistant logistique", types: CERTIFICAT },
+      { nom: "si_portabilite", description: "Seule sur sa ligne : début du passage retiré en cas de démission ou sans mutuelle ni prévoyance", exemple: "", types: CERTIFICAT, facultative: true },
+      { nom: "certificat_garanties", description: "Garanties du salarié à sa sortie : santé, prévoyance ou les deux", exemple: "santé et prévoyance", types: CERTIFICAT, facultative: true },
+      { nom: "fin_portabilite", description: "Seule sur sa ligne : fin de ce passage", exemple: "", types: CERTIFICAT, facultative: true },
+    ],
+  },
+  {
     titre: "Document",
     source: "Calculé à la génération",
     variables: [{ nom: "date_document", description: "Date du jour", exemple: "15/01/2027" }],
@@ -99,6 +115,12 @@ export const GROUPES_VARIABLES = [
 
 export type NomVariable = (typeof GROUPES_VARIABLES)[number]["variables"][number]["nom"];
 export type ValeursDocument = Partial<Record<NomVariable, string>>;
+/** Parties variables d'un certificat de travail : lignes du tableau des emplois, passage sur la portabilité gardé ou retiré. */
+export type PartiesVariables = { periodes: { dates: string; emploi: string }[]; portabilite: boolean };
+export const PARTIES_EXEMPLE: PartiesVariables = {
+  periodes: [{ dates: "Du 01/02/2025 au 31/07/2025", emploi: "Employé logistique" }, { dates: "Du 01/08/2025 au 31/01/2027", emploi: "Assistant logistique" }],
+  portabilite: true,
+};
 
 /** Groupes et variables acceptés par un modèle. */
 export const variablesDe = (type: TypeModele): { titre: string; source: string; variables: Variable[] }[] =>

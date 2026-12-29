@@ -8367,3 +8367,55 @@ Applique les correctifs
 **Résumé :**
 ADP (`contractuels.ts`, `actionsContrats.ts`) : civilité imprimée « M. » / « Mme » ; un avenant enregistré ou annulé ne signale plus le contrat non signé comme modifié.
 Paramétrage (`origine.ts`) : secteur d'activité et typologie PME dans les 3 modèles d'origine, convention collective dans l'avenant.
+
+## 326. 2026-12-29 — Certificat de travail automatique à la sortie et à J-7
+
+**Auteur :** Naoufel
+
+**Prompt :**
+
+`````text
+Implémente la génération automatique du **Certificat de travail** en PDF en cas de sortie du salarié, en t'appuyant sur le système de modèles et de documents déjà mis en place (`Paramétrage > Document`, `documents_generes`, `parcours_sorties`, `Mon dossier > Mes documents`).
+
+### 1. Modèle & Structure du PDF (reprendre la mise en page exacte)
+Reproduis proprement la structure suivante (en utilisant les données de `Paramétrage > Entreprise` et du dossier salarié) :
+- **Titre centré :** `CERTIFICAT DE TRAVAIL`
+- **Bloc EMPLOYEUR :** Raison sociale, Adresse du siège, Code postal & Ville.
+- **Bloc SALARIÉ :** `Nom`, `Prénom`, `Adresse` (voie + code postal + ville).
+- **Phrase de présence :** `A été salarié de notre société du JJ/MM/AAAA au JJ/MM/AAAA` (du début de la séquence continue d'embauche à la date de fin de contrat).
+- **Tableau à 2 colonnes :**
+  - `Périodes` | `Emplois successivement occupés`
+  - Liste chronologique de toutes les périodes de contrat et intitulés de poste occupés sur la séquence.
+- **Paragraphe de portabilité (CONDITIONNEL STRICT — voir point 2) :**
+  > `{NOM}, {Prénom} bénéficie, à compter de la date de cessation de son contrat de travail, du maintien à titre gratuit de ses garanties santé et prévoyance prévues par le contrat de prévoyance conclu par l'entreprise (article L. 911-8 du Code de sécurité sociale).`
+  > `Cette couverture s'étendra pendant toute la durée d'indemnisation du chômage de l'ancien salarié, dans la limite de la durée de son dernier contrat de travail (ou de ses derniers contrats de travail consécutifs dans l'entreprise), sans pouvoir excéder 12 mois.`
+  > `Les garanties maintenues au titre de cette portabilité seront identiques à celles en vigueur dans l'entreprise et seront applicables dans les mêmes conditions à ses ayants droit, sous réserve qu'ils en bénéficiaient effectivement à la date de la cessation du contrat.`
+- **Bloc signature en bas à droite :**
+  - `Fait à {VILLE_ENTREPRISE}, le {DATE_DE_SORTIE}`
+  - `{Nom Prénom}` du compte connecté (ou du signataire / RH) et son `Intitulé de poste` / fonction.
+
+*(Ajoute également le modèle `certificat_travail` dans `Paramétrage > Document` s'il n'y est pas encore, afin qu'il reste téléchargeable/modifiable comme les autres.)*
+
+### 2. Règle conditionnelle stricte sur la portabilité (L. 911-8)
+Le paragraphe de portabilité ne doit être **inclus dans le PDF QUE SI** les **2 conditions** suivantes sont réunies :
+1. Le motif de sortie **n'est PAS** une **`Démission`** (ex. inclus pour Licenciement, Rupture conventionnelle, Fin de CDD/apprentissage, etc. ; exclu pour Démission).
+2. Le salarié est **adhérent** à la **mutuelle / prévoyance** lors de sa sortie (vérifie la section Protection sociale du dossier salarié).
+- Si l'une de ces deux conditions n'est pas remplie, **masque complètement** les 3 phrases de portabilité (aucun espace vide disgracieux).
+
+### 3. Les 2 déclencheurs automatiques
+1. **Sortie manuelle (`Parcours > Sortie` ou import de masse) :**
+   - Dès qu'une sortie est enregistrée manuellement (ou importée), génère automatiquement le **Certificat de travail** en PDF et l'ajoute directement dans **`Mon dossier > Mes documents`** du salarié (et dans `documents_generes`).
+   - En cas d'annulation d'une sortie future, supprime / annule le certificat de travail associé.
+2. **Fin de CDD ou Contrat d'apprentissage arrivant à son terme (J-7) :**
+   - Mets en place une tâche planifiée / job automatique (ex. vérification quotidienne côté serveur ou endpoint cron idempotent) qui détecte les contrats **`CDD`** et **`Apprentissage`** dont la date de fin arrive dans **7 jours (1 semaine avant le terme)**.
+   - Génère automatiquement le **Certificat de travail** PDF (en évitant tout doublon si déjà généré pour cette période de contrat) et le dépose dans **`Mon dossier > Mes documents`** du salarié.
+
+### 4. Qualité & Compte-rendu
+- Respecte les droits d'accès existants (seul le salarié concerné et les RH peuvent consulter/télécharger son certificat).
+- Vérifie qu'il n'y a aucune erreur TypeScript / build.
+- À la fin, fais-moi un court résumé des fichiers créés/modifiés et explique comment tester le job J-7 pour les CDD / apprentissage.
+`````
+
+**Résumé :**
+Parcours et ADP : certificat PDF déposé dans « Mes documents » à chaque sortie (manuelle ou importée), retiré si elle est annulée ; tâche quotidienne `/api/cron/certificats-travail` 7 jours avant le terme d'un CDD ou d'une alternance.
+Paramétrage > Document : 4e modèle Word, tableau des emplois et passage conditionnel sur la portabilité ; migration `0066_certificats_travail.sql`, `vercel.json`, fiches et documentation.

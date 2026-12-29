@@ -52,7 +52,7 @@ export async function lireContractuels(salarie: number): Promise<Contractuel[]> 
     `select ${CHAMPS}, coalesce(g.type_document, ${TYPE_SQL}) as type, p.id::int as periode, p.date_debut::text as effet
        from (select x.* from public.adp_periodes_contrat x join public.collaborateurs c on c.id_collaborateur = x.id_collaborateur and ${salarieConserve("c")}
               where x.id_collaborateur = $1) p
-       full join (select * from public.documents_generes where id_collaborateur = $1) g on g.id_periode = p.id
+       full join (select * from public.documents_generes where id_collaborateur = $1 and type_document <> 'certificat_travail') g on g.id_periode = p.id
       where g.id is not null
          or (${TYPE_SQL} is not null
              and p.date_debut >= (select max(y.date_debut) from public.adp_periodes_contrat y where y.id_collaborateur = $1 and y.avenant_motif is null))
@@ -75,13 +75,13 @@ export async function lireSignaturesEnCours(): Promise<ContractuelEnCours[]> {
        from public.documents_generes g
        join public.collaborateurs c on c.id_collaborateur = g.id_collaborateur and ${salarieConserve("c")}
        left join public.adp_periodes_contrat p on p.id = g.id_periode
-      where g.statut <> 'SIGNE'
+      where g.statut in ('EN_ATTENTE', 'ENVOYE')
      union all
      select null, null, null, null, null, null, false, false, 'avenant_temps_travail', p.id::int, p.date_debut::text, c.id_collaborateur, c.nom, c.prenom
        from public.adp_periodes_contrat p
        join public.collaborateurs c on c.id_collaborateur = p.id_collaborateur and ${salarieConserve("c")} and ${PRESENT}
       where p.type_contrat in ('CDI', 'CDD') and p.avenant_motif = 'CYCLE' and p.date_debut >= current_date - 90
-        and not exists (select 1 from public.documents_generes g where g.id_periode = p.id)
+        and not exists (select 1 from public.documents_generes g where g.id_periode = p.id and g.type_document = 'avenant_temps_travail')
       order by genere_le nulls last, effet`,
   );
   return rows.map((l) => ({ ...presenter(l), salarie: l.salarie, nom: `${l.prenom} ${nomPropre(l.nom)}` }));

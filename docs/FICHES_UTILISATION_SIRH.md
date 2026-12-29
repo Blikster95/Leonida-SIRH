@@ -384,7 +384,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Un manager qui a au moins un subordonné direct n'ouvre que « Récapitulatif mensuel » et « Tableau de bord », limités à son équipe directe ; l'import et l'export en masse lui sont fermés.
 - Les lignes en erreur n'empêchent pas l'import des lignes valides.
 - Le matricule est toujours dans la matrice. Seules les colonnes présentes dans le fichier sont contrôlées et modifiées ; une cellule vide ne change rien.
-- « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
+- « Sortie » enregistre un départ à la date indiquée, avec le motif Licenciement et les mêmes effets que le module « Parcours », onglet « Sortie » : date de fin du contrat, « Préavis en cours » dans la GTA, certificat de travail, journal d'audit. Une ligne est rejetée si une sortie est déjà enregistrée ou effectuée.
 - L'IBAN et le numéro de sécurité sociale importés sont chiffrés et restent masqués à l'écran.
 - Un export contenant l'IBAN ou le numéro de sécurité sociale les affiche en clair dans le fichier : il est inscrit au journal d'audit.
 - Dans l'export, « Identité » est obligatoire et ne se décoche pas : le fichier contient toujours les colonnes Matricule, Nom et Prénom.
@@ -450,7 +450,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | Rubrique | Contenu | Accès |
 | --- | --- | --- |
 | Embauche | Candidats retenus à embaucher, arrivées à venir, arrivées récentes et comptes à activer ; création d'une embauche, lien d'activation du compte, report de l'arrivée et annulation. | RH / Admin, service RH |
-| Sortie | Fin de contrat d'un salarié (motif, date, préavis dans la GTA) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis. | RH / Admin, service RH |
+| Sortie | Fin de contrat d'un salarié (motif, date, préavis dans la GTA, certificat de travail en PDF) ; sous-onglet « Sortie en cours » : départs par mois ou par année, et annulation ; sous-onglet « Salarié sortie » : salariés déjà sortis. | RH / Admin, service RH |
 | Intégration | Périodes d'essai en cours, renouvellement (CDI), checklist d'arrivée, journée d'intégration, entretiens, et signature des contrats et avenants. | RH / Admin, service RH |
 
 ### Actions principales
@@ -468,6 +468,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 - Report et annulation : jusqu'à la veille de l'arrivée. L'annulation supprime définitivement la fiche ; elle est inscrite au journal d'audit, sans nom.
 - Le salarié choisit lui-même son mot de passe sur la page « Activer mon compte », ouverte par le lien.
 - Une sortie écrit la date de fin dans le contrat et la fiche. Elle s'annule jusqu'au dernier jour, jamais après.
+- Le certificat de travail est rangé dans les documents du salarié à l'enregistrement de sa sortie, ou 7 jours avant le terme d'un CDD ou d'une alternance.
 - « Intégration » : une période d'essai ne se renouvelle que pour un CDI, une seule fois ; aucun entretien n'est programmé pour un CDD.
 
 **Mots-clés :** parcours, embauche, sortie, intégration, onboarding, offboarding, matricule, nouvelle embauche, nouveau salarié, créer un salarié, reporter l'arrivée, annuler l'embauche, candidat retenu, recrutement finalisé, préparer l'embauche, lien d'activation, activer un compte, premier accès, premier mot de passe, rattacher une candidature, ancien salarié, fin de contrat, départ, licenciement, démission, rupture conventionnelle, préavis, annuler la sortie
@@ -623,7 +624,7 @@ Détail par module : [Communication](FICHES_UTILISATION_COMMUNICATION.md), [Recr
 | GTA | Cycles et horaires collectifs, majorations, jours fériés et ponts. | RH / Admin |
 | Administration du personnel | Services, postes, sites, types de documents, catégories de tickets, mutuelle et prévoyance. | RH / Admin |
 | Entretiens & Performance | Compétences, échelles de notes, matrice 9-box et parcours professionnel. | RH / Admin |
-| Document | Modèles Word des contrats de travail et avenants, et variables disponibles. | RH / Admin |
+| Document | Modèles Word des contrats de travail, avenants et certificats de travail, et variables disponibles. | RH / Admin |
 | Annuaire des accès | Rôle, état du compte et double authentification de chaque salarié, événements du compte et test d'un compte (lecture seule). | RH / Admin |
 | Cybersécurité | Synthèse des contrôles actifs, fiche réflexe de gestion de crise, journal d'audit filtrable et exportable, garde-fous RGPD (conservation, export, effacement), double authentification de son compte. | RH / Admin |
 | Historique | Journal des modifications du paramétrage. | RH / Admin |

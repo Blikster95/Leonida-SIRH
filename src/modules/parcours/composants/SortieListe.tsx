@@ -90,7 +90,7 @@ function Confirmation({ sortie: s, fermer, reussi }: { sortie: Sortie; fermer: (
           : s.ancienne
             ? `Le contrat retrouve sa date de fin d'origine, le ${dateFr(s.ancienne)}.`
             : "La date de fin est retirée du contrat et de la fiche."}{" "}
-        S&apos;il existe, le « Préavis en cours » de la GTA est supprimé.
+        S&apos;il existe, le « Préavis en cours » de la GTA est supprimé, et le certificat de travail est retiré des documents du salarié.
       </p>
       {erreur && <p role="alert" className="rounded-xl border border-erreur/50 bg-erreur/10 p-3">{erreur}</p>}
       <div className="flex flex-wrap justify-end gap-3">

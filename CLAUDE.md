@@ -118,6 +118,9 @@ Contrats et avenants en PDF (migration `0065_documents_contractuels.sql`, distin
 (`variables.ts` : seule liste des variables, lue par l'écran, le contrôle à l'import et la fusion ; `pdf.ts` : conversion en JavaScript pur, sans LibreOffice, ce qu'elle ne sait pas rendre est refusé à l'import).
 Documents générés et signature dans l'ADP (`donnees/contractuels.ts`, `actionsContractuels.ts`, table `documents_generes`), par `src/workflows/documents-contractuels.ts` (toujours en `import()`) ; affichés par Parcours
 (`src/workflows/suivi-signature.ts`). Seulement CDI, CDD et avenant `CYCLE` ; jamais pour soi ; NIR et IBAN n'y figurent jamais. Reçu : copié dans `adp_documents` (`CONTRAT_TRAVAIL`, `AVENANT_CONTRAT`), puis figé.
+Certificat de travail (migration `0066_certificats_travail.sql`) : quand et pour quel motif dans Parcours (`donnees/certificats.ts` : `certifierSalarie` après une sortie ou son annulation, `traiterCertificats` rejouable), contenu et dépôt dans l'ADP
+(`donnees/certificat.ts`, statut `DEPOSE`, sans signature à suivre), par `src/workflows/certificat-travail.ts`. Rien n'y lit la session. Terme d'un CDD ou d'une alternance à J-7 : `GET /api/cron/certificats-travail` (`vercel.json`, `CRON_SECRET`, `?simulation=1`),
+ou à l'affichage de Parcours. Portabilité : jamais en cas de `DEMISSION` ni sans mutuelle ni prévoyance ; balises `{{si_portabilite}}` / `{{fin_portabilite}}` du modèle, exigées à l'import (`word.ts`). Toute requête sur la signature exclut ce type.
 `/communication/documents?salarie=<matricule>` : documents d'un salarié par statut (`suiviSalarie.ts`), `relancerDocument`, date d'expiration (`adp_documents.date_expiration`, lue par `to_jsonb` : null avant la migration).
 
 Demandes de documents (migration `0037_adp_demandes_documents.sql`) : le RH demande un document depuis

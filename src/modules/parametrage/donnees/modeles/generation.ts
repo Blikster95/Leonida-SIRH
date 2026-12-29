@@ -5,8 +5,8 @@ import { lireEntreprise } from "../lecture";
 import type { Entreprise } from "../types";
 import { modeleOrigine } from "./origine";
 import { versPdf } from "./pdf";
-import { TYPES_MODELES, variablesDe, type NomVariable, type TypeModele, type ValeursDocument } from "./variables";
-import { controlerWord, fusionner, ModeleInvalide, ouvrirWord } from "./word";
+import { PARTIES_EXEMPLE, TYPES_MODELES, variablesDe, type NomVariable, type PartiesVariables, type TypeModele, type ValeursDocument } from "./variables";
+import { appliquerParties, controlerWord, fusionner, ModeleInvalide, ouvrirWord } from "./word";
 
 /** La table des modèles existe (migration 0065 appliquée) ; mémorisé dès qu'elle est trouvée. */
 let migre = false;
@@ -17,6 +17,14 @@ export async function modelesMigres(): Promise<boolean> {
   return migre;
 }
 
+/** Le modèle peut être remplacé : le certificat de travail demande en plus la migration 0066. */
+export async function modeleRemplacable(type: TypeModele): Promise<boolean> {
+  if (!(await modelesMigres())) return false;
+  if (type !== "certificat_travail") return true;
+  const { rows } = await db().query("select 1 from pg_constraint where conname = 'modeles_documents_type_chk' and pg_get_constraintdef(oid) like '%certificat_travail%'");
+  return rows.length > 0;
+}
+
 export type ModeleActif = {
   type: TypeModele;
   nomFichier: string;
@@ -24,7 +32,7 @@ export type ModeleActif = {
   importe: { le: string; par: string | null } | null;
 };
 
-/** Les 3 modèles, avec le dernier import de chacun. */
+/** Les 4 modèles, avec le dernier import de chacun. */
 export async function lireModeles(): Promise<ModeleActif[]> {
   const { rows } = (await modelesMigres())
     ? await db().query<{ type: TypeModele; nom: string; le: Date; c_nom: string | null; c_prenom: string | null }>(
@@ -73,11 +81,12 @@ const valeursEntreprise = (e: Entreprise): ValeursDocument => ({
 const BLANC = "……………………";
 
 /** Contenu Word fusionné, puis mis en page. Une valeur absente est laissée en pointillés et signalée. */
-export async function fusionnerEnPdf(type: TypeModele, contenu: Uint8Array, valeurs: ValeursDocument, titre: string) {
+export async function fusionnerEnPdf(type: TypeModele, contenu: Uint8Array, valeurs: ValeursDocument, titre: string, parties: PartiesVariables = PARTIES_EXEMPLE) {
   const w = await ouvrirWord(contenu);
   const variables = new Map(variablesDe(type).flatMap((g) => g.variables).map((v) => [v.nom, v]));
   const erreurs = controlerWord(w, new Set(variables.keys()));
   if (erreurs.length) throw new ModeleInvalide(erreurs.join("\n"));
+  appliquerParties(w, parties);
   const manquantes = new Set<string>();
   fusionner(w, (nom) => {
     const v = valeurs[nom as NomVariable]?.trim();
@@ -94,12 +103,12 @@ export async function fusionnerEnPdf(type: TypeModele, contenu: Uint8Array, vale
 export type DocumentProduit = { pdf: Buffer; idModele: number | null; manquantes: string[]; remplaces: string[] };
 
 /**
- * Document final en PDF : modèle Word actif + fiche « Entreprise » + `valeurs` (salarié, contrat, signataire). Aucun droit vérifié ici :
+ * Document final en PDF : modèle Word actif + fiche « Entreprise » + `valeurs` (salarié, contrat, signataire) ; `parties` : certificat de travail. Aucun droit vérifié ici :
  * l'appelant (Administration du personnel, `src/workflows/documents-contractuels.ts`) l'a fait.
  */
-export async function produireDocument(type: TypeModele, valeurs: ValeursDocument, titre: string): Promise<DocumentProduit> {
+export async function produireDocument(type: TypeModele, valeurs: ValeursDocument, titre: string, parties?: PartiesVariables): Promise<DocumentProduit> {
   const [modele, entreprise] = await Promise.all([lireModeleActif(type), lireEntreprise()]);
-  const r = await fusionnerEnPdf(type, modele.contenu, { ...(entreprise ? valeursEntreprise(entreprise) : {}), ...valeurs }, titre);
+  const r = await fusionnerEnPdf(type, modele.contenu, { ...(entreprise ? valeursEntreprise(entreprise) : {}), ...valeurs }, titre, parties);
   return { ...r, idModele: modele.id };
 }
 

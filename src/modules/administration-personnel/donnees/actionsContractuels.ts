@@ -81,7 +81,7 @@ export async function commencerExemplaireSigne(document: number, nomFichier: str
     `insert into public.adp_documents (matricule, categorie, nom_fichier, type_mime, taille_octets, depose_par)
      select g.id_collaborateur, case when g.type_document = 'avenant_temps_travail' then 'AVENANT_CONTRAT' else 'CONTRAT_TRAVAIL' end, $2, 'application/pdf', $3, $4
        from public.documents_generes g join public.collaborateurs c on c.id_collaborateur = g.id_collaborateur and ${salarieConserve("c")}
-      where g.id = $1 and g.statut <> 'SIGNE' and g.id_collaborateur <> $4 returning id::int`,
+      where g.id = $1 and g.statut in ('EN_ATTENTE', 'ENVOYE') and g.id_collaborateur <> $4 returning id::int`,
     [idPositif(document), nom, taille, u.id],
   );
   if (!rows[0]) return refus(INTROUVABLE);
@@ -128,7 +128,7 @@ export async function marquerRecu(document: number, dateSignature: string, exemp
     const { rows } = await c.query<{ salarie: number; type: TypeContractuel; genere: string }>(
       `select g.id_collaborateur as salarie, g.type_document as type, (g.genere_le at time zone 'Europe/Paris')::date::text as genere
          from public.documents_generes g join public.collaborateurs k on k.id_collaborateur = g.id_collaborateur and ${salarieConserve("k")}
-        where g.id = $1 and g.statut <> 'SIGNE' and g.id_collaborateur <> $2 for update of g`,
+        where g.id = $1 and g.statut in ('EN_ATTENTE', 'ENVOYE') and g.id_collaborateur <> $2 for update of g`,
       [id, u.id],
     );
     const g = rows[0];

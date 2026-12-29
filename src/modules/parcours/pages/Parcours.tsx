@@ -14,6 +14,7 @@ import { Sortie, type ParamsSortie } from "../composants/Sortie";
 import { PRINCIPAL } from "../composants/styles";
 import { VisiteGuidee } from "../composants/VisiteGuidee";
 import { embauchesMigrees, exigerParcours, lireCandidatsAEmbaucher, lireEmbauches } from "../donnees/embauches";
+import { planifierCertificats } from "../donnees/certificats";
 import { construireVisite } from "../donnees/fichesUtilisation";
 import { preremplir } from "../donnees/preremplissage";
 
@@ -30,9 +31,10 @@ const ONGLETS = [
  * Module « Parcours » (service RH et RH_ADMIN) : `/parcours` ouvre « Embauche » (`?vue=nouvelle` : formulaire, prérempli avec
  * `&candidature=<id>`), `?onglet=sortie` la fin de contrat (voir `composants/Sortie.tsx`), `?onglet=integration` le suivi des arrivées (`&salarie=<matricule>` : fiche, voir `composants/Integration.tsx`). Un onglet inconnu ouvre « Embauche ».
  */
-export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[]; salarie?: string | string[] } & ParamsSortie> }) {
+export default async function Parcours({ searchParams }: { searchParams: Promise<{ onglet?: string | string[]; vue?: string | string[]; candidature?: string | string[]; salarie?: string | string[]; visite?: string | string[] } & ParamsSortie> }) {
   const u = await exigerParcours();
-  const { onglet: demande, vue, candidature, salarie, ...paramsSortie } = await searchParams;
+  const { onglet: demande, vue, candidature, salarie, visite, ...paramsSortie } = await searchParams;
+  if (visite !== "1") planifierCertificats();
   const { cle } = ONGLETS.find((o) => o.cle === demande) ?? ONGLETS[0];
   const nouvelle = cle === "embauche" && vue === "nouvelle";
   return (

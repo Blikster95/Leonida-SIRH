@@ -10,6 +10,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Activation d'un compte : page publique, le lien à usage unique fait foi (`src/core/auth/activation.ts`).
   if (pathname === "/session-expiree" || pathname === "/activation") return NextResponse.next();
+  // Tâches planifiées : sans session, elles vérifient elles-mêmes `CRON_SECRET`.
+  if (pathname.startsWith("/api/cron/")) return NextResponse.next();
   const lu = await lireJeton(request.cookies.get(COOKIE)?.value);
   if (lu?.etat === "VALIDE") return NextResponse.next();
   if (pathname === "/" && (!lu || request.method !== "GET")) return NextResponse.next();

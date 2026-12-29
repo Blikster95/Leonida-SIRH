@@ -54,6 +54,8 @@ export { RefusEssai, lireEssais, renouvelerFinEssai, type Essai } from "./donnee
 export { DocumentsContractuels, SignaturesEnCours } from "./composants/DocumentsContractuels";
 export { genererContratEmbauche } from "./donnees/actionsContractuels";
 export { ouvrirDocumentGenere } from "./donnees/contractuels";
+/** Certificat de travail (module Parcours, `src/workflows/certificat-travail.ts`). */
+export { certificatsDisponibles, contratsATerme, deposerCertificat, lireCertificats, retirerCertificats, retirerCertificatsAVenir } from "./donnees/certificat";
 /** Sortie (module Parcours, `src/workflows/sortie.ts`) : date de fin du contrat et de la fiche, dans la transaction de l'appelant. */
 export {
   RefusSortie,

@@ -3,4 +3,4 @@
  * module Parcours, avec les mêmes effets que « Effectuer une fin de contrat ». À charger par `import()` dans la fonction qui s'en sert :
  * Parcours dépend lui-même de l'ADP (`sortie.ts`), un import statique bouclerait.
  */
-export { enregistrerSortieDans, lireMotifsSortie, sortiesEnCours, sortiesMigrees } from "@/modules/parcours";
+export { certifierSalaries, enregistrerSortieDans, lireMotifsSortie, sortiesEnCours, sortiesMigrees } from "@/modules/parcours";

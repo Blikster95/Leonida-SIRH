@@ -5,7 +5,7 @@ import { utilisateurCourant } from "@/core/auth/session";
 import { enTransaction } from "@/core/db";
 import { journaliser } from "../historique";
 import type { EtatAction } from "../types";
-import { apercuModele, fusionnerEnPdf, lireModeleActif, modelesMigres } from "./generation";
+import { apercuModele, fusionnerEnPdf, lireModeleActif, modeleRemplacable } from "./generation";
 import { erreurFichierModele, estTypeModele, TYPES_MODELES, variablesDe, type ValeursDocument } from "./variables";
 import { ModeleInvalide } from "./word";
 
@@ -48,11 +48,11 @@ export async function importerModele(request: NextRequest) {
   // Formulaire envoyé par un autre site : refusé.
   const origine = request.headers.get("origin");
   if (origine && URL.canParse(origine) && new URL(origine).host !== request.headers.get("host")) return refus("Envoi refusé.", 403);
-  if (!(await modelesMigres())) return refus("Import indisponible : la base n'est pas à jour (migration 0065).", 409);
   const f = await request.formData().catch(() => null);
   const type = f?.get("type");
   const fichier = f?.get("fichier");
   if (!estTypeModele(type) || !(fichier instanceof File)) return refus("Choisissez un fichier Word.", 400);
+  if (!(await modeleRemplacable(type))) return refus("Import indisponible : la base n'est pas à jour (migrations 0065 et 0066).", 409);
   const erreur = erreurFichierModele(fichier);
   if (erreur) return refus(erreur, 400);
   const contenu = Buffer.from(await fichier.arrayBuffer());

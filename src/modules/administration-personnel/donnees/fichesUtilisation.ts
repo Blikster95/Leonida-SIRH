@@ -850,6 +850,7 @@ export const FICHE_DEPOTS: FicheUtilisation = {
     "Fichier PDF, JPG ou PNG, 10 Mo au maximum.",
     "Un document déposé est vérifié par le service RH avant d'être validé.",
     "Un document validé, ou joint à une demande en cours de vérification, ne peut plus être supprimé.",
+    "Votre certificat de travail y est rangé, déjà validé, à l'enregistrement de votre sortie, ou 7 jours avant la fin d'un CDD ou d'une alternance.",
   ],
   actionsDisponibles: [
     { libelle: "Déposer un document", effet: "Envoie le fichier ; vos référents RH sont prévenus." },
@@ -863,7 +864,7 @@ export const FICHE_DEPOTS: FicheUtilisation = {
   ],
   sourceDonnees: ["Documents et fichiers : adp_documents"],
   droitsAcces: [...ACCES_PERSONNEL, { profil: "RH / Admin et service RH", acces: "Vérifient ces documents depuis le dossier personnel ou « Communication > Suivi document »." }],
-  motsCles: ["déposer", "justificatif", "pièce d'identité", "RIB", "domicile", "transport", "PDF", "10 Mo", "supprimer"],
+  motsCles: ["déposer", "justificatif", "pièce d'identité", "RIB", "domicile", "transport", "PDF", "10 Mo", "supprimer", "certificat de travail"],
   visite: [
     {
       cible: "mon-dossier-depots",

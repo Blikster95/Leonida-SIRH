@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { PoolClient } from "pg";
 import { nomPropre } from "@/core/auth/identite";
 import { db, enTransaction } from "@/core/db";
@@ -515,7 +516,7 @@ export async function enregistrerImport(brut: unknown): Promise<ResultatEnregist
       return { ok: false as const, erreur: "Aucune ligne valide à enregistrer : corrigez les lignes en erreur ou les données sont déjà à jour.", analyse };
     }
     for (const e of ecritures) await ecrire(client, e, u.id);
-    return { ok: true as const, analyse, misAJour: ecritures.length, sorties: ecritures.filter((e) => e.sortie).length };
+    return { ok: true as const, analyse, misAJour: ecritures.length, sorties: ecritures.filter((e) => e.sortie).map((e) => e.idc) };
   }).catch((e: unknown) => {
     // Le code seul : le détail d'une erreur SQL peut contenir la ligne refusée.
     console.error("enregistrerImport", (e as { code?: string })?.code ?? (e as Error)?.name);
@@ -523,7 +524,10 @@ export async function enregistrerImport(brut: unknown): Promise<ResultatEnregist
   });
   if (!r.ok) return r;
   // Une sortie change aussi les effectifs, les accès et les plannings des autres modules.
-  revalidatePath(r.sorties ? "/" : "/administration", "layout");
+  revalidatePath(r.sorties.length ? "/" : "/administration", "layout");
+  // Certificats de travail : un PDF par sortie, sans faire attendre la réponse. Interrompu, le reste est repris par la tâche quotidienne.
+  const { sorties } = r;
+  if (sorties.length) after(async () => (await import("@/workflows/sortie-masse")).certifierSalaries(sorties));
   const { analyse, misAJour } = r;
   const rejetees = analyse.lignes.filter((l) => l.etat === "ERREUR");
   return {

@@ -137,7 +137,7 @@ const MOTS_ONGLETS: Record<string, string> = {
 const SOCLE: (Vue & { espace: string })[] = [
   { libelle: "Accueil", espace: "SIRH", href: "/accueil", icone: House, motsCles: "tableau de bord raccourcis espaces" },
   { libelle: "Mon dossier", espace: "Mon profil", href: MON_DOSSIER, icone: UserRound, motsCles: "coordonnées adresse informations personnelles mon équipe organigramme" },
-  { libelle: "Mes documents", espace: "Mon profil", href: `${MON_DOSSIER}?onglet=documents`, icone: FolderOpen, motsCles: "justificatif pièce dépôt" },
+  { libelle: "Mes documents", espace: "Mon profil", href: `${MON_DOSSIER}?onglet=documents`, icone: FolderOpen, motsCles: "justificatif pièce dépôt certificat de travail" },
   { libelle: "Mon espace", espace: "Mon profil", href: `${MON_DOSSIER}?onglet=espace`, icone: Sprout, motsCles: "checklist intégration arrivée matériel badge pc accès souris casque epi journée d'intégration" },
   { libelle: "Entretiens de période d'essai", espace: "Mon équipe", href: "/parcours/entretiens", icone: CalendarCheck2, motsCles: "valider entretien mi-parcours fin d'essai renouvellement manager intégration", roles: [], equipe: true },
   { libelle: "Annuaire", espace: "SIRH", href: ANNUAIRE, icone: BookUser, motsCles: "salarié collaborateur collègue recherche fiche", roles: ROLES_ANNUAIRE },
@@ -166,7 +166,7 @@ const VUES: Record<string, Vue[]> = {
   parcours: [
     { libelle: "Embauche", href: "/parcours", icone: UserCheck, motsCles: "parcours arrivée nouveau salarié onboarding reporter annuler embauches à venir candidat retenu recrutement finalisé préparer l'embauche lien d'activation compte accès mot de passe rattacher candidature ancien salarié" },
     { libelle: "Nouvelle embauche", href: "/parcours?vue=nouvelle", icone: UserPlus, motsCles: "parcours créer ajouter salarié fiche contrat matricule arrivée onboarding" },
-    { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding effectuer une fin de contrat date de sortie motif licenciement rupture conventionnelle démission rupture anticipée retraite décès fin de période d'essai préavis" },
+    { libelle: "Sortie", href: "/parcours?onglet=sortie", icone: LogOut, motsCles: "parcours départ salarié offboarding effectuer une fin de contrat date de sortie motif licenciement rupture conventionnelle démission rupture anticipée retraite décès fin de période d'essai préavis certificat de travail portabilité" },
     { libelle: "Sortie en cours", href: "/parcours?onglet=sortie&sous=en-cours", icone: LogOut, motsCles: "parcours sorties prévues départs du mois annuler la sortie offboarding préavis" },
     { libelle: "Salarié sortie", href: "/parcours?onglet=sortie&sous=sortis", icone: LogOut, motsCles: "parcours salariés sortis anciens salariés départs passés sortie effective offboarding" },
     { libelle: "Intégration", href: "/parcours?onglet=integration", icone: Sprout, motsCles: "parcours accueil nouveau salarié onboarding période d'essai renouveler checklist matériel badge journée d'intégration entretiens contrat de travail avenant générer signature" },
@@ -253,7 +253,7 @@ const VUES: Record<string, Vue[]> = {
       motsCles: "adp services postes sites types de documents catégories tickets mutuelle prévoyance",
     },
     { libelle: "Réglages Entretiens & Performance", href: "/parametrage?onglet=entretiens", icone: Target, motsCles: "compétences échelles matrice 9-box parcours" },
-    { libelle: "Modèles Word", href: "/parametrage?onglet=document", icone: FileText, motsCles: "document contrat de travail cdi cdd avenant docx variables balises" },
+    { libelle: "Modèles Word", href: "/parametrage?onglet=document", icone: FileText, motsCles: "document contrat de travail cdi cdd avenant docx variables balises certificat de travail" },
     {
       libelle: "Annuaire des accès",
       href: "/parametrage?onglet=acces",

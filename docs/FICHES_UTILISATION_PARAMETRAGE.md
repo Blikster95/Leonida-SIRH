@@ -17,7 +17,7 @@ Toute modification se fait d'abord dans ce fichier source.
 - Régler les cycles de travail, les majorations et les jours fériés dans « GTA ».
 - Gérer les listes proposées dans les formulaires (services, postes, sites…) dans « Administration du personnel ».
 - Régler les compétences, les notes, la matrice 9-box et les délais légaux dans « Entretiens & Performance ».
-- Gérer les modèles Word des contrats et avenants dans « Document ».
+- Gérer les modèles Word des contrats, avenants et certificats de travail dans « Document ».
 - Vérifier le rôle et le compte de chaque salarié dans « Annuaire des accès ».
 - Contrôler la sécurité et consulter le journal d'audit dans « Cybersécurité ».
 - Retrouver qui a modifié un réglage, et quand, dans « Historique ».
@@ -556,11 +556,11 @@ Toute modification se fait d'abord dans ce fichier source.
 - **Adresse :** `/parametrage?onglet=document`
 - **Accès :** RH / Admin
 
-**Objectif :** Gérer les modèles Word qui servent à générer les contrats de travail et les avenants en PDF.
+**Objectif :** Gérer les modèles Word qui servent à générer les contrats de travail, les avenants et les certificats de travail en PDF.
 
 ### Actions principales
 
-- Télécharger un des 3 modèles : contrat de travail CDI, contrat de travail CDD, avenant de changement de temps de travail.
+- Télécharger un des 4 modèles : contrat de travail CDI, contrat de travail CDD, avenant de changement de temps de travail, certificat de travail.
 - Voir le rendu d'un modèle avec « Aperçu PDF », rempli de valeurs d'exemple.
 - Remplacer un modèle par votre fichier Word avec « Remplacer (.docx) ».
 - Consulter la liste des variables utilisables dans les modèles.
@@ -579,7 +579,8 @@ Toute modification se fait d'abord dans ce fichier source.
 - Les modèles d'origine sont une base de travail : faites-les relire avant de les utiliser.
 - Fichier accepté : Word .docx de 3 Mo au plus. Une variable inconnue, une zone de texte, des colonnes, une note de bas de page ou une modification suivie est refusée, avec l'explication.
 - Une information absente du dossier est laissée en pointillés dans le PDF et signalée à la génération.
-- Le signataire de l'entreprise est la personne connectée qui génère le document.
+- Le signataire de l'entreprise est la personne connectée qui génère le document. Pour un certificat déposé automatiquement avant le terme d'un contrat, c'est le RH référent du salarié, sinon un RH / Admin du service RH.
+- Certificat de travail : la ligne du tableau des emplois se répète pour chaque période. Le texte placé entre {{si_portabilite}} et {{fin_portabilite}} disparaît du PDF en cas de démission, ou sans mutuelle ni prévoyance ; un modèle sans ces deux balises autour de la portabilité est refusé.
 - L'apprentissage et la professionnalisation passent par un Cerfa : ils n'ont pas de modèle ici.
 
 ### Visite guidée
@@ -587,7 +588,7 @@ Toute modification se fait d'abord dans ce fichier source.
 1. **Les modèles Word** : Un modèle par document : téléchargez-le, modifiez-le dans Word, puis remplacez-le. « Aperçu PDF » montre le résultat avec des valeurs d'exemple.
 2. **Les variables disponibles** : Recopiez-les dans vos modèles avec leurs accolades : elles sont remplacées par les données de l'entreprise, du salarié et du contrat.
 
-**Mots-clés :** modèle Word, modèle de contrat, docx, variables, balises, contrat de travail, avenant, CDI, CDD, aperçu PDF, importer un modèle, remplacer un modèle
+**Mots-clés :** modèle Word, modèle de contrat, docx, variables, balises, contrat de travail, avenant, certificat de travail, CDI, CDD, aperçu PDF, importer un modèle, remplacer un modèle
 
 ## Annuaire des accès
 

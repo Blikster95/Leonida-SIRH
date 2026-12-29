@@ -144,6 +144,8 @@ Toute modification se fait d'abord dans ce fichier source.
 - CDD et alternance (apprentissage, professionnalisation) : ils restent proposés malgré leur date de fin, pour une rupture anticipée. La nouvelle date doit être plus tôt.
 - La date est écrite ensemble dans le contrat et dans la fiche du salarié. En cas d'erreur, rien n'est enregistré. L'accès se ferme le lendemain du dernier jour.
 - Licenciement, rupture conventionnelle et démission : « Préavis en cours » est posé dans la GTA, du jour de la saisie à la date de fin incluse. Le salarié et son manager le voient ; ses collègues, non.
+- Le certificat de travail est généré en PDF dès l'enregistrement, avec vous comme signataire, et rangé dans « Mon dossier > Mes documents » du salarié. Le passage sur la portabilité de la mutuelle et de la prévoyance n'y figure pas en cas de démission, ni sans adhésion à la date de sortie.
+- CDD et alternance qui arrivent à leur terme : le certificat de travail est déposé automatiquement 7 jours avant la fin, sans rien saisir ici. Il est retiré si le contrat est renouvelé ou prolongé.
 - Une date déjà passée rend la sortie effective aussitôt : aucun préavis n'est posé, et elle ne s'annule plus ici.
 - L'enregistrement est inscrit au journal d'audit, sans nom ni motif.
 
@@ -151,7 +153,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 1. **Enregistrer un départ** : Ce bouton ouvre le formulaire : le salarié, le motif et le dernier jour. La date est écrite dans son contrat, et le préavis dans la GTA si le motif en ouvre un.
 
-**Mots-clés :** départ, offboarding, sortie d'un salarié, fin de contrat, licenciement, rupture conventionnelle, démission, rupture anticipée, retraite, décès, période d'essai, préavis
+**Mots-clés :** départ, offboarding, sortie d'un salarié, fin de contrat, licenciement, rupture conventionnelle, démission, rupture anticipée, retraite, décès, période d'essai, préavis, certificat de travail, portabilité
 
 ## Sortie > Sortie en cours
 
@@ -174,7 +176,7 @@ Toute modification se fait d'abord dans ce fichier source.
 
 - Statuts : « En cours » jusqu'au dernier jour inclus, puis « Effective » : le salarié passe alors dans « Salarié sortie ». « Annulée » après une annulation.
 - Une sortie effective ne s'annule plus : le serveur refuse la demande.
-- L'annulation retire la date de fin du contrat et de la fiche, ou rétablit la date d'origine d'un CDD ou d'une alternance. Elle supprime aussi le « Préavis en cours » de la GTA et s'inscrit au journal d'audit.
+- L'annulation retire la date de fin du contrat et de la fiche, ou rétablit la date d'origine d'un CDD ou d'une alternance. Elle supprime aussi le « Préavis en cours » de la GTA, retire le certificat de travail des documents du salarié et s'inscrit au journal d'audit.
 - La date affichée est celle du contrat : si elle y a été modifiée depuis, la date saisie ici est rappelée en dessous.
 - Si un nouveau contrat a été ajouté après la sortie, corrigez les dates dans les contrats.
 

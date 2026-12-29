@@ -4,19 +4,24 @@ import { revalidatePath } from "next/cache";
 import { journaliserAction } from "@/core/auth/session";
 import { enTransaction } from "@/core/db";
 import { idPositif } from "@/core/outils";
+import { retirerCertificatsAVenir } from "@/workflows/certificat-travail";
 import { annulerFinContrat, RefusSortie, retirerPreavis } from "@/workflows/sortie";
+import { certifierSalarie } from "./certificats";
 import { exigerParcours } from "./embauches";
 import { enregistrerSortieDans } from "./enregistrement";
 import { estMotifSortie } from "./reglesSortie";
 import { sortiesMigrees } from "./sorties";
 
-export type ResultatSortie = { ok: true; message: string; fin?: string } | { ok: false; erreur: string };
+export type ResultatSortie = { ok: true; message: string; fin?: string; salarie?: number } | { ok: false; erreur: string };
 
 const refus = (erreur: string): ResultatSortie => ({ ok: false, erreur });
 const NON_MIGRE = "La base de données n'est pas encore à jour : cette action n'est pas disponible.";
 const fr = (iso: string) => iso.split("-").reverse().join("/");
 
-/** Un refus annule la transaction et devient un message ; toute autre erreur remonte, sans rien avoir enregistré. */
+/**
+ * Un refus annule la transaction et devient un message ; toute autre erreur remonte, sans rien avoir enregistré. Une fois la sortie enregistrée ou
+ * annulée, son certificat de travail suit (`certifierSalarie`), sans jamais la remettre en cause.
+ */
 async function tenter(travail: () => Promise<ResultatSortie>): Promise<ResultatSortie> {
   let r: ResultatSortie;
   try {
@@ -28,8 +33,11 @@ async function tenter(travail: () => Promise<ResultatSortie>): Promise<ResultatS
     throw e;
   }
   // Effectifs, accès, contrats et plannings de tous les modules changent.
-  if (r.ok) revalidatePath("/", "layout");
-  return r;
+  if (!r.ok) return r;
+  const { salarie, ...reponse } = r;
+  if (salarie) reponse.message += await certifierSalarie(salarie);
+  revalidatePath("/", "layout");
+  return reponse;
 }
 
 /** « Effectuer une fin de contrat » : tout est écrit par `enregistrerSortieDans`, dans une seule transaction. */
@@ -47,6 +55,7 @@ export async function enregistrerSortie(saisie: { salarie: number; motif: string
       return {
         ok: true,
         fin,
+        salarie: id,
         message: `Sortie de ${nom} enregistrée au ${fr(fin)}.${!preavis ? "" : ` « Préavis en cours » est posé dans la GTA du ${fr(jour)} au ${fr(fin)}.`}`,
       };
     }),
@@ -71,12 +80,14 @@ export async function annulerSortie(sortie: number): Promise<ResultatSortie> {
       if (s.statut !== "EN_COURS") throw new RefusSortie("Cette sortie a déjà été annulée.");
       const { fin } = await annulerFinContrat(c, s.salarie, s.periode, s.ancienne);
       if (s.preavis !== null) await retirerPreavis(c, s.preavis, s.salarie);
+      await retirerCertificatsAVenir(c, s.salarie);
       await c.query("update public.parcours_sorties set statut = 'ANNULEE', annulee_par = $2, annulee_le = now(), id_preavis = null where id = $1", [id, u.id]);
       await journaliserAction(
         { action: "EMPLOYEE_EXIT_CANCELLED", ressource: { type: "salarie", id: s.salarie }, metadata: { sortie: id, date_fin: s.saisie, date_fin_retablie: fin } },
         c,
       );
-      return { ok: true, message: fin ? `Sortie annulée : le contrat se termine de nouveau le ${fr(fin)}.` : "Sortie annulée : le contrat n'a plus de date de fin." };
+      // Terme d'origine rétabli et proche : un certificat à cette date remplace celui de la sortie.
+      return { ok: true, salarie: fin ? s.salarie : undefined, message: fin ? `Sortie annulée : le contrat se termine de nouveau le ${fr(fin)}.` : "Sortie annulée : le contrat n'a plus de date de fin." };
     }),
   );
 }

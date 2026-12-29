@@ -1,5 +1,6 @@
 import "server-only";
 import JSZip from "jszip";
+import type { PartiesVariables } from "./variables";
 import { enfant, lireXml, tous, type Noeud } from "./xml";
 
 /*
@@ -80,6 +81,7 @@ export async function ouvrirWord(contenu: Uint8Array): Promise<Word> {
 const VARIABLE = /\{\{\s*([\p{L}\p{N}_]+)\s*\}\}/gu;
 
 const zones = (w: Word) => [w.corps, ...w.parties.values()];
+const paragraphes = (n: Noeud) => (n.nom === "w:p" ? [n] : tous(n, "w:p"));
 
 /** Textes d'un paragraphe, sans ceux d'un paragraphe imbriqué (zone de texte). */
 function textes(p: Noeud, sortie: Noeud[] = []): Noeud[] {
@@ -91,13 +93,17 @@ function textes(p: Noeud, sortie: Noeud[] = []): Noeud[] {
 }
 
 /** Remplace les variables. Word coupe souvent `{{nom}}` en plusieurs morceaux : la recherche se fait sur le paragraphe entier. */
-export function fusionner(w: Word, valeur: (nom: string) => string) {
-  for (const p of zones(w).flatMap((z) => tous(z, "w:p"))) {
+export const fusionner = (w: Word, valeur: (nom: string) => string) => remplacer(zones(w).flatMap(paragraphes), valeur);
+
+/** `valeur` null : la variable est laissée en place. */
+function remplacer(liste: Noeud[], valeur: (nom: string) => string | null) {
+  for (const p of liste) {
     const morceaux = textes(p);
     const complet = morceaux.map((t) => t.texte).join("");
     // De la fin vers le début : les positions restantes ne bougent pas.
     for (const m of [...complet.matchAll(VARIABLE)].reverse()) {
       const remplacement = valeur(m[1].toLowerCase());
+      if (remplacement === null) continue;
       // Valeur facultative absente (« civilité ») : l'espace qui la suit part avec elle.
       const orpheline = remplacement === "" && /^ /.test(complet.slice(m.index + m[0].length)) && /(^|\s)$/.test(complet.slice(0, m.index));
       const fin = m.index + m[0].length + (orpheline ? 1 : 0);
@@ -116,6 +122,68 @@ export function fusionner(w: Word, valeur: (nom: string) => string) {
   }
 }
 
+/* ---------------------------------------------------------------- Certificat de travail : lignes répétées et passage conditionnel */
+
+const DEBUT = "si_portabilite";
+const FIN = "fin_portabilite";
+const noms = (n: Noeud) => paragraphes(n).flatMap((p) => [...textes(p).map((t) => t.texte).join("").matchAll(VARIABLE)].map((m) => m[1].toLowerCase()));
+const contenu = (n: Noeud) => paragraphes(n).map((p) => textes(p).map((t) => t.texte).join("")).join("\n");
+/** Balise du passage conditionnel, seule dans son paragraphe. */
+const balise = (n: Noeud) => (n.nom === "w:p" ? (/^\s*\{\{\s*(si_portabilite|fin_portabilite)\s*\}\}\s*$/i.exec(contenu(n))?.[1].toLowerCase() ?? null) : null);
+const ligneRepetee = (n: Noeud) => n.nom === "w:tr" && noms(n).some((v) => v.startsWith("periode_"));
+const elements = (n: Noeud): Noeud[] => [n, ...n.enfants.flatMap(elements)];
+
+/** Répète la ligne du tableau pour chaque période, et retire les balises du passage sur la portabilité, avec son contenu s'il ne s'applique pas. */
+export function appliquerParties(w: Word, { periodes, portabilite }: PartiesVariables) {
+  for (const parent of zones(w).flatMap(elements)) {
+    let dedans = false;
+    parent.enfants = parent.enfants.flatMap((e) => {
+      const b = balise(e);
+      if (b) {
+        dedans = b === DEBUT;
+        return [];
+      }
+      if (dedans && !portabilite) return [];
+      if (!ligneRepetee(e)) return [e];
+      return periodes.map(({ dates, emploi }) => {
+        const ligne = structuredClone(e);
+        remplacer(paragraphes(ligne), (nom) => (nom === "periode_dates" ? dates : nom === "periode_emploi" ? emploi : null));
+        return ligne;
+      });
+    });
+  }
+}
+
+/** Un modèle de certificat ne doit ni perdre un emploi, ni affirmer une portabilité que le salarié n'a pas. */
+function controlerParties(w: Word): string[] {
+  const erreurs: string[] = [];
+  const tout = zones(w).flatMap(noms);
+  if (!["periode_dates", "periode_emploi"].every((v) => tout.includes(v))) erreurs.push("Le tableau des emplois est obligatoire : placez {{periode_dates}} et {{periode_emploi}} dans une même ligne de tableau.");
+  const lignes = zones(w).flatMap(elements).filter(ligneRepetee);
+  if (lignes.flatMap(noms).filter((v) => v.startsWith("periode_")).length !== tout.filter((v) => v.startsWith("periode_")).length) erreurs.push("{{periode_dates}} et {{periode_emploi}} ne s'écrivent que dans une ligne de tableau.");
+  let balises = 0;
+  let ordre = true;
+  let horsPassage = "";
+  for (const parent of zones(w).flatMap(elements)) {
+    let dedans = false;
+    for (const e of parent.enfants) {
+      const b = balise(e);
+      if (b) {
+        balises++;
+        if ((b === DEBUT) === dedans) ordre = false;
+        dedans = b === DEBUT;
+      } else if (e.nom === "w:p" && !dedans) horsPassage += `${contenu(e)}\n`;
+    }
+    if (dedans) ordre = false;
+  }
+  if (!ordre || balises !== tout.filter((v) => v === DEBUT || v === FIN).length) {
+    erreurs.push("Le passage sur la portabilité est mal délimité : écrivez {{si_portabilite}} seule sur une ligne avant lui, et {{fin_portabilite}} seule sur une ligne après lui, hors de tout tableau.");
+  } else if (/portabilité|911\s*-\s*8|\{\{\s*certificat_garanties/i.test(horsPassage)) {
+    erreurs.push("Le texte sur la portabilité doit être placé entre {{si_portabilite}} et {{fin_portabilite}} : sinon il figurerait aussi dans le certificat d'un salarié démissionnaire ou non adhérent.");
+  }
+  return erreurs;
+}
+
 /* ---------------------------------------------------------------- Contrôle à l'import */
 
 const contient = (w: Word, ...noms: string[]) => zones(w).some((z) => noms.some((n) => tous(z, n).length > 0));
@@ -128,6 +196,7 @@ export function controlerWord(w: Word, connues: ReadonlySet<string>): string[] {
   const inconnues = [...new Set([...texte.matchAll(VARIABLE)].map((m) => m[1]).filter((v) => !connues.has(v.toLowerCase())))];
   if (inconnues.length) erreurs.push(`Variable${inconnues.length > 1 ? "s inconnues" : " inconnue"} pour ce modèle : ${inconnues.map((v) => `{{${v}}}`).join(", ")}.`);
   if (/\{\{|\}\}/.test(texte.replace(VARIABLE, ""))) erreurs.push("Une variable est mal écrite : ses accolades ne se referment pas, ou son nom contient un espace.");
+  if (connues.has(DEBUT)) erreurs.push(...controlerParties(w));
   if (contient(w, "w:ins", "w:del", "w:moveFrom", "w:moveTo")) erreurs.push("Le document contient des modifications suivies : acceptez-les ou refusez-les dans Word (onglet Révision).");
   if (contient(w, "w:txbxContent")) erreurs.push("Le document contient une zone de texte : remplacez-la par un paragraphe ou un tableau.");
   if (contient(w, "w:footnoteReference", "w:endnoteReference")) erreurs.push("Le document contient des notes de bas de page : reportez-les dans le texte.");

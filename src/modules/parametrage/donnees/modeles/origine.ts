@@ -17,6 +17,11 @@ const cellule = (lignes: string[], largeur: number, hauteur = false) =>
 const tableau = (gauche: string[], droite: string[], hauteur = false) =>
   `<w:tbl><w:tblPr><w:tblStyle w:val="Cadre"/><w:tblW w:w="9638" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${cellule(gauche, 4819, hauteur)}${cellule(droite, 4819, hauteur)}</w:tr></w:tbl>`;
 
+const ligne = (cases: string[], entete = false) =>
+  `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cases.map((t) => `<w:tc><w:tcPr><w:tcW w:w="4819" w:type="dxa"/>${entete ? '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' : ""}</w:tcPr>${p(t, "Cellule")}</w:tc>`).join("")}</w:tr>`;
+const grille = (...lignes: string[]) =>
+  `<w:tbl><w:tblPr><w:tblStyle w:val="Cadre"/><w:tblW w:w="9638" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="4819"/><w:gridCol w:w="4819"/></w:tblGrid>${lignes.join("")}</w:tbl>`;
+
 const PARTIES = tableau(
   [
     "**L'employeur**",
@@ -123,6 +128,24 @@ const CORPS: Record<TypeModele, string[]> = {
     p("Les autres clauses du contrat de travail restent inchangées. Le présent avenant en fait partie intégrante. La convention collective applicable dans l'entreprise reste : {{entreprise_convention_collective}}."),
     ...SIGNATURES,
   ],
+  // Mentions obligatoires : dates d'entrée et de sortie, emplois et périodes, maintien des garanties s'il s'applique (Code du travail, D. 1234-6).
+  certificat_travail: [
+    p("CERTIFICAT DE TRAVAIL", "Titre"),
+    tableau(
+      ["**EMPLOYEUR**", "{{entreprise_raison_sociale}}", "{{entreprise_adresse}}", "{{entreprise_code_postal}} {{entreprise_ville}}"],
+      ["**SALARIÉ**", "Nom : {{salarie_nom}}", "Prénom : {{salarie_prenom}}", "Adresse : {{salarie_adresse}}, {{salarie_code_postal}} {{salarie_ville}}"],
+    ),
+    p("A été salarié de notre société du **{{certificat_date_debut}}** au **{{certificat_date_fin}}**.", "Fait"),
+    grille(ligne(["**Périodes**", "**Emplois successivement occupés**"], true), ligne(["{{periode_dates}}", "{{periode_emploi}}"])),
+    p("{{si_portabilite}}"),
+    p("{{salarie_nom}}, {{salarie_prenom}} bénéficie, à compter de la date de cessation de son contrat de travail, du maintien à titre gratuit de ses garanties {{certificat_garanties}} prévues par le contrat de prévoyance conclu par l'entreprise (article L. 911-8 du Code de sécurité sociale).", "Suite"),
+    p("Cette couverture s'étendra pendant toute la durée d'indemnisation du chômage de l'ancien salarié, dans la limite de la durée de son dernier contrat de travail (ou de ses derniers contrats de travail consécutifs dans l'entreprise), sans pouvoir excéder 12 mois."),
+    p("Les garanties maintenues au titre de cette portabilité seront identiques à celles en vigueur dans l'entreprise et seront applicables dans les mêmes conditions à ses ayants droit, sous réserve qu'ils en bénéficiaient effectivement à la date de la cessation du contrat."),
+    p("{{fin_portabilite}}"),
+    p("Fait à {{entreprise_ville}}, le {{certificat_date_fin}}", "SignatureHaut"),
+    p("**{{signataire_nom_prenom}}**", "Signature"),
+    p("{{signataire_fonction}}", "Signature"),
+  ],
 };
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
@@ -138,6 +161,9 @@ ${style("SousTitre", "Sous-titre du document", '<w:spacing w:after="200"/><w:jc 
 ${style("Article", "Article", '<w:keepNext/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:spacing w:before="200" w:after="80"/><w:jc w:val="left"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="22"/><w:szCs w:val="22"/>')}
 ${style("Cellule", "Cellule", '<w:spacing w:after="20"/><w:jc w:val="left"/>')}
 ${style("Fait", "Paragraphe espacé", '<w:keepNext/><w:spacing w:before="240" w:after="160"/>')}
+${style("Suite", "Paragraphe après un tableau", '<w:spacing w:before="240"/>')}
+${style("Signature", "Signature à droite", '<w:keepNext/><w:spacing w:after="20"/><w:ind w:left="5386"/><w:jc w:val="left"/>')}
+${style("SignatureHaut", "Lieu et date à droite", '<w:spacing w:before="480" w:after="160"/>', "", "Signature")}
 ${style("Pied", "Pied de page", '<w:spacing w:after="0"/><w:jc w:val="center"/>', '<w:color w:val="595959"/><w:sz w:val="16"/><w:szCs w:val="16"/>')}
 </w:styles>`;
 // « Article 1 » suivi du titre, numéroté par Word.

@@ -7,7 +7,8 @@ leur `index.ts`.
   affichées par les modules Communication et Vue globale ; les données et les contrôles restent dans l'ADP.
 - `jours-ouvres.ts` : calendrier de la GTA, pour reporter une fin de période d'essai au jour ouvré suivant (ADP).
 - `integration.ts` : période d'essai (ADP) et jours ouvrés (GTA) lus par le suivi d'intégration du module Parcours.
-- `documents-contractuels.ts` : modèle Word actif (Paramétrage) fusionné et converti en PDF pour les contrats et avenants de l'ADP.
+- `documents-contractuels.ts` : modèle Word actif (Paramétrage) fusionné et converti en PDF pour les contrats, avenants et certificats de travail de l'ADP.
+- `certificat-travail.ts` : certificat de travail rangé dans les documents du salarié (ADP) à sa sortie ou avant le terme de son contrat (Parcours).
 - `suivi-signature.ts` : génération et suivi de signature des contrats et avenants (ADP), affichés par le module Parcours.
 - `mon-espace.ts` : checklist d'intégration du salarié connecté (Parcours), affichée dans « Mon dossier » (ADP).
 - `rendez-vous-planning.ts` : entretiens de période d'essai et journée d'intégration (Parcours), affichés dans « Mon planning » (GTA).
